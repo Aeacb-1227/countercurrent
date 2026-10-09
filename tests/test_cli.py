@@ -113,6 +113,17 @@ class CLITests(unittest.TestCase):
             self.assertEqual(out["complete_backlines"],0)
             self.assertEqual(out["candidate_cooccurrences"],[])
 
+    def test_cast_cli_abstains_without_real_coverage(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source=Path(folder)/"casts.jsonl"
+            source.write_text("")
+            result=run(["evaluate-casts","--input",str(source),
+                        "--format-id","great-mega","--league","great",
+                        "--source-kind","firsthand","--role","opponent",
+                        "--species","cramorant","--as-of","2026-10-09"])
+            self.assertEqual(result["selected_casts"],0)
+            self.assertEqual(result["validation"]["status"],"insufficient_evidence")
+
     def test_missing_species_not_silently_substituted(self):
         with self.assertRaisesRegex(ValueError,"not in pinned source"):
             run(["moves","fictional_species_name"])
