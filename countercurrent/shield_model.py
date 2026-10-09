@@ -21,6 +21,20 @@ def _scope(rows):
     return next(iter(scopes)) if scopes else None
 
 
+def _deduplicate(rows):
+    """Treat repeated uploads of an event as one decision; reject label conflicts.
+
+    This is event-ID deduplication, NOT cross-uploader identification of the
+    same real battle. The latter remains a separate validation requirement.
+    """
+    seen = {}
+    for row in rows:
+        if row.key in seen and seen[row.key] != row:
+            raise ValueError("Conflicting duplicate shield decision")
+        seen[row.key] = row
+    return tuple(seen.values())
+
+
 def _weighted(rows):
     """Give each observed battle at most one unit of sample weight."""
     battles = defaultdict(list)
@@ -40,8 +54,12 @@ def _prior(rows, *, prior=2.0):
 class EmpiricalShieldModel:
     def __init__(self, events, *, min_pair_battles=15, min_shield_count_battles=20,
                  min_global_battles=30):
-        self.events = tuple(events)
+        self.events = _deduplicate(events)
         self.scope = _scope(self.events)
+        for threshold in (min_pair_battles, min_shield_count_battles,
+                          min_global_battles):
+            if type(threshold) is not int or threshold < 2:
+                raise ValueError("Shield support thresholds must be at least two battles")
         self.min_pair_battles = min_pair_battles
         self.min_shield_count_battles = min_shield_count_battles
         self.min_global_battles = min_global_battles
@@ -87,7 +105,7 @@ def evaluate_temporally(events, *, min_train_battles=30, min_test_battles=10):
     source_kind and actor before evaluation. Returns no claimed calibration
     when tests or model evidence are too sparse.
     """
-    events = tuple(events)
+    events = _deduplicate(events)
     _scope(events)
     train,test=chronological_split(events)
     n_train=len({x.battle_key for x in train})

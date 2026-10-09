@@ -97,6 +97,45 @@ class ShieldModelTests(unittest.TestCase):
         self.assertGreater(pred["probability"],.7)
         self.assertLessEqual(pred["support"],35)
 
+    def test_identical_repeated_event_does_not_change_model(self):
+        rows=[shield_event(i,action="shield" if i%4 else "no_shield")
+              for i in range(35)]
+        rows.append(shield_event(0,event_id="second",action="shield"))
+        target=shield_event("new")
+        baseline=EmpiricalShieldModel(rows).predict(target)
+        repeated=EmpiricalShieldModel(rows+[rows[0]]*100).predict(target)
+        self.assertEqual(repeated["probability"],baseline["probability"])
+        self.assertEqual(repeated["support"],baseline["support"])
+        self.assertEqual(repeated["distinct_battles"],baseline["distinct_battles"])
+
+    def test_conflicting_duplicate_decisions_fail_closed_in_direct_apis(self):
+        a=shield_event("a",action="shield")
+        b=shield_event("a",action="no_shield")
+        with self.assertRaisesRegex(ValueError,"Conflicting duplicate shield"):
+            EmpiricalShieldModel([a,b])
+        with self.assertRaisesRegex(ValueError,"Conflicting duplicate shield"):
+            evaluate_temporally([a,b,shield_event("other")])
+
+    def test_support_thresholds_cannot_disable_abstention(self):
+        for threshold in (0,1,-1,2.0,True):
+            with self.subTest(threshold=threshold):
+                with self.assertRaisesRegex(ValueError,"support thresholds"):
+                    EmpiricalShieldModel([shield_event("a")],
+                                         min_global_battles=threshold)
+
+    def test_heldout_metrics_ignore_identical_duplicate_rows(self):
+        rows=[shield_event(i,day=date(2026,10,1) if i<45
+                           else date(2026,10,8),
+                           action="shield" if i%3 else "no_shield")
+              for i in range(60)]
+        baseline=evaluate_temporally(rows)
+        repeated=evaluate_temporally(rows+[rows[45]]*100)
+        self.assertEqual(baseline["status"],"evaluated_on_held_out_sample")
+        self.assertEqual(repeated["test_decisions"],baseline["test_decisions"])
+        for metric in ("model_brier","baseline_brier",
+                       "model_log_loss","baseline_log_loss"):
+            self.assertAlmostEqual(repeated[metric],baseline[metric],places=12)
+
     def test_cannot_train_across_unrelated_formats(self):
         rows=[shield_event("1",fmt="gl-mega"),shield_event("2",fmt="master")]
         with self.assertRaisesRegex(ValueError,"Cannot pool"):
