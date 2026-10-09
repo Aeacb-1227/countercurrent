@@ -81,6 +81,41 @@ On a phone without Python, note the same structure in chat:
 Unknown opponents are omitted, not invented. This chat note is not
 automatically synchronized into the local file or a trained project model.
 
+## Reusable 4,096-IV stat precomputation (actual cache)
+
+Countercurrent now has a **resumable SQLite-backed stat precomputer**.
+For each pinned source species/form and a specified CP cap, it computes
+every one of the 16×16×16 IV triples, retaining a record even for an
+ineligible spread. It uses a source-form / CPM / algorithm checksum,
+verifies 4,096 distinct cells and payload integrity on cache reuse, and
+invalidates data when the formula's relevant dependencies change.
+
+```bash
+# Compute one complete 4,096-IV partition as a first trial:
+python -m countercurrent.stat_precompute --species cramorant --cap 1500
+
+# Compute the full pinned source catalog, resumably (offline batch):
+python -m countercurrent.stat_precompute --cap 1500
+
+# Audit which forms are ready versus missing/stale (no computation):
+python -m countercurrent.stat_precompute --cap 1500 --audit-only
+```
+
+Default cache: `~/.cache/countercurrent/source_stats.sqlite3`.
+Choose another path using `--db`. Changing the CP cap (e.g. to
+2500) or maximum level creates a **separate verified partition**.
+If interrupted, rerunning reuses completed partitions.
+
+This is **actual exhaustive precomputation of CP/Attack/Defense/HP
+level-optimized IV input cells, not all possible 3v3 battles**.
+Completeness can only be claimed after the audit finds every source
+form's partition, not after computing a demonstration species.
+The numerical formula depends on a version-pinned third-party CP
+source and still needs independent parity verification. Stat product
+cannot certify competitive performance, and no generated cells assert
+live-format legality or actual owned Pokémon. No personal collection,
+movesets, or battle results are sent or stored by the stat precomputer.
+
 ## Run locally
 
 Requirements: Python 3.12+; the core tools use the Python standard library.
