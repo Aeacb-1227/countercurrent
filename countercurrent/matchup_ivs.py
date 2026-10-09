@@ -55,7 +55,12 @@ def opponent_scenarios(p, cpms, *, cap=1500, max_level=50., min_ivs=(0,0,0)):
     ]
     key="cp1500" if cap==1500 else "cp2500" if cap==2500 else None
     ref=p.get("defaultIVs",{}).get(key) if key else None
-    if ref and len(ref)==4 and ref[0]>=p.get("levelFloor",1) and ref[0]<=max_level:
+    if (ref and len(ref)==4
+            and ref[0]>=p.get("levelFloor",1) and ref[0]<=max_level
+            and all(type(v) is int and bound <= v <= 15
+                    for v,bound in zip(ref[1:],min_ivs))):
+        # Published reference spreads are examples, not exceptions to the
+        # caller's explicit opponent-IV acquisition floor.
         s=battle_stats(p,tuple(ref[1:]),ref[0],cpms)
         if s.cp<=cap:
             chosen.append(("published_reference",s))
@@ -152,6 +157,9 @@ def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=()
         scenarios=list(opponent_scenarios(p,cpms,cap=cp_cap,max_level=max_level,
                                               min_ivs=opponent_min_ivs))
         if other in opponent_ivs:
+            if any(iv < minimum for iv,minimum in
+                   zip(opponent_ivs[other],opponent_min_ivs)):
+                raise ValueError("Explicit opponent IV is below the specified opponent IV floor: "+other)
             exact=best_legal_level(p,opponent_ivs[other],cpms,
                                    cp_cap=cp_cap,max_level=max_level)
             if exact is None:
