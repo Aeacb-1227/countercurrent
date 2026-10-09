@@ -30,3 +30,16 @@ evidence_private/
 *.private.csv
 .env
 .env.*
+
+# Additional private vault/roster safety patterns
+*.heic
+*.mp3
+*.wav
+*.flac
+/private/
+/recordings/
+/evidence/
+/roster/
+/.countercurrent-private/
+**/registry.json
+**/*-private-roster.json
