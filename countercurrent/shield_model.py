@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections import defaultdict
 from math import log
 
-from .decision_evidence import chronological_split
+from .decision_evidence import chronological_split, InsufficientTemporalSeparation
 
 
 def _event_scope(row):
@@ -110,7 +110,14 @@ def evaluate_temporally(events, *, min_train_battles=30, min_test_battles=10):
         raise ValueError("Shield evaluation thresholds must be integer counts of at least two battles")
     events = _deduplicate(events)
     _scope(events)
-    train,test=chronological_split(events)
+    if len({e.battle_key for e in events}) < 2:
+        return {"status":"insufficient_evidence","reason":"not_enough_battles"}
+    try:
+        train,test=chronological_split(events)
+    except InsufficientTemporalSeparation:
+        return {"status":"insufficient_evidence",
+                "reason":"no_strictly_later_holdout_date",
+                "battles":len({e.battle_key for e in events})}
     n_train=len({x.battle_key for x in train})
     n_test=len({x.battle_key for x in test})
     if n_train < min_train_battles or n_test < min_test_battles:

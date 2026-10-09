@@ -8,7 +8,7 @@ from collections import defaultdict
 from math import log
 
 from .action_evidence import CHOICES
-from .decision_evidence import chronological_split
+from .decision_evidence import chronological_split, InsufficientTemporalSeparation
 
 
 def _scope(events):
@@ -103,7 +103,12 @@ def evaluate_actions(events, *, min_train=45, min_test=12):
     scope=_scope(events)
     if scope is None or len({e.battle_key for e in events})<2:
         return {"status":"insufficient_evidence", "reason":"not_enough_battles"}
-    train,test=chronological_split(events)
+    try:
+        train,test=chronological_split(events)
+    except InsufficientTemporalSeparation:
+        return {"status":"insufficient_evidence",
+                "reason":"no_strictly_later_holdout_date",
+                "battles":len({e.battle_key for e in events})}
     train_n=len({e.battle_key for e in train})
     test_n=len({e.battle_key for e in test})
     if train_n<min_train or test_n<min_test:
