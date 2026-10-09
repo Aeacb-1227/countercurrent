@@ -118,6 +118,18 @@ class WishlistTests(unittest.TestCase):
         self.assertEqual(result["status"],"ready_verified")
         self.assertEqual(result["ready_specimens"],["one"])
 
+    def test_unresolved_regional_form_prompts_verification_not_absence(self):
+        c=(self.candidate("zapdos_galarian","COUNTER",
+                          ("BRAVE_BIRD","CLOSE_COMBAT"),.85),)
+        # Use source-declared moves when testing form distinctions.
+        p=self.catalog.species["zapdos_galarian"]
+        c=(self.candidate("zapdos_galarian",p["fastMoves"][0],
+                          tuple(p["chargedMoves"][:2]),.85),)
+        flags=(Specimen("legacy-1","UNRESOLVED::zapdos",
+                        ownership="owned_form_unresolved"),)
+        result=build_priorities(c,flags,self.catalog)
+        self.assertEqual(result["candidates"][0]["status"],"verify_exact_form")
+
     def test_score_must_be_independent_and_finite(self):
         with self.assertRaises(ValueError):
             self.candidate("cramorant","PECK",("FLY","DIVE"),float("nan"))
