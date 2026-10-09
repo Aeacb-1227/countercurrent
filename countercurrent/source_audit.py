@@ -6,6 +6,7 @@ upstream source against Niantic's live server, released availability, or cup rul
 from __future__ import annotations
 from collections import Counter
 from math import isfinite
+from re import fullmatch
 
 
 def audit_source(data: dict) -> dict:
@@ -27,6 +28,8 @@ def audit_source(data: dict) -> dict:
         if not isinstance(move, dict) or not isinstance(move.get("moveId"), str) or not move["moveId"]:
             raise ValueError("Invalid move record or identifier")
         mid = move["moveId"]
+        if fullmatch(r"[A-Za-z0-9_]+",mid) is None:
+            raise ValueError(f"Unsafe or malformed move identifier: {mid!r}")
         if mid in move_ids:
             raise ValueError(f"Duplicate move {mid}")
         move_ids.add(mid)
@@ -45,6 +48,8 @@ def audit_source(data: dict) -> dict:
         if not isinstance(p, dict) or not isinstance(p.get("speciesId"), str) or not p["speciesId"]:
             raise ValueError("Invalid species record or identifier")
         pid = p["speciesId"]
+        if fullmatch(r"[A-Za-z0-9_]+",pid) is None:
+            raise ValueError(f"Unsafe or malformed species identifier: {pid!r}")
         if pid in ids:
             raise ValueError(f"Duplicate species {pid}")
         ids.add(pid)
