@@ -37,12 +37,14 @@ class Vault:
         if self.root==PROJECT or PROJECT in self.root.parents:
             raise ValueError("Private evidence cannot live inside Git checkout")
         self.root.mkdir(parents=True,exist_ok=True,mode=0o700)
-        self.root.chmod(0o700)
+        if self.root.stat().st_mode & 0o077:
+            raise ValueError("Existing vault directory must have private permissions (0700)")
         self.items=self.root/"objects"
         if self.items.is_symlink():
             raise ValueError("Symlinked objects path")
         self.items.mkdir(exist_ok=True,mode=0o700)
-        self.items.chmod(0o700)
+        if self.items.stat().st_mode & 0o077:
+            raise ValueError("Existing objects directory must have private permissions")
         index=self.root/"index.sqlite3"
         if index.is_symlink():
             raise ValueError("Symlinked index")
