@@ -124,6 +124,40 @@ class CLITests(unittest.TestCase):
             self.assertEqual(result["selected_casts"],0)
             self.assertEqual(result["validation"]["status"],"insufficient_evidence")
 
+    def test_iv_threshold_cli_uses_mirror_and_rival_scenarios(self):
+        out=run(["compare-ivs","cramorant","--opponent","melmetal",
+                 "--ivs","13/12/10","--focal-fast","PECK","--top","5"])
+        self.assertEqual(out["focal_iv_spreads_checked"],4096)
+        self.assertEqual(set(x["species_id"] for x in out["opponent_scenarios"]),
+                         {"cramorant","melmetal"})
+        self.assertTrue(any(tuple(x["stats"]["ivs"])==(13,12,10)
+                            for x in out["selected_profiles"]))
+
+    def test_private_roster_cli_set_and_reconcile(self):
+        with tempfile.TemporaryDirectory() as folder:
+            roster=Path(folder)/"roster.json"
+            set_out=run(["roster-set","--roster",str(roster),
+                         "--species","melmetal","--ownership","owned_confirmed",
+                         "--build-status","built_confirmed","--fast-move","THUNDER_SHOCK",
+                         "--charged","DOUBLE_IRON_BASH",
+                         "--verification","user_confirmed"])
+            self.assertEqual(set_out["status"],"stored_locally")
+            check=run(["roster-verify","--roster",str(roster),"--species","melmetal"])
+            self.assertIn("DOUBLE_IRON_BASH",check["reported_moves"]["source_elite_moves"])
+            candidates=Path(folder)/"ranked.json"
+            candidates.write_text(json.dumps([{"species_id":"cramorant"},
+                                               {"species_id":"melmetal"}]))
+            queue=run(["build-priorities","--roster",str(roster),
+                       "--candidates",str(candidates)])
+            self.assertEqual(queue["all_candidates_unbiased_order"][0]["species_id"],"cramorant")
+            self.assertEqual(queue["all_candidates_unbiased_order"][1]["readiness_action"],"already_built")
+
+    def test_roster_cli_does_not_assume_new_species_owned(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ValueError,"explicit ownership"):
+                run(["roster-set","--roster",str(Path(folder)/"roster.json"),
+                     "--species","altaria"])
+
     def test_missing_species_not_silently_substituted(self):
         with self.assertRaisesRegex(ValueError,"not in pinned source"):
             run(["moves","fictional_species_name"])
