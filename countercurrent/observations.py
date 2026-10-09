@@ -6,7 +6,7 @@ It never infers unrevealed backline, moves, or skill from a team archetype.
 from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime
-from math import exp, log, sqrt
+from math import exp, isfinite, log, sqrt
 import json
 from typing import Iterable
 
@@ -108,8 +108,16 @@ def lead_distribution(observations: Iterable[Observation], *, format_id: str,
     """
     if source_kind not in KINDS:
         raise ValueError("Choose one source kind; mixing sources requires explicit modeling")
-    if not format_id or not league or max_age_days < 0 or half_life_days <= 0:
+    if (type(as_of) is not date or
+            not isinstance(format_id, str) or not format_id.strip() or
+            not isinstance(league, str) or not league.strip() or
+            type(max_age_days) is not int or max_age_days < 0 or
+            type(half_life_days) not in (int, float) or
+            not isfinite(half_life_days) or half_life_days <= 0):
         raise ValueError("Invalid meta analysis scope")
+    if any(v is not None and (type(v) is not int or not 0 <= v <= 5000)
+           for v in (rating_min, rating_max)):
+        raise ValueError("Invalid rating interval")
     if rating_min is not None and rating_max is not None and rating_min > rating_max:
         raise ValueError("Invalid rating interval")
     deduped = {}
@@ -137,14 +145,18 @@ def lead_distribution(observations: Iterable[Observation], *, format_id: str,
         if row.opponent_lead is None:
             unseen_leads += 1
             continue
-        w = exp(-log(2) * age / half_life_days)
-        accepted.append((row.opponent_lead, w))
-    total = sum(w for _,w in accepted)
-    ess = total*total / sum(w*w for _,w in accepted) if accepted else 0.0
-    names = sorted({name for name,_ in accepted})
+        accepted.append((row.opponent_lead, age))
+    # Relative time-decay leaves shares and effective sample size unchanged,
+    # but prevents all old observations underflowing simultaneously to zero.
+    most_recent_age = min((age for _, age in accepted), default=0)
+    weighted = [(name, exp(-log(2) * ((age - most_recent_age) / half_life_days)))
+                for name, age in accepted]
+    total = sum(w for _, w in weighted)
+    ess = total*total / sum(w*w for _, w in weighted) if weighted else 0.0
+    names = sorted({name for name,_ in weighted})
     rates = []
     for name in names:
-        weight = sum(w for n,w in accepted if n == name)
+        weight = sum(w for n,w in weighted if n == name)
         count = sum(1 for n,_ in accepted if n == name)
         p = weight / total
         lo,hi = _wilson(p,ess)
