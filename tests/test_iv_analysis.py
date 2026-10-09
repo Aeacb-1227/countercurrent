@@ -35,7 +35,7 @@ class IVAnalysisTests(unittest.TestCase):
         self.assertGreater(summary.eligible,0)
         self.assertIsNotNone(summary.top_stat_product)
         self.assertGreaterEqual(summary.top_stat_product.level,species["levelFloor"])
-        self.assertTrue(all(x.level >= species["levelFloor"] for x in summary.top_n_by_stat_product)
+        self.assertTrue(all(x.level >= species["levelFloor"] for x in summary.top_n_by_stat_product))
 
     def test_binary_search_equal_to_exhaustive_linear_scan(self):
         for name in ("cramorant","altaria","quagsire","melmetal","shuckle","darkrai"):
