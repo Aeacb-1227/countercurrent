@@ -99,9 +99,11 @@ def compute_partition(species, cpms, *, cp_cap=1500, max_level=50.0):
     validate_parameters(cp_cap, max_level, cpms)
     cells = []
     eligible = 0
+    floor_too_high = float(species.get("levelFloor", 1)) > max_level
     for ivs in product(range(16), repeat=3):
-        value = best_legal_level(species, ivs, cpms, cp_cap=cp_cap,
-                                 max_level=max_level)
+        value = (None if floor_too_high else
+                 best_legal_level(species, ivs, cpms, cp_cap=cp_cap,
+                                  max_level=max_level))
         if value is None:
             cells.append((*ivs, None))
         else:
