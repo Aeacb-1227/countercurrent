@@ -39,6 +39,9 @@ class MoveSet:
     fast_move: str
     charged_moves: tuple[str, ...]
     elite_moves: tuple[str, ...]
+    legacy_moves: tuple[str, ...]
+    dynamic_extra_moves: tuple[str, ...]
+    form_change: bool
     source_released: bool
     # Does not assert cup legality, move possession, or live-game availability.
 
@@ -149,13 +152,21 @@ class Catalog:
         fast = list(dict.fromkeys(p["fastMoves"]))
         charged = list(dict.fromkeys(p["chargedMoves"]))
         elite = set(p.get("eliteMoves", ()))
+        legacy = set(p.get("legacyMoves", ()))
+        dynamic_extra = tuple(p.get("extraChargedMoves", ()))
+        # Special mechanic attacks are not ordinary selectable charged slots.
+        # They are exposed distinctly and require state-dependent legality.
         # Single-move sets are informational; a fully built PvP Pokémon normally uses two.
         charged_pairs = (list(combinations(charged, 2)) if len(charged) >= 2
                          else [(charged[0],)] if charged else [])
-        return tuple(MoveSet(species_id, f, pair,
-                             tuple(m for m in pair if m in elite),
-                             source_released)
-                     for f in fast for pair in charged_pairs)
+        return tuple(
+            MoveSet(species_id, f, pair,
+                    tuple(m for m in (f, *pair) if m in elite),
+                    tuple(m for m in (f, *pair) if m in legacy),
+                    dynamic_extra, bool(p.get("formChange")),
+                    source_released)
+            for f in fast for pair in charged_pairs
+        )
 
     def all_move_set_counts(self, *, source_released_only: bool = True) -> dict[str, int]:
         return {p: len(self.move_sets(p)) for p in self.species
