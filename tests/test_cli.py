@@ -58,8 +58,8 @@ class CLITests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             src=Path(folder)/"log.csv"
             dst=Path(folder)/"observations.jsonl"
-            src.write_text("battle_id,date_time_local,league,cup,elo_before,opp_lead,opp_second,opp_third,result,reviewed,video_file_ref\\n"
-                "battle_a,2026-10-08 14:57,Great League,Mega Edition,,Morpeko,,,L,True,\\n")
+            src.write_text("battle_id,date_time_local,league,cup,elo_before,opp_lead,opp_second,opp_third,result,reviewed,video_file_ref\n"
+                "battle_a,2026-10-08 14:57,Great League,Mega Edition,,Morpeko,,,L,True,\n")
             status=run(["import-owner-log","--input",str(src),"--format-id","great-mega",
                         "--cup","Mega Edition","--output",str(dst)])
             self.assertEqual(status["reviewed_battles"],1)
@@ -79,7 +79,7 @@ class CLITests(unittest.TestCase):
                 "source_kind":"firsthand", "role":"opponent",
                 "defender":"cramorant", "attacker":"altaria",
                 "shields_available":1,"action":"shield"
-            })+"\\n")
+            })+"\n")
             out=run(["evaluate-shields","--input",str(src),"--format-id","great-mega",
                      "--league","great","--source-kind","firsthand","--role","opponent",
                      "--as-of","2026-10-09"])
