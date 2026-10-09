@@ -22,7 +22,15 @@ MIN_PERSONAL_TREND_BATTLES = 20
 def _name(value: str) -> str:
     if type(value) is not str or not value.strip():
         raise ValueError("A known Pokémon name is required")
-    return value.strip()
+    normal = " ".join(value.split())
+    if normal.casefold() in {"?", "unknown", "unseen", "none", "n/a", "na"}:
+        raise ValueError("Omit unseen opponents rather than invent placeholders")
+    return normal
+
+
+def _group_name(value: str) -> str:
+    """Aggregate cosmetic input differences, not different Pokémon forms."""
+    return _name(value).casefold()
 
 
 def _names(value: str, *, minimum: int, maximum: int) -> tuple[str, ...]:
@@ -162,9 +170,9 @@ def personal_report(rows, *, format_id: str,
     wins = sum(x.result == "W" for x in data)
     losses = sum(x.result == "L" for x in data)
     ties = sum(x.result == "T" for x in data)
-    leads = Counter(x.opponents_seen[0] for x in data)
+    leads = Counter(_group_name(x.opponents_seen[0]) for x in data)
     known_any = Counter(name for x in data
-                        for name in set(x.opponents_seen))
+                        for name in {_group_name(n) for n in x.opponents_seen})
     ready = len(data) >= min_trend_battles
     return {
         "status": ("descriptive_personal_trends_only" if ready
