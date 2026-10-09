@@ -16,6 +16,28 @@ Countercurrent aims to build consistently effective teams from verified mechanic
 - Migrated research battle simulator plus CI tests. Code parity for every special mechanic and empirical policy accuracy remains unproven.
 - Configured GitHub CI and scheduled Game Master checks that generate audit artifacts and review issues.
 
+## Experimental team-coaching contracts (not optimization yet)
+
+A source-only API now accepts **open discovery**, building around an explicitly
+locked Pokémon/core (including exact moves), or a complete submitted 3v3
+team for review. It enumerates alternative fast moves, charged moves,
+single-slot species replacements and lead/team orders. It never silently
+fills unknown equipped moves, changes a locked slot, or treats source pool
+access as live legality. Edits are **unranked hypotheses**, not suggestions
+shown as improvements.
+
+The [team coaching and feedback design](docs/TEAM_COACHING_AND_LEARNING.md)
+explains how a future independently validated evaluator must compare changes
+using identical opponent scenarios, seeds and counterstrategies, report
+uncertainty, and distinguish observational outcome feedback from causal proof.
+The [source precomputation inventory](countercurrent/precomputation_contracts.py)
+audits every source form, all 4,096 IV spreads/form and source-declared ordinary
+move-slot possibilities. **This is an exhaustive work plan, not completed
+precomputation or simulated rankings.** Full contingent 3v3 human battle trees
+cannot be promised as exhaustively precomputed. No team submission or private
+result is stored or transmitted by these pure APIs; model training still
+requires explicit consent and independent evidence validation.
+
 ## Run locally
 
 Requirements: Python 3.12+; the core tools use the Python standard library.

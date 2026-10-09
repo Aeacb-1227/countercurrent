@@ -58,6 +58,35 @@ The user's collection remains a blank slate: **every Pokémon is ownership
 unknown until deliberately verified afresh**.
 
 
+## New product requirements — exhaustive source coverage and learning coach
+
+- Python-first **precompute all finite independently verified input spaces**:
+  no silently excluded forms/movesets/IVs, a source-versioned complete
+  inventory, cache invalidation by dependency, and explicit unsupported
+  mechanics/legality exceptions. Full stochastic 3v3 decision trees are
+  combinatorially unbounded in practice; use adaptive cached search there.
+- Support **unconstrained team discovery**, **build around an individual
+  Pokémon or a 2–3 member core**, optionally **lock exact moves and positions**,
+  and **review a pasted/imported complete team**. Review one-move substitutions,
+  lead/order changes, full Pokémon replacements and role/strategy advice.
+- Do not silently alter submitted teams. Generate defensible proposals with
+  paired, independently validated 3v3 evaluations, broad opponent evidence,
+  uncertainty, and transparent trade-offs. User can accept, decline or modify
+  any suggestion; the original remains playable.
+- Collect opt-in subsequent outcomes for **both accepted and rejected advice**,
+  separately track actual played team and potential confounders. Different
+  subsequent opponents cannot establish the unplayed counterfactual. Only
+  gated, audited training and real future holdouts can justify evolving
+  recommendations.
+- Initial **contract foundation**: see
+  `countercurrent/team_coaching_contracts.py`,
+  `countercurrent/precomputation_contracts.py`,
+  `countercurrent/recommendation_feedback.py`, and
+  `docs/TEAM_COACHING_AND_LEARNING.md`. These are pure APIs and source
+  enumeration/plans, **NOT operational recommendations, complete cache, or
+  trained learner**. Tests are synthetic. Preserve privacy and zero verified
+  owner roster.
+
 ## Mission
 
 Build a lasting, independently verifiable Pokémon GO PvP competitive-intelligence
