@@ -18,6 +18,7 @@ from .backline_evidence import backline_evidence
 from .move_cast_evidence import read_casts, select_casts
 from .move_cast_model import evaluate_casts
 from .matchup_ivs import compare_ivs
+from .candidate_universe import source_candidate_census
 
 
 def _ivs(token: str) -> tuple[int, int, int]:
@@ -33,6 +34,13 @@ def _ivs(token: str) -> tuple[int, int, int]:
 def make_parser() -> argparse.ArgumentParser:
     p=argparse.ArgumentParser(prog="countercurrent")
     sub=p.add_subparsers(dest="command",required=True)
+    universe=sub.add_parser("candidate-universe",
+            help="Exhaustive unranked source census; not game legality or team rankings")
+    universe.add_argument("--species",
+                          help="Show one species/form while still scanning the entire source")
+    universe.add_argument("--summary-only",action="store_true")
+    universe.add_argument("--list-sets",action="store_true",
+                          help="Include all one/two charged-slot combinations for --species")
     stats=sub.add_parser("stats",help="Inspect an explicit IV spread with exact CP arithmetic")
     stats.add_argument("species")
     stats.add_argument("--ivs",type=_ivs,required=True)
@@ -132,6 +140,10 @@ def make_parser() -> argparse.ArgumentParser:
 
 def run(args: list[str]) -> dict:
     ns=make_parser().parse_args(args)
+    if ns.command=="candidate-universe":
+        return source_candidate_census(Catalog.pinned(), species_id=ns.species,
+                                        summary_only=ns.summary_only,
+                                        list_sets=ns.list_sets)
     if ns.command=="compare-ivs":
         other_moves={}
         for token in ns.opponent_fast:

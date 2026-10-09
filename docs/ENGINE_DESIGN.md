@@ -16,6 +16,21 @@ Inputs: versioned Game Master with provenance, PvP rules, CP multipliers, specie
 - Keep individual specimen quality and ownership strictly downstream of candidate search.
 - Distinguish unreleased, released, legal in current cup, unobtainable move, and owned/buildable-now.
 
+### Implemented source-universe census (unranked)
+
+`countercurrent/candidate_universe.py` performs a roster-blind, all-form scan
+of the pinned PvPoke catalog and counts both one- and two-charged-slot source
+possibilities. It includes entries whose upstream release flag is false,
+records an unambiguous canonical source hash, and marks form-change, dynamic
+extra moves and exceptional source moves as requiring mechanics review.
+No owner information, popularity or rarity acts as an input or filter.
+
+**Boundary:** This does *not* independently verify active cup legality,
+obtainability, moveset accessibility, in-game release timing or battle
+performance. Its output is an unranked inventory that must feed future
+verified legality and full-team evaluator stages. The existing
+`Catalog.move_sets` historical two-slot default is unchanged.
+
 ### Layer B: observable practice
 
 Every observation record should include:
