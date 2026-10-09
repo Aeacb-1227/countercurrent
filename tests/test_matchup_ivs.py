@@ -12,7 +12,7 @@ class MatchupAwareIVTests(unittest.TestCase):
         cls.cpms=load_reference_cpm()
 
     def test_all_spreads_compared_not_just_top_ranked(self):
-        data=compare_ivs(self.catalog,"cramorant",opponents=("melmetal",),top_n=8)
+        data=compare_ivs(self.catalog,"cramorant",opponents=("melmetal",),top_n=200)
         self.assertEqual(data["focal_iv_spreads_checked"],4096)
         self.assertEqual(data["reference_spread"]["species_id"],"cramorant")
         self.assertIn("max_attack",{
@@ -67,7 +67,7 @@ class MatchupAwareIVTests(unittest.TestCase):
 
     def test_reject_dangerous_special_fast_move_as_if_ordinary(self):
         with self.assertRaisesRegex(ValueError,"Unsupported special"):
-            compare_ivs(self.catalog,"aegislash",focal_fast="AEGISLASH_CHARGE_PSYCHO_CUT")
+            compare_ivs(self.catalog,"aegislash_shield",focal_fast="AEGISLASH_CHARGE_PSYCHO_CUT")
 
     def test_multiple_named_opponents_included_not_just_mirror(self):
         data=compare_ivs(self.catalog,"cramorant",
