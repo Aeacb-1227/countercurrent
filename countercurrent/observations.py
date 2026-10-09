@@ -10,6 +10,8 @@ from math import exp, log, sqrt
 import json
 from typing import Iterable
 
+from .evidence_schema import require_json_array
+
 KINDS = frozenset({"firsthand", "self_report", "crowdsourced", "published_footage", "tournament"})
 RESULTS = frozenset({"win", "loss", "tie", None})
 
@@ -29,7 +31,8 @@ class Observation:
     result: str | None = None
 
     def __post_init__(self):
-        if not self.source.strip() or not self.battle_id.strip() or not self.format_id.strip() or not self.league.strip():
+        if any(not isinstance(value, str) or not value.strip() for value in
+               (self.source, self.battle_id, self.format_id, self.league)):
             raise ValueError("Missing observation identity or format")
         if self.source_kind not in KINDS or self.result not in RESULTS:
             raise ValueError("Unsupported source kind or result")
@@ -37,12 +40,15 @@ class Observation:
             raise ValueError("observed_date must be a calendar date")
         if self.rating is not None and (type(self.rating) is not int or not 0 <= self.rating <= 5000):
             raise ValueError("Invalid or ungrounded rating")
-        if len(self.opponent_backline) != 2:
-            raise ValueError("Backline must contain two entries (use None for unseen)")
+        if type(self.opponent_backline) is not tuple or len(self.opponent_backline) != 2:
+            raise ValueError("Backline must contain a tuple with two entries (use None for unseen)")
         for token in (self.opponent_lead, *self.opponent_backline):
             if token is not None and (not isinstance(token, str) or not token.strip()):
                 raise ValueError("Invalid observed Pokémon identifier")
-        if any(len(p) != 2 or not all(isinstance(s,str) and s.strip() for s in p) for p in self.opponent_moves_seen):
+        if type(self.opponent_moves_seen) is not tuple or any(
+                type(p) is not tuple or len(p) != 2 or
+                not all(isinstance(s, str) and s.strip() for s in p)
+                for p in self.opponent_moves_seen):
             raise ValueError("Invalid moves-seen pairs")
 
     @classmethod
@@ -50,14 +56,17 @@ class Observation:
         known = {"source", "battle_id", "observed_date", "format_id", "league",
                  "source_kind", "opponent_lead", "opponent_backline",
                  "opponent_moves_seen", "rating", "result"}
-        if set(row) - known:
+        if type(row) is not dict or set(row) - known:
             raise ValueError("Unknown observation fields; schema mismatch")
         copy = dict(row)
         copy["observed_date"] = date.fromisoformat(copy["observed_date"])
         if "opponent_backline" in copy:
-            copy["opponent_backline"] = tuple(copy["opponent_backline"])
+            copy["opponent_backline"] = require_json_array(
+                copy["opponent_backline"], "opponent_backline")
         if "opponent_moves_seen" in copy:
-            copy["opponent_moves_seen"] = tuple(tuple(p) for p in copy["opponent_moves_seen"])
+            values = require_json_array(copy["opponent_moves_seen"], "opponent_moves_seen")
+            copy["opponent_moves_seen"] = tuple(
+                require_json_array(v, "opponent_moves_seen member") for v in values)
         return cls(**copy)
 
 

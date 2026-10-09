@@ -11,6 +11,7 @@ from datetime import date
 import json
 
 from .decision_evidence import KINDS
+from .evidence_schema import require_json_array
 
 
 @dataclass(frozen=True)
@@ -87,7 +88,8 @@ def read_casts(lines):
             if type(info) is not dict or set(info)-context_keys:
                 raise ValueError("Unexpected cast context fields")
             info=dict(info)
-            info["previously_revealed_casts"]=tuple(info.get("previously_revealed_casts",()))
+            info["previously_revealed_casts"]=require_json_array(
+                info.get("previously_revealed_casts",[]), "previously_revealed_casts")
             value["context"]=CastContext(**info)
             value["date"]=date.fromisoformat(value["date"])
             record=CastRecord(**value)

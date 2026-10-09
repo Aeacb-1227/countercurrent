@@ -22,6 +22,11 @@ and rating when reliably known.
 - Do not use the hidden identity of the incoming charged attack as a feature. It is
   revealed to the player **after** the shield choice, not beforehand.
 - Do not infer the unseen second/third Pokémon or unrevealed charged moves.
+- Observed backlines, move sightings, prior shield prompts, revealed opponents
+  and charge histories must be real JSON arrays, not strings. Parsers reject
+  scalar or malformed nested values rather than misreading their characters
+  as multiple independently observed Pokémon or moves. Direct Python evidence
+  records use immutable tuples after validation.
 - Do not merge decisions across cups, leagues, source types, or player roles.
 - Do not train and evaluate on separate decisions from the same battle.
 - Exact duplicate shield event IDs are counted once, and contradictory records
