@@ -9,6 +9,7 @@ from collections import Counter
 from datetime import date
 
 from .observations import KINDS
+from .evidence_schema import validate_evidence_bounds
 
 
 def _missing_reveals(revealed, observed):
@@ -50,10 +51,12 @@ def backline_evidence(rows, *, as_of: date, format_id: str, league: str,
         raise ValueError("Invalid explicit revealed Pokémon")
     if len(set(revealed_backline)) != len(revealed_backline):
         raise ValueError("Repeated revealed backline requires independent specimen verification")
-    if rating_min is not None and rating_max is not None and rating_min>rating_max:
-        raise ValueError("Invalid rating bounds")
-    if (min_relevant_battles<1 or min_complete_battles<1 or
-            not 0<=min_complete_fraction<=1):
+    validate_evidence_bounds(max_age_days=max_age_days,
+                             rating_min=rating_min, rating_max=rating_max)
+    if (type(min_relevant_battles) is not int or min_relevant_battles < 1 or
+            type(min_complete_battles) is not int or min_complete_battles < 1 or
+            type(min_complete_fraction) not in (int,float) or
+            not 0 <= min_complete_fraction <= 1):
         raise ValueError("Invalid confidence gating")
 
     unique={}

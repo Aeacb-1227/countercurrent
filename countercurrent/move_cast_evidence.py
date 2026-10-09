@@ -11,7 +11,7 @@ from datetime import date
 import json
 
 from .decision_evidence import KINDS
-from .evidence_schema import require_json_array
+from .evidence_schema import require_json_array, validate_evidence_bounds
 
 
 @dataclass(frozen=True)
@@ -137,8 +137,8 @@ def select_casts(events, *, as_of: date, format_id: str, league: str,
             source_kind not in KINDS or role not in ("self","opponent") or
             not species or type(max_age_days) is not int or max_age_days<0):
         raise ValueError("Invalid cast selection")
-    if rating_min is not None and rating_max is not None and rating_min>rating_max:
-        raise ValueError("Invalid rating band")
+    validate_evidence_bounds(max_age_days=max_age_days,
+                             rating_min=rating_min, rating_max=rating_max)
     seen={}
     for e in events:
         if e.key in seen and e!=seen[e.key]:

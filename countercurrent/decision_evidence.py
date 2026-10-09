@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 import json
 
-from .evidence_schema import require_json_array
+from .evidence_schema import require_json_array, validate_evidence_bounds
 
 KINDS = {"firsthand", "crowdsourced", "published_footage", "tournament"}
 
@@ -72,10 +72,13 @@ def load_events(lines):
 
 def scope_events(events, *, format_id, league, source_kind, role, as_of,
                  max_age_days=30, rating_min=None, rating_max=None):
-    if source_kind not in KINDS or role not in ("opponent", "self") or max_age_days < 0 or not format_id or not league:
+    if (type(as_of) is not date or
+            source_kind not in KINDS or role not in ("opponent", "self") or
+            not isinstance(format_id,str) or not format_id.strip() or
+            not isinstance(league,str) or not league.strip()):
         raise ValueError("Invalid evidence scope")
-    if rating_min is not None and rating_max is not None and rating_min > rating_max:
-        raise ValueError("Invalid rating bounds")
+    validate_evidence_bounds(max_age_days=max_age_days,
+                             rating_min=rating_min, rating_max=rating_max)
     unique = {}
     for e in events:
         if e.key in unique and unique[e.key] != e:
