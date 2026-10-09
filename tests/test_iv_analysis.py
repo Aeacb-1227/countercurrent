@@ -26,14 +26,16 @@ class IVAnalysisTests(unittest.TestCase):
         self.assertEqual(len(a.top_n_by_stat_product),2)
         self.assertTrue(all(x>=10 for x in a.top_stat_product.ivs))
 
-    def test_level_floor_disqualifies_synthetic_mythical_reference(self):
+    def test_reference_below_floor_never_makes_actual_candidate_below_floor(self):
         species=self.catalog.species["darkrai"]
         self.assertEqual(species["defaultIVs"]["cp1500"][0],1)
         self.assertGreater(species["levelFloor"],1)
         summary=iv_options(species,self.cpms)
         self.assertEqual(summary.examined,4096)
-        self.assertEqual(summary.eligible,0)
-        self.assertIsNone(summary.top_stat_product)
+        self.assertGreater(summary.eligible,0)
+        self.assertIsNotNone(summary.top_stat_product)
+        self.assertGreaterEqual(summary.top_stat_product.level,species["levelFloor"])
+        self.assertTrue(all(x.level >= species["levelFloor"] for x in summary.top_n_by_stat_product)
 
     def test_binary_search_equal_to_exhaustive_linear_scan(self):
         for name in ("cramorant","altaria","quagsire","melmetal","shuckle","darkrai"):
