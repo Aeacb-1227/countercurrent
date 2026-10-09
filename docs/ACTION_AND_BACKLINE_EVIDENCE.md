@@ -77,7 +77,7 @@ It reports:
 - **complete_backlines** and **censored_matched_backlines**: information quality;
 - **partial_cases_excluded_as_unknown**: incomplete cases with enough unobserved slots to contain all the requested but not-yet-seen Pokémon; these remain uncertain;
 - **observations_incompatible_with_reveal**: observed members leave too few unobserved slots for the full requested reveal (includes completely revealed contradictions). These are logically excluded from the *query*, not evidence of a population-wide absence;
-- **candidate_cooccurrences**: observed unordered pairs only, with descriptive identification bounds that are *not* calibrated win probabilities or posterior odds.
+- **candidate_cooccurrences**: observed unordered pairs only, with descriptive identification bounds that are *not* calibrated win probabilities or posterior odds. Each candidate has its own `compatible_censored_battles` and `incompatible_censored_battles`: only a partial observation whose *already seen* members can fit the proposed complete pair contributes to that pair's upper bound. A third, incompatible observed member cannot be wished away as an unknown slot, while entirely unseen slots remain uncertain.
 
 The gate requires substantial counts and a sufficiently high complete-reveal fraction. **Even when it passes**, completing a battle and revealing a third Pokémon is a nonrandom event: team frequencies may be heavily affected by opponent surrender, alignment and battle duration. The apparent proportions of fully revealed teams are therefore not necessarily frequencies in matchmaking.
 

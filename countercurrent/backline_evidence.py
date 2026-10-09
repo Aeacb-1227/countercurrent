@@ -93,19 +93,31 @@ def backline_evidence(rows, *, as_of: date, format_id: str, league: str,
             ruled_out_by_observed_slots+=1
 
     complete=[r for r in positive if all(x is not None for x in r.opponent_backline)]
-    censored=len(positive)-len(complete)
+    partial=[r for r in positive if any(x is None for x in r.opponent_backline)]
+    censored=len(partial)
     counts=Counter(tuple(sorted(r.opponent_backline)) for r in complete)
     total=len(positive)
     candidates=[]
     for team,count in sorted(counts.items(),key=lambda kv:(-kv[1],kv[0]))[:top_n]:
-        # Pessimistic lower and permissive upper logical identification bounds
-        # *within this positively matched sample*, not population CIs.
+        # A partially seen battle can contribute to the upper bound for THIS
+        # pair only when every observed member fits that pair (with multiplicity).
+        # All censored rows count toward the denominator and coverage, but a
+        # known incompatible member cannot possibly become the requested pair.
+        compatible=sum(
+            _missing_reveals(
+                [member for member in r.opponent_backline if member is not None],
+                team,
+            ) == 0
+            for r in partial
+        )
         candidates.append({
             "unordered_backline":list(team),
             "fully_observed_battles":count,
+            "compatible_censored_battles":compatible,
+            "incompatible_censored_battles":censored-compatible,
             "share_among_complete_observations":count/len(complete),
             "observed_sample_lower_bound":count/total if total else 0,
-            "permissive_upper_bound":(count+censored)/total if total else 1,
+            "permissive_upper_bound":(count+compatible)/total if total else 1,
         })
     coverage=len(complete)/total if total else 0
     status=("exploratory_observed_cooccurrences" if
@@ -124,8 +136,9 @@ def backline_evidence(rows, *, as_of: date, format_id: str, league: str,
         "complete_reveal_coverage":coverage,
         "candidate_cooccurrences":candidates,
         "warning":("Observed complete-team frequencies are subject to reveal/survivorship "
-                   "and source-selection bias. Bounds are descriptive logical ranges, "
-                   "not calibrated probabilities. Only observed members and the "
-                   "number of remaining slots can rule out a reveal; otherwise "
-                   "unseen slots never count as absences."),
+                   "and source-selection bias. Candidate-specific bounds exclude "
+                   "censored records whose observed members contradict that pair; "
+                   "they are descriptive logical ranges, not calibrated probabilities. "
+                   "Unseen slots never count as absences without incompatible "
+                   "positively observed members."),
     }

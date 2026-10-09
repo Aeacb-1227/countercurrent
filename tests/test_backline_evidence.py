@@ -47,6 +47,41 @@ class HiddenBacklineEvidenceTests(unittest.TestCase):
         self.assertEqual(result["candidate_cooccurrences"][0]["permissive_upper_bound"],1.)
         self.assertEqual(result["complete_reveal_coverage"],.5)
 
+    def test_candidate_bounds_exclude_incompatible_censored_members(self):
+        rows=[team(i) for i in range(20)]
+        rows += [team(i+100,second="quagsire",third="skeledirge")
+                 for i in range(5)]
+        rows += [team(i+200,second="cramorant",third=None) for i in range(10)]
+        rows += [team(i+300,second="quagsire",third=None) for i in range(7)]
+        rows += [team(i+400,second=None,third=None) for i in range(3)]
+        result=analyze(rows)
+        self.assertEqual(result["positive_reveal_matches"],45)
+        self.assertEqual(result["censored_matched_backlines"],20)
+        cases={tuple(item["unordered_backline"]):item
+               for item in result["candidate_cooccurrences"]}
+        first=cases[("altaria","cramorant")]
+        second=cases[("quagsire","skeledirge")]
+        self.assertEqual(first["compatible_censored_battles"],13)
+        self.assertEqual(first["incompatible_censored_battles"],7)
+        self.assertAlmostEqual(first["observed_sample_lower_bound"],20/45)
+        self.assertAlmostEqual(first["permissive_upper_bound"],33/45)
+        self.assertEqual(second["compatible_censored_battles"],10)
+        self.assertAlmostEqual(second["permissive_upper_bound"],15/45)
+        self.assertLess(first["permissive_upper_bound"],40/45)
+
+    def test_censored_duplicate_member_must_match_pair_multiplicity(self):
+        # Even unusual duplicate-species observations must not match by
+        # set membership alone: two same species need two observed slots.
+        rows=[team(i,second="cramorant",third="cramorant")
+              for i in range(30)]
+        rows += [team(i+100,second="altaria",third=None)
+                 for i in range(10)]
+        result=analyze(rows)
+        case=result["candidate_cooccurrences"][0]
+        self.assertEqual(case["compatible_censored_battles"],0)
+        self.assertEqual(case["incompatible_censored_battles"],10)
+        self.assertAlmostEqual(case["permissive_upper_bound"],30/40)
+
     def test_low_reveal_coverage_abstains(self):
         rows=[team(i) for i in range(5)]
         rows += [team(i+100,third=None) for i in range(35)]
