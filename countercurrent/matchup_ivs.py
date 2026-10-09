@@ -233,11 +233,31 @@ def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=()
     ranked.sort(key=lambda x:(-len(x["reason_codes"]),
                               -x["stats"]["stat_product"],x["stats"]["ivs"]))
     top=ranked[:top_n]
-    # Never hide specified spreads because too many category winners exist.
+    # Guaranteed objective leaders matter more than an arbitrary display cap:
+    # never conceal high Attack, high Defense, high HP, or user-selected IVs.
+    required={"max_stat_product","max_attack","max_defense","max_hp","max_bulk"}
     selected_set={tuple(x) for x in selected_ivs}
     for item in ranked[top_n:]:
-        if tuple(item["stats"]["ivs"]) in selected_set:
+        if (required.intersection(item["reason_codes"]) or
+                tuple(item["stats"]["ivs"]) in selected_set):
             top.append(item)
+    ranks={s.ivs:i for i,s in enumerate(
+        sorted(spreads,key=lambda v:(-v.stat_product,-v.attack,-v.defense,-v.hp,v.ivs)),1)}
+    for item in top:
+        ivs=tuple(item["stats"]["ivs"])
+        s=next(v for v in spreads if v.ivs==ivs)
+        item["stat_product_rank"]=ranks[ivs]
+        item["per_opponent"]=[]
+        for other,move_id,scen,p in tasks:
+            key=scenario_key(other,scen)
+            metric=static_matchup(s,focal_species,scen.stats,p,catalog=catalog,
+                                  focal_fast=fast,opponent_fast=move_id,
+                                  focal_shadow=focal_shadow,opponent_shadow=opponent_shadow)
+            item["per_opponent"].append({
+                "scenario":key,"opponent_ivs":scen.stats.ivs,
+                "metrics":metric,
+                "compared_with_best_stat_product":baseline[key],
+            })
     return {
         "focal_species":focal_id,"focal_fast_move":fast,
         "pinned_snapshot_timestamp":catalog.raw.get("timestamp"),
