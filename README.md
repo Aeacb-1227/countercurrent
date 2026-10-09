@@ -51,7 +51,7 @@ opponents actually seen (one to three), with W/L/T. For example:
 python -m countercurrent.today_log --file "$HOME/.countercurrent/battles.jsonl" add \
   --format great-mega --team "cramorant,melmetal,altaria" \
   --opponents "stunfisk,quagsire" --result L --rating 2050 \
-  --moves "Peck|Dive|Fly;Thunder Shock|Double Iron Bash|Dynamic Punch;Dragon Breath|Moonblast|Flamethrower"
+  --moves "Peck|Surf|Fly;Thunder Shock|Rock Slide|Super Power;Dragon Breath|Sky Attack|Dragon Pulse"
 python -m countercurrent.today_log --file "$HOME/.countercurrent/battles.jsonl" report \
   --format great-mega --team "cramorant,melmetal,altaria"
 ```
