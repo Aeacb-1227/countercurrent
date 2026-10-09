@@ -123,6 +123,14 @@ class ShieldModelTests(unittest.TestCase):
                     EmpiricalShieldModel([shield_event("a")],
                                          min_global_battles=threshold)
 
+    def test_heldout_thresholds_cannot_disable_abstention(self):
+        rows=[shield_event(i) for i in range(8)]
+        for bad in (0, 1, -2, 2.5, True, "12", None):
+            for parameter in ("min_train_battles", "min_test_battles"):
+                with self.subTest(parameter=parameter, value=bad):
+                    with self.assertRaisesRegex(ValueError, "evaluation thresholds"):
+                        evaluate_temporally(rows, **{parameter:bad})
+
     def test_heldout_metrics_ignore_identical_duplicate_rows(self):
         rows=[shield_event(i,day=date(2026,10,1) if i<45
                            else date(2026,10,8),

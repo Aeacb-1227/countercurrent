@@ -105,6 +105,9 @@ def evaluate_temporally(events, *, min_train_battles=30, min_test_battles=10):
     source_kind and actor before evaluation. Returns no claimed calibration
     when tests or model evidence are too sparse.
     """
+    if any(type(n) is not int or n < 2 for n in
+           (min_train_battles, min_test_battles)):
+        raise ValueError("Shield evaluation thresholds must be integer counts of at least two battles")
     events = _deduplicate(events)
     _scope(events)
     train,test=chronological_split(events)
