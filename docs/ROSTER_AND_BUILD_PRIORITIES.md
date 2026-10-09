@@ -8,18 +8,30 @@ The roster is an **optional downstream overlay**. It only becomes relevant
 *after* a separate evidence-backed optimizer ranks candidate species, movesets
 and team compositions.
 
-## Import a prior ownership list, privately
+## Begin with no owned Pokémon
 
-The owner's prior `GBL_OWNED_ROSTER_FLAGS_V2.csv` is accepted directly,
-including the `canonical_species_id`, `ownership_state`, form-unresolved
-flags, and existing provenance notes. Countercurrent **does not** commit that
-CSV or its generated private roster to GitHub.
+The project must initialize to **zero confirmed ownership records**. Past
+collection lists, Elite TM inventories, favorites and previous builds are not
+loaded or treated as current facts.
 
 ```bash
-python -m countercurrent.private_cli roster-import \
-  --input /your/imports/GBL_OWNED_ROSTER_FLAGS_V2.csv \
+python -m countercurrent.private_cli roster-init \
   --output /your/private-data/roster.private.json
 ```
+
+This produces empty `flags` and `specimens` arrays; all exact species and
+forms remain `ownership_unknown`. This roster is downstream of the independent
+evaluation, not an optimizer input. Importing an older CSV remains technically
+possible, but is **explicit opt-in only**, after review and fresh verification:
+
+```bash
+# Optional only when the owner approves a reviewed source:
+python -m countercurrent.private_cli roster-import \
+  --input /your/imports/reviewed-owner-list.csv \
+  --output /your/private-data/reviewed-roster.private.json
+```
+
+Neither command uploads personal collection data to GitHub.
 
 Fields omitted from your collection cannot be interpreted as negative. A
 confirmed owned species with no specimen/move details remains "owned; moves

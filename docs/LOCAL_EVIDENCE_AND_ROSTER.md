@@ -65,37 +65,26 @@ External material can be registered as an HTTPS source reference (no download),
 but must have confirmed source rights **before** training or export permissions
 become effective.
 
-## Personal roster and verified Elite/legacy moves
+## Private roster and verified Elite/legacy moves
 
-The user has an existing positive roster-flag CSV, with separately identified
-regional/Shadow forms and unresolved form notes. **Don't invent negative
-ownership**: a Pokémon omitted from the file is simply unknown. More than one
-individual may be owned per species/form. Each specimen independently stores
-its equipped fast move and 0–2 charged moves, confirmed-vs-unknown move evidence,
-IVs, CP, built state, and Best Buddy status. Missing fields stay unknown.
+**The first-run roster is empty.** Do not assume previously described Pokémon
+or resources are currently owned, and never load historical roster files
+automatically. Every form begins with ownership unknown, not negative.
+Use the local blank initializer:
 
 ```bash
-python -m countercurrent.private_cli roster-import \
-  --input /path/to/GBL_OWNED_ROSTER_FLAGS_V2.csv \
+python -m countercurrent.private_cli roster-init \
   --output "$HOME/private-countercurrent-roster.json"
-python -m countercurrent.private_cli roster-add-specimen \
-  --roster "$HOME/private-countercurrent-roster.json" \
-  --species melmetal --id melmetal-dib \
-  --fast THUNDER_SHOCK --charged DOUBLE_IRON_BASH \
-  --charged DYNAMIC_PUNCH --evidence user_confirmed \
-  --built yes --output "$HOME/private-countercurrent-roster-v2.json"
 python -m countercurrent.private_cli roster-audit \
-  --roster "$HOME/private-countercurrent-roster-v2.json"
+  --roster "$HOME/private-countercurrent-roster.json"
 ```
 
-The last example records an **owner claim**, not automatic video verification.
-PvPoke marking DOUBLE_IRON_BASH as an Elite move is different from the owner
-having it on the exact selected specimen. When a move is equipped and
-owner-confirmed, no speculative Elite TM requirement is assigned.
-
-The tool does not currently track reliable current TM quantities, acquisition
-path or dust/candy costs, nor does a source Elite flag establish a way to obtain
-the move today.
+Only after explicit fresh owner confirmation may a specific specimen be added,
+or a prior CSV manually imported and checked. An individual specimen can
+separately record exact-form ID, equipped fast/charged moves, source evidence,
+IVs, CP, build and Best Buddy status. Omitted details remain unknown.
+Move compatibility is checked against the pinned learnset, not inferred from
+inventory, and Elite labels do not establish current TM access.
 
 ## No strategic ranks or build priorities yet
 

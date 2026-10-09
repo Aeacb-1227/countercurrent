@@ -86,10 +86,13 @@ class Roster:
 
     def ownership(self, species_id: str) -> str:
         match=next((f for f in self.flags if f.species_id==species_id),None)
-        if match is not None:
+        # A concrete recorded specimen overrides a stale unknown flag.
+        if match is not None and match.ownership_state != "ownership_unknown":
             return match.ownership_state
         if any(x.species_id==species_id for x in self.specimens):
             return "owned_confirmed"
+        if match is not None:
+            return "ownership_unknown"
         # An unresolved form may match, but NEVER infer a particular form from it.
         if any(f.ownership_state=="owned_form_unresolved" and (
                 f.species_id=="UNRESOLVED::"+species_id or

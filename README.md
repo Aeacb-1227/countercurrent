@@ -126,23 +126,22 @@ automatically encrypted or securely wiped from backups**. Read
 [private evidence policy](docs/PRIVATE_EVIDENCE_POLICY.md) for details and
 external-source rights limitations.
 
-### Personal roster and Elite move checks
+### Private roster starts completely blank
+
+No historical collection, favorite Pokémon, build, Elite TM count, or
+specimen is loaded by default. Every Pokémon/form starts with ownership
+**unknown**. Initialize an empty local roster:
 
 ```bash
-python -m countercurrent.private_cli roster-import \
-  --input GBL_OWNED_ROSTER_FLAGS_V2.csv \
+python -m countercurrent.private_cli roster-init \
   --output ~/countercurrent-private/roster.private.json
-
-python -m countercurrent.private_cli roster-add-specimen \
-  --roster ~/countercurrent-private/roster.private.json \
-  --species melmetal --id owned-melmetal-1 \
-  --fast THUNDER_SHOCK --charged DOUBLE_IRON_BASH \
-  --charged DYNAMIC_PUNCH --evidence user_confirmed \
-  --built yes --output ~/countercurrent-private/roster-v2.private.json
-
 python -m countercurrent.private_cli roster-audit \
-  --roster ~/countercurrent-private/roster-v2.private.json
+  --roster ~/countercurrent-private/roster.private.json
 ```
+
+The previous ownership CSV is **not imported automatically**. Owners may
+explicitly verify and enter individual specimens later, without changing
+independent strategic candidate discovery or rankings.
 
 Moves are verified against the pinned reference learnset, with Elite and
 legacy flags and explicit evidence status. User-verified equipped moves
@@ -163,7 +162,7 @@ unranked candidate movesets as JSONL, e.g.:
 
 ```bash
 python -m countercurrent.private_cli inspect-movesets \
-  --roster ~/countercurrent-private/roster-v2.private.json \
+  --roster ~/countercurrent-private/roster.private.json \
   --candidates ~/countercurrent-private/unranked-movesets.jsonl \
   --format-id great-mega
 ```

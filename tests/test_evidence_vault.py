@@ -132,6 +132,25 @@ class EvidenceVaultTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"symlink"):
             EvidenceVault(link)
 
+    def test_precreated_files_symlink_is_rejected(self):
+        root=self.work/"redirected-vault"
+        root.mkdir()
+        external=self.work/"external-files"
+        external.mkdir()
+        (root/"files").symlink_to(external,target_is_directory=True)
+        with self.assertRaisesRegex(ValueError,"Symlink evidence files"):
+            EvidenceVault(root)
+        self.assertEqual(list(external.iterdir()),[])
+
+    def test_swapped_files_symlink_is_rejected_on_import(self):
+        external=self.work/"external-files-swap"
+        external.mkdir()
+        self.vault.directory.rmdir()
+        self.vault.directory.symlink_to(external,target_is_directory=True)
+        with self.assertRaisesRegex(ValueError,"Unsafe evidence files"):
+            self.vault.add_file(self.clip,kind="personal_video",today=DAY)
+        self.assertEqual(list(external.iterdir()),[])
+
     def test_prevent_symlink_source_import(self):
         link=self.work/"link.mp4"
         link.symlink_to(self.clip)

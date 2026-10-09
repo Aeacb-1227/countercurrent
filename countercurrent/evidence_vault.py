@@ -85,11 +85,21 @@ class EvidenceVault:
         if self.root.is_symlink():
             raise ValueError("Symlink vault root not allowed")
         self.directory = self.root / "files"
+        # A pre-existing symlink would divert private recordings out of the vault.
+        if self.directory.is_symlink():
+            raise ValueError("Symlink evidence files directory not allowed")
         self.directory.mkdir(mode=0o700, exist_ok=True)
+        self._checked_directory()
         self.registry_path = self.root / "registry.json"
         if not self.registry_path.exists():
             _atomic_json(self.registry_path, {"version": 1, "records": {}})
         self._read()
+
+    def _checked_directory(self):
+        if (self.directory.is_symlink() or
+                self.directory.resolve() != self.root / "files" or
+                not self.directory.is_dir()):
+            raise ValueError("Unsafe evidence files directory")
 
     def _read(self):
         if self.registry_path.is_symlink():
@@ -156,6 +166,7 @@ class EvidenceVault:
             raise ValueError("Source is expired")
         identifier = token_hex(16)
         copied_name = identifier + source.suffix.lower()
+        self._checked_directory()
         dest = self.directory / copied_name
         record = self._record(kind, provenance,
                               self._expiry(kind, keep_days, _now(today)),
@@ -287,6 +298,7 @@ class EvidenceVault:
         return result
 
     def _stored_path(self, file_key: str | None):
+        self._checked_directory()
         if file_key is None:
             return None
         if (not isinstance(file_key, str) or

@@ -61,6 +61,17 @@ class BuildReadinessTests(unittest.TestCase):
         self.assertIn("Elite/legacy",row["next_verification_step"])
         self.assertIn("DOUBLE_IRON_BASH",row["elite_source_flags"])
 
+    def test_invalid_specimen_never_establishes_ready_state(self):
+        entry=inquiry("melmetal","THUNDER_SHOCK",("DOUBLE_IRON_BASH","DYNAMIC_PUNCH"))
+        bad=Specimen("bad","melmetal","PECK",
+                     ("DOUBLE_IRON_BASH","DYNAMIC_PUNCH"),
+                     "user_confirmed",build_ready=True)
+        out=assess_readiness([entry],Roster(specimens=(bad,)),
+                             self.catalog,format_id="great-mega")
+        self.assertEqual(out["readiness_checks"][0]["readiness_state"],
+                         "specimen_source_conflict")
+        self.assertFalse(out["ranking_available"])
+
     def test_unresolved_form_not_assumed_owned(self):
         c=[inquiry("corsola_galarian","ASTONISH",("POWER_GEM","ROCK_BLAST"))]
         roster=Roster(flags=(RosterFlag("UNRESOLVED::corsola","owned_form_unresolved"),))
