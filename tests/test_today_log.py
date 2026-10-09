@@ -42,6 +42,18 @@ class TodayLogTests(unittest.TestCase):
         self.assertFalse(report["meta_population_estimate_available"])
         self.assertFalse(report["eligible_as_opponent_probability_weights"])
 
+    def test_cosmetic_spelling_does_not_create_fake_meta_species(self):
+        report=personal_report(
+            (game(1,opponents=("Stunfisk",)),
+             game(2,opponents=("  stunfisk  ",))),
+            format_id="great-mega")
+        self.assertEqual(len(report["lead_sightings"]),1)
+        self.assertEqual(report["lead_sightings"][0]["count"],2)
+        with self.assertRaisesRegex(ValueError,"Omit unseen"):
+            game(3,opponents=("stunfisk","?"))
+        with self.assertRaisesRegex(ValueError,"Omit unseen"):
+            game(4,opponents=("unknown",))
+
     def test_unknown_opponent_third_stays_unseen(self):
         report=personal_report((game(1,opponents=("stunfisk","cramorant")),),
                                format_id="great-mega")
