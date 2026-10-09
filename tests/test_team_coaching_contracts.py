@@ -51,6 +51,20 @@ class TeamCoachingContractsTests(unittest.TestCase):
         self.assertTrue(sets["cramorant"])
         self.assertTrue(all(x.fast_move=="PECK" and "FLY" in x.charged_moves
                             for x in sets["cramorant"]))
+        existing=TeamIntent("team_review","great-mega",
+            anchors=(TeamAnchor(TeamMember("melmetal","THUNDER_SHOCK",
+                                           ("ROCK_SLIDE",))),),
+            current_team=(fixed.member,TeamMember("cramorant"),
+                          TeamMember("altaria")))
+        self.assertEqual(existing.current_team[0].species_id,"melmetal")
+        with self.assertRaisesRegex(ValueError,"anchored fast"):
+            TeamIntent("team_review","great-mega",
+                anchors=(TeamAnchor(TeamMember("melmetal","INCINERATE")),),
+                current_team=existing.current_team)
+        with self.assertRaisesRegex(ValueError,"anchored charged"):
+            TeamIntent("team_review","great-mega",
+                anchors=(TeamAnchor(TeamMember("melmetal",charged_moves=("ICE_BEAM",))),),
+                current_team=existing.current_team)
 
     def test_full_roster_blind_one_slot_replacement_coverage(self):
         team=(TeamMember("melmetal"),TeamMember("cramorant"),TeamMember("altaria"))
