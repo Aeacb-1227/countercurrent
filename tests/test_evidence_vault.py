@@ -45,6 +45,19 @@ class EvidenceVaultTests(unittest.TestCase):
         effective=self.vault.modify(entry,allow_training=False,today=DAY)
         self.assertFalse(effective["can_train"])
 
+    def test_usage_gate_blocks_unapproved_training_and_export(self):
+        entry=self.vault.add_file(self.clip,kind="personal_video",today=DAY)
+        with self.assertRaises(PermissionError):
+            self.vault.require_access(entry,purpose="analysis",today=DAY)
+        self.vault.modify(entry,status="reviewed",today=DAY)
+        self.assertTrue(self.vault.require_access(entry,purpose="analysis",today=DAY)["permitted"])
+        with self.assertRaises(PermissionError):
+            self.vault.require_access(entry,purpose="training",today=DAY)
+        with self.assertRaises(PermissionError):
+            self.vault.require_access(entry,purpose="export",today=DAY)
+        self.vault.modify(entry,allow_training=True,today=DAY)
+        self.assertTrue(self.vault.require_access(entry,purpose="training",today=DAY)["permitted"])
+
     def test_external_rights_must_be_confirmed_for_training(self):
         entry=self.vault.add_reference(source_url="https://example.org/video",
                                         provenance="human_gbl",today=DAY)
@@ -110,6 +123,14 @@ class EvidenceVaultTests(unittest.TestCase):
                          provenance="mixed_human_bot",rights_confirmed=True,today=DAY)
         effective=self.vault.modify(entry,status="reviewed",today=DAY)
         self.assertFalse(effective["can_train"])
+
+    def test_symlinked_vault_root_is_not_allowed(self):
+        target=self.work/"actual"
+        target.mkdir()
+        link=self.work/"symlink-private"
+        link.symlink_to(target)
+        with self.assertRaisesRegex(ValueError,"symlink"):
+            EvidenceVault(link)
 
     def test_prevent_symlink_source_import(self):
         link=self.work/"link.mp4"
