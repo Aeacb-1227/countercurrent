@@ -1,0 +1,124 @@
+import json
+import unittest
+from dataclasses import asdict
+from datetime import date, timedelta
+
+from countercurrent.catalog import Catalog
+from countercurrent.move_cast_evidence import (
+    CastContext,CastRecord,read_casts,select_casts,validate_casts_against_catalog,
+)
+from countercurrent.move_cast_model import CastMixBaseline,evaluate_casts
+
+
+def cast(i, *, move="FLY", name="cramorant", opponent="melmetal",
+         prior=(), kind="firsthand", role="opponent",
+         day=date(2026,10,8), source="video", id="1", rating=2050):
+    ctx=CastContext("great-mega","great",kind,role,name,opponent,1,1,prior)
+    return CastRecord(source,str(i),id,day,ctx,move,f"video_{i}.mp4#00:39",rating)
+
+
+def raw(row):
+    value=asdict(row)
+    value["date"]=row.date.isoformat()
+    return json.dumps(value)
+
+
+class CastEvidenceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog=Catalog.pinned()
+
+    def test_cast_round_trip(self):
+        x=(cast(1),cast(2,prior=("DIVE",)))
+        self.assertEqual(read_casts(map(raw,x)),x)
+
+    def test_no_label_leak_into_context(self):
+        x=json.loads(raw(cast(1)))
+        x["context"]["cast_move"]="FLY"
+        with self.assertRaisesRegex(ValueError,"Unexpected cast context"):
+            read_casts((json.dumps(x),))
+
+    def test_unknown_fields_rejected(self):
+        x=json.loads(raw(cast(1)))
+        x["opponent_future_switch"]="altaria"
+        with self.assertRaisesRegex(ValueError,"Unexpected cast"):
+            read_casts((json.dumps(x),))
+
+    def test_conflicting_cast_label_for_same_event_fails(self):
+        with self.assertRaisesRegex(ValueError,"Conflicting"):
+            read_casts(map(raw,(cast(1),cast(1,move="DIVE"))))
+
+    def test_known_legal_casts_validate(self):
+        self.assertTrue(validate_casts_against_catalog((cast(1,move="DIVE"),cast(2,move="FLY")),self.catalog))
+
+    def test_unknown_move_or_species_fails(self):
+        with self.assertRaisesRegex(ValueError,"not a selectable"):
+            validate_casts_against_catalog((cast(1,move="MEGA_RAY"),),self.catalog)
+        with self.assertRaisesRegex(ValueError,"Unknown species"):
+            validate_casts_against_catalog((cast(2,name="fake_mon"),),self.catalog)
+
+    def test_dynamic_extra_is_not_ordinary_charged_pool(self):
+        with self.assertRaisesRegex(ValueError,"not a selectable"):
+            validate_casts_against_catalog(
+                (cast(1,name="beedrill_mega",move="FELL_STINGER_PLUS"),),self.catalog)
+
+    def test_rating_filters_and_scope(self):
+        rows=(cast(1),cast(2,kind="tournament"),cast(3,rating=None),
+              cast(4,role="self"),cast(5,name="altaria"))
+        selected=select_casts(rows,as_of=date(2026,10,9),format_id="great-mega",
+                 league="great",source_kind="firsthand",role="opponent",
+                 species="cramorant",rating_min=1900,rating_max=2100)
+        self.assertEqual(len(selected),1)
+
+
+class CastModelTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog=Catalog.pinned()
+
+    def test_small_sample_abstains(self):
+        model=CastMixBaseline([cast(i) for i in range(5)],self.catalog)
+        self.assertIsNone(model.predict(cast(100).context)["probabilities"])
+
+    def test_never_claim_equipped_two_moves(self):
+        rows=[cast(i,move="FLY" if i%4 else "DIVE") for i in range(50)]
+        prediction=CastMixBaseline(rows,self.catalog).predict(cast("new").context)
+        self.assertEqual(prediction["status"],"exploratory_cast_frequencies")
+        self.assertEqual(set(prediction["probabilities"]),set(self.catalog.species["cramorant"]["chargedMoves"]))
+        self.assertAlmostEqual(sum(prediction["probabilities"].values()),1)
+        self.assertIn("NOT equipped",prediction["warning"])
+
+    def test_cast_model_is_not_outcome_leakage(self):
+        rows=[cast(i,move="FLY" if i%2 else "DIVE") for i in range(50)]
+        model=CastMixBaseline(rows,self.catalog)
+        one=model.predict(cast(100,move="FLY").context)
+        two=model.predict(cast(100,move="DIVE").context)
+        self.assertEqual(one,two)
+
+    def test_mixed_league_abstains_at_fit(self):
+        rows=[cast(1),CastRecord("v","2","1",date(2026,10,9),
+                                CastContext("ultra","ultra","firsthand","opponent",
+                                            "cramorant","melmetal",1,1),"FLY","v.mp4")]
+        with self.assertRaisesRegex(ValueError,"Mixed"):
+            CastMixBaseline(rows,self.catalog)
+
+    def test_temporal_scores_only_after_minimum_support(self):
+        rows=[cast(i,day=date(2026,9,1)+timedelta(days=i),
+                   move="FLY" if i%3 else "DIVE") for i in range(80)]
+        result=evaluate_casts(rows,self.catalog)
+        self.assertEqual(result["status"],"evaluated_on_held_out_sample")
+        self.assertEqual(result["test_battles"],20)
+        self.assertGreaterEqual(result["model_log_loss"],0)
+
+    def test_small_holdout_abstains(self):
+        rows=[cast(i) for i in range(8)]
+        result=evaluate_casts(rows,self.catalog)
+        self.assertEqual(result["status"],"insufficient_evidence")
+
+    def test_conflicting_cast_training_labels_are_rejected(self):
+        with self.assertRaisesRegex(ValueError,"Conflicting"):
+            CastMixBaseline((cast(1),cast(1,move="DIVE")),self.catalog)
+
+
+if __name__=="__main__":
+    unittest.main()
