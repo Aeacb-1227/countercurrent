@@ -68,6 +68,18 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             cpm_for(56, self.cpms)
 
+    def test_source_level_floor_cannot_be_overridden(self):
+        p = self.catalog.species["darkrai"]
+        self.assertGreater(p["levelFloor"],1)
+        with self.assertRaisesRegex(ValueError,"cannot override"):
+            best_legal_level(p,(0,0,0),self.cpms,min_level=1)
+
+    def test_explicit_stricter_floor_is_permitted(self):
+        p = self.catalog.species["cramorant"]
+        calculated = best_legal_level(p,(0,0,0),self.cpms,min_level=25)
+        self.assertIsNotNone(calculated)
+        self.assertGreaterEqual(calculated.level,25)
+
     def test_under_cap_no_feasible_power_up(self):
         p = self.catalog.species["melmetal"]
         self.assertIsNone(best_legal_level(p, (15,15,15), self.cpms, cp_cap=10, min_level=15))
