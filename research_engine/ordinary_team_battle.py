@@ -202,6 +202,24 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
     return None
 
 
+def _post_charged_switch(side: SideState, policy: Policy) -> tuple[SideState, int | None]:
+    """Model a voluntary swap at the *end* of the charged sequence.
+
+    The 2026 official rule says this special swap costs zero PvP turns.
+    No switch is attempted when cooldown is active, the active Pokémon has
+    fainted, or a Fast Attack remains pending. The latter is conservative
+    until fast-leak/post-charge alignment is independently replay-verified.
+    """
+    if (policy.switch != "after_charge_first" or side.switch_clock != 0
+            or side.pending_fast or side.current.combatant.hp <= 0):
+        return side, None
+    eligible = [i for i in side.remaining if i != side.active]
+    if not eligible:
+        return side, None
+    target = eligible[0]
+    return side.swap(target), target
+
+
 def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Policy,
             policy_defender: Policy, rng: Random | None) -> tuple[SideState, SideState, str]:
     attacking = actor.current.combatant
@@ -323,7 +341,6 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     events: list[str] = []
     rng = Random(chance_seed) if chance_seed is not None else None
     turns = 0
-    post_charged_pause = False
     for _ in range(max_events):
         if not a.remaining or not b.remaining:
             winner = "a" if a.remaining else "b" if b.remaining else None
@@ -333,12 +350,6 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             return BattleRecord(None, "turn_cap", turns, a, b, tuple(events), oracle_assumptions)
         if state_observer is not None:
             state_observer(a, b, turns)
-        if post_charged_pause:
-            a, b = _fast_completions(a, b)
-            a, b = a.tick(), b.tick()
-            turns += 1
-            post_charged_pause = False
-            continue
         ca = _charged_choice(a, policy_a) if not a.pending_fast else None
         cb = _charged_choice(b, policy_b) if not b.pending_fast else None
         caught_a = caught_b = False
@@ -383,7 +394,15 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             b = replace(b, switch_clock=max(0, b.switch_clock - 1),
                         pending_fast=1 if b.pending_fast > 1 else 0)
             turns += 1
-            post_charged_pause = True
+            # The end-of-charge UI exposes a zero-turn switch opportunity.
+            # Apply it *after* charged effects, Fast Attack leak/completion
+            # and elapsed-turn cooldown, without consuming another turn.
+            a, next_a = _post_charged_switch(a, policy_a)
+            b, next_b = _post_charged_switch(b, policy_b)
+            if next_a is not None:
+                events.append(f"a:post_charge_swap:{next_a}:turn={turns}")
+            if next_b is not None:
+                events.append(f"b:post_charge_swap:{next_b}:turn={turns}")
             continue
         ta = _voluntary_target(a, b, policy_a, policy_b, turns) if not a.pending_fast else None
         tb = _voluntary_target(b, a, policy_b, policy_a, turns) if not b.pending_fast else None
