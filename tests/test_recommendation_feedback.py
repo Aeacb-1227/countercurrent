@@ -38,6 +38,20 @@ class RecommendationFeedbackTests(unittest.TestCase):
             feedback_review([same,replace(same,decision="rejected")],
                             advice_id="advice-1",format_id="great-mega")
 
+    def test_one_battle_two_distinct_advice_ids(self):
+        a=outcome(1)
+        b=replace(a,advice_id="second-advice",decision="rejected")
+        one=feedback_review([a,b,a],advice_id="advice-1",format_id="great-mega")
+        two=feedback_review([a,b],advice_id="second-advice",format_id="great-mega")
+        self.assertEqual(one["outcomes_by_decision"]["accepted"]["battles"],1)
+        self.assertEqual(two["outcomes_by_decision"]["rejected"]["battles"],1)
+
+    def test_underlying_battle_facts_cannot_contradict(self):
+        a=outcome(1)
+        b=replace(a,advice_id="second-advice",result="loss")
+        with self.assertRaisesRegex(ValueError,"underlying battle facts"):
+            feedback_review([a,b],advice_id="advice-1",format_id="great-mega")
+
     def test_consent_does_not_alone_trigger_auto_training(self):
         report=feedback_review([outcome(1,consent=True)],
                                advice_id="advice-1",format_id="great-mega")
