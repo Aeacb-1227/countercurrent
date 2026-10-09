@@ -99,6 +99,42 @@ All three commands **abstain or return explicitly observational evidence** when 
 
 See [action and hidden-team evidence](docs/ACTION_AND_BACKLINE_EVIDENCE.md) for event formats, confidence gates, and validation limits.
 
+## Private recordings, personal roster and build-priority wishlist
+
+Countercurrent now provides **local-only**, consent-based recording/evidence
+storage and an account roster overlay. It does not transfer personal recordings
+or ownership data to GitHub.
+
+```bash
+# Retain your battle recording locally for 30 days by default:
+python -m countercurrent.personal_cli vault-add --file /path/to/battle.mp4 --kind recording --origin private_human --rights user_provided_with_rights --consent
+
+# Review and remove local evidence:
+python -m countercurrent.personal_cli vault-list
+python -m countercurrent.personal_cli vault-delete --id ASSET_ID --confirm
+python -m countercurrent.personal_cli vault-prune --confirm
+
+# Import previously confirmed ownership flags into a private roster:
+python -m countercurrent.personal_cli roster-import --csv /path/to/GBL_OWNED_ROSTER_FLAGS_V2.csv
+python -m countercurrent.personal_cli roster-list
+
+# Verify a specific Pokémon's reported equipped Elite/legacy moves:
+python -m countercurrent.personal_cli roster-audit --specimen-id MY_SPECIMEN_ID
+
+# Overlay the private roster only AFTER unbiased competitive scoring:
+python -m countercurrent.personal_cli wishlist --candidates independent_scored_candidates.json
+```
+
+The wishlist never alters upstream competitive scores; it distinguishes
+confirmed missing, confirmed ownership with unverified moves/build readiness,
+unresolved form, and completely unknown ownership. The current code does
+**not** yet produce proven independent candidate/team scores.
+
+The local vault is not cloud storage, does not encrypt files at rest, and
+does not automatically analyze videos. External evidence must have a verified
+rights basis and provenance. Default expiry is recorded, but cleanup runs
+only when explicitly invoked. See [private evidence and roster instructions](docs/PRIVATE_EVIDENCE_AND_ROSTER.md).
+
 ## Planned progression
 
 1. Complete automated independent source checks, source-revision gates and current rules/availability verification.
