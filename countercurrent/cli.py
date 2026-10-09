@@ -19,6 +19,7 @@ from .move_cast_evidence import read_casts, select_casts
 from .move_cast_model import evaluate_casts
 from .matchup_ivs import compare_ivs
 from .candidate_universe import source_candidate_census
+from .source_cup_filters import source_cup_filter_audit
 
 
 def _ivs(token: str) -> tuple[int, int, int]:
@@ -41,6 +42,12 @@ def make_parser() -> argparse.ArgumentParser:
     universe.add_argument("--summary-only",action="store_true")
     universe.add_argument("--list-sets",action="store_true",
                           help="Include all one/two charged-slot combinations for --species")
+    cup_rules=sub.add_parser("source-cup-filters",
+            help="Unranked pinned-source include/exclude audit; current legality unverified")
+    cup_rules.add_argument("--cup",required=True)
+    cup_rules.add_argument("--cap",type=int,default=1500)
+    cup_rules.add_argument("--species")
+    cup_rules.add_argument("--summary-only",action="store_true")
     stats=sub.add_parser("stats",help="Inspect an explicit IV spread with exact CP arithmetic")
     stats.add_argument("species")
     stats.add_argument("--ivs",type=_ivs,required=True)
@@ -140,6 +147,10 @@ def make_parser() -> argparse.ArgumentParser:
 
 def run(args: list[str]) -> dict:
     ns=make_parser().parse_args(args)
+    if ns.command=="source-cup-filters":
+        return source_cup_filter_audit(Catalog.pinned(),cup_name=ns.cup,
+                                        cp_cap=ns.cap,species_id=ns.species,
+                                        summary_only=ns.summary_only)
     if ns.command=="candidate-universe":
         return source_candidate_census(Catalog.pinned(), species_id=ns.species,
                                         summary_only=ns.summary_only,

@@ -31,6 +31,17 @@ performance. Its output is an unranked inventory that must feed future
 verified legality and full-team evaluator stages. The existing
 `Catalog.move_sets` historical two-slot default is unchanged.
 
+### Pinned-source cup filter audit (not live legality)
+
+`countercurrent/source_cup_filters.py` evaluates known include/exclude
+rules from the pinned PvPoke `cups` section against **all** source species.
+It refuses unknown filter types/schema, preserves cap-specific filter scopes,
+and never treats a third-party release flag as an automatic exclusion.
+The source filter matches are *hypotheses*, not current GO cup legalities.
+Other cup fields, IV/CP feasibility, Niantic releases, special rules and
+move access are marked unapplied. This supplies a reviewable input to future
+separately verified format/legality checks, not a production ranked pool.
+
 ### Layer B: observable practice
 
 Every observation record should include:

@@ -47,6 +47,18 @@ or a competitive team search. Form changes, dynamic moves, third-party release
 flags, Elite/legacy access and active cup rules remain separate review gates.
 No strategic rankings or personal build priorities are emitted.
 
+Inspect pinned PvPoke **source cup filter hypotheses** (not verified active
+league rules). This applies declared include/exclude filters but explicitly
+leaves obtainability, CP/level constraints, source overrides, and current
+format status unverified:
+
+```bash
+python -m countercurrent.cli source-cup-filters --cup colormega --cap 1500 --summary-only
+python -m countercurrent.cli source-cup-filters --cup colormega --cap 1500 --species typhlosion
+```
+
+No third-party cup entry independently proves that a format is active today.
+
 Inspect **all source-declared** two-charge-slot move combinations and access flags,
 without meta rank filtering:
 
