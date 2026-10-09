@@ -15,6 +15,8 @@ from .shield_model import evaluate_temporally
 from .action_evidence import read_opportunities, scope_opportunities
 from .action_model import evaluate_actions
 from .backline_evidence import backline_evidence
+from .move_cast_evidence import read_casts, select_casts
+from .move_cast_model import evaluate_casts
 
 
 def _ivs(token: str) -> tuple[int, int, int]:
@@ -97,11 +99,34 @@ def make_parser() -> argparse.ArgumentParser:
     backline.add_argument("--rating-max",type=int)
     backline.add_argument("--days",type=int,default=30)
     backline.add_argument("--top",type=int,default=10)
+    cast=sub.add_parser("evaluate-casts",
+           help="Evaluate observed charge-cast frequencies, not equipped movesets or bait intent")
+    cast.add_argument("--input",required=True)
+    cast.add_argument("--format-id",required=True)
+    cast.add_argument("--league",required=True)
+    cast.add_argument("--source-kind",required=True)
+    cast.add_argument("--role",choices=["self","opponent"],required=True)
+    cast.add_argument("--species",required=True)
+    cast.add_argument("--as-of",type=date.fromisoformat,required=True)
+    cast.add_argument("--rating-min",type=int)
+    cast.add_argument("--rating-max",type=int)
+    cast.add_argument("--days",type=int,default=30)
     return p
 
 
 def run(args: list[str]) -> dict:
     ns=make_parser().parse_args(args)
+    if ns.command=="evaluate-casts":
+        evidence=read_casts(Path(ns.input).read_text(encoding="utf-8").splitlines())
+        rows=select_casts(evidence,as_of=ns.as_of,format_id=ns.format_id,
+                    league=ns.league,source_kind=ns.source_kind,
+                    role=ns.role,species=ns.species,max_age_days=ns.days,
+                    rating_min=ns.rating_min,rating_max=ns.rating_max)
+        catalog=Catalog.pinned()
+        result=evaluate_casts(rows,catalog)
+        return {"selected_casts":len(rows),"species":ns.species,
+                "source_snapshot":catalog.raw.get("timestamp"),"validation":result,
+                "note":"Observed casts, not the opponent's equipped moves or bait intention."}
     if ns.command=="evaluate-actions":
         events=read_opportunities(Path(ns.input).read_text(encoding="utf-8").splitlines())
         rows=scope_opportunities(events,as_of=ns.as_of,format_id=ns.format_id,
