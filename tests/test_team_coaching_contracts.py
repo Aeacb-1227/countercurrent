@@ -51,6 +51,30 @@ class TeamCoachingContractsTests(unittest.TestCase):
         self.assertTrue(sets["cramorant"])
         self.assertTrue(all(x.fast_move=="PECK" and "FLY" in x.charged_moves
                             for x in sets["cramorant"]))
+        existing=TeamIntent("team_review","great-mega",
+            anchors=(TeamAnchor(TeamMember("melmetal","THUNDER_SHOCK",
+                                           ("ROCK_SLIDE",))),),
+            current_team=(fixed.member,TeamMember("cramorant"),
+                          TeamMember("altaria")))
+        self.assertEqual(existing.current_team[0].species_id,"melmetal")
+        edits=list(review_source_edits(self.catalog,existing,
+                                       include_species=False))
+        self.assertTrue(edits)
+        self.assertTrue(all(m.fast_move=="THUNDER_SHOCK" and
+                            "ROCK_SLIDE" in m.charged_moves
+                            for e in edits for m in e.after
+                            if m.species_id=="melmetal"))
+        self.assertTrue(any(e.kind=="charged_move" and
+                            e.after[0].charged_moves != fixed.member.charged_moves
+                            for e in edits))
+        with self.assertRaisesRegex(ValueError,"anchored fast"):
+            TeamIntent("team_review","great-mega",
+                anchors=(TeamAnchor(TeamMember("melmetal","INCINERATE")),),
+                current_team=existing.current_team)
+        with self.assertRaisesRegex(ValueError,"anchored charged"):
+            TeamIntent("team_review","great-mega",
+                anchors=(TeamAnchor(TeamMember("melmetal",charged_moves=("ICE_BEAM",))),),
+                current_team=existing.current_team)
 
     def test_full_roster_blind_one_slot_replacement_coverage(self):
         team=(TeamMember("melmetal"),TeamMember("cramorant"),TeamMember("altaria"))
@@ -86,6 +110,10 @@ class TeamCoachingContractsTests(unittest.TestCase):
         self.assertTrue(all(x.iv_spreads==4096 for x in plan.work))
         self.assertIn("pecharunt",{x.species_id for x in plan.work})
         self.assertTrue(plan.source_sha256)
+        from dataclasses import replace
+        altered = replace(plan, total_iv_spreads=0)
+        self.assertFalse(check_source_plan_coverage(
+            altered, altered.work)["complete_work_unit_inventory"])
         self.assertEqual(plan.status,"planned_not_executed_or_live_verified")
         self.assertGreater(plan.total_stat_level_cells,plan.total_iv_spreads)
         self.assertTrue(check_source_plan_coverage(

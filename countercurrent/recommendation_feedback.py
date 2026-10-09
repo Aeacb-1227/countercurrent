@@ -5,7 +5,6 @@ battles cannot tell us what WOULD have happened after the alternate team edit.
 No ingestion, storage, private data upload, or automatic training here.
 """
 from __future__ import annotations
-from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 
@@ -62,10 +61,21 @@ def feedback_review(rows, *, advice_id: str, format_id: str) -> dict:
             not isinstance(format_id,str) or not format_id.strip()):
         raise ValueError("Advice and format required")
     unique = {}
+    battle_facts = {}
     for r in rows:
-        if r.battle_key in unique and unique[r.battle_key] != r:
-            raise ValueError("Conflicting feedback for the same battle")
-        unique[r.battle_key] = r
+        if not isinstance(r, AdviceOutcome):
+            raise ValueError("Feedback must contain validated AdviceOutcome records")
+        # A single played battle may inform several different suggestions.
+        key = (r.advice_id, *r.battle_key)
+        if key in unique and unique[key] != r:
+            raise ValueError("Conflicting feedback for the same advice and battle")
+        # The actual result/team/format of that shared battle cannot differ.
+        facts = (r.observed_date, r.format_id, r.result,
+                 r.team_fingerprint, r.source_kind, r.rating)
+        if r.battle_key in battle_facts and battle_facts[r.battle_key] != facts:
+            raise ValueError("Conflicting underlying battle facts across advice")
+        battle_facts[r.battle_key] = facts
+        unique[key] = r
     selected = [r for r in unique.values()
                 if r.advice_id == advice_id and r.format_id == format_id]
     outcomes = {}
