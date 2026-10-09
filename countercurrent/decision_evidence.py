@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from datetime import date
 import json
 
+from .evidence_schema import require_json_array
+
 KINDS = {"firsthand", "crowdsourced", "published_footage", "tournament"}
 
 @dataclass(frozen=True)
@@ -35,8 +37,10 @@ class ShieldEvent:
             raise ValueError("Record only real choices when a shield was available")
         if self.rating is not None and (type(self.rating) is not int or not 0 <= self.rating <= 5000):
             raise ValueError("Invalid rating")
-        if any(not isinstance(x, str) or not x for x in self.previous_attacks_seen):
-            raise ValueError("Invalid revealed attack")
+        if type(self.previous_attacks_seen) is not tuple or any(
+                not isinstance(x, str) or not x.strip()
+                for x in self.previous_attacks_seen):
+            raise ValueError("Invalid revealed attack history")
 
     @property
     def battle_key(self):
@@ -56,7 +60,8 @@ def load_events(lines):
             if type(raw) is not dict or set(raw) - set(ShieldEvent.__dataclass_fields__):
                 raise ValueError("Unexpected fields")
             raw["date"] = date.fromisoformat(raw["date"])
-            raw["previous_attacks_seen"] = tuple(raw.get("previous_attacks_seen", ()))
+            raw["previous_attacks_seen"] = require_json_array(
+                raw.get("previous_attacks_seen", []), "previous_attacks_seen")
             event = ShieldEvent(**raw)
         except (TypeError, ValueError, KeyError) as exc:
             raise ValueError(f"Invalid shield event line {n}: {exc}") from exc

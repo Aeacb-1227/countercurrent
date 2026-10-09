@@ -11,6 +11,7 @@ from datetime import date
 import json
 
 from .decision_evidence import KINDS
+from .evidence_schema import require_json_array
 
 KINDS_ALLOWED = frozenset(KINDS)
 CHOICES = {"charge_timing": frozenset({"throw", "hold"}),
@@ -91,7 +92,8 @@ def read_opportunities(lines):
             if type(obj) is not dict or set(obj) - valid_fields:
                 raise ValueError("Unexpected fields")
             obj["date"] = date.fromisoformat(obj["date"])
-            obj["publicly_revealed_opponent"] = tuple(obj.get("publicly_revealed_opponent", ()))
+            obj["publicly_revealed_opponent"] = require_json_array(
+                obj.get("publicly_revealed_opponent", []), "publicly_revealed_opponent")
             row = ActionOpportunity(**obj)
         except (ValueError,TypeError,KeyError) as exc:
             raise ValueError(f"Invalid opportunity on line {i}: {exc}") from exc
