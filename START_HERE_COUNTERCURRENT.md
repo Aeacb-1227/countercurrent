@@ -7,9 +7,11 @@ docs/PREDICTION_VALIDATION.md and latest PR/CI state **before making changes**.
 
 ## Verified development checkpoint — October 9, 2026
 
-Current checked `main` commit: `8060ceda4cdf796a0fcacdc0e6f208de1d1607eb`;
-GitHub Actions main run **#367** passed both existing CI commands. No PRs
-were open at that checkpoint. Always recheck actual current GitHub state.
+Most recent verified pre-handoff `main` commit:
+`c27d5b67f1a4d7925da5d302f438542e526e22fb`.
+GitHub Actions main run **#389** passed both existing CI commands.
+There were no open pull requests at that checkpoint. Always refresh the
+live GitHub state before implementing more changes.
 
 Since the initial handoff, the following **merged** work is established:
 - PR #13–#16: shield deduplication and support-gate integrity, action/cast
@@ -25,6 +27,26 @@ Since the initial handoff, the following **merged** work is established:
 - PR #23: annotation provenance inherits parent source; mixed-bot or unknown
   recordings cannot become human GBL through relabeling a derivative; both
   authorization and integrity gates reject mismatches.
+- PR #24: updated durable project handoff and zero-verified-owned discipline.
+- PR #25: strict simulator-policy and state validation: malformed booleans,
+  numeric bounds, scenario weights, and unsupported third Charged Attack
+  slots fail closed rather than producing plausible but corrupted outcomes.
+- PR #26: observed cast histories across one ordinarily equipped specimen
+  and battle cannot declare three different Charged Attacks.
+- PR #27: explicitly opt-in and label clairvoyant shield/catch oracle
+  strategies; correct Aegislash overfarm gain to the active form's fast move.
+- PR #28: add selected post-June-2026 action-priority regression invariants
+  and an explicit `BattleRecord.eligible_for_strategic_ranking == False`
+  acceptance boundary. First CI attempt caught an inaccurate fixture
+  assumption about stat-stage resets, fixed before successful merge.
+- Issue #29: tracks the unresolved free post-charge switching mechanics,
+  complete 3v3 replay validation, and associated acceptance checklist.
+
+Read [2026 mechanics parity ledger](docs/2026_TURN_MECHANICS_PARITY.md)
+and [mechanics blocker #29](https://github.com/Aeacb-1227/countercurrent/issues/29)
+before trusting any battle trajectory. Two external touchstones are the
+[official 2026 Trainer Battle changes](https://pokemongo.com/news/pvp-updates2026)
+and [footage-linked third-party 2026 turn-order validation](https://github.com/mglerner/gopvpsim/blob/main/docs/validations/2026-09-03_new_turn_system_ground_truth.md).
 
 These checks are **software regression gates, not independent game or player
 calibration**. The experimental battle simulator still lacks comprehensive
