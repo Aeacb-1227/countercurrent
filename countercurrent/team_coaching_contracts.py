@@ -146,10 +146,13 @@ def review_source_edits(catalog, intent: TeamIntent, *, include_species=True):
         emitted.add(key)
         return TeamEdit(kind, team, candidate, index)
     for i, member in enumerate(team):
+        anchor = next((a for a in intent.anchors
+                       if a.member.species_id == member.species_id), None)
         if not _anchor_locks_slot(intent, i, changing_moves=True):
             p = catalog.species[member.species_id]
             # Unknown input is unknown, not a source-default fast move.
-            if member.fast_move is not None:
+            if member.fast_move is not None and (
+                    anchor is None or anchor.member.fast_move is None):
                 for fast in sorted(set(p["fastMoves"])):
                     if fast != member.fast_move:
                         edit = emit("fast_move", i, TeamMember(
@@ -157,6 +160,9 @@ def review_source_edits(catalog, intent: TeamIntent, *, include_species=True):
                         if edit:
                             yield edit
             for slot in range(len(member.charged_moves)):
+                if (anchor is not None and
+                        member.charged_moves[slot] in anchor.member.charged_moves):
+                    continue
                 for move in sorted(set(p["chargedMoves"])):
                     if move in member.charged_moves:
                         continue
