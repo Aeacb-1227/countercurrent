@@ -1,0 +1,79 @@
+# Action and hidden-team prediction research
+
+This stage extends Countercurrent's *empirical evidence*, not its theoretical simulator. It measures real-world choices only where the relevant alternatives were mechanically available and the evidence can be traced back to a recorded event.
+
+## 1. Decisions eligible for training
+
+Two types of opportunity can currently be recorded:
+
+- **charge_timing:** `throw` vs `hold`; both require that at least one charged attack was demonstrably affordable at the decision point. Evidence must support `charged_attack_ready_by_move_count`.
+- **switch_timing:** `switch` vs `stay`; both require an unlocked switch timer and a living reserve Pokémon. Evidence must support `timer_unlocked_and_bench_available`.
+
+A player tapping a fast move while energy is unknown is **not evidence of choosing to hold**. A player continuing to fight while switch-locked is **not evidence of choosing to stay**. The observer must supply a traceable `evidence_ref` (e.g. `battle123.mp4#00:38.5`). These proof labels are assertions that should be audited against footage; they aren't verified automatically by the schema.
+
+Example JSONL action (hypothetical annotation, not a real battle):
+
+```json
+{"source":"reviewed-video-source","battle_id":"demo-001","event_id":"charge-01","date":"2026-10-09","format_id":"great-mega","league":"great","source_kind":"firsthand","role":"opponent","kind":"charge_timing","actor_species":"melmetal","opposing_species":"cramorant","action":"hold","eligibility_proof":"charged_attack_ready_by_move_count","actor_shields":1,"opposing_shields":2,"evidence_ref":"demo-001.mp4#00:40","rating":2050,"publicly_revealed_opponent":[]}
+```
+
+The record must not contain the player's unrevealed Pokémon or the incoming attack's hidden identity as predictive features.
+
+### Evaluate future decisions
+
+```bash
+python -m countercurrent.cli evaluate-actions \
+  --input evidence/charge-opportunities.jsonl \
+  --kind charge_timing --format-id great-mega --league great \
+  --source-kind firsthand --role opponent --as-of 2026-10-09
+```
+
+Switch behavior uses `--kind switch_timing` and the same evidence structure. The evaluator:
+
+1. Filters a single format/league/source-kind/role/decision type.
+2. Deduplicates and rejects conflicting labels.
+3. Splits training from evaluation by **entire battle** and chronology.
+4. Gives each battle equal total evaluation weight, even if it contains many events.
+5. Compares a smoothed conditional baseline against a simple source baseline using held-out Brier and log loss.
+6. Returns `insufficient_evidence` if there are too few battles or it must abstain.
+
+No field accuracy is established by unit tests built from synthetic examples.
+
+### Not yet modeled
+
+- Which of two charged moves a player chooses, including conscious nuke/bait decisions.
+- The identity of a Pokémon selected on switching.
+- Fine-grained frame timing, pending fast attack registration, or actual energy if not recorded.
+- Conditional belief updates about your unrevealed moveset.
+- Player-identifiable behavior, calibrated skill conditioning or probability distributions validated on real matches.
+
+These need actual traceable event data, careful move/turn accounting, and source policies.
+
+## 2. Hidden-team observations
+
+`observed-backlines` uses the existing team-observation JSONL; never guessed complete teams. It can condition on a given lead and optional *positively revealed* backline members.
+
+```bash
+python -m countercurrent.cli observed-backlines \
+  --input evidence/teams.jsonl \
+  --format-id great-mega --league great \
+  --source-kind firsthand --lead morpeko \
+  --as-of 2026-10-09 --rating-min 1900 --rating-max 2300
+```
+
+After seeing one backliner, pass e.g. `--revealed altaria`. Use identifiers consistently and resolve forms before interpreting results; the current module does not automatically normalize display names from historical self-report logs.
+
+It reports:
+- **battles_with_lead**: relevant, positively observed leads;
+- **positive_reveal_matches**: cases where all specified revealed members were actually seen;
+- **complete_backlines** and **censored_matched_backlines**: information quality;
+- **partial_cases_excluded_as_unknown**: incomplete cases that could contain an additional revealed Pokémon but do not establish it;
+- **candidate_cooccurrences**: observed unordered pairs only, with descriptive identification bounds that are *not* calibrated win probabilities or posterior odds.
+
+The gate requires substantial counts and a sufficiently high complete-reveal fraction. **Even when it passes**, completing a battle and revealing a third Pokémon is a nonrandom event: team frequencies may be heavily affected by opponent surrender, alignment and battle duration. The apparent proportions of fully revealed teams are therefore not necessarily frequencies in matchmaking.
+
+## 3. What the next stage needs
+
+Real decision recordings with reviewed action windows and reliable dates/rating bands. We should then test policy estimates on held-out recordings (separating uploaders and seasons), validate move/energy/turn mechanics against those same events, and only afterwards allow action predictions to influence team optimization.
+
+**No data is fabricated or labeled live merely because code accepts the schema.**
