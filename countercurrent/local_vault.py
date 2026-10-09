@@ -86,8 +86,12 @@ class Vault:
         instant=now or datetime.now(timezone.utc)
         if instant.tzinfo is None:
             raise ValueError("Timestamps must include timezone")
-        if parent and not self.db.execute("SELECT 1 FROM assets WHERE id=?",(parent,)).fetchone():
-            raise ValueError("Unknown parent evidence")
+        if parent:
+            existing=self.db.execute("SELECT expires FROM assets WHERE id=?",(parent,)).fetchone()
+            if existing is None:
+                raise ValueError("Unknown parent evidence")
+            if existing[0] is not None and datetime.fromisoformat(existing[0])<=instant:
+                raise ValueError("Cannot attach data to expired source evidence")
         expiry=None if forever else (instant+timedelta(days=period)).isoformat()
         asset_id=uuid4().hex
         target=self.items/(asset_id+ext)
@@ -125,16 +129,27 @@ class Vault:
             found.add(current)
             pending.extend(x[0] for x in self.db.execute(
                 "SELECT id FROM assets WHERE parent=?",(current,)))
-        for current in found:
+        # Delete descendants before parents: SQLite foreign keys are enabled.
+        ordered=[]
+        def visit(node):
+            for (child,) in self.db.execute("SELECT id FROM assets WHERE parent=?",(node,)):
+                visit(child)
+            ordered.append(node)
+        visit(asset_id)
+        # Abort before modifying anything if any registered path is unsafe.
+        paths=[]
+        for current in ordered:
             ext=self.db.execute("SELECT ext FROM assets WHERE id=?",(current,)).fetchone()[0]
             target=self.items/(current+ext)
             if target.is_symlink():
                 raise ValueError("Symlinked asset path")
+            paths.append(target)
+        for target in paths:
             target.unlink(missing_ok=True)
         with self.db:
-            for current in found:
+            for current in ordered:
                 self.db.execute("DELETE FROM assets WHERE id=?",(current,))
-        return len(found)
+        return len(ordered)
 
     def prune(self, *, now=None):
         """Expiry is enforced when explicitly called, not by a background daemon."""
