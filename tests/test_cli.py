@@ -86,6 +86,33 @@ class CLITests(unittest.TestCase):
             self.assertEqual(out["status"],"insufficient_evidence")
             self.assertIsNone(out["prediction_metrics"])
 
+    def test_action_evaluation_cli_abstains_without_opportunities(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source=Path(folder)/"opportunities.jsonl"
+            source.write_text("")
+            out=run(["evaluate-actions","--input",str(source),
+                     "--format-id","great-mega","--league","great",
+                     "--source-kind","firsthand","--role","opponent",
+                     "--kind","switch_timing","--as-of","2026-10-09"])
+            self.assertEqual(out["validation"]["status"],"insufficient_evidence")
+
+    def test_backline_cli_does_not_impute_unseen_species(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source=Path(folder)/"teams.jsonl"
+            battle={
+                "source":"video","battle_id":"1","observed_date":"2026-10-08",
+                "format_id":"great-mega","league":"great","source_kind":"firsthand",
+                "opponent_lead":"morpeko","opponent_backline":["altaria",None]
+            }
+            source.write_text(json.dumps(battle)+"\n")
+            out=run(["observed-backlines","--input",str(source),
+                 "--format-id","great-mega","--league","great",
+                 "--source-kind","firsthand","--lead","morpeko","--as-of","2026-10-09"])
+            self.assertEqual(out["battles_with_lead"],1)
+            self.assertEqual(out["status"],"insufficient_evidence")
+            self.assertEqual(out["complete_backlines"],0)
+            self.assertEqual(out["candidate_cooccurrences"],[])
+
     def test_missing_species_not_silently_substituted(self):
         with self.assertRaisesRegex(ValueError,"not in pinned source"):
             run(["moves","fictional_species_name"])
