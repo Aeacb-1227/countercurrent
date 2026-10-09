@@ -11,14 +11,16 @@ from datetime import date
 from .observations import KINDS
 
 
-def _contains(revealed, recorded):
-    """Multiset containment; never require inferred slots."""
-    remaining=list(recorded)
+def _missing_reveals(revealed, observed):
+    """Count requested members not positively seen, respecting multiplicity."""
+    remaining=list(observed)
+    missing=0
     for species in revealed:
-        if species not in remaining:
-            return False
-        remaining.remove(species)
-    return True
+        if species in remaining:
+            remaining.remove(species)
+        else:
+            missing+=1
+    return missing
 
 
 def backline_evidence(rows, *, as_of: date, format_id: str, league: str,
@@ -64,6 +66,7 @@ def backline_evidence(rows, *, as_of: date, format_id: str, league: str,
     lead_rows=[]
     positive=[]
     excluded_partial=0
+    ruled_out_by_observed_slots=0
     for row in unique.values():
         age=(as_of-row.observed_date).days
         if (row.format_id,row.league,row.source_kind,row.opponent_lead) != (
@@ -79,11 +82,15 @@ def backline_evidence(rows, *, as_of: date, format_id: str, league: str,
             continue
         lead_rows.append(row)
         known=[x for x in row.opponent_backline if x is not None]
-        if _contains(revealed_backline,known):
+        missing=_missing_reveals(revealed_backline,known)
+        if missing==0:
             positive.append(row)
-        elif len(known)<2 and revealed_backline:
-            # Unknown slot could contain the queried Pokémon; NOT a negative.
+        elif missing<=2-len(known):
+            # Only genuinely available unseen slots can explain missing reveals.
             excluded_partial+=1
+        else:
+            # The observed members leave too few unobserved slots for this query.
+            ruled_out_by_observed_slots+=1
 
     complete=[r for r in positive if all(x is not None for x in r.opponent_backline)]
     censored=len(positive)-len(complete)
@@ -111,11 +118,14 @@ def backline_evidence(rows, *, as_of: date, format_id: str, league: str,
         "battles_with_lead":len(lead_rows),
         "positive_reveal_matches":total,
         "partial_cases_excluded_as_unknown":excluded_partial,
+        "observations_incompatible_with_reveal":ruled_out_by_observed_slots,
         "complete_backlines":len(complete),
         "censored_matched_backlines":censored,
         "complete_reveal_coverage":coverage,
         "candidate_cooccurrences":candidates,
         "warning":("Observed complete-team frequencies are subject to reveal/survivorship "
                    "and source-selection bias. Bounds are descriptive logical ranges, "
-                   "not calibrated probabilities. Unseen slots never count as absences."),
+                   "not calibrated probabilities. Only observed members and the "
+                   "number of remaining slots can rule out a reveal; otherwise "
+                   "unseen slots never count as absences."),
     }

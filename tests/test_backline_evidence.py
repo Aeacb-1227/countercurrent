@@ -63,6 +63,26 @@ class HiddenBacklineEvidenceTests(unittest.TestCase):
         self.assertEqual(result["battles_with_lead"],45)
         self.assertEqual(result["candidate_cooccurrences"][0]["unordered_backline"],["altaria","cramorant"])
 
+    def test_insufficient_unseen_slots_are_not_labeled_unknown(self):
+        rows=[team(i,second="cramorant",third="altaria") for i in range(40)]
+        rows += [team(i+100,second="quagsire",third=None) for i in range(7)]
+        rows += [team(i+200,second=None,third=None) for i in range(5)]
+        rows += [team(i+300,second="quagsire",third="skeledirge") for i in range(3)]
+        result=analyze(rows,reveal=("cramorant","altaria"))
+        self.assertEqual(result["positive_reveal_matches"],40)
+        # Two requested missing members cannot fit in one unknown slot.
+        self.assertEqual(result["observations_incompatible_with_reveal"],10)
+        self.assertEqual(result["partial_cases_excluded_as_unknown"],5)
+        self.assertEqual(result["complete_backlines"],40)
+
+    def test_single_missing_reveal_remains_possible_in_one_unknown_slot(self):
+        rows=[team(i,second="cramorant",third="altaria") for i in range(40)]
+        rows += [team(i+100,second="quagsire",third=None) for i in range(7)]
+        result=analyze(rows,reveal=("cramorant",))
+        self.assertEqual(result["positive_reveal_matches"],40)
+        self.assertEqual(result["partial_cases_excluded_as_unknown"],7)
+        self.assertEqual(result["observations_incompatible_with_reveal"],0)
+
     def test_cross_format_or_age_not_pooled(self):
         rows=[team(i) for i in range(31)]
         rows += [team(i+100,fmt="ultra",second="quagsire",third="skeledirge") for i in range(20)]
