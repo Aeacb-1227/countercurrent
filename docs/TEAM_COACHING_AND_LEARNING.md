@@ -23,8 +23,14 @@ produce win percentages or train models.
   as a valid strategic zero.
 - Exhaustive means exact coverage of these finite lists, with independent
   cardinality checks and missing/duplicate detection. The current
-  `exhaustive_source_plan` generates an inventory only; the actual computed
-  values and integrity/performance cache must still be developed and audited.
+  `exhaustive_source_plan` remains a count-only work inventory. The
+  separately implemented `stat_precompute` now computes actual
+  max-CP-eligible level/CP/Attack/Defense/HP cells for all 4,096 IV spreads
+  per form, with resumable per-form SQLite partitions and payload/dependency
+  integrity checks. It does NOT yet cache all intermediate half-level cells,
+  legal moveset combinations or team simulation states. Source completeness
+  requires running the whole catalog and passing its audit; this has NOT been
+  claimed simply by shipping the implementation.
 - Full battle trees include unbounded-seeming combinations of energy,
   turn alignment, queued actions, switches, shields, buffs, opponent
   uncertainty, and policies. Exhaustive advance enumeration of *all*
@@ -109,9 +115,11 @@ separate trusted evidence gate and prospective holdout.
 
 1. Independently certify current live format and 3v3 mechanics, especially
    June-2026 quick/free swaps, charge priority and uncommon form interactions.
-2. Build a provenance/versioned disk cache that **actually computes** all
-   claimed finite source cells, has cold/warm accuracy benchmarks, exact
-   source universe coverage, and invalidation tests.
+2. Extend the now-working source-stat SQLite partition cache beyond each IV's
+   max CP-eligible level to all intermediate half-level cells and verifiable
+   move/format dependencies; benchmark cold/warm workloads and run the
+   full-source completion audit. Existing unit tests cover small partitions,
+   not measured complete-catalog compute time.
 3. Add legality and full-state candidate/coach evaluator consuming the
    source contracts, with paired seeded comparisons and no oracle peeking.
 4. Implement future opt-in private event recording and independent feedback
