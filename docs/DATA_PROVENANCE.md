@@ -23,7 +23,7 @@ When the source reports a Great League reference IV spread below the species `le
 
 ## Automatic checks
 
-On the main branch, `.github/workflows/monitor.yml` is scheduled at minute 17 every three hours. It downloads the upstream reference, checks integrity, records source fingerprints and a changed-record diff, then uploads the results as GitHub Action artifacts. When a material record change is detected it opens one review issue per source fingerprint; it does **not** automatically update the pinned snapshot.
+On the main branch, `.github/workflows/monitor.yml` is scheduled at minute 17 every three hours. It downloads the upstream Game Master **and** the raw PvPoke `Pokemon.js` source associated with the pinned CP multiplier table. It checks integrity, records version fingerprints, and compares Game Master records and the complete JavaScript blob SHA to their pinned versions before uploading review artifacts. Any JavaScript change creates a review alert, even with an unchanged Game Master, but may only reflect unrelated code edits—not altered multipliers. The issue deduplication key combines both observed sources. Pinned values are **never** updated automatically. When a material Game Master or CPM-source change is detected it opens a review issue per combined source fingerprint; it does **not** automatically update the pinned snapshot.
 
 Scheduled GitHub Actions can be delayed or omitted. The monitor is not instantaneous, and a malformed upstream feed may fail the job before an issue can be created. Workflow failures should therefore also be watched.
 

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from itertools import combinations
-from math import floor, sqrt
+from math import floor, isfinite, sqrt
 from pathlib import Path
 import json
 
@@ -51,9 +51,9 @@ def load_reference_cpm(path: Path = _CPM_REFERENCE) -> tuple[float, ...]:
     values = payload["values"]
     if payload.get("level_start") != 1 or payload.get("level_step") != .5:
         raise ValueError("Unsupported CP multiplier indexing")
-    if not isinstance(values, list) or len(values) < 101:
-        raise ValueError("Incomplete CP multiplier table")
-    if any(not isinstance(v, (int, float)) or isinstance(v, bool) or v <= 0 for v in values):
+    if not isinstance(values, list) or len(values) != 109:
+        raise ValueError("Expected 109 CP multipliers covering half-levels 1 through 55")
+    if any(type(v) not in (int, float) or not isfinite(v) or not 0 < v < 1 for v in values):
         raise ValueError("Invalid CP multiplier")
     if any(a >= b for a, b in zip(values, values[1:])):
         raise ValueError("Nonmonotonic CP multiplier table")

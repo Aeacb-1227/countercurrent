@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 from .source_audit import audit_source
+from .cpm_source_monitor import inspect_pinned_cpm_source
 
 UPSTREAM = "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.min.json"
 MIN_SPECIES = 1000
@@ -94,6 +95,12 @@ def main() -> None:
     output.mkdir(parents=True,exist_ok=True)
     data, raw = fetch_json()
     metadata=manifest(data,raw)
+    # A separate pinned CPM table originates from PvPoke's Pokemon.js.
+    # Source-code changes are REVIEW SIGNALS, not proof the values changed.
+    cpm_source = inspect_pinned_cpm_source()
+    metadata["cpm_source"] = cpm_source
+    (output/"cpm-source-review.json").write_text(
+        json.dumps(cpm_source,indent=2,sort_keys=True)+"\n")
     (output/"integrity-audit.json").write_text(json.dumps(audit_source(data),indent=2,sort_keys=True)+"\n")
     (output/"current-manifest.json").write_text(json.dumps(metadata,indent=2,sort_keys=True)+"\n")
     previous=Path("data/pvpoke/gamemaster.json")
@@ -101,8 +108,9 @@ def main() -> None:
         old=json.loads(previous.read_text())
         validate(old)
         diff=changes(old,data)
+        diff["reference_sources"] = {"cpm_source": cpm_source}
         (output/"diff.json").write_text(json.dumps(diff,indent=2,sort_keys=True)+"\n")
-        print(json.dumps({"current":metadata,"diff_counts":{k:{a:len(v) for a,v in x.items()} for k,x in diff.items()}},indent=2))
+        print(json.dumps({"current":metadata,"diff_counts":{k:{a:len(v) for a,v in diff[k].items()} for k in ("pokemon","moves","sections")},"cpm_source_changed":cpm_source["changed"]},indent=2))
     else:
         print(json.dumps({"current":metadata,"baseline":"NOT PRESENT — comparison deferred"},indent=2))
     (output/"gamemaster.json").write_bytes(raw)

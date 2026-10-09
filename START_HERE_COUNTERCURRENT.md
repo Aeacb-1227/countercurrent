@@ -77,6 +77,8 @@ or claim that a roster subset is the user's whole collection.
 - Pinned PvPoke October 4, 2026 Game Master: **1,751 Pokémon/form records,
   352 moves**. Versioned CPM table, source integrity audit,
   source/rules diff reporting, scheduled GitHub review issues.
+  The separate pinned CPM-source JavaScript blob is also monitored for
+  review-only provenance changes, not automatic multiplier promotion.
   Upstream presence does NOT prove release/cup eligibility.
 - Exact IV/CP stat calculations and enumerated source-declared movesets;
   Elite/legacy/special-move classification, not universal obtainable legality.
