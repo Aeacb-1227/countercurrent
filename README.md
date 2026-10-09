@@ -99,6 +99,42 @@ All three commands **abstain or return explicitly observational evidence** when 
 
 See [action and hidden-team evidence](docs/ACTION_AND_BACKLINE_EVIDENCE.md) for event formats, confidence gates, and validation limits.
 
+## Matchup-aware IV scouting and private roster
+
+A new exhaustive IV scanner checks **all 4,096 IV spreads** of a focal
+Pokémon for ordinary Fast Move breakpoints, defensive bulkpoints, HP survival
+thresholds and conditional CMP. It compares the mirror and chosen rivals under
+several opponent IV scenarios instead of simply defaulting to stat-product rank.
+
+```bash
+python -m countercurrent.cli compare-ivs cramorant --focal-fast PECK --opponent melmetal --opponent altaria
+python -m countercurrent.cli compare-ivs cramorant --opponent altaria --opponent-ivs altaria:15/15/15 --ivs 6/14/13
+```
+
+A **private positive-ownership roster** can be imported from your existing GBL
+ownership CSV, or updated with precise known move and build information. It
+marks source-declared Elite/legacy move categories separately from
+*user-confirmed actual possession*. The roster is applied only **after**
+an independent strategy ranking, so ownership never determines which
+Pokémon the engine researches. Unlisted entries remain **unknown**, never
+unowned. Private roster paths are gitignored.
+
+```bash
+python -m countercurrent.cli roster-import --input GBL_OWNED_ROSTER_FLAGS_V2.csv --output .countercurrent-private/roster.json
+python -m countercurrent.cli roster-set --roster .countercurrent-private/roster.json --species melmetal --ownership owned_confirmed --build-status built_confirmed --fast-move THUNDER_SHOCK --charged DOUBLE_IRON_BASH --verification user_confirmed
+python -m countercurrent.cli roster-verify --roster .countercurrent-private/roster.json --species melmetal
+python -m countercurrent.cli build-priorities --roster .countercurrent-private/roster.json --candidates independent_strategy_candidates.json
+```
+
+**The build-priority command is currently a transparent *readiness overlay***
+of externally ranked candidates, not an autonomous team recommendation
+generator. Factual recording review and full-match simulations remain ahead.
+
+See [IV, roster and high-skill footage policy](docs/IV_ROSTER_AND_FOOTAGE.md)
+for detailed assumptions, opponent-IV scenarios, move verification and a
+disk-light approach based on curated public recordings rather than retaining
+large video files.
+
 ## Planned progression
 
 1. Complete automated independent source checks, source-revision gates and current rules/availability verification.
