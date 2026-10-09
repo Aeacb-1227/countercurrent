@@ -85,6 +85,20 @@ python -m countercurrent.cli evaluate-shields --input evidence/shields.jsonl --f
 
 **No held-out results from real human shield decisions are established yet.** The model is currently supported by unit fixtures, and must not claim live win rates or calibrated opponent responses until real data and validation are available. See [prediction validation criteria](docs/PREDICTION_VALIDATION.md).
 
+## Experimental opponent action and hidden-team evidence
+
+Countercurrent also accepts manually reviewed *legal decision opportunities* for charge timing (`throw`/`hold`), switching (`switch`/`stay`), and individual **observed** charged attack casts. Each requires a traceable evidence reference and is scoped by date, rating, league, format, and source type.
+
+```bash
+python -m countercurrent.cli evaluate-actions --input evidence/opportunities.jsonl --kind charge_timing --format-id great-mega --league great --source-kind firsthand --role opponent --as-of 2026-10-09
+python -m countercurrent.cli evaluate-casts --input evidence/casts.jsonl --species cramorant --format-id great-mega --league great --source-kind firsthand --role opponent --as-of 2026-10-09
+python -m countercurrent.cli observed-backlines --input evidence/teams.jsonl --format-id great-mega --league great --source-kind firsthand --lead morpeko --as-of 2026-10-09
+```
+
+All three commands **abstain or return explicitly observational evidence** when source data is inadequate. Missing backliners are censored, not guessed. Cast attack frequencies do not establish which two moves a player equipped; `hold` and `stay` require proof of a legal alternative. Predictions here remain **unvalidated on actual human opponent decisions**.
+
+See [action and hidden-team evidence](docs/ACTION_AND_BACKLINE_EVIDENCE.md) for event formats, confidence gates, and validation limits.
+
 ## Planned progression
 
 1. Complete automated independent source checks, source-revision gates and current rules/availability verification.

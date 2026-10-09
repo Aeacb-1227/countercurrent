@@ -1,0 +1,121 @@
+"""Conditional observed backline evidence with explicit censoring.
+
+This is *not* a closed-world hidden-team oracle. An unseen team member is
+unknown, not negative evidence. Complete teams can be overrepresented because
+longer, more competitive battles reveal more Pokémon.
+"""
+from __future__ import annotations
+from collections import Counter
+from datetime import date
+
+from .observations import KINDS
+
+
+def _contains(revealed, recorded):
+    """Multiset containment; never require inferred slots."""
+    remaining=list(recorded)
+    for species in revealed:
+        if species not in remaining:
+            return False
+        remaining.remove(species)
+    return True
+
+
+def backline_evidence(rows, *, as_of: date, format_id: str, league: str,
+                      source_kind: str, lead: str,
+                      revealed_backline: tuple[str, ...] = (),
+                      rating_min: int | None = None,
+                      rating_max: int | None = None,
+                      max_age_days: int = 30,
+                      min_relevant_battles: int = 30,
+                      min_complete_battles: int = 15,
+                      min_complete_fraction: float = .5,
+                      top_n: int = 10):
+    """Return observed co-occurrences, never invented posterior probabilities.
+
+    If revealed_backline is specified, only battles with *positive evidence*
+    for that reveal participate. Observations where a slot was unseen cannot
+    demonstrate absence of the revealed Pokémon and are reported as excluded
+    uncertainty, not considered contradictory evidence.
+    """
+    if (type(as_of) is not date or source_kind not in KINDS or
+            not all(isinstance(s,str) and s.strip() for s in (format_id,league,lead))
+            or type(max_age_days) is not int or max_age_days<0
+            or type(top_n) is not int or top_n<1):
+        raise ValueError("Invalid evidence scope")
+    if not isinstance(revealed_backline,tuple) or len(revealed_backline)>2 or any(
+            not isinstance(x,str) or not x for x in revealed_backline):
+        raise ValueError("Invalid explicit revealed Pokémon")
+    if len(set(revealed_backline)) != len(revealed_backline):
+        raise ValueError("Repeated revealed backline requires independent specimen verification")
+    if rating_min is not None and rating_max is not None and rating_min>rating_max:
+        raise ValueError("Invalid rating bounds")
+    if (min_relevant_battles<1 or min_complete_battles<1 or
+            not 0<=min_complete_fraction<=1):
+        raise ValueError("Invalid confidence gating")
+
+    unique={}
+    for r in rows:
+        key=(r.source,r.battle_id)
+        if key in unique and r != unique[key]:
+            raise ValueError("Conflicting duplicate team record")
+        unique[key]=r
+
+    lead_rows=[]
+    positive=[]
+    excluded_partial=0
+    for row in unique.values():
+        age=(as_of-row.observed_date).days
+        if (row.format_id,row.league,row.source_kind,row.opponent_lead) != (
+                format_id,league,source_kind,lead):
+            continue
+        if not 0<=age<=max_age_days:
+            continue
+        if (rating_min is not None or rating_max is not None) and row.rating is None:
+            continue
+        if rating_min is not None and row.rating<rating_min:
+            continue
+        if rating_max is not None and row.rating>rating_max:
+            continue
+        lead_rows.append(row)
+        known=[x for x in row.opponent_backline if x is not None]
+        if _contains(revealed_backline,known):
+            positive.append(row)
+        elif len(known)<2 and revealed_backline:
+            # Unknown slot could contain the queried Pokémon; NOT a negative.
+            excluded_partial+=1
+
+    complete=[r for r in positive if all(x is not None for x in r.opponent_backline)]
+    censored=len(positive)-len(complete)
+    counts=Counter(tuple(sorted(r.opponent_backline)) for r in complete)
+    total=len(positive)
+    candidates=[]
+    for team,count in sorted(counts.items(),key=lambda kv:(-kv[1],kv[0]))[:top_n]:
+        # Pessimistic lower and permissive upper logical identification bounds
+        # *within this positively matched sample*, not population CIs.
+        candidates.append({
+            "unordered_backline":list(team),
+            "fully_observed_battles":count,
+            "share_among_complete_observations":count/len(complete),
+            "observed_sample_lower_bound":count/total if total else 0,
+            "permissive_upper_bound":(count+censored)/total if total else 1,
+        })
+    coverage=len(complete)/total if total else 0
+    status=("exploratory_observed_cooccurrences" if
+            total>=min_relevant_battles and len(complete)>=min_complete_battles
+            and coverage>=min_complete_fraction else "insufficient_evidence")
+    return {
+        "status":status,
+        "format_id":format_id,"league":league,"source_kind":source_kind,
+        "lead":lead,"revealed_backline":list(revealed_backline),
+        "battles_with_lead":len(lead_rows),
+        "positive_reveal_matches":total,
+        "partial_cases_excluded_as_unknown":excluded_partial,
+        "complete_backlines":len(complete),
+        "censored_matched_backlines":censored,
+        "complete_reveal_coverage":coverage,
+        "candidate_cooccurrences":candidates,
+        "warning":("Observed complete-team frequencies are subject to reveal/survivorship "
+                   "and source-selection bias. Bounds are descriptive logical ranges, "
+                   "not calibrated probabilities. Unseen slots never count as absences."),
+    }
