@@ -57,6 +57,15 @@ class TeamCoachingContractsTests(unittest.TestCase):
             current_team=(fixed.member,TeamMember("cramorant"),
                           TeamMember("altaria")))
         self.assertEqual(existing.current_team[0].species_id,"melmetal")
+        edits=list(review_source_edits(self.catalog,existing,
+                                       include_species=False))
+        self.assertTrue(edits)
+        self.assertTrue(all(e.after[0].fast_move=="THUNDER_SHOCK" and
+                            "ROCK_SLIDE" in e.after[0].charged_moves
+                            for e in edits))
+        self.assertTrue(any(e.kind=="charged_move" and
+                            e.after[0].charged_moves != fixed.member.charged_moves
+                            for e in edits))
         with self.assertRaisesRegex(ValueError,"anchored fast"):
             TeamIntent("team_review","great-mega",
                 anchors=(TeamAnchor(TeamMember("melmetal","INCINERATE")),),
