@@ -5,6 +5,37 @@ Repository: https://github.com/Aeacb-1227/countercurrent (private; owner Aeacb-1
 Read this, README.md, docs/ENGINE_DESIGN.md, docs/AUDIT_2026-10-09.md,
 docs/PREDICTION_VALIDATION.md and latest PR/CI state **before making changes**.
 
+## Verified development checkpoint — October 9, 2026
+
+Current checked `main` commit: `8060ceda4cdf796a0fcacdc0e6f208de1d1607eb`;
+GitHub Actions main run **#367** passed both existing CI commands. No PRs
+were open at that checkpoint. Always recheck actual current GitHub state.
+
+Since the initial handoff, the following **merged** work is established:
+- PR #13–#16: shield deduplication and support-gate integrity, action/cast
+  threshold validation, slot-aware backline censoring, strict-date heldouts.
+- PR #17: local evidence byte/ancestor SHA-256 integrity audits and usage gates.
+- PR #18: IV-floor consistency for published and explicit opponent scenarios.
+- PR #19: candidate-specific logical upper bounds for censored backlines.
+- PR #20: strictly typed evidence arrays; no string-to-Pokémon/move coercion.
+- PR #21: `candidate-universe` all-1,751-source-form census (including source
+  unreleased) with separate one/two-charged-slot combinations; **no rankings**.
+- PR #22: `source-cup-filters` review-only PvPoke filter audit of all forms.
+  The results are **source hypotheses**, not certified active game rules.
+- PR #23: annotation provenance inherits parent source; mixed-bot or unknown
+  recordings cannot become human GBL through relabeling a derivative; both
+  authorization and integrity gates reject mismatches.
+
+These checks are **software regression gates, not independent game or player
+calibration**. The experimental battle simulator still lacks comprehensive
+independent mechanics parity; human behavior lacks representative reviewed
+training/evaluation evidence; no verified active cup/obtainability gate, robust
+3v3 optimizer, calibrated win probabilities or objective strategic rankings
+exist. Avoid recomputing or superseding these merged features accidentally.
+The user's collection remains a blank slate: **every Pokémon is ownership
+unknown until deliberately verified afresh**.
+
+
 ## Mission
 
 Build a lasting, independently verifiable Pokémon GO PvP competitive-intelligence
@@ -104,9 +135,8 @@ or claim that a roster subset is the user's whole collection.
   missed by source monitor; species level floor could be overridden
   in IV calculations; shield quality metrics overweighted multi-prompt
   battles. Tests were added and passed.
-- Last verified broad CI before PR #5: 168 tests; check current CI
-  live rather than repeating this as current forever. PR #5 was merged,
-  introducing local privacy and roster modules; check its final CI.
+- Previous foundation testing numbers are historical; latest checked combined
+  CI was main run #367 at the checkpoint above. Verify fresh checks every time.
 
 ## What is NOT done
 
@@ -142,19 +172,21 @@ or claim that a roster subset is the user's whole collection.
 
 ## Current priority & next implementation
 
-1. Ensure privacy, roster and readiness checks from PR #5 are accurate,
-   secure, CI green and access-controlled. Confirm data deletion limits.
-2. Provide a zero-owned, private roster initialization and an explicit,
-   owner-controlled optional verification/import workflow. Never preload
-   historical species, resources, or moves.
-3. Investigate **objective strategic ranking contract** before coding
-   numeric ranks: legal universe and independent current meta sampling,
-   full-team simulator parity, multiple real opponent strategies,
-   robust out-of-sample performance and calibrated uncertainty.
-4. Only when validated attach readiness, resource cost, and *incremental
-   team-level value* to generate build priority recommendations.
-5. Incorporate both permitted external evidence and user-controlled local
-   recordings, with provenance and anti-selection-bias safeguards.
+1. Build and validate a separately sourced **official/current cup, release,
+   move access, and CP mechanics verification stage**. Source-cup filtering
+   and source-release flags already exist, but neither proves active legality.
+2. Establish independent replay/parity fixtures for ordinary and special
+   full 3v3 battle mechanics; make unsupported trajectories fail closed.
+3. Ingest permissioned, reviewed, source-linked real-human footage/events
+   while preserving private vault consent, inherited provenance, censorship
+   and creator/cross-upload deduplication. Synthetic unit tests are not
+   behavioral calibration.
+4. Implement genuinely **roster-blind** full-team search with diverse
+   counterplay and confidence/holdout checks; benchmark independently before
+   publishing numeric objective strategic ranks.
+5. Only after those gates, optionally attach newly owner-verified specimens,
+   IVs, moves and build resources to produce marginal *team-level* build
+   priorities; never preload historical ownership or Elite TM assertions.
 
 ## Answers to recurring question: "What determines strategic rank? Will it be biased?"
 

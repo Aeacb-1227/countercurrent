@@ -87,11 +87,14 @@ python -m countercurrent.alert_report --diff build/source-monitor/diff.json --ma
 - [Pinned PvPoke MIT license](third_party/PVPOKE_LICENSE.txt)
 - [Original owner GBL mechanical research](research_engine/)
 
-The owner has a **positive ownership overlay**: items not listed are unknown, not unowned. Individual IV/specimen data and resource constraints must not bias initial candidate discovery. A third-party `released` flag never independently establishes game availability. Source-detected mechanics changes require review, not blind promotion.
+The owner has an **optional, initially empty, positive ownership overlay**: every
+species/form remains unknown until freshly confirmed; prior collection notes are
+not project inputs. Items not listed are unknown, not unowned. Individual IV/specimen data and resource constraints must not bias initial candidate discovery. A third-party `released` flag never independently establishes game availability. Source-detected mechanics changes require review, not blind promotion.
 
 ## Experimental observed-decision prediction
 
-The first predictive research layer is available on the development branch:
+The first predictive research layer is implemented in the current repository,
+but **not calibrated against independent real-world human battle outcomes**:
 
 - `countercurrent/decision_evidence.py` tracks **observed** opponent shield decisions and preserves the conditions visible at the time.
 - `countercurrent/shield_model.py` estimates cautious shield probabilities, backs off when contexts are sparse, and refuses to guess if evidence is insufficient.
