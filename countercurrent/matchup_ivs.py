@@ -96,6 +96,7 @@ def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=()
                 opponent_min_ivs=(0,0,0),focal_fast=None,
                 opponent_fast: dict[str,str] | None=None,
                 selected_ivs: tuple[tuple[int,int,int],...]=(),
+                opponent_ivs: dict[str,tuple[int,int,int]] | None=None,
                 top_n=12,focal_shadow=False,opponent_shadow=False):
     """Contrast all feasible IVs against mirror + specified named opponents.
 
@@ -128,6 +129,9 @@ def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=()
             raise ValueError("Unknown opponent species "+other)
         choices[other]=catalog.species[other]
     opponent_fast=opponent_fast or {}
+    opponent_ivs=opponent_ivs or {}
+    if set(opponent_ivs)-set(choices):
+        raise ValueError("Opponent IV given without a corresponding named opponent")
     tasks=[]
     skipped=[]
     for other,p in choices.items():
@@ -139,8 +143,15 @@ def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=()
         except ValueError as err:
             skipped.append({"species_id":other,"reason":str(err)})
             continue
-        for scenario in opponent_scenarios(p,cpms,cap=cp_cap,max_level=max_level,
-                                            min_ivs=opponent_min_ivs):
+        scenarios=list(opponent_scenarios(p,cpms,cap=cp_cap,max_level=max_level,
+                                              min_ivs=opponent_min_ivs))
+        if other in opponent_ivs:
+            exact=best_legal_level(p,opponent_ivs[other],cpms,
+                                   cp_cap=cp_cap,max_level=max_level)
+            if exact is None:
+                raise ValueError("Specified opponent IV cannot enter requested CP cap: "+other)
+            scenarios.append(OpponentScenario(other,"explicit_opponent_iv",exact))
+        for scenario in scenarios:
             tasks.append((other,move_id,scenario,p))
     if not tasks:
         raise ValueError("No ordinary fast-move comparisons are supported")
@@ -189,7 +200,7 @@ def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=()
                 ("defense_bulkpoint",reference["incoming_fast_damage"]-metrics["incoming_fast_damage"]),
                 ("outgoing_fast_count",reference["fast_hits_to_faint_opponent"]-metrics["fast_hits_to_faint_opponent"]),
                 ("survival_fast_count",metrics["fast_hits_to_faint_self"]-reference["fast_hits_to_faint_self"]),
-                ("cmp_advantage",metrics["cmp"]-reference["cmp"]),
+                ("cmp_result_improvement",metrics["cmp"]-reference["cmp"]),
             ):
                 if delta>0:
                     gains[key+":"+label]=int(delta)
