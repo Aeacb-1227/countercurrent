@@ -7,3 +7,24 @@ build/
 dist/
 *.egg-info/
 .DS_Store
+
+# Personal recordings, specimens, and derived evidence must not enter Git history
+private/
+private-data/
+recordings/
+vault/
+local-evidence/
+local-roster/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.m4v
+*.avi
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
