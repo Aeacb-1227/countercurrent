@@ -88,6 +88,13 @@ The *observed cast* experiment differs from charge timing:
 - It records the charged move **after** the game reveals it.
 - The predictor receives a separate `CastContext` object containing only public information available beforehand, with no `cast_move` label.
 - It compares those recorded casts to the species' source-declared charged move pool. Unknown or exceptional attacks are rejected until mechanics verification catches up.
+- **Equipped-slot consistency:** Each observed cast history and the combined
+  positive casts for the same source/battle/side/species must fit at most
+  two ordinary equipped Charged Attacks. Three distinct moves can all exist
+  in a species' source learnset without being simultaneously legal on one
+  specimen. Such contradictory footage labels fail before fitting/evaluation.
+  Super Max extra/third Charged Attacks require a separately verified schema,
+  not an exception silently guessed from ordinary evidence.
 - It counts multiple casts within one battle with total weight **one battle**, so spammed footage cannot dominate purely through more event rows.
 - It abstains when too few independent battles exist and compares held-out log loss to a simple source baseline.
 
