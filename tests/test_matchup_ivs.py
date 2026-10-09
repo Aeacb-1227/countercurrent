@@ -76,6 +76,29 @@ class MatchupAwareIVTests(unittest.TestCase):
         self.assertTrue({"max_attack","max_defense","max_hp","max_bulk","max_stat_product"}.issubset(names))
         self.assertTrue(all(item["per_opponent"] for item in result["selected_profiles"]))
 
+    def test_published_opponent_reference_cannot_bypass_iv_floor(self):
+        p=self.catalog.species["cramorant"]
+        self.assertLess(p["defaultIVs"]["cp1500"][1],10)
+        profiles=opponent_scenarios(p,self.cpms,min_ivs=(10,10,10))
+        self.assertNotIn("published_reference",{x.profile for x in profiles})
+        self.assertTrue(all(all(v>=10 for v in x.stats.ivs) for x in profiles))
+
+    def test_explicit_opponent_ivs_cannot_bypass_floor(self):
+        with self.assertRaisesRegex(ValueError,"below the specified opponent IV floor"):
+            compare_ivs(self.catalog,"cramorant",opponents=("altaria",),
+                        opponent_min_ivs=(10,10,10),
+                        opponent_ivs={"altaria":(0,15,15)},top_n=2)
+
+    def test_explicit_opponent_at_floor_still_allowed(self):
+        report=compare_ivs(self.catalog,"cramorant",opponents=("altaria",),
+                           opponent_min_ivs=(10,10,10),
+                           opponent_ivs={"altaria":(10,10,10)},top_n=2)
+        profiles=[p for p in report["opponent_scenarios"]
+                  if p["species_id"]=="altaria"
+                  and p["profile"]=="explicit_opponent_iv"]
+        self.assertEqual(len(profiles),1)
+        self.assertEqual(tuple(profiles[0]["ivs"]),(10,10,10))
+
     def test_custom_opponent_iv_avoids_average_assumption(self):
         result=compare_ivs(self.catalog,"cramorant",opponents=("altaria",),
                    opponent_ivs={"altaria":(15,15,15)},top_n=8)
