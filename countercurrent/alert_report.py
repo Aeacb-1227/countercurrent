@@ -7,7 +7,7 @@ import argparse
 import json
 from pathlib import Path
 
-CATEGORIES = ("pokemon", "moves")
+CATEGORIES = ("pokemon", "moves", "sections")
 KINDS = ("added", "removed", "modified")
 
 
@@ -34,7 +34,7 @@ def build_report(diff: dict, manifest: dict, *, limit: int = 30) -> tuple[bool, 
         "",
     ]
     if not any_change:
-        md.append("No changes in Pokémon/form or move records from the pinned baseline.")
+        md.append("No changes in monitored game mechanics, move records, or rules sections from the pinned baseline.")
     else:
         for cat in CATEGORIES:
             md.append(f"## {cat.capitalize()}")

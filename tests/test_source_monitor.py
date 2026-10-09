@@ -28,6 +28,37 @@ class SourceMonitorTests(unittest.TestCase):
         result=changes(x,y)
         self.assertEqual(result["pokemon"]["added"],["new"])
         self.assertEqual(result["moves"]["modified"],["m0"])
+    def test_only_rules_changes_are_detected(self):
+        x=sample()
+        x["cups"]={"some_cup":{"allowed":["water"]}}
+        x["formats"]={"great":{"cp":1500}}
+        x["settings"]={"switch_timer":50}
+        y=json.loads(json.dumps(x))
+        y["cups"]["some_cup"]["allowed"]=["grass"]
+        y["formats"]["great"]["cp"]=2500
+        y["settings"]["switch_timer"]=40
+        d=changes(x,y)
+        self.assertEqual(d["pokemon"],{"added":[],"removed":[],"modified":[]})
+        self.assertEqual(d["moves"],{"added":[],"removed":[],"modified":[]})
+        self.assertEqual(d["sections"]["modified"],["cups","formats","settings"])
+
+    def test_new_unknown_section_and_removed_section_detected(self):
+        x=sample()
+        x["existingRules"]={"a":1}
+        y=json.loads(json.dumps(x))
+        del y["existingRules"]
+        y["future_rules"]={"mechanic":True}
+        self.assertEqual(changes(x,y)["sections"],
+                         {"added":["future_rules"],"removed":["existingRules"],"modified":[]})
+
+    def test_timestamp_only_is_not_a_material_mechanics_change(self):
+        x=sample()
+        y=json.loads(json.dumps(x))
+        y["timestamp"]="different time"
+        self.assertFalse(any(changes(x,y)[k][kind]
+                   for k in ("pokemon","moves","sections")
+                   for kind in ("added","removed","modified")))
+
     def test_rejects_unknown_move(self):
         x = sample()
         x["pokemon"][0]["chargedMoves"] = ["DOES_NOT_EXIST"]

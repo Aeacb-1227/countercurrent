@@ -101,7 +101,7 @@ def evaluate_temporally(events, *, min_train_battles=30, min_test_battles=10):
     model_scores=[]
     baseline_scores=[]
     levels=defaultdict(int)
-    for e in test:
+    for e, weight in _weighted(test):
         prediction=model.predict(e)
         if prediction["probability"] is None:
             return {"status":"insufficient_evidence",
@@ -109,9 +109,10 @@ def evaluate_temporally(events, *, min_train_battles=30, min_test_battles=10):
                     "warning":"Prediction abstained for held-out contexts."}
         levels[prediction["level"]] += 1
         y=int(e.action=="shield")
-        model_scores.append(_score(prediction["probability"],y))
-        baseline_scores.append(_score(baseline,y))
-    avg=lambda xs,idx: sum(x[idx] for x in xs)/len(xs)
+        model_scores.append((*_score(prediction["probability"],y), weight))
+        baseline_scores.append((*_score(baseline,y), weight))
+    # Every battle, not every action prompt, contributes one unit of weight.
+    avg=lambda xs,idx: sum(x[idx]*x[2] for x in xs)/sum(x[2] for x in xs)
     return {
         "status":"evaluated_on_held_out_sample",
         "train_battles":n_train,"test_battles":n_test,

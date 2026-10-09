@@ -101,7 +101,12 @@ def best_legal_level(species: dict, ivs: tuple[int, int, int],
     check_ivs(ivs)
     if cp_cap < 10:
         raise ValueError("CP cap below minimum game CP")
-    floor_level = float(species.get("levelFloor", 1) if min_level is None else min_level)
+    source_floor = float(species.get("levelFloor", 1))
+    floor_level = source_floor if min_level is None else float(min_level)
+    if floor_level < source_floor:
+        raise ValueError(
+            "Minimum level cannot override the species' source-defined level floor"
+        )
     floor_idx = round((floor_level - 1) * 2)
     max_idx = round((max_level - 1) * 2)
     if abs((floor_level - 1) * 2 - floor_idx) > 1e-9 or abs((max_level - 1) * 2 - max_idx) > 1e-9:
