@@ -71,6 +71,19 @@ def changes(old: dict, new: dict) -> dict:
             "removed": sorted(before.keys() - after.keys()),
             "modified": sorted(k for k in before.keys() & after.keys() if before[k] != after[k]),
         }
+    # Monitor all nonrecord top-level sections, including cups, formats,
+    # balance/settings and future sections we do not yet know about. Only
+    # timestamp/id/title are presentation metadata, not mechanics.
+    excluded = {"pokemon", "moves", "timestamp", "id", "title"}
+    before = set(old) - excluded
+    after = set(new) - excluded
+    result["sections"] = {
+        "added": sorted(after - before),
+        "removed": sorted(before - after),
+        "modified": sorted(
+            key for key in before & after if old[key] != new[key]
+        ),
+    }
     return result
 
 def main() -> None:
