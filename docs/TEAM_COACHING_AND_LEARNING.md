@@ -41,7 +41,8 @@ produce win percentages or train models.
   choices still expand to their complete source-declared options; exact
   move locks yield one option.
 - **Submitted team:** Keep the original and enumerate individual alternate
-  fast moves, charged moves, species replacements and team orders. The
+  fast moves, charged moves, unlocking a second charged slot when one known
+  move is equipped, species replacements and team orders. The
   input may have genuinely unknown equipped moves; these remain unknown,
   not silently guessed from a popular set. A source species replacement
   has unknown moves until its movesets are explicitly enumerated.
