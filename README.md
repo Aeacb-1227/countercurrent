@@ -148,55 +148,34 @@ Moves are verified against the pinned reference learnset, with Elite and
 legacy flags and explicit evidence status. User-verified equipped moves
 are separate from Elite TM inventory. No IV, CP or form is invented.
 
-### Unranked build-readiness checks (no strategic ranks yet)
+### Unranked moveset readiness (no strategic ranks yet)
 
-The engine is **not complete enough to rank Pokémon strategically**. Until
-independent full-team optimization and real-world validation pass, no species
-receives a strategy rank, score, "best next build" priority or recommendation
-to spend resources. A readiness checklist can still inspect user-confirmed
-moves, Elite/legacy flags, build completion and ownership unknowns.
+Countercurrent's strategic optimizer **has not been completed or validated**.
+Therefore it does **not** assign Pokémon a strategic rank, give numerical
+strategy scores, or publish priority builds. Those would be premature.
+
+You can still verify owned builds against movesets you're researching. Write
+unranked candidate movesets as JSONL, e.g.:
+
+```json
+{"species_id":"cramorant","fast_move":"PECK","charged_moves":["FLY","DIVE"],"format_id":"great-mega"}
+```
 
 ```bash
-python -m countercurrent.private_cli build-gaps \
+python -m countercurrent.private_cli inspect-movesets \
   --roster ~/countercurrent-private/roster-v2.private.json \
-  --candidates ~/countercurrent-private/unranked-candidate-checks.jsonl \
+  --candidates ~/countercurrent-private/unranked-movesets.jsonl \
   --format-id great-mega
 ```
 
-Candidate inputs must be **unranked**. Older files containing
-`objective_rank` or a strategic score are rejected. The output lists
-`candidate_checks`, `requires_attention` and `confirmed_ready` in
-alphabetical order, explicitly **not** strength order. Unknown ownership is
-never interpreted as missing.
+The result is alphabetical and **not ordered by strength, ownership, or
+purchase priority**. It reports equipped-move evidence, incomplete builds,
+unresolved forms and unknown ownership. Ranked input fields are rejected.
+When a *future* independently validated strategic optimizer exists, its
+rankings can be annotated afterward without changing its competitive results.
 
-See [roster and readiness policy](docs/ROSTER_AND_BUILD_PRIORITIES.md) for
-supported fields and validation limits.
-
-## Matchup-aware IV scouting
-
-Countercurrent now evaluates **all CP-feasible IV spreads** against the
-mirror and other specifically selected Pokémon, not merely stat-product
-rankings. It reports static Fast Move breakpoints, defensive bulkpoints,
-HP survival-hit thresholds, and full-precision conditional CMP, using
-multiple opponent IV scenarios and optionally specific opponent IVs.
-
-```bash
-python -m countercurrent.cli compare-ivs cramorant --focal-fast PECK --opponent melmetal --opponent altaria
-python -m countercurrent.cli compare-ivs cramorant --ivs 6/14/13 --opponent altaria --opponent-ivs altaria:15/15/15
-```
-
-Core high-Attack, high-Defense, high-HP, high-bulk and stat-product spreads
-always appear even when additional niche profiles are truncated.
-
-**These numbers are isolated move/hit comparisons, not predicted battle
-win rates.** The existing **private roster and unranked readiness commands above**
-remain the canonical account system. Candidate movesets are researched without using roster status; the roster
-then checks Elite/legacy move claims and readiness. Strategic ranks remain disabled. Unknown ownership remains unknown.
-
-For public battle evidence, prefer URL-only references instead of
-downloading high-volume footage and choose high-skill recordings using
-dated Elo or competitive credentials, visible context and quality checks.
-See [IV scouting and footage standards](docs/IV_SCOUTING_AND_PUBLIC_FOOTAGE.md).
+See [roster and move verification](docs/ROSTER_AND_BUILD_PRIORITIES.md) and
+[local evidence/roster policy](docs/LOCAL_EVIDENCE_AND_ROSTER.md).
 
 ## Planned progression
 
