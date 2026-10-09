@@ -5,8 +5,11 @@ from countercurrent.source_monitor import validate, changes, manifest
 def sample():
     return {
         "timestamp":"fixture",
-        "pokemon":[{"speciesId":f"p{i}","baseStats":{"atk":100,"def":100,"hp":100},"fastMoves":["m1"],"chargedMoves":["m2"]} for i in range(1100)],
-        "moves":[{"moveId":f"m{i}","type":"normal","power":1} for i in range(300)],
+        "pokemon":[{"speciesId":f"p{i}","baseStats":{"atk":100,"def":100,"hp":100},
+                    "types":["normal"],"released":True,"defaultIVs":{"cp1500":[20,0,0,0]},
+                    "fastMoves":["m1"],"chargedMoves":["m2"]} for i in range(1100)],
+        "moves":[{"moveId":f"m{i}","type":"normal","power":1,
+                  "energy":10,"energyGain":0,"turns":1} for i in range(300)],
     }
 
 class SourceMonitorTests(unittest.TestCase):
@@ -20,11 +23,23 @@ class SourceMonitorTests(unittest.TestCase):
     def test_detects_addition_and_move_update(self):
         x=sample()
         y=json.loads(json.dumps(x))
-        y["pokemon"].append({"speciesId":"new","baseStats":{},"fastMoves":[],"chargedMoves":[]})
+        y["pokemon"].append({**y["pokemon"][0], "speciesId":"new"})
         y["moves"][0]["power"]=20
         result=changes(x,y)
         self.assertEqual(result["pokemon"]["added"],["new"])
         self.assertEqual(result["moves"]["modified"],["m0"])
+    def test_rejects_unknown_move(self):
+        x = sample()
+        x["pokemon"][0]["chargedMoves"] = ["DOES_NOT_EXIST"]
+        with self.assertRaisesRegex(ValueError, "unknown move"):
+            validate(x)
+
+    def test_rejects_invalid_energy_cost(self):
+        x = sample()
+        x["moves"][0]["energy"] = -5
+        with self.assertRaisesRegex(ValueError, "Invalid energy"):
+            validate(x)
+
     def test_manifest_hash_exact(self):
         d=sample()
         raw=json.dumps(d).encode()
