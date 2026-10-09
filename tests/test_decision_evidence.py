@@ -120,6 +120,27 @@ class ShieldModelTests(unittest.TestCase):
         score=evaluate_temporally(rows)
         self.assertEqual(score["status"],"insufficient_evidence")
 
+    def test_holdout_metrics_weight_each_battle_not_each_shield_prompt(self):
+        from dataclasses import replace
+        rows=[]
+        for i in range(60):
+            day=date(2026,10,1) if i < 45 else date(2026,10,8)
+            rows.append(shield_event(i,day=day,
+                      action="shield" if i % 3 else "no_shield"))
+        reference=evaluate_temporally(rows)
+        self.assertEqual(reference["status"],"evaluated_on_held_out_sample")
+        repeated=list(rows)
+        # One held-out battle has many observed prompts, but is still one
+        # independent match, not twenty independent samples.
+        repeated.extend(replace(rows[45], event_id=f"again-{j}")
+                        for j in range(1,20))
+        amended=evaluate_temporally(repeated)
+        self.assertEqual(amended["test_battles"],reference["test_battles"])
+        self.assertGreater(amended["test_decisions"],reference["test_decisions"])
+        for metric in ("model_brier","baseline_brier",
+                       "model_log_loss","baseline_log_loss"):
+            self.assertAlmostEqual(amended[metric],reference[metric],places=12)
+
     def test_out_of_sample_scores_against_baseline(self):
         rows=[]
         for i in range(40):
