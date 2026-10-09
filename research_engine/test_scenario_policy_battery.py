@@ -66,6 +66,40 @@ class BatteryTests(unittest.TestCase):
         self.assertTrue(audit.truncated)
         self.assertEqual(len(cases), 4)
 
+    def test_policy_undercharge_must_not_be_truthy_string(self):
+        from dataclasses import replace
+        for bad in ("false", "true", 0, 1, None, [], 0.5):
+            with self.subTest(value=bad):
+                with self.assertRaisesRegex(ValueError, "explicit boolean"):
+                    replace(self.ps[0], undercharge=bad)
+        with self.assertRaisesRegex(ValueError, "branch selection"):
+            policies(undercharge="false")
+
+    def test_battery_rejects_negative_nonfinite_and_boolean_weights(self):
+        from dataclasses import replace
+        for invalid in (-.01, float("nan"), float("inf"), True):
+            with self.subTest(weight=invalid):
+                model=FakeModel((row("valid",weight=.6),
+                                 replace(row("bad"),weight=invalid)))
+                with self.assertRaisesRegex(IncompleteBattery,"weights"):
+                    build_team_battery(model,gamemaster={},policy_set=self.ps)
+        cases,audit=build_team_battery(
+            FakeModel((row("positive",weight=.3),row("zero",weight=0))),
+            gamemaster={},policy_set=self.ps)
+        self.assertEqual(len(cases),8)
+        self.assertAlmostEqual(audit.generated_weight,.3)
+
+    def test_battery_refuses_ambiguous_count_inputs(self):
+        model=FakeModel((row("a"),))
+        for bad in (True, 1.5, "3", -1):
+            with self.subTest(value=bad):
+                with self.assertRaises(ValueError):
+                    build_team_battery(model,gamemaster={},
+                                       policy_set=self.ps,min_team_games=bad)
+                with self.assertRaises(ValueError):
+                    build_team_battery(model,gamemaster={},
+                                       policy_set=self.ps,limit=bad)
+
     def test_policy_branches_are_explicit_and_no_duplicates(self):
         ps = policies()
         self.assertEqual(len(ps), len(set(ps)))

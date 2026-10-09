@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from itertools import product
+from math import isfinite
 from typing import Iterable, Mapping, Optional, Sequence
 
 from contextual_battle_features import OpponentScenario
@@ -34,6 +35,10 @@ class Policy:
         for field, options in allowed.items():
             if getattr(self, field) not in options:
                 raise ValueError(f"invalid {field} policy")
+        if type(self.undercharge) is not bool:
+            # Truthy strings such as "false" previously half-powered every
+            # charged attack, producing plausible but fabricated battle outcomes.
+            raise ValueError("undercharge must be an explicit boolean")
 
 
 @dataclass(frozen=True)
@@ -68,6 +73,8 @@ def policies(*, undercharge: bool = True) -> tuple[Policy, ...]:
     A downstream legal-action scheduler must skip an intent when its preconditions fail and
     must separately branch chance buffs, shields, catches and CMP events at the state level.
     """
+    if type(undercharge) is not bool:
+        raise ValueError("undercharge branch selection must be a boolean")
     result = []
     for shield, charge, farm, switch, low, tie in product(
         ("preserve", "lethal", "protect"), ("cheap", "expensive"),
@@ -96,16 +103,22 @@ def build_team_battery(
     backline orders. This is a sampling weight, not a probability that a player chooses a policy.
     Unobserved teams remain outside the empirical battery and require adversarial supplement.
     """
-    if limit is not None and limit < 0:
-        raise ValueError("limit cannot be negative")
+    if limit is not None and (type(limit) is not int or limit < 0):
+        raise ValueError("limit must be a nonnegative integer")
+    if type(min_team_games) is not int or min_team_games < 0:
+        raise ValueError("min_team_games must be a nonnegative integer")
     selected = model.opponent_team_scenarios(
         min_team_games=min_team_games, limit=limit, gamemaster=gamemaster
     )
     all_rows = model.opponent_team_scenarios(
         min_team_games=min_team_games, gamemaster=gamemaster
     )
-    if not all_rows or sum(row.weight for row in all_rows) <= 0:
-        raise IncompleteBattery("no positive observed team evidence")
+    if (not all_rows or
+            any(type(row.weight) not in (float, int)
+                or not isfinite(row.weight) or row.weight < 0
+                for row in all_rows) or
+            sum(row.weight for row in all_rows) <= 0):
+        raise IncompleteBattery("invalid, negative or absent observed team evidence weights")
     ps = tuple(policy_set) if policy_set is not None else policies()
     if not ps:
         raise ValueError("at least one policy is required")
