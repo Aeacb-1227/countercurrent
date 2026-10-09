@@ -43,7 +43,10 @@ def _now(today: date | None) -> date:
 
 
 def _allowed_storage(root: Path) -> Path:
-    root = Path(root).expanduser().resolve()
+    source_root = Path(root).expanduser()
+    if source_root.is_symlink():
+        raise ValueError("Evidence vault or private storage root must not be a symlink")
+    root = source_root.resolve()
     # Defend against accidentally committing source recordings into Countercurrent.
     if root == REPO_ROOT or REPO_ROOT in root.parents:
         raise ValueError("Evidence vault must be outside the Git repository")
@@ -256,6 +259,21 @@ class EvidenceVault:
             "can_train": bool(allowed_training),
             "can_export": bool(allowed_export),
         }
+
+    def require_access(self, record_id: str, *, purpose: str,
+                       today: date | None = None):
+        """Fail-closed gate for future analysis, model training and export.
+
+        Integrations MUST call this before reading bytes or extracting data.
+        """
+        if purpose not in {"analysis", "training", "export"}:
+            raise ValueError("Purpose must be analysis, training, or export")
+        registry = self._read()
+        allowed = self._effective(registry, record_id, _now(today))
+        if not allowed[{"analysis":"can_analyze",
+                        "training":"can_train","export":"can_export"}[purpose]]:
+            raise PermissionError("Evidence usage denied by source/ancestor consent")
+        return {"id":record_id,"purpose":purpose,"permitted":True}
 
     def list_records(self, *, today: date | None = None):
         registry = self._read()
