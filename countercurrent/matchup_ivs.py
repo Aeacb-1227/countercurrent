@@ -32,7 +32,14 @@ class OpponentScenario:
 
 
 def all_spreads(p, cpms, cap=1500, max_level=50.0,
-                min_ivs=(0, 0, 0), min_level=None):
+                min_ivs=(0, 0, 0), min_level=None, stat_cache=None):
+    if stat_cache is not None:
+        from .stat_precompute import cached_legal_spreads
+        part, _ = stat_cache.get_or_compute(p, cpms, cp_cap=cap,
+                                            max_level=max_level)
+        return cached_legal_spreads(part, p, cpms, cp_cap=cap,
+                                    max_level=max_level, min_ivs=min_ivs,
+                                    min_level=min_level)
     results=[]
     for ivs in product(*(range(v,16) for v in min_ivs)):
         result=best_legal_level(p,ivs,cpms,cp_cap=cap,
@@ -42,8 +49,10 @@ def all_spreads(p, cpms, cap=1500, max_level=50.0,
     return tuple(results)
 
 
-def opponent_scenarios(p, cpms, *, cap=1500, max_level=50., min_ivs=(0,0,0)):
-    spreads=all_spreads(p,cpms,cap,max_level,min_ivs)
+def opponent_scenarios(p, cpms, *, cap=1500, max_level=50., min_ivs=(0,0,0),
+                       stat_cache=None):
+    spreads=all_spreads(p,cpms,cap,max_level,min_ivs,
+                        stat_cache=stat_cache)
     if not spreads:
         return ()
     chosen=[
@@ -108,7 +117,8 @@ def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=()
                 opponent_fast: dict[str,str] | None=None,
                 selected_ivs: tuple[tuple[int,int,int],...]=(),
                 opponent_ivs: dict[str,tuple[int,int,int]] | None=None,
-                top_n=12,focal_shadow=False,opponent_shadow=False):
+                top_n=12,focal_shadow=False,opponent_shadow=False,
+                stat_cache=None):
     """Contrast all feasible IVs against mirror + specified named opponents.
 
     Selection reports distinct objective leaders and one-point threshold
@@ -130,7 +140,8 @@ def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=()
     if fast not in focal_pool:
         raise ValueError("Invalid focal fast move")
     _move(catalog,fast)
-    spreads=all_spreads(focal_species,cpms,cp_cap,max_level,min_ivs)
+    spreads=all_spreads(focal_species,cpms,cp_cap,max_level,min_ivs,
+                        stat_cache=stat_cache)
     if not spreads:
         raise ValueError("No feasible focal spreads under the stated constraints")
     best=max(spreads,key=lambda x:(x.stat_product,x.defense,x.hp))
@@ -155,7 +166,8 @@ def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=()
             skipped.append({"species_id":other,"reason":str(err)})
             continue
         scenarios=list(opponent_scenarios(p,cpms,cap=cp_cap,max_level=max_level,
-                                              min_ivs=opponent_min_ivs))
+                                              min_ivs=opponent_min_ivs,
+                                              stat_cache=stat_cache))
         if other in opponent_ivs:
             if any(iv < minimum for iv,minimum in
                    zip(opponent_ivs[other],opponent_min_ivs)):
