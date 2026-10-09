@@ -66,6 +66,30 @@ finite nonnegative observed weights, integral turn/event counts and no
 unsupported three-slot ordinary move set. Passing these guards does **not**
 constitute mechanics-parity certification.
 
+### Policy observation boundary: oracle tests are not human simulations
+
+The experimental ordinary solver historically made two decision policies
+appear realistic despite giving them information the human opponent cannot
+observe at decision time:
+
+- `shield="lethal"` reads the exact *incoming* charged move and evaluates its
+  exact damage. An actual shield choice is made before the move identity is
+  revealed. This policy is an oracle, not a prediction of shielding behavior.
+- `switch="catch"` sees the opponent's already selected charged action before
+  choosing whether to catch. Humans predict throw timing; they cannot inspect
+  the actual opponent input in advance.
+
+As of the current audit, `run_battle` rejects these oracle policies by
+default. An analyst may explicitly enable them with
+`allow_oracle_policies=True` for adversarial stress tests. Every returned
+`BattleRecord` carries `oracle_assumptions` even if the run ends at a turn
+or event cap. Downstream evaluation must **never** count these as calibrated
+human-policy outcomes or ordinary win rates.
+
+The Aegislash overfarm policy now checks the *active form's* Fast Attack energy,
+not its original fast slot. This is a deterministic consistency correction,
+not certification of Aegislash's full mechanics.
+
 ### Layer B: observable practice
 
 Every observation record should include:

@@ -130,3 +130,16 @@ planned conceptual modules; the implementation currently only covers the first
 basic observed shield predictor. Accurate deception estimates must condition
 on what opponents reasonably believe and on whether the surprising move has
 already been revealed.
+
+
+## Oracle action boundaries (October 2026)
+
+Two experimental `run_battle` intent policies are categorically **not**
+observational human decision models. `lethal` shields inspect an unrevealed
+incoming charged move, and `catch` switching inspects the opponent's actual
+throw choice. These cannot be used to assign human move-prediction accuracy,
+human frequencies, or an ordinary ladder win rate. The solver now requires
+explicit `allow_oracle_policies=True` to test these adversarial policies,
+and labels every resulting `BattleRecord.oracle_assumptions` (including
+incomplete records). Actual human shield/catch forecasts must use
+past-only public information and independently held-out recordings.
