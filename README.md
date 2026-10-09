@@ -50,7 +50,8 @@ opponents actually seen (one to three), with W/L/T. For example:
 ```bash
 python -m countercurrent.today_log --file "$HOME/.countercurrent/battles.jsonl" add \
   --format great-mega --team "cramorant,melmetal,altaria" \
-  --opponents "stunfisk,quagsire" --result L --rating 2050
+  --opponents "stunfisk,quagsire" --result L --rating 2050 \
+  --moves "Peck|Dive|Fly;Thunder Shock|Double Iron Bash|Dynamic Punch;Dragon Breath|Moonblast|Flamethrower"
 python -m countercurrent.today_log --file "$HOME/.countercurrent/battles.jsonl" report \
   --format great-mega --team "cramorant,melmetal,altaria"
 ```
@@ -66,6 +67,14 @@ improvements. Date, opponent and team data stay in the explicitly selected
 local path outside the Git repository. Reported human matchup outcomes are
 still observational, and two teams with different opponents cannot support
 an uncontaminated causal conclusion.
+
+With `--moves`, a battle stores all three exact fast/charged movesets,
+as **player-reported information** rather than automatically confirmed
+in-game move access. Reports now distinguish changes in either members
+or movesets: they cannot assign a pooled single-team win share to a
+mixture of builds. The `report` command also accepts the same `--moves`
+snapshot as an optional exact filter. Existing older local JSONL records
+without a move snapshot are still readable and marked as unspecified.
 
 On a phone without Python, note the same structure in chat:
 `My lead / swap / closer | Opp lead / seen 2nd / seen 3rd | W or L`.
