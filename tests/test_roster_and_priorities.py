@@ -43,6 +43,19 @@ class RosterTests(unittest.TestCase):
         self.assertEqual(result["elite_equipped_verified"],[])
         self.assertIn("DOUBLE_IRON_BASH",result["source_elite_options"])
 
+    def test_screenshot_reference_is_required_and_does_not_mean_automatic_review(self):
+        with self.assertRaisesRegex(ValueError,"evidence reference"):
+            Specimen("one","melmetal",ownership="owned_confirmed",
+                     evidence_type="in_game_screenshot")
+        user=Specimen("one","melmetal",ownership="owned_confirmed",
+                fast_move="THUNDER_SHOCK",
+                verified_moves=("THUNDER_SHOCK",),
+                evidence_type="in_game_screenshot",
+                source_ref="private/recording-42#frame-10")
+        result=verify_move_access(user,self.catalog)
+        self.assertEqual(result["evidence_type"],"in_game_screenshot")
+        self.assertIn("not_independently_reviewed",result["confirmation_strength"])
+
     def test_form_unresolved_can_never_be_exact_owned(self):
         with self.assertRaisesRegex(ValueError,"Unresolved form"):
             Specimen("one","UNRESOLVED::zapdos",ownership="owned_confirmed")
