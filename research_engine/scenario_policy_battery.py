@@ -29,7 +29,8 @@ class Policy:
             "shield": {"preserve", "lethal", "protect"},
             "charge": {"cheap", "expensive"},
             "farm": {"throw_ready", "overfarm_one"},
-            "switch": {"stay", "swap_first", "catch", "sacrifice"},
+            "switch": {"stay", "swap_first", "catch", "sacrifice",
+                       "after_charge_first"},
             "cmp_tie": {"a", "b"},
         }
         for field, options in allowed.items():
