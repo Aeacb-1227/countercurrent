@@ -100,7 +100,7 @@ class TodayLogTests(unittest.TestCase):
                             "Dragon Breath|Moonblast")
         with self.assertRaisesRegex(ValueError,"three exact"):
             _parse_movesets("Peck|Dive|Fly;Thunder Shock|Dynamic Punch")
-        with self.assertRaisesRegex(ValueError,"known"):
+        with self.assertRaisesRegex(ValueError,"Omit unseen"):
             _parse_movesets("Peck|Dive|Fly;Thunder Shock|unknown;"
                             "Dragon Breath|Moonblast")
 
