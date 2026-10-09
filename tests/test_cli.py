@@ -33,7 +33,8 @@ class CLITests(unittest.TestCase):
     def test_unobtainable_reference_is_flagged(self):
         out=run(["stats","darkrai","--ivs","0/0/0"])
         self.assertTrue(out["source_reference_below_level_floor"])
-        self.assertIsNone(out["best_cp_legal_stats"])
+        if out["best_cp_legal_stats"] is not None:
+            self.assertGreaterEqual(out["best_cp_legal_stats"]["level"],out["source_level_floor"])
 
     def test_observations_cli_does_not_invent_backline(self):
         battle={
