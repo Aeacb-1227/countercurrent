@@ -119,28 +119,32 @@ or claim that a roster subset is the user's whole collection.
 - Complete item/Elite TM and specimen user interface; rich dashboard.
 - No automatic background ChatGPT work; GitHub scheduled jobs are separate.
 
-## User-specific account/experience constraints
+## Owner collection directive — blank slate (latest, October 9)
 
-- Owner states they have 171+ Great League builds, many additional owned
-  Pokémon, and extensive past GBL experience; **do not assume unlisted
-  species are unowned**. Prior owned-roster source available in
-  ChatGPT Library: `/Pokemon GO PvP/GBL_OWNED_ROSTER_FLAGS_V2.csv`.
-  This older list is informative but may need user reconfirmation.
-- Confirmed Melmetal equipped with **Double Iron Bash**; Cramorant built;
-  Sandaconda built; Galarian Corsola may be built; user has a maxed
-  Necrozma Dusk Mane, hundo Xerneas and other Master pieces. These
-  examples DO NOT constrain objective search.
-- User previously reported one Elite Charged TM and no Elite Fast TM.
-  Treat resource quantities as historical until reconfirmed for finalists.
-  Never invent CP, specific IVs, equipped moves or Best Buddy status.
+- **Start with zero confirmed owned Pokémon.** Do NOT preload or automatically
+  reuse prior collection CSVs, chat assertions, familiar teams, IVs, Elite TMs,
+  resources, favorite species, or historic roster starter files.
+- Every species/form is `ownership_unknown` by default. This does **not**
+  mean it is absent. The optional private roster remains empty until the owner
+  deliberately adds and verifies fresh information.
+- Historic account descriptions and earlier ownership claims in previous
+  conversations are **not active project inputs** and must not seed strategic
+  discovery, build readiness, or team selection. An older CSV is optional
+  *only on explicit owner request* after checking its provenance.
+- Independent candidate discovery must use versioned and independently
+  corroborated mechanics, legal formats, and observable evidence. Distinguish
+  unvalidated models, sampling biases, and source uncertainty from facts.
+- This directive supersedes earlier handoff references to specific owner
+  Pokémon and the historical collection while retaining the architecture:
+  objective strategy first, optional private feasibility overlay second.
 
 ## Current priority & next implementation
 
 1. Ensure privacy, roster and readiness checks from PR #5 are accurate,
    secure, CI green and access-controlled. Confirm data deletion limits.
-2. Define user-friendly private import/verification workflow for the older
-   roster plus new specific specimen/move statuses, avoiding any speculative
-   upgrades of ownership or Elite TMs.
+2. Provide a zero-owned, private roster initialization and an explicit,
+   owner-controlled optional verification/import workflow. Never preload
+   historical species, resources, or moves.
 3. Investigate **objective strategic ranking contract** before coding
    numeric ranks: legal universe and independent current meta sampling,
    full-team simulator parity, multiple real opponent strategies,

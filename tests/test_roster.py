@@ -20,6 +20,18 @@ class RosterTests(unittest.TestCase):
         self.assertEqual(roster.ownership("melmetal"),"owned_confirmed")
         self.assertEqual(roster.ownership("cramorant"),"ownership_unknown")
 
+    def test_empty_roster_has_no_confirmed_ownership(self):
+        roster=Roster()
+        self.assertEqual(roster.flags,())
+        self.assertEqual(roster.specimens,())
+        self.assertEqual(roster.ownership("melmetal"),"ownership_unknown")
+
+    def test_specimen_overrides_stale_unknown_flag(self):
+        roster=Roster((RosterFlag("melmetal","ownership_unknown"),),
+                      (Specimen("confirmed-1","melmetal"),))
+        self.assertEqual(roster.ownership("melmetal"),"owned_confirmed")
+        self.assertEqual(roster.ownership("altaria"),"ownership_unknown")
+
     def test_previous_csv_flags_import_without_inferring_absence(self):
         csv_text=("canonical_species_id,ownership_state,source_group,notes\n"
                   "melmetal,owned_confirmed,prior_log,\n"

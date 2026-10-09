@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from dataclasses import asdict
 from pathlib import Path
 
@@ -24,9 +25,10 @@ def _write_private(target: Path, content: str):
     if target.exists():
         raise ValueError("Private output already exists; select a new filename")
     target.parent.mkdir(parents=True,exist_ok=True)
-    with target.open("x",encoding="utf-8") as handle:
+    # Set restrictive permissions before any private bytes are written.
+    fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+    with os.fdopen(fd,"w",encoding="utf-8") as handle:
         handle.write(content)
-    target.chmod(0o600)
     return str(target)
 
 
@@ -75,7 +77,10 @@ def parser():
     expire.add_argument("--vault",required=True)
     expire.add_argument("--yes",action="store_true",required=True)
 
-    imp=sub.add_parser("roster-import",help="Import positive ownership CSV into private JSON")
+    blank=sub.add_parser("roster-init",help="Create a blank private roster; no ownership inferred")
+    blank.add_argument("--output",required=True)
+
+    imp=sub.add_parser("roster-import",help="Explicit import only; never preload historical ownership")
     imp.add_argument("--input",required=True)
     imp.add_argument("--output",required=True)
 
@@ -121,6 +126,10 @@ def parser():
 
 def execute(argv):
     args=parser().parse_args(argv)
+    if args.command=="roster-init":
+        loc=_write_private(Path(args.output),serialize_roster(Roster()))
+        return {"saved":loc,"species_flags":0,"specimens":0,
+                "warning":"Blank slate: all species/forms remain ownership unknown."}
     if args.command=="roster-import":
         flags=parse_ownership_csv(Path(args.input).read_text(encoding="utf-8"))
         roster=Roster(flags=flags)

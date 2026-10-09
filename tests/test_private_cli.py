@@ -12,6 +12,21 @@ class LocalCLITests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name)
 
+    def test_blank_start_does_not_import_historical_ownership(self):
+        target=self.root/"fresh.private.json"
+        result=execute(["roster-init","--output",str(target)])
+        self.assertEqual((result["species_flags"],result["specimens"]),(0,0))
+        self.assertEqual(json.loads(target.read_text()),{"flags":[],"specimens":[]})
+        self.assertEqual(target.stat().st_mode & 0o777,0o600)
+        candidate=self.root/"candidates.jsonl"
+        candidate.write_text(json.dumps({
+            "species_id":"melmetal","fast_move":"THUNDER_SHOCK",
+            "charged_moves":["DOUBLE_IRON_BASH"],"format_id":"great-mega"})+"\n")
+        report=execute(["inspect-movesets","--roster",str(target),
+                        "--candidates",str(candidate),"--format-id","great-mega"])
+        self.assertEqual(report["readiness_checks"][0]["readiness_state"],
+                         "ownership_unknown")
+
     def test_private_roster_import_and_unranked_movesets(self):
         csv=self.root/"flags.csv"
         csv.write_text("canonical_species_id,ownership_state,source_group,notes\n"

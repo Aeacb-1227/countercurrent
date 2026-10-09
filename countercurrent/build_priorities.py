@@ -65,9 +65,11 @@ def _source_move_flags(item, catalog):
     }
 
 
-def _assess(item, roster: Roster):
+def _assess(item, roster: Roster, conflicts: set[str]):
     ownership=roster.ownership(item.species_id)
-    specimens=roster.specimens_for(item.species_id)
+    all_specimens=roster.specimens_for(item.species_id)
+    # A source-incompatible specimen cannot establish a ready moveset.
+    specimens=tuple(s for s in all_specimens if s.specimen_id not in conflicts)
     if ownership=="not_owned_confirmed":
         return "not_owned_confirmed","User has specifically confirmed this exact form is not owned"
     if ownership=="owned_form_unresolved":
@@ -75,6 +77,8 @@ def _assess(item, roster: Roster):
     if ownership=="ownership_unknown":
         return "ownership_unknown","Check collection; do not assume missing"
     if not specimens:
+        if all_specimens:
+            return "specimen_source_conflict","Correct source-incompatible specimen records"
         return "owned_no_specimen_details","Confirm current moves, level and build details"
     matched=[
         s for s in specimens if s.move_evidence!="unknown"
@@ -109,7 +113,7 @@ def assess_readiness(inquiries, roster: Roster, catalog, *, format_id: str):
     for item in sorted(inquiries,key=lambda x:(
             x.species_id,x.fast_move,x.charged_moves)):
         source=_source_move_flags(item,catalog)
-        state,step=_assess(item,roster)
+        state,step=_assess(item,roster,conflicts)
         if any(s.specimen_id in conflicts for s in roster.specimens_for(item.species_id)):
             step+="; correct conflicting specimen records"
         rows.append({
