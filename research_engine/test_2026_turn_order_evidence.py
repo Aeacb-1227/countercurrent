@@ -58,9 +58,23 @@ class NewTurnOrderingEvidenceTests(unittest.TestCase):
         b=replace(b,pending_fast=1)
         self.assertEqual(ordinary_damage(b.current.combatant,a.current.combatant,
                                          ONE_TURN),63)
+        from ordinary_team_battle import _charge, _fast_completions
+        # Inspect the transient post-charge stage BEFORE the forced switch.
+        # The stage correctly resets on the fainted Pokémon's eventual exit.
+        after_charge_a,after_charge_b,event=_charge(
+            a,b,DEFENSE_DROP,STAY,STAY,None)
+        self.assertEqual(after_charge_a.current.combatant.defense_stage,-2)
+        self.assertEqual(ordinary_damage(after_charge_b.current.combatant,
+                                         after_charge_a.current.combatant,
+                                         ONE_TURN),94)
+        after_fast_a,after_fast_b=_fast_completions(
+            after_charge_a,after_charge_b)
+        self.assertEqual(after_fast_a.current.combatant.hp,0)
+        self.assertEqual(after_fast_b.current.combatant.energy,1)
+
         record=run_battle(a,b,STAY,STAY,max_turns=1)
-        self.assertEqual(record.a.members[0].combatant.defense_stage,-2)
         self.assertEqual(record.a.members[0].combatant.hp,0)
+        self.assertEqual(record.a.members[0].combatant.defense_stage,0)
         self.assertEqual(record.b.current.combatant.energy,1)
         self.assertTrue(any("charge:DEFENSE_DROP" in e for e in record.events))
         self.assertEqual(record.reason,"turn_cap")
