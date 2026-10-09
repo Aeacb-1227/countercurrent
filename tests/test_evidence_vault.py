@@ -124,6 +124,49 @@ class EvidenceVaultTests(unittest.TestCase):
         effective=self.vault.modify(entry,status="reviewed",today=DAY)
         self.assertFalse(effective["can_train"])
 
+    def test_verified_hash_required_even_when_consent_is_granted(self):
+        entry=self.vault.add_file(self.clip,kind="personal_video",today=DAY)
+        self.vault.modify(entry,status="reviewed",allow_training=True,today=DAY)
+        self.vault.require_access(entry,purpose="training",today=DAY)
+        stored=self.vault.list_records(today=DAY)[0]["file_key"]
+        (self.vault.directory/stored).write_bytes(b"changed after approval")
+        with self.assertRaisesRegex(PermissionError,"integrity"):
+            self.vault.require_access(entry,purpose="analysis",today=DAY)
+        with self.assertRaisesRegex(PermissionError,"integrity"):
+            self.vault.require_access(entry,purpose="training",today=DAY)
+        self.assertEqual(self.vault.audit_integrity()["records"][0]["integrity"],
+                         "changed")
+
+    def test_missing_file_and_ancestor_fail_closed(self):
+        entry=self.vault.add_file(self.clip,kind="personal_video",today=DAY)
+        annot=self.work/"ann.jsonl"
+        annot.write_text("{}\n")
+        child=self.vault.add_file(annot,kind="annotation",parent_id=entry,today=DAY)
+        self.vault.modify(entry,status="reviewed",today=DAY)
+        self.vault.modify(child,status="reviewed",today=DAY)
+        source_key=next(x["file_key"] for x in self.vault.list_records(today=DAY)
+                        if x["id"]==entry)
+        (self.vault.directory/source_key).unlink()
+        with self.assertRaisesRegex(PermissionError,"integrity"):
+            self.vault.require_access(child,purpose="analysis",today=DAY)
+        audit={r["id"]:r["integrity"] for r in self.vault.audit_integrity()["records"]}
+        self.assertEqual(audit[entry],"missing_or_unsafe")
+        self.assertEqual(audit[child],"invalid_ancestor")
+        with self.assertRaisesRegex(PermissionError,"integrity"):
+            self.vault.add_file(annot,kind="annotation",parent_id=entry,today=DAY)
+
+    def test_metadata_only_reference_and_purged_tombstone_audit(self):
+        entry=self.vault.add_reference(source_url="https://example.org/review",
+              provenance="human_gbl",today=DAY)
+        self.vault.modify(entry,status="reviewed",today=DAY)
+        self.vault.require_access(entry,purpose="analysis",today=DAY)
+        self.assertEqual(self.vault.audit_integrity()["records"][0]["integrity"],
+                         "metadata_only")
+        self.vault.purge(entry)
+        audit=self.vault.audit_integrity()
+        self.assertEqual(audit["records"][0]["integrity"],"purged")
+        self.assertEqual(audit["failed"],0)
+
     def test_symlinked_vault_root_is_not_allowed(self):
         target=self.work/"actual"
         target.mkdir()

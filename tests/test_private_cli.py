@@ -144,6 +144,19 @@ class LocalCLITests(unittest.TestCase):
         self.assertEqual(purged["purged"],[item_id])
         self.assertTrue(video.exists())
 
+    def test_read_only_vault_integrity_audit_through_cli(self):
+        video=self.root/"original.mp4"
+        video.write_bytes(b"original bytes")
+        vault=str(self.root/"integrity-vault")
+        added=execute(["vault-add","--vault",vault,"--input",str(video),
+                       "--kind","personal_video"])
+        before=(Path(vault)/"registry.json").read_bytes()
+        report=execute(["vault-audit","--vault",vault])
+        self.assertEqual(report["failed"],0)
+        self.assertEqual(report["records"][0]["id"],added["id"])
+        self.assertEqual(report["records"][0]["integrity"],"verified")
+        self.assertEqual((Path(vault)/"registry.json").read_bytes(),before)
+
     def test_external_url_only_not_downloading(self):
         vault=str(self.root/"refs")
         result=execute(["vault-add-reference","--vault",vault,
