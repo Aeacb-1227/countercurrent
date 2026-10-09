@@ -1,7 +1,6 @@
 """Import the owner's reviewed GBL CSV without inventing unrevealed teams.
 
-A row with no video or equivalent verified event evidence is self-reported.
-Never promote battle recollections to filmed evidence by default.
+Even a row with a video reference is self-reported until a separate video review explicitly verifies the evidence.
 """
 from __future__ import annotations
 import csv
@@ -33,16 +32,18 @@ def _species(value: str) -> str | None:
     # match exact forms against the verified mechanics catalog.
     return text
 
-def parse_owner_log(csv_text: str, *, format_id: str,
+def parse_owner_log(csv_text: str, *, format_id: str, expected_cup: str,
                     source: str = "owner-gbl-log") -> tuple[Observation, ...]:
-    if not format_id.strip() or not source.strip():
-        raise ValueError("Source and exact format_id required")
+    if not format_id.strip() or not source.strip() or not expected_cup.strip():
+        raise ValueError("Source, cup name, and exact format_id required")
     reader=csv.DictReader(StringIO(csv_text))
     if reader.fieldnames is None or not EXPECTED.issubset(reader.fieldnames):
         raise ValueError("Missing expected owner battle-log columns")
     records={}
     for n,row in enumerate(reader,2):
         if not _bool(row["reviewed"]):
+            continue
+        if (row["cup"] or "").strip().casefold() != expected_cup.strip().casefold():
             continue
         identifier=(row["battle_id"] or "").strip()
         if not identifier:
@@ -65,14 +66,13 @@ def parse_owner_log(csv_text: str, *, format_id: str,
         mapped={"W":"win", "L":"loss", "T":"tie", "":"unknown"}
         if result not in mapped:
             raise ValueError(f"Unknown result at row {n}")
-        filmed=bool((row["video_file_ref"] or "").strip())
         obs=Observation(
             source=source,battle_id=identifier,observed_date=battle_date,
             format_id=format_id,league=league_ids[league],
-            source_kind="firsthand" if filmed else "self_report",
+            source_kind="self_report",
             opponent_lead=_species(row["opp_lead"]),
             opponent_backline=(_species(row["opp_second"]),_species(row["opp_third"])),
-            rating=rating,result=None if not result else mapped[result] if result in {"W","L","T"} else None,
+            rating=rating,result=mapped[result] if result in {"W","L","T"} else None,
         )
         if obs.battle_id in records and records[obs.battle_id] != obs:
             raise ValueError(f"Conflicting duplicate battle id {obs.battle_id}")
