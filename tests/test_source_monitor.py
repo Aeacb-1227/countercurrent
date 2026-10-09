@@ -40,6 +40,12 @@ class SourceMonitorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid energy"):
             validate(x)
 
+    def test_rejects_injected_upstream_identifier(self):
+        d = sample()
+        d["pokemon"][0]["speciesId"] = "bad`id"
+        with self.assertRaisesRegex(ValueError, "Unsafe or malformed"):
+            validate(d)
+
     def test_manifest_hash_exact(self):
         d=sample()
         raw=json.dumps(d).encode()
