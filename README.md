@@ -40,6 +40,38 @@ requires explicit consent and independent evidence validation.
 
 See [comparative audit and objective validation targets](docs/COMPETITOR_REVIEW_2026_10_09.md) for a feature-level review of established PvP team builders and outstanding superiority benchmarks.
 
+## Play today: locally record battles without overfitting
+
+A **basic local-only battle tracker** is now available even though
+Countercurrent does not yet have a calibrated, validated 3v3 team optimizer.
+Keep the lead-first current team unchanged as a reference, and record only
+opponents actually seen (one to three), with W/L/T. For example:
+
+```bash
+python -m countercurrent.today_log --file "$HOME/.countercurrent/battles.jsonl" add \
+  --format great-mega --team "cramorant,melmetal,altaria" \
+  --opponents "stunfisk,quagsire" --result L --rating 2050
+python -m countercurrent.today_log --file "$HOME/.countercurrent/battles.jsonl" report \
+  --format great-mega --team "cramorant,melmetal,altaria"
+```
+
+These names are *user text*, not independently resolved canonical species or
+confirmed owned Pokémon. The reporter never silently invents unseen thirds or
+moves, and never infers that two Stunfisk sightings among two battles imply a
+100% meta frequency. With fewer than 20 battles it displays **raw counts
+only**, not estimated percentages. With 20+ it may display personal observed
+shares, but it **never converts them directly to GBL-population meta weights**,
+automatically changes a team, trains on battle records, or declares strategy
+improvements. Date, opponent and team data stay in the explicitly selected
+local path outside the Git repository. Reported human matchup outcomes are
+still observational, and two teams with different opponents cannot support
+an uncontaminated causal conclusion.
+
+On a phone without Python, note the same structure in chat:
+`My lead / swap / closer | Opp lead / seen 2nd / seen 3rd | W or L`.
+Unknown opponents are omitted, not invented. This chat note is not
+automatically synchronized into the local file or a trained project model.
+
 ## Run locally
 
 Requirements: Python 3.12+; the core tools use the Python standard library.
