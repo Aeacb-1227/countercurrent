@@ -106,6 +106,24 @@ Choose another path using `--db`. Changing the CP cap (e.g. to
 2500) or maximum level creates a **separate verified partition**.
 If interrupted, rerunning reuses completed partitions.
 
+The existing IV discovery and static breakpoint/CMP tools can now
+**reuse the same verified partitions** instead of redoing every binary level
+search when repeatedly comparing the same species:
+
+```bash
+python -m countercurrent.cli ivs cramorant --top 10 \
+  --stats-cache "$HOME/.cache/countercurrent/source_stats.sqlite3"
+python -m countercurrent.cli compare-ivs cramorant --opponent melmetal \
+  --stats-cache "$HOME/.cache/countercurrent/source_stats.sqlite3"
+```
+
+If a requested form/CP cap/level combination is not cached yet, it computes
+the exhaustive partition once; subsequent calls re-read its verified data.
+Source-version changes invalidate the affected species' partition. Both the
+cached and uncached paths are checked for identical IV and matchup output.
+This is speedup of a **static numerical comparison**, not a 3v3 win-rate
+calculation.
+
 This is **actual exhaustive precomputation of CP/Attack/Defense/HP
 level-optimized IV input cells, not all possible 3v3 battles**.
 Completeness can only be claimed after the audit finds every source

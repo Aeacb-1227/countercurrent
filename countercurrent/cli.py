@@ -63,6 +63,8 @@ def make_parser() -> argparse.ArgumentParser:
     search.add_argument("--cap",type=int,default=1500)
     search.add_argument("--max-level",type=float,default=50.)
     search.add_argument("--top",type=int,default=10)
+    search.add_argument("--stats-cache",
+                        help="Optional SQLite path for repeated source IV calculations")
     meta=sub.add_parser("meta",help="Analyze only separately sourced empirical observations")
     meta.add_argument("--input",required=True)
     meta.add_argument("--format-id",required=True)
@@ -142,6 +144,8 @@ def make_parser() -> argparse.ArgumentParser:
     matchup.add_argument("--shadow",action="store_true")
     matchup.add_argument("--opponent-shadow",action="store_true")
     matchup.add_argument("--top",type=int,default=12)
+    matchup.add_argument("--stats-cache",
+                         help="Optional SQLite path for source IV calculations")
     return p
 
 
@@ -168,13 +172,15 @@ def run(args: list[str]) -> dict:
                 raise ValueError("Use --opponent-ivs SPECIES:ATK/DEF/HP")
             species,ivs_token=token.split(":",1)
             opponent_iv_map[species]=_ivs(ivs_token)
+        from .stat_precompute import StatCache
+        stat_cache=StatCache(ns.stats_cache) if ns.stats_cache else None
         return compare_ivs(Catalog.pinned(),ns.species,opponents=tuple(ns.opponent),
                  cp_cap=ns.cap,max_level=ns.max_level,min_ivs=ns.min_ivs,
                  opponent_min_ivs=ns.opponent_min_ivs,focal_fast=ns.focal_fast,
                  opponent_fast=other_moves,selected_ivs=tuple(ns.ivs),
                  opponent_ivs=opponent_iv_map,
                  focal_shadow=ns.shadow,opponent_shadow=ns.opponent_shadow,
-                 top_n=ns.top)
+                 top_n=ns.top,stat_cache=stat_cache)
     if ns.command=="evaluate-casts":
         evidence=read_casts(Path(ns.input).read_text(encoding="utf-8").splitlines())
         rows=select_casts(evidence,as_of=ns.as_of,format_id=ns.format_id,
@@ -280,8 +286,11 @@ def run(args: list[str]) -> dict:
         return common
 
     if ns.command=="ivs":
+        from .stat_precompute import StatCache
+        stat_cache=StatCache(ns.stats_cache) if ns.stats_cache else None
         s=iv_options(p,cpms,cp_cap=ns.cap,min_ivs=ns.min_ivs,
-                     max_level=ns.max_level,top_n=ns.top)
+                     max_level=ns.max_level,top_n=ns.top,
+                     stat_cache=stat_cache)
         common.update({
             "examined_spreads":s.examined, "feasible_spreads":s.eligible,
             "min_ivs":s.minimum_ivs,

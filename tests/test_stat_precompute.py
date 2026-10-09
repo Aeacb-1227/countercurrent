@@ -10,6 +10,7 @@ import unittest
 from countercurrent.catalog import Catalog, best_legal_level, load_reference_cpm
 from countercurrent.stat_precompute import (
     StatCache, compute_partition, audit_completeness, partition_digest,
+    cached_legal_spreads,
     SPREADS_PER_FORM,
 )
 
@@ -63,6 +64,30 @@ class PrecomputedStatCacheTests(unittest.TestCase):
             altered_cpms = list(self.cpms)
             altered_cpms[0] *= .99
             self.assertIsNone(cache.lookup(changed,tuple(altered_cpms)))
+
+    def test_cached_spread_filter_preserves_explicit_iv_and_level_floors(self):
+        species=self.catalog.species["cramorant"]
+        with tempfile.TemporaryDirectory() as tmp:
+            cache=StatCache(Path(tmp)/"stats.sqlite3")
+            part,_=cache.get_or_compute(species,self.cpms,cp_cap=1500)
+            selected=cached_legal_spreads(
+                part,species,self.cpms,cp_cap=1500,
+                min_ivs=(10,10,10),min_level=20.)
+            expected=tuple(
+                best_legal_level(species,(a,b,c),self.cpms,
+                                 cp_cap=1500,min_level=20.)
+                for a in range(10,16) for b in range(10,16)
+                for c in range(10,16))
+            expected=tuple(x for x in expected if x is not None)
+            self.assertEqual(selected,expected)
+            with self.assertRaisesRegex(ValueError,"incompatible"):
+                cached_legal_spreads(part,self.catalog.species["melmetal"],
+                                     self.cpms,cp_cap=1500)
+            with self.assertRaisesRegex(ValueError,"incompatible"):
+                cached_legal_spreads(part,species,self.cpms,cp_cap=2500)
+            with self.assertRaisesRegex(ValueError,"Minimum level"):
+                cached_legal_spreads(part,species,self.cpms,
+                                     min_level=51.)
 
     def test_cache_corruption_rejected_not_mistaken_for_complete(self):
         species = self.catalog.species["melmetal"]

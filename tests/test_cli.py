@@ -30,6 +30,23 @@ class CLITests(unittest.TestCase):
         self.assertEqual(out["examined_spreads"],216)
         self.assertEqual(len(out["top_stat_products"]),3)
 
+    def test_cli_ivs_and_matchups_reuse_same_stat_cache_without_score_change(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=str(Path(tmp)/"stats.sqlite3")
+            baseline=run(["ivs","cramorant","--min-ivs","10/10/10",
+                          "--top","3"])
+            cached=run(["ivs","cramorant","--min-ivs","10/10/10",
+                        "--top","3","--stats-cache",path])
+            self.assertEqual(baseline,cached)
+            self.assertEqual(cached,run([
+                "ivs","cramorant","--min-ivs","10/10/10",
+                "--top","3","--stats-cache",path]))
+            matrix=run(["compare-ivs","cramorant","--top","1"])
+            cached_matrix=run(["compare-ivs","cramorant","--top","1",
+                               "--stats-cache",path])
+            self.assertEqual(matrix,cached_matrix)
+            self.assertTrue(Path(path).exists())
+
     def test_unobtainable_reference_is_flagged(self):
         out=run(["stats","darkrai","--ivs","0/0/0"])
         self.assertTrue(out["source_reference_below_level_floor"])
