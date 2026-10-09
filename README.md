@@ -38,6 +38,8 @@ cannot be promised as exhaustively precomputed. No team submission or private
 result is stored or transmitted by these pure APIs; model training still
 requires explicit consent and independent evidence validation.
 
+See [comparative audit and objective validation targets](docs/COMPETITOR_REVIEW_2026_10_09.md) for a feature-level review of established PvP team builders and outstanding superiority benchmarks.
+
 ## Run locally
 
 Requirements: Python 3.12+; the core tools use the Python standard library.
