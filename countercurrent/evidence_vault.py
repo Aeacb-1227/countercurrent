@@ -164,6 +164,17 @@ class EvidenceVault:
             raise ValueError("Annotation parent required")
         if parent and parent.get("expires_on") <= _now(today).isoformat():
             raise ValueError("Source is expired")
+        if kind == "annotation":
+            # This field classifies the underlying footage/source, not the
+            # quality of the reviewer. Never reclassify mixed/bot or unknown
+            # parent footage as independently observed human GBL by deriving
+            # an annotation. Defaults inherit without guessing provenance.
+            inherited = parent.get("provenance")
+            if inherited not in PROVENANCE:
+                raise ValueError("Invalid annotation parent provenance")
+            if provenance not in ("unknown", inherited):
+                raise ValueError("Annotation provenance must match parent source")
+            provenance = inherited
         if parent_id is not None:
             # A source whose local bytes were altered or deleted cannot be
             # trusted as the provenance root of a new derived annotation.
@@ -255,11 +266,15 @@ class EvidenceVault:
         allowed_training = True
         allowed_export = True
         at = record_id
+        child_provenance = None
         while at is not None:
             if at in seen:
                 raise ValueError("Cyclic parent records")
             seen.add(at)
             r = self._get(registry, at)
+            if child_provenance is not None and child_provenance != r.get("provenance"):
+                allowed_analysis = allowed_training = allowed_export = False
+            child_provenance = r.get("provenance")
             active = (r["status"] == "reviewed" and
                       _valid_date(r["expires_on"]) > today)
             allowed_analysis &= active and r["allow_analysis"]
@@ -331,7 +346,9 @@ class EvidenceVault:
             elif parent_id is not None:
                 parent_state = self._integrity_status(
                     registry, parent_id, cache, checking | {record_id})
-                if parent_state not in ("verified", "metadata_only"):
+                if (parent_state not in ("verified", "metadata_only") or
+                        registry["records"].get(parent_id, {}).get("provenance")
+                        != row.get("provenance")):
                     state = "invalid_ancestor"
         cache[record_id] = state
         return state
