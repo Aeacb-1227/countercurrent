@@ -99,6 +99,31 @@ regression coverage, and unsupported 3v3 trajectories. The experimental
 until comprehensive live 3v3 replay acceptance checks pass. This remains
 true even if an experimental battle returns a non-null winner.
 
+### Expanded coaching requirements: constraints, edits and feedback
+
+Read [team coaching and learning contract](TEAM_COACHING_AND_LEARNING.md).
+Strategic discovery must remain roster-blind and never prune source forms
+using popularity. Locked-core and exact-moveset constraints restrict a
+requested **analysis**, not the canonical open-search baseline. Submitted
+teams must be reviewed without changing them automatically; every proposed
+single fast move, single charged move, lead/order and species replacement
+requires full 3v3 **paired counterfactual** validation, with legality and
+availability reviewed separately. Recommendations must preserve the original
+team as a selectable option.
+
+The full, finite *source-level* precompute inventory (source forms, ordinary
+move slots, IV spreads and half-level stat cells) must be exhaustively covered,
+hashed and audited, with specific exception states for unsupported mechanics.
+This does not imply all combinatorial 3v3 trajectories can be precomputed;
+branching scenario search requires reproducible adaptive optimization.
+
+Acceptance/rejection/edits and subsequent results are **observational**
+feedback, not labels proving a recommendation good or bad. Opponent selection,
+skill/execution, time, matchups and the counterfactual unplayed team are
+unobserved confounders. Never update a win-rate model directly from
+accept/reject difference; require temporal/uploader-heldout evidence,
+source permissions, sufficient support and calibration.
+
 ### Layer B: observable practice
 
 Every observation record should include:
