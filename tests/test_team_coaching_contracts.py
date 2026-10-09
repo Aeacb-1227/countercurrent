@@ -60,9 +60,10 @@ class TeamCoachingContractsTests(unittest.TestCase):
         edits=list(review_source_edits(self.catalog,existing,
                                        include_species=False))
         self.assertTrue(edits)
-        self.assertTrue(all(e.after[0].fast_move=="THUNDER_SHOCK" and
-                            "ROCK_SLIDE" in e.after[0].charged_moves
-                            for e in edits))
+        self.assertTrue(all(m.fast_move=="THUNDER_SHOCK" and
+                            "ROCK_SLIDE" in m.charged_moves
+                            for e in edits for m in e.after
+                            if m.species_id=="melmetal"))
         self.assertTrue(any(e.kind=="charged_move" and
                             e.after[0].charged_moves != fixed.member.charged_moves
                             for e in edits))
