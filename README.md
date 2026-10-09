@@ -99,6 +99,74 @@ All three commands **abstain or return explicitly observational evidence** when 
 
 See [action and hidden-team evidence](docs/ACTION_AND_BACKLINE_EVIDENCE.md) for event formats, confidence gates, and validation limits.
 
+## Privacy-controlled recordings and unbiased roster priorities
+
+Countercurrent now includes **local-only, owner-controlled** modules. Neither
+module pushes private data to GitHub, connects to a cloud training service,
+or pretends a live-data feed exists.
+
+### Private evidence vault
+
+```bash
+# Choose a local path OUTSIDE the repository.
+python -m countercurrent.private_cli vault-add \
+  --vault ~/countercurrent-private/evidence \
+  --input ~/Videos/my-match.mp4 \
+  --kind personal_video --provenance human_gbl
+
+python -m countercurrent.private_cli vault-list \
+  --vault ~/countercurrent-private/evidence
+```
+
+Raw videos start unreviewed with **training and export disabled**. Retention
+defaults to 30 days for videos and 90 days for annotations/references;
+review, consent, expiry and cascading purge are controlled through
+`vault-set`, `vault-expire` and `vault-purge`. Local files are **not
+automatically encrypted or securely wiped from backups**. Read
+[private evidence policy](docs/PRIVATE_EVIDENCE_POLICY.md) for details and
+external-source rights limitations.
+
+### Personal roster and Elite move checks
+
+```bash
+python -m countercurrent.private_cli roster-import \
+  --input GBL_OWNED_ROSTER_FLAGS_V2.csv \
+  --output ~/countercurrent-private/roster.private.json
+
+python -m countercurrent.private_cli roster-add-specimen \
+  --roster ~/countercurrent-private/roster.private.json \
+  --species melmetal --id owned-melmetal-1 \
+  --fast THUNDER_SHOCK --charged DOUBLE_IRON_BASH \
+  --charged DYNAMIC_PUNCH --evidence user_confirmed \
+  --built yes --output ~/countercurrent-private/roster-v2.private.json
+
+python -m countercurrent.private_cli roster-audit \
+  --roster ~/countercurrent-private/roster-v2.private.json
+```
+
+Moves are verified against the pinned reference learnset, with Elite and
+legacy flags and explicit evidence status. User-verified equipped moves
+are separate from Elite TM inventory. No IV, CP or form is invented.
+
+### Build priority report
+
+```bash
+python -m countercurrent.private_cli build-gaps \
+  --roster ~/countercurrent-private/roster-v2.private.json \
+  --candidates ~/countercurrent-private/independent-rankings.jsonl \
+  --format-id great-mega
+```
+
+The candidate input must come from independent strategic evidence or an
+objective optimizer; **Countercurrent does not yet produce proven team
+rankings**. The roster overlay preserves its original ranking and shows
+confirmed-ready builds, missing moves, unresolved forms, and *unknown*
+ownership. It cannot assume an unlisted Pokémon is absent or adjust the
+strategic score based on ownership, Elite TM scarcity or rarity.
+
+See [roster and build-priority guide](docs/ROSTER_AND_BUILD_PRIORITIES.md)
+for complete commands and known limitations.
+
 ## Planned progression
 
 1. Complete automated independent source checks, source-revision gates and current rules/availability verification.
