@@ -18,6 +18,12 @@ from .iv_analysis import iv_options
 from research_engine.battle_state_core import Combatant, Move, ordinary_damage
 
 
+def serialize_stats(stats: BattleStats) -> dict:
+    payload=asdict(stats)
+    payload["stat_product"]=stats.stat_product
+    return payload
+
+
 @dataclass(frozen=True)
 class OpponentScenario:
     species_id: str
@@ -219,7 +225,7 @@ def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=()
         record["reasons"].append(reason)
     for item in unique.values():
         ranked.append({
-            "stats":asdict(item["stats"]),
+            "stats":serialize_stats(item["stats"]),
             "relative_stat_product_pct":100*item["stats"].stat_product/best.stat_product,
             "reason_codes":sorted(item["reasons"]),
             "improvements_vs_best_stat_product":item["gains"],
@@ -245,7 +251,7 @@ def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=()
             for other,move_id,scen,p in tasks
         ],
         "skipped_scenarios":skipped,
-        "reference_spread":asdict(best),
+        "reference_spread":serialize_stats(best),
         "distinct_objective_profiles":len(unique),
         "selected_profiles":top,
         "warning":(
