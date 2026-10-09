@@ -1,0 +1,153 @@
+"""Truth-preserving opponent battle observations and dated meta samples.
+
+This layer describes *what was observed*, not the population distribution.
+It never infers unrevealed backline, moves, or skill from a team archetype.
+"""
+from __future__ import annotations
+from dataclasses import dataclass
+from datetime import date, datetime
+from math import exp, log, sqrt
+import json
+from typing import Iterable
+
+KINDS = frozenset({"firsthand", "crowdsourced", "published_footage", "tournament"})
+RESULTS = frozenset({"win", "loss", "tie", None})
+
+
+@dataclass(frozen=True)
+class Observation:
+    source: str
+    battle_id: str
+    observed_date: date
+    format_id: str
+    league: str
+    source_kind: str
+    opponent_lead: str | None
+    opponent_backline: tuple[str | None, str | None] = (None, None)
+    opponent_moves_seen: tuple[tuple[str, str], ...] = ()
+    rating: int | None = None
+    result: str | None = None
+
+    def __post_init__(self):
+        if not self.source.strip() or not self.battle_id.strip() or not self.format_id.strip() or not self.league.strip():
+            raise ValueError("Missing observation identity or format")
+        if self.source_kind not in KINDS or self.result not in RESULTS:
+            raise ValueError("Unsupported source kind or result")
+        if type(self.observed_date) is not date:
+            raise ValueError("observed_date must be a calendar date")
+        if self.rating is not None and (type(self.rating) is not int or not 0 <= self.rating <= 5000):
+            raise ValueError("Invalid or ungrounded rating")
+        if len(self.opponent_backline) != 2:
+            raise ValueError("Backline must contain two entries (use None for unseen)")
+        for token in (self.opponent_lead, *self.opponent_backline):
+            if token is not None and (not isinstance(token, str) or not token.strip()):
+                raise ValueError("Invalid observed Pokémon identifier")
+        if any(len(p) != 2 or not all(isinstance(s,str) and s.strip() for s in p) for p in self.opponent_moves_seen):
+            raise ValueError("Invalid moves-seen pairs")
+
+    @classmethod
+    def from_json(cls, row: dict) -> "Observation":
+        known = {"source", "battle_id", "observed_date", "format_id", "league",
+                 "source_kind", "opponent_lead", "opponent_backline",
+                 "opponent_moves_seen", "rating", "result"}
+        if set(row) - known:
+            raise ValueError("Unknown observation fields; schema mismatch")
+        copy = dict(row)
+        copy["observed_date"] = date.fromisoformat(copy["observed_date"])
+        if "opponent_backline" in copy:
+            copy["opponent_backline"] = tuple(copy["opponent_backline"])
+        if "opponent_moves_seen" in copy:
+            copy["opponent_moves_seen"] = tuple(tuple(p) for p in copy["opponent_moves_seen"])
+        return cls(**copy)
+
+
+def read_jsonl(lines: Iterable[str]) -> tuple[Observation, ...]:
+    found = {}
+    for line_number, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        try:
+            row = Observation.from_json(json.loads(line))
+        except (TypeError, ValueError, KeyError, json.JSONDecodeError) as e:
+            raise ValueError(f"Invalid observation at line {line_number}: {e}") from e
+        key = row.source, row.battle_id
+        if key in found and found[key] != row:
+            raise ValueError(f"Conflicting duplicate battle at line {line_number}: {key}")
+        found[key] = row
+    return tuple(found.values())
+
+
+def _wilson(p: float, n_eff: float, z: float = 1.96) -> tuple[float, float]:
+    if n_eff <= 0:
+        return 0.0, 1.0
+    denom = 1 + z*z / n_eff
+    center = (p + z*z / (2*n_eff)) / denom
+    radius = z * sqrt((p*(1-p) + z*z/(4*n_eff)) / n_eff) / denom
+    return max(0.0, center-radius), min(1.0, center+radius)
+
+
+def lead_distribution(observations: Iterable[Observation], *, format_id: str,
+                      league: str, source_kind: str, as_of: date,
+                      rating_min: int | None = None,
+                      rating_max: int | None = None,
+                      max_age_days: int = 30,
+                      half_life_days: float = 7.0) -> dict:
+    """Summarize a precisely scoped observational sample.
+
+    Intervals are descriptive approximate sampling intervals *within this sample*.
+    They do not correct reporting or source-selection bias.
+    """
+    if source_kind not in KINDS:
+        raise ValueError("Choose one source kind; mixing sources requires explicit modeling")
+    if not format_id or not league or max_age_days < 0 or half_life_days <= 0:
+        raise ValueError("Invalid meta analysis scope")
+    if rating_min is not None and rating_max is not None and rating_min > rating_max:
+        raise ValueError("Invalid rating interval")
+    deduped = {}
+    for obs in observations:
+        key = obs.source, obs.battle_id
+        if key in deduped and deduped[key] != obs:
+            raise ValueError("Conflicting duplicate observations")
+        deduped[key] = obs
+    accepted = []
+    eligible = 0
+    unseen_leads = 0
+    for row in deduped.values():
+        age = (as_of - row.observed_date).days
+        if row.format_id != format_id or row.league != league or row.source_kind != source_kind:
+            continue
+        if age < 0 or age > max_age_days:
+            continue
+        if (rating_min is not None or rating_max is not None) and row.rating is None:
+            continue
+        if rating_min is not None and row.rating < rating_min:
+            continue
+        if rating_max is not None and row.rating > rating_max:
+            continue
+        eligible += 1
+        if row.opponent_lead is None:
+            unseen_leads += 1
+            continue
+        w = exp(-log(2) * age / half_life_days)
+        accepted.append((row.opponent_lead, w))
+    total = sum(w for _,w in accepted)
+    ess = total*total / sum(w*w for _,w in accepted) if accepted else 0.0
+    names = sorted({name for name,_ in accepted})
+    rates = []
+    for name in names:
+        weight = sum(w for n,w in accepted if n == name)
+        count = sum(1 for n,_ in accepted if n == name)
+        p = weight / total
+        lo,hi = _wilson(p,ess)
+        rates.append({"species_id":name,"observed_count":count,"weighted_share":p,
+                      "sample_interval_95": [lo,hi]})
+    rates.sort(key=lambda a:(-a["weighted_share"],a["species_id"]))
+    return {
+        "format_id":format_id, "league":league, "source_kind":source_kind,
+        "as_of":as_of.isoformat(), "rating_min":rating_min, "rating_max":rating_max,
+        "max_age_days":max_age_days, "half_life_days":half_life_days,
+        "eligible_battles":eligible, "known_leads":len(accepted),
+        "unseen_leads":unseen_leads, "effective_n":ess,
+        "lead_rates":rates,
+        "warning":"Observational sample only; intervals do not correct selection, uploader, or reporting bias.",
+    }

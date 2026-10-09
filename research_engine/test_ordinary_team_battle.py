@@ -1,0 +1,154 @@
+import unittest
+from dataclasses import replace
+
+from battle_state_core import Combatant, Move, SpecialMechanicRequired
+from ordinary_team_battle import Member, SideState, run_battle
+from scenario_policy_battery import Policy
+from special_mechanics_state import AegislashFormStats, AegislashState, CramorantState, MimikyuState, MorpekoState
+
+
+FAST = Move("F", "normal", 5, energy_gain=10, turns=2)
+CHEAP = Move("C", "normal", 30, energy_cost=30)
+NUKE = Move("N", "normal", 100, energy_cost=60)
+STAY = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
+PROTECT = replace(STAY, shield="protect")
+
+
+def side(prefix, *, hp=50, attack=100, energy=0, shields=2, charged=(CHEAP, NUKE)):
+    return SideState(tuple(
+        Member(Combatant(prefix + str(i), ("normal",), attack, 100, hp, hp,
+                         energy=energy if i == 0 else 0),
+               FAST, charged)
+        for i in range(3)
+    ), shields=shields)
+
+
+class TeamBattleTests(unittest.TestCase):
+    def test_full_three_member_battle_reaches_terminal(self):
+        r = run_battle(side("a", hp=50, attack=150), side("b", hp=30), STAY, STAY)
+        self.assertEqual(r.reason, "faint")
+        self.assertIn(r.winner, ("a", "b"))
+        self.assertTrue(r.turns > 0)
+        self.assertEqual(len(r.a.members), 3)
+        self.assertEqual(len(r.b.members), 3)
+
+    def test_team_shields_are_shared_across_forced_replacements(self):
+        a = side("a", hp=15, attack=100, energy=60, charged=(NUKE,))
+        b = side("b", hp=15, attack=200, energy=60, charged=(NUKE,))
+        r = run_battle(a, b, PROTECT, PROTECT)
+        self.assertEqual(r.reason, "faint")
+        self.assertLess(r.a.shields, 2)
+        self.assertLess(r.b.shields, 2)
+        self.assertGreaterEqual(r.a.shields, 0)
+        self.assertGreaterEqual(r.b.shields, 0)
+
+    def test_voluntary_swap_preserves_energy_and_resets_stages(self):
+        s = side("a", energy=40)
+        s = s.replace_current(replace(s.current.combatant, attack_stage=2))
+        after = s.swap(1)
+        self.assertEqual(after.members[0].combatant.energy, 40)
+        self.assertEqual(after.members[0].combatant.attack_stage, 0)
+        self.assertEqual(after.switch_clock, 90)
+        with self.assertRaises(ValueError):
+            after.swap(2)
+
+    def test_catch_policy_switches_before_committed_charge(self):
+        catch = replace(STAY, switch="catch")
+        r = run_battle(side("a", hp=60), side("b", hp=60, energy=60),
+                       catch, STAY, max_turns=5)
+        self.assertTrue(any(e.startswith("a:catch_attempt:") for e in r.events))
+        self.assertEqual(r.a.members[0].combatant.hp, 60)
+        self.assertLess(r.a.members[1].combatant.hp, 60)
+
+    def test_charged_turn_blocks_next_action_and_allows_floating_fast(self):
+        a = side("a", hp=100, energy=30)
+        b = side("b", hp=100)
+        b = replace(b, pending_fast=2)
+        r = run_battle(a, b, STAY, STAY, max_turns=2)
+        self.assertEqual(r.reason, "turn_cap")
+        self.assertEqual(sum(x.startswith("a:charge:") for x in r.events), 1)
+        self.assertGreater(r.b.current.combatant.energy, 0)
+
+    def test_incomplete_cap_does_not_become_a_win(self):
+        r = run_battle(side("a", hp=100), side("b", hp=100), STAY, STAY, max_turns=0)
+        self.assertIsNone(r.winner)
+        self.assertEqual(r.reason, "turn_cap")
+
+    def test_unsupported_mechanics_fail_closed(self):
+        special = Move("SPECIAL", "normal", 20, energy_cost=30, damage_method="percent")
+        with self.assertRaises(SpecialMechanicRequired):
+            side("a", charged=(special,))
+        chance = replace(CHEAP, buff_apply_chance=.5)
+        s = side("a", charged=(chance,))
+        with self.assertRaises(SpecialMechanicRequired):
+            run_battle(s, side("b"), STAY, STAY)
+        seeded = run_battle(s, side("b"), STAY, STAY, chance_seed=42)
+        self.assertEqual(seeded.reason, "faint")
+        self.assertTrue(any("effect=" in x for x in seeded.events))
+
+    def test_mimikyu_disguise_first_unshielded_charge_and_switch_persistence(self):
+        from ordinary_team_battle import _charge
+        s = side("m", hp=80, shields=0)
+        s = s.replace_member(replace(s.current, special_state=MimikyuState()))
+        attacker = side("a", hp=80, energy=60)
+        attacker, s, event = _charge(attacker, s, NUKE, STAY, STAY, None)
+        self.assertEqual(s.current.combatant.hp, 79)
+        self.assertTrue(s.current.special_state.busted)
+        self.assertEqual(s.current.combatant.defense_stage, -1)
+        s = s.swap(1)
+        self.assertEqual(s.members[0].combatant.defense_stage, -1)
+        self.assertIn("damage=1", event)
+
+    def test_morpeko_aura_wheel_toggles_and_resets_after_switch(self):
+        from ordinary_team_battle import _charge
+        electric = Move("AURA_WHEEL_ELECTRIC", "electric", 100, energy_cost=45)
+        dark = replace(electric, move_id="AURA_WHEEL_DARK", move_type="dark")
+        s = side("p", hp=150, energy=100, charged=(electric,))
+        s = s.replace_member(replace(s.current, special_state=MorpekoState(), aura_wheel_dark=dark))
+        defender = side("d", hp=150)
+        s, defender, first = _charge(s, defender, electric, STAY, STAY, None)
+        self.assertEqual(s.current.special_state.form, "hangry")
+        switched = s.swap(1)
+        self.assertEqual(switched.members[0].special_state.form, "full_belly")
+        s, defender, second = _charge(s, defender, electric, STAY, STAY, None)
+        self.assertIn("AURA_WHEEL_ELECTRIC", first)
+        self.assertIn("AURA_WHEEL_DARK", second)
+        self.assertEqual(s.current.special_state.form, "full_belly")
+        s = s.swap(1)
+        self.assertEqual(s.members[0].special_state.form, "full_belly")
+
+    def test_cramorant_missile_reacts_and_resets_on_switch(self):
+        from ordinary_team_battle import _charge
+        surf = Move("SURF", "water", 65, energy_cost=40)
+        cr = side("cr", hp=100, energy=40, charged=(surf,))
+        cr = cr.replace_member(replace(cr.current, special_state=CramorantState()))
+        opp = side("o", hp=100, energy=60)
+        cr, opp, _ = _charge(cr, opp, surf, STAY, STAY, None)
+        self.assertIn(cr.current.special_state.form, ("gulping", "gorging"))
+        hp = opp.current.combatant.hp
+        opp, cr, event = _charge(opp, cr, NUKE, STAY, STAY, None)
+        self.assertEqual(cr.current.special_state.form, "base")
+        self.assertLess(opp.current.combatant.hp, hp)
+        self.assertIn("missile=", event)
+
+    def test_aegislash_blade_attack_cmp_and_shield_reset(self):
+        from ordinary_team_battle import _charge, _fast
+        stats = AegislashFormStats(70, 190, 190, 70)
+        shield_fast = Move("AEGISLASH_CHARGE_PSYCHO_CUT", "psychic", 0, energy_gain=6, turns=2)
+        blade_fast = Move("PSYCHO_CUT", "psychic", 5, energy_gain=9, turns=2)
+        aegis = side("aegis", hp=100, attack=70, energy=60)
+        aegis = aegis.replace_member(replace(aegis.current, fast=shield_fast,
+                             special_state=AegislashState(), blade_fast=blade_fast,
+                             aegislash_stats=stats))
+        opp = side("o", hp=100)
+        aegis, opp, _ = _charge(aegis, opp, NUKE, STAY, STAY, None)
+        self.assertEqual(aegis.current.special_state.form, "blade")
+        self.assertEqual(aegis.current.combatant.attack, 190)
+        self.assertEqual(_fast(aegis).move_id, "PSYCHO_CUT")
+        aegis = aegis.swap(1)
+        self.assertEqual(aegis.members[0].special_state.form, "shield")
+        self.assertEqual(aegis.members[0].combatant.attack, 70)
+
+
+if __name__ == "__main__":
+    unittest.main()

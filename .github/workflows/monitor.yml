@@ -1,0 +1,45 @@
+name: Upstream data check
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  source-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download and validate current source
+        run: python -m countercurrent.source_monitor --output build/source-monitor
+      - name: Build review report
+        id: report
+        run: |
+          python -m countercurrent.alert_report
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          with open("build/source-monitor/alert-status.json") as f:
+              status=json.load(f)
+          print("changed="+str(status["changed"]).lower())
+          print("issue_key="+status["issue_key"])
+          PY
+      - name: Create a deduplicated review issue
+        if: steps.report.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_KEY: ${{ steps.report.outputs.issue_key }}
+        run: |
+          existing="$(gh issue list --state all --limit 1000 --json title --jq '.[].title')"
+          if ! printf '%s\n' "$existing" | grep -Fq "[$ISSUE_KEY]"; then
+            gh issue create --title "Review PvPoke Game Master change [$ISSUE_KEY]" --body-file build/source-monitor/change-report.md
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-monitor
+          path: build/source-monitor/
+          retention-days: 30
