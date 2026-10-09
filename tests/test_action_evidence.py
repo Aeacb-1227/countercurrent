@@ -19,7 +19,7 @@ def event(n, *, kind="charge_timing", action="throw",
                "switch_timing":"timer_unlocked_and_bench_available"}[kind]
     return ActionOpportunity(
         source, str(n), event_id, day, fmt, "great", source_kind,
-        role, kind, species, opponent, action, proof, shields, 1, rating, revealed,
+        role, kind, species, opponent, action, proof, shields, 1, "video_001#frame_10", rating, revealed,
     )
 
 
@@ -33,6 +33,11 @@ class EventEvidenceTests(unittest.TestCase):
     def test_round_trip(self):
         items=(event(1, revealed=("altaria",)), event(2))
         self.assertEqual(read_opportunities(serialized(r) for r in items),items)
+
+    def test_missing_video_trace_is_rejected(self):
+        from dataclasses import replace
+        with self.assertRaisesRegex(ValueError,"reviewable evidence"):
+            replace(event(1),evidence_ref="")
 
     def test_do_not_infer_hold_when_no_charge_ready(self):
         with self.assertRaisesRegex(ValueError,"Missing verified"):
