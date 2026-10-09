@@ -11,6 +11,23 @@ class MatchupAwareIVTests(unittest.TestCase):
         cls.catalog=Catalog.pinned()
         cls.cpms=load_reference_cpm()
 
+    def test_cached_matchup_scenarios_identical_to_uncached(self):
+        from countercurrent.stat_precompute import StatCache
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp:
+            cache=StatCache(Path(tmp)/"stats.sqlite3")
+            original=compare_ivs(self.catalog,"cramorant",
+                                 opponents=("melmetal",),top_n=4,
+                                 selected_ivs=((15,15,15),))
+            cached=compare_ivs(self.catalog,"cramorant",
+                               opponents=("melmetal",),top_n=4,
+                               selected_ivs=((15,15,15),),stat_cache=cache)
+            self.assertEqual(original,cached)
+            self.assertEqual(original,compare_ivs(
+                self.catalog,"cramorant",opponents=("melmetal",),top_n=4,
+                selected_ivs=((15,15,15),),stat_cache=cache))
+
     def test_all_spreads_compared_not_just_top_ranked(self):
         data=compare_ivs(self.catalog,"cramorant",opponents=("melmetal",),top_n=200)
         self.assertEqual(data["focal_iv_spreads_checked"],4096)
