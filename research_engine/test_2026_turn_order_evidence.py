@@ -6,7 +6,7 @@ https://github.com/mglerner/gopvpsim/blob/main/docs/validations/2026-09-03_new_t
 
 These tests exercise only explicitly defined, observable turn-boundary cases.
 They do not certify charged-input latency, leaks/sneaks across every fast length,
-or zero-cost end-of-charge swaps in the existing 3v3 trajectory generator.
+or complete zero-cost post-charge swap behavior across arbitrary pending fast actions.
 """
 import unittest
 from dataclasses import replace

@@ -29,7 +29,8 @@ class Policy:
             "shield": {"preserve", "lethal", "protect"},
             "charge": {"cheap", "expensive"},
             "farm": {"throw_ready", "overfarm_one"},
-            "switch": {"stay", "swap_first", "catch", "sacrifice"},
+            "switch": {"stay", "swap_first", "catch", "sacrifice",
+                       "after_charge_first"},
             "cmp_tie": {"a", "b"},
         }
         for field, options in allowed.items():
@@ -79,7 +80,8 @@ def policies(*, undercharge: bool = True) -> tuple[Policy, ...]:
     for shield, charge, farm, switch, low, tie in product(
         ("preserve", "lethal", "protect"), ("cheap", "expensive"),
         ("throw_ready", "overfarm_one"),
-        ("stay", "swap_first", "catch", "sacrifice"),
+        ("stay", "swap_first", "catch", "sacrifice",
+         "after_charge_first"),
         (False, True) if undercharge else (False,), ("a", "b"),
     ):
         # CMP ties are decided randomly in real battles; both branches are retained.

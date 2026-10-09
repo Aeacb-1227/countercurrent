@@ -105,6 +105,55 @@ class TeamBattleTests(unittest.TestCase):
         self.assertEqual(sum(x.startswith("a:charge:") for x in r.events), 1)
         self.assertGreater(r.b.current.combatant.energy, 0)
 
+    def test_end_of_charge_switch_costs_zero_extra_turns(self):
+        # Official 2026 rule: the end-of-Charged Attack swap does not cost
+        # an additional half-second turn, unlike a regular quick swap.
+        after = replace(STAY, switch="after_charge_first")
+        a = side("a", hp=500, energy=30)
+        b = side("b", hp=500)
+        r = run_battle(a, b, after, STAY, max_turns=1)
+        self.assertEqual(r.turns, 1)
+        self.assertEqual(r.a.active, 1)
+        self.assertEqual(r.a.switch_clock, 90)
+        self.assertEqual(r.a.members[0].combatant.energy, 0)
+        self.assertTrue(any(e.startswith("a:post_charge_swap:1:turn=1")
+                            for e in r.events))
+        no_swap = run_battle(a, b, STAY, STAY, max_turns=1)
+        self.assertEqual(no_swap.a.active, 0)
+        self.assertEqual(no_swap.turns, r.turns)
+
+    def test_simultaneous_charges_allow_both_post_charge_swaps(self):
+        after = replace(STAY, switch="after_charge_first")
+        r = run_battle(side("a", hp=500, energy=30),
+                       side("b", hp=500, energy=30),
+                       after, after, max_turns=1)
+        self.assertEqual((r.a.active, r.b.active), (1, 1))
+        self.assertEqual((r.a.switch_clock, r.b.switch_clock), (90, 90))
+        self.assertEqual(r.turns, 1)
+        self.assertEqual(sum("post_charge_swap" in e for e in r.events), 2)
+
+    def test_second_charged_move_can_follow_next_turn_without_idle(self):
+        r = run_battle(side("a", hp=500, energy=60),
+                       side("b", hp=500, shields=0),
+                       STAY, STAY, max_turns=2)
+        charged = [e for e in r.events if e.startswith("a:charge:")]
+        self.assertEqual(len(charged), 2)
+        self.assertIn("turn=1", charged[0])
+        self.assertIn("turn=2", charged[1])
+
+    def test_four_turn_fast_during_charged_is_not_collapsed_to_two(self):
+        long_fast = Move("FOUR_TURN_FAST", "normal", 20,
+                         energy_gain=11, turns=4)
+        b = side("b", hp=500)
+        b = b.replace_member(replace(b.current, fast=long_fast))
+        a = side("a", hp=500, energy=30)
+        early = run_battle(a, b, STAY, STAY, max_turns=2)
+        self.assertEqual(early.b.members[0].combatant.energy, 0)
+        self.assertEqual(early.b.pending_fast, 2)
+        later = run_battle(a, b, STAY, STAY, max_turns=4)
+        self.assertEqual(later.b.members[0].combatant.energy, 11)
+        self.assertEqual(later.b.pending_fast, 0)
+
     def test_third_charged_slot_cannot_sneak_into_ordinary_simulator(self):
         from dataclasses import replace
         m=side("a").current

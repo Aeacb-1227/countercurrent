@@ -44,11 +44,38 @@ Countercurrent scheduler to introduce a delay solely from that phrase.
 
 These are selected regression invariants, not broad differential replay.
 
+## Targeted correction: end-of-charge voluntary swaps and Fast Attack clocks
+
+The ordinary research trajectory now includes an explicit
+`switch="after_charge_first"` **test policy**, which swaps to the first
+available bench member at the end of a Charged Attack resolution sequence
+when the switch timer is ready. It applies no extra turn cost, starts a
+90-turn cooldown, preserves energy and resets stage changes on exit.
+Back-to-back Charged Attacks no longer incur an invented mandatory
+post-charge idle turn. Fast Attacks that remain queued after a Charged Attack
+now decrement one turn rather than being compressed to one remaining turn.
+These are controlled logic/ordering corrections, not proof of complete parity.
+
+The policy deliberately **abstains from zero-turn voluntary swapping while a
+Fast Attack is pending**; exact 2026 fast leak / end-of-charge overlapping
+input and multiple exceptional form states still require live replay. It does
+not model the player's optimal bench target or a calibrated human probability.
+Other opponent behaviors remain synthetic; oracle policies still require
+explicit opt-in. All `BattleRecord` values remain ineligible for
+strategic rankings.
+
+References: [Official Pokémon GO turn-system announcement]
+(https://pokemongo.com/en/news/pvp-updates2026), including
+"Swaps during the end of the Charged Attack sequence will not cost a turn",
+and [independent footage-linked mechanics review]
+(https://github.com/mglerner/gopvpsim/blob/main/docs/validations/2026-09-03_new_turn_system_ground_truth.md).
+
 ## Still unverified / unsolved
 
-- A genuinely policy-controllable free **post-Charged Attack swap window** for
-  BOTH sides. The current `post_charged_pause` state prevents choosing a
-  zero-turn voluntary swap; this known restriction can alter alignment.
+- Complete freedom and timing parity in **post-Charged Attack swap windows**:
+  an experimental first-bench after-charge policy now exists on both sides,
+  but queued Fast Attack interactions, player-selected targets and complete
+  live replay parity are still unverified.
 - Fast move sneak/leak timing, including all 1–5-turn combinations, charge
   timing, shields, precise energy credit and mutual knockouts.
 - CMP tie lock, incoming swaps with a pending Fast Attack, faint/forced
