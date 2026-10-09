@@ -44,6 +44,34 @@ def _names(value: str, *, minimum: int, maximum: int) -> tuple[str, ...]:
     return tuple(_name(x) for x in values)
 
 
+def _validate_movesets(value):
+    """Three explicit ordered (fast, charged[, charged]) snapshots, or unknown.
+
+    A logged move is reported by the player, not mechanically/legally verified.
+    """
+    if value is None:
+        return None
+    if (type(value) is not tuple or len(value) != 3 or
+            any(type(entry) is not tuple or len(entry) not in (2, 3)
+                for entry in value)):
+        raise ValueError("Moveset snapshot needs three exact 2/3-move entries")
+    for entry in value:
+        for name in entry:
+            _name(name)
+        if len(set(name.casefold() for name in entry[1:])) != len(entry) - 1:
+            raise ValueError("Duplicate charged attacks in snapshot")
+    return value
+
+
+def _parse_movesets(value: str):
+    """CLI syntax: fast|charge|charge;fast|charge|charge;fast|charge|charge."""
+    if type(value) is not str:
+        raise ValueError("Moveset text is required")
+    sets = tuple(tuple(_name(move) for move in member.split("|"))
+                 for member in value.split(";"))
+    return _validate_movesets(sets)
+
+
 @dataclass(frozen=True)
 class LoggedBattle:
     battle_id: str
@@ -54,6 +82,7 @@ class LoggedBattle:
     result: str
     rating_before: int | None = None
     notes: str = ""
+    your_movesets: tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]] | None = None
 
     def __post_init__(self):
         if not all(type(x) is str and x.strip()
@@ -72,6 +101,7 @@ class LoggedBattle:
             raise ValueError("Rating must be an integer in 0..5000 or unknown")
         if type(self.notes) is not str:
             raise ValueError("Notes must be text")
+        _validate_movesets(self.your_movesets)
 
     def as_record(self) -> dict:
         row = asdict(self)
@@ -80,7 +110,10 @@ class LoggedBattle:
 
     @classmethod
     def from_record(cls, row: dict) -> "LoggedBattle":
-        if type(row) is not dict or set(row) != set(cls.__dataclass_fields__):
+        required = set(cls.__dataclass_fields__) - {"your_movesets"}
+        if (type(row) is not dict or
+                not required.issubset(row) or
+                set(row) - set(cls.__dataclass_fields__)):
             raise ValueError("Unexpected logged-battle fields")
         row = dict(row)
         row["observed_date"] = date.fromisoformat(row["observed_date"])
@@ -88,6 +121,12 @@ class LoggedBattle:
             if type(row[key]) is not list:
                 raise ValueError("Battle teams must be arrays")
             row[key] = tuple(row[key])
+        if "your_movesets" in row and row["your_movesets"] is not None:
+            if type(row["your_movesets"]) is not list or any(
+                    type(entry) is not list for entry in row["your_movesets"]):
+                raise ValueError("Movesets must be nested arrays")
+            row["your_movesets"] = tuple(tuple(entry)
+                                         for entry in row["your_movesets"])
         return cls(**row)
 
 
@@ -142,6 +181,7 @@ def append_battle(filename: str | Path, row: LoggedBattle) -> None:
 
 def personal_report(rows, *, format_id: str,
                     your_team: tuple[str, str, str] | None = None,
+                    your_movesets: tuple[tuple[str, ...], ...] | None = None,
                     min_trend_battles: int = MIN_PERSONAL_TREND_BATTLES) -> dict:
     """A small sample is shown as raw observations but NEVER a meta prior.
 
@@ -152,6 +192,7 @@ def personal_report(rows, *, format_id: str,
         raise ValueError("Exact format required")
     if type(min_trend_battles) is not int or min_trend_battles < 10:
         raise ValueError("Personal trends need a minimum of 10 battles")
+    _validate_movesets(your_movesets)
     if your_team is not None and (type(your_team) is not tuple or
                                   len(your_team) != 3 or
                                   any(type(n) is not str or not n.strip()
@@ -165,7 +206,8 @@ def personal_report(rows, *, format_id: str,
             raise ValueError("Conflicting duplicate battle")
         unique[row.battle_id] = row
     data = [x for x in unique.values() if x.format_id == format_id and
-            (your_team is None or x.your_team == your_team)]
+            (your_team is None or x.your_team == your_team) and
+            (your_movesets is None or x.your_movesets == your_movesets)]
     data.sort(key=lambda x: (x.observed_date, x.battle_id))
     wins = sum(x.result == "W" for x in data)
     losses = sum(x.result == "L" for x in data)
@@ -174,16 +216,25 @@ def personal_report(rows, *, format_id: str,
     known_any = Counter(name for x in data
                         for name in {_group_name(n) for n in x.opponents_seen})
     ready = len(data) >= min_trend_battles
+    configurations = {x.your_team + (x.your_movesets,) for x in data}
+    # Never pool win shares across changed Pokémon or changed/unknown moves.
+    consistent_build = len(configurations) == 1
     return {
         "status": ("descriptive_personal_trends_only" if ready
                    else "small_sample_observations_only"),
         "format_id": format_id,
         "team_filter": list(your_team) if your_team else None,
+        "moveset_filter": (
+            [list(x) for x in your_movesets] if your_movesets else None),
+        "distinct_team_loadouts": len(configurations),
+        "move_set_variants_present": len({
+            x.your_movesets for x in data if x.your_movesets is not None}),
         "distinct_battles": len(data),
         "minimum_for_descriptive_trend": min_trend_battles,
         "results": {"W": wins, "L": losses, "T": ties},
         "observed_team_win_share": (
-            wins / (wins + losses) if ready and wins + losses else None),
+            wins / (wins + losses)
+            if ready and consistent_build and wins + losses else None),
         "lead_sightings": [
             {"pokemon": name, "count": count,
              "observed_fraction": (count / len(data) if ready else None)}
@@ -197,6 +248,7 @@ def personal_report(rows, *, format_id: str,
         "meta_population_estimate_available": False,
         "eligible_as_opponent_probability_weights": False,
         "team_advice_auto_updated": False,
+        "team_win_share_requires_one_unchanged_loadout": True,
         "warning": ("These are personal logs, not an independently sampled "
                     "GBL meta distribution. Small samples are only raw sightings; "
                     "even larger samples can be biased by player, Elo, date, "
@@ -220,24 +272,31 @@ def main(argv=None) -> int:
     record.add_argument("--rating", type=int)
     record.add_argument("--date", default=date.today().isoformat())
     record.add_argument("--notes", default="")
+    record.add_argument("--moves", help=(
+        "Optional, explicitly observed move snapshot in lead-first order: "
+        "fast|charged|charged;fast|charged|charged;fast|charged|charged"))
     summary = sub.add_parser("report")
     summary.add_argument("--format", required=True)
     summary.add_argument("--team",
                          help="Optional exact lead-first team, comma separated")
+    summary.add_argument("--moves",
+                         help="Optional full 3-member move snapshot filter")
     args = parser.parse_args(argv)
     if args.command == "add":
         battle = LoggedBattle(
             token_hex(12), date.fromisoformat(args.date), args.format,
             _names(args.team, minimum=3, maximum=3),
             _names(args.opponents, minimum=1, maximum=3),
-            args.result, args.rating, args.notes)
+            args.result, args.rating, args.notes,
+            _parse_movesets(args.moves) if args.moves else None)
         append_battle(args.file, battle)
         print(json.dumps({"status":"saved_locally", "battle":battle.as_record()},
                          indent=2))
     else:
         team = _names(args.team, minimum=3, maximum=3) if args.team else None
+        moves = _parse_movesets(args.moves) if args.moves else None
         report = personal_report(read_log(args.file), format_id=args.format,
-                                 your_team=team)
+                                 your_team=team, your_movesets=moves)
         print(json.dumps(report, indent=2))
     return 0
 
