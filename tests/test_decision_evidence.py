@@ -97,6 +97,23 @@ class ShieldModelTests(unittest.TestCase):
         self.assertGreater(pred["probability"],.7)
         self.assertLessEqual(pred["support"],35)
 
+    def test_cannot_train_across_unrelated_formats(self):
+        rows=[shield_event("1",fmt="gl-mega"),shield_event("2",fmt="master")]
+        with self.assertRaisesRegex(ValueError,"Cannot pool"):
+            EmpiricalShieldModel(rows)
+
+    def test_cross_format_prediction_abstains(self):
+        rows=[shield_event(i,fmt="gl-mega") for i in range(35)]
+        result=EmpiricalShieldModel(rows).predict(shield_event("new",fmt="ultra"))
+        self.assertEqual(result["status"],"insufficient_evidence")
+        self.assertIsNone(result["probability"])
+
+    def test_mixed_source_kind_holdout_is_rejected(self):
+        rows=[shield_event(i) for i in range(40)]
+        rows[5]=shield_event(5,source_kind="crowdsourced")
+        with self.assertRaisesRegex(ValueError,"Cannot pool"):
+            evaluate_temporally(rows)
+
     def test_small_holdout_has_no_claim_of_calibration(self):
         rows=[shield_event(i,day=date(2026,10,1)) for i in range(12)]
         rows.extend(shield_event(i+100,day=date(2026,10,8)) for i in range(3))
