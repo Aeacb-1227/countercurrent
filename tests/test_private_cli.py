@@ -52,6 +52,38 @@ class LocalCLITests(unittest.TestCase):
         self.assertEqual(report["objective_rankings"][1]["build_status"],"ready_move_confirmed")
         self.assertEqual([r["objective_rank"] for r in report["objective_rankings"]],[1,2])
 
+    def test_easy_ownership_and_elite_move_registration(self):
+        prior=self.root/"prior.csv"
+        prior.write_text("canonical_species_id,ownership_state\n"
+                         "cramorant,owned_confirmed\n")
+        initial=self.root/"roster.private.json"
+        execute(["roster-import","--input",str(prior),"--output",str(initial)])
+        owned=self.root/"with-flags.private.json"
+        execute(["roster-set-ownership","--roster",str(initial),
+                 "--species","melmetal","--state","owned_confirmed",
+                 "--output",str(owned)])
+        result=self.root/"full.private.json"
+        out=execute(["roster-add-specimen","--roster",str(owned),
+                    "--species","melmetal","--id","melmetal-with-dib",
+                    "--fast","THUNDER_SHOCK",
+                    "--charged","DOUBLE_IRON_BASH","--charged","DYNAMIC_PUNCH",
+                    "--evidence","user_confirmed","--built","yes",
+                    "--cp","1475","--output",str(result)])
+        self.assertEqual(out["move_audit"]["status"],"equipped_moves_confirmed")
+        self.assertEqual(out["move_audit"]["elite_flags"],["DOUBLE_IRON_BASH"])
+        self.assertTrue(result.exists())
+
+    def test_ownership_unknown_not_auto_unowned(self):
+        prior=self.root/"empty.csv"
+        prior.write_text("canonical_species_id,ownership_state\n")
+        initial=self.root/"roster.private.json"
+        execute(["roster-import","--input",str(prior),"--output",str(initial)])
+        path=self.root/"explicit.private.json"
+        out=execute(["roster-set-ownership","--roster",str(initial),
+                     "--species","altaria","--state","ownership_unknown",
+                     "--output",str(path)])
+        self.assertEqual(out["ownership_state"],"ownership_unknown")
+
     def test_cannot_accidentally_overwrite_roster(self):
         csv=self.root/"positive.csv"
         csv.write_text("canonical_species_id,ownership_state\nmelmetal,owned_confirmed\n")
