@@ -34,7 +34,8 @@ def _write_roster(path, specimens):
     if target.is_symlink():
         raise ValueError("Roster target cannot be a symlink")
     target.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
-    target.parent.chmod(0o700)
+    if target.parent.stat().st_mode & 0o077:
+        raise ValueError("Roster directory must have private permissions (0700)")
     fd,name=tempfile.mkstemp(prefix=".roster-",dir=target.parent)
     try:
         with os.fdopen(fd,"w",encoding="utf-8") as out:
