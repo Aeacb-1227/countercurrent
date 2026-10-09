@@ -1,0 +1,162 @@
+"""Mechanics catalog: unranked species/move discovery and explicit IV statistics.
+
+Data is version-pinned PvPoke material. This module neither asserts availability
+in the live game nor treats unobserved account ownership as false.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from itertools import combinations
+from math import floor, sqrt
+from pathlib import Path
+import json
+
+from .source_monitor import validate
+
+_ROOT = Path(__file__).resolve().parent.parent
+_CPM_REFERENCE = _ROOT / "data/reference/cpms_pvpoke.json"
+_GM_REFERENCE = _ROOT / "data/pvpoke/gamemaster.json"
+
+
+@dataclass(frozen=True)
+class BattleStats:
+    species_id: str
+    level: float
+    ivs: tuple[int, int, int]
+    cp: int
+    attack: float
+    defense: float
+    hp: int
+
+    @property
+    def stat_product(self) -> float:
+        return self.attack * self.defense * self.hp
+
+
+@dataclass(frozen=True)
+class MoveSet:
+    species_id: str
+    fast_move: str
+    charged_moves: tuple[str, ...]
+    elite_moves: tuple[str, ...]
+    source_released: bool
+    # Does not assert cup legality, move possession, or live-game availability.
+
+
+def load_reference_cpm(path: Path = _CPM_REFERENCE) -> tuple[float, ...]:
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    values = payload["values"]
+    if payload.get("level_start") != 1 or payload.get("level_step") != .5:
+        raise ValueError("Unsupported CP multiplier indexing")
+    if not isinstance(values, list) or len(values) < 101:
+        raise ValueError("Incomplete CP multiplier table")
+    if any(not isinstance(v, (int, float)) or isinstance(v, bool) or v <= 0 for v in values):
+        raise ValueError("Invalid CP multiplier")
+    if any(a >= b for a, b in zip(values, values[1:])):
+        raise ValueError("Nonmonotonic CP multiplier table")
+    return tuple(float(v) for v in values)
+
+
+def cpm_for(level: float, cpms: tuple[float, ...]) -> float:
+    if not isinstance(level, (int, float)) or isinstance(level, bool):
+        raise ValueError("Level must be numeric")
+    offset = (level - 1) * 2
+    if not offset.is_integer() if isinstance(offset, float) else False:
+        raise ValueError("Level must be on a half-level boundary")
+    idx = int(offset)
+    if idx < 0 or idx >= len(cpms):
+        raise ValueError("Level beyond the reference CPM table")
+    return cpms[idx]
+
+
+def check_ivs(ivs: tuple[int, int, int]) -> None:
+    if len(ivs) != 3 or any(type(x) is not int or x < 0 or x > 15 for x in ivs):
+        raise ValueError("IVs must be exactly three integers in [0,15]")
+
+
+def battle_stats(species: dict, ivs: tuple[int, int, int], level: float,
+                 cpms: tuple[float, ...]) -> BattleStats:
+    check_ivs(ivs)
+    mul = cpm_for(level, cpms)
+    base = species["baseStats"]
+    atk, defense, stamina = (base["atk"] + ivs[0], base["def"] + ivs[1], base["hp"] + ivs[2])
+    cp = max(10, floor(atk * sqrt(defense) * sqrt(stamina) * mul * mul / 10))
+    hp = 10 if species.get("dex") == 292 else max(10, floor(stamina * mul))
+    return BattleStats(species["speciesId"], float(level), ivs, cp,
+                       atk * mul, defense * mul, hp)
+
+
+def best_legal_level(species: dict, ivs: tuple[int, int, int],
+                     cpms: tuple[float, ...], *, cp_cap: int = 1500,
+                     max_level: float = 50.0, min_level: float | None = None
+                     ) -> BattleStats | None:
+    """Highest half-level not exceeding cap; None when even the floor exceeds it.
+
+    This is a *stat calculation*, not an assertion the level is obtainable.
+    Actual floor, XL availability, buddy boost and form legality remain separate.
+    """
+    check_ivs(ivs)
+    if cp_cap < 10:
+        raise ValueError("CP cap below minimum game CP")
+    floor_level = float(species.get("levelFloor", 1) if min_level is None else min_level)
+    floor_idx = round((floor_level - 1) * 2)
+    max_idx = round((max_level - 1) * 2)
+    if abs((floor_level - 1) * 2 - floor_idx) > 1e-9 or abs((max_level - 1) * 2 - max_idx) > 1e-9:
+        raise ValueError("Level endpoints must be half-levels")
+    if floor_idx < 0 or max_idx >= len(cpms) or floor_idx > max_idx:
+        raise ValueError("Invalid level bounds")
+    for i in range(max_idx, floor_idx - 1, -1):
+        stats = battle_stats(species, ivs, i / 2 + 1, cpms)
+        if stats.cp <= cp_cap:
+            return stats
+    return None
+
+
+def representative_stats(species: dict, cpms: tuple[float, ...],
+                         cap_key: str = "cp1500") -> BattleStats:
+    """Use *published PvPoke reference IVs*, never label them as population averages."""
+    ref = species.get("defaultIVs", {}).get(cap_key)
+    if not isinstance(ref, list) or len(ref) != 4:
+        raise ValueError(f"No usable {cap_key} reference spread: {species.get('speciesId')}")
+    level, atk, defense, hp = ref
+    return battle_stats(species, (atk, defense, hp), level, cpms)
+
+
+class Catalog:
+    """Exhaustive *source-declared* move options, without popularity filtering."""
+
+    def __init__(self, raw: dict):
+        validate(raw)
+        self.raw = raw
+        self.species = {p["speciesId"]: p for p in raw["pokemon"]}
+        self.moves = {m["moveId"]: m for m in raw["moves"]}
+        for pokemon in raw["pokemon"]:
+            for key in ("fastMoves", "chargedMoves", "eliteMoves"):
+                for move_id in pokemon.get(key, []):
+                    if move_id not in self.moves:
+                        raise ValueError(f"{pokemon['speciesId']} refers to unknown {move_id}")
+
+    @classmethod
+    def pinned(cls, path: Path = _GM_REFERENCE) -> "Catalog":
+        return cls(json.loads(Path(path).read_text(encoding="utf-8")))
+
+    def move_sets(self, species_id: str, *, source_released_only: bool = False
+                  ) -> tuple[MoveSet, ...]:
+        p = self.species[species_id]
+        source_released = p.get("released") is True
+        if source_released_only and not source_released:
+            return ()
+        fast = list(dict.fromkeys(p["fastMoves"]))
+        charged = list(dict.fromkeys(p["chargedMoves"]))
+        elite = set(p.get("eliteMoves", ()))
+        # Single-move sets are informational; a fully built PvP Pokémon normally uses two.
+        charged_pairs = (list(combinations(charged, 2)) if len(charged) >= 2
+                         else [(charged[0],)] if charged else [])
+        return tuple(MoveSet(species_id, f, pair,
+                             tuple(m for m in pair if m in elite),
+                             source_released)
+                     for f in fast for pair in charged_pairs)
+
+    def all_move_set_counts(self, *, source_released_only: bool = True) -> dict[str, int]:
+        return {p: len(self.move_sets(p)) for p in self.species
+                if not source_released_only or self.species[p].get("released") is True}
