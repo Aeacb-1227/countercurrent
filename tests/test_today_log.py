@@ -57,11 +57,11 @@ class TodayLogTests(unittest.TestCase):
     def test_move_changes_are_not_pooled_as_one_team_performance(self):
         from dataclasses import replace
         moves=(
-            ("Peck","Dive","Fly"),
-            ("Thunder Shock","Double Iron Bash","Dynamic Punch"),
-            ("Dragon Breath","Moonblast","Flamethrower"),
+            ("Peck","Surf","Fly"),
+            ("Thunder Shock","Rock Slide","Super Power"),
+            ("Dragon Breath","Sky Attack","Dragon Pulse"),
         )
-        changed=(moves[0],("Thunder Shock","Rock Slide","Dynamic Punch"),
+        changed=(moves[0],("Thunder Shock","Double Iron Bash","Super Power"),
                  moves[2])
         records=tuple(replace(game(i,result="W"),your_movesets=moves)
                       for i in range(10))
