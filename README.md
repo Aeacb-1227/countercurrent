@@ -33,7 +33,22 @@ python -m countercurrent.cli ivs cramorant --top 5
 python -m countercurrent.cli ivs cramorant --min-ivs 10/10/10 --top 5
 ```
 
-Inspect **all source-declared** move combinations and access flags, without meta rank filtering:
+Audit the **entire unranked source candidate universe**, including source-unreleased
+species/forms and both one- and two-charge-slot sets, without consulting any
+personal collection, live usage ranks or assumed game release:
+
+```bash
+python -m countercurrent.cli candidate-universe --summary-only
+python -m countercurrent.cli candidate-universe --species beedrill_mega --list-sets
+```
+
+This is a *source-declared* census, not a current-format legal candidate set
+or a competitive team search. Form changes, dynamic moves, third-party release
+flags, Elite/legacy access and active cup rules remain separate review gates.
+No strategic rankings or personal build priorities are emitted.
+
+Inspect **all source-declared** two-charge-slot move combinations and access flags,
+without meta rank filtering:
 
 ```bash
 python -m countercurrent.cli moves melmetal

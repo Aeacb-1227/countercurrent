@@ -156,7 +156,8 @@ class Catalog:
     def pinned(cls, path: Path = _GM_REFERENCE) -> "Catalog":
         return cls(json.loads(Path(path).read_text(encoding="utf-8")))
 
-    def move_sets(self, species_id: str, *, source_released_only: bool = False
+    def move_sets(self, species_id: str, *, source_released_only: bool = False,
+                  include_one_charge_variants: bool = False
                   ) -> tuple[MoveSet, ...]:
         p = self.species[species_id]
         source_released = p.get("released") is True
@@ -172,6 +173,12 @@ class Catalog:
         # Single-move sets are informational; a fully built PvP Pokémon normally uses two.
         charged_pairs = (list(combinations(charged, 2)) if len(charged) >= 2
                          else [(charged[0],)] if charged else [])
+        # A Pokémon can legally have only its first Charged Attack unlocked,
+        # even if additional attacks are source-declared. The default keeps
+        # historical two-slot move-set counts stable, while the unranked
+        # source census enumerates both one-slot and two-slot alternatives.
+        if include_one_charge_variants and len(charged) >= 2:
+            charged_pairs = [(move,) for move in charged] + charged_pairs
         return tuple(
             MoveSet(species_id, f, pair,
                     tuple(m for m in (f, *pair) if m in elite),
