@@ -1,0 +1,247 @@
+"""Evidence-labeled IV breakpoint, bulkpoint, HP and CMP comparisons.
+
+Scans every CP-eligible focal spread, including high-attack and non-stat-product
+spreads. Opponent IVs are explicit representative *scenarios*, NOT prevalence
+or a claim that high rank PvP IVs are normally used.
+
+The isolated-mechanics comparison uses the research ordinary-damage formula
+at neutral stages, no shields, no energy, and no special mechanic. It cannot
+establish a full battle win rate.
+"""
+from __future__ import annotations
+from dataclasses import asdict, dataclass
+from itertools import product
+from math import ceil
+
+from .catalog import BattleStats, Catalog, battle_stats, best_legal_level, load_reference_cpm
+from .iv_analysis import iv_options
+from research_engine.battle_state_core import Combatant, Move, ordinary_damage
+
+
+@dataclass(frozen=True)
+class OpponentScenario:
+    species_id: str
+    profile: str
+    stats: BattleStats
+
+
+def all_spreads(p, cpms, cap=1500, max_level=50.0,
+                min_ivs=(0, 0, 0), min_level=None):
+    results=[]
+    for ivs in product(*(range(v,16) for v in min_ivs)):
+        result=best_legal_level(p,ivs,cpms,cp_cap=cap,
+                                max_level=max_level,min_level=min_level)
+        if result is not None:
+            results.append(result)
+    return tuple(results)
+
+
+def opponent_scenarios(p, cpms, *, cap=1500, max_level=50., min_ivs=(0,0,0)):
+    spreads=all_spreads(p,cpms,cap,max_level,min_ivs)
+    if not spreads:
+        return ()
+    chosen=[
+        ("best_stat_product",max(spreads,key=lambda x:(x.stat_product,x.defense,x.hp))),
+        ("max_attack",max(spreads,key=lambda x:(x.attack,x.stat_product))),
+        ("max_defense",max(spreads,key=lambda x:(x.defense,x.hp,x.stat_product))),
+        ("max_hp",max(spreads,key=lambda x:(x.hp,x.defense,x.stat_product))),
+        ("max_bulk",max(spreads,key=lambda x:(x.defense*x.hp,x.stat_product))),
+    ]
+    key="cp1500" if cap==1500 else "cp2500" if cap==2500 else None
+    ref=p.get("defaultIVs",{}).get(key) if key else None
+    if ref and len(ref)==4 and ref[0]>=p.get("levelFloor",1) and ref[0]<=max_level:
+        s=battle_stats(p,tuple(ref[1:]),ref[0],cpms)
+        if s.cp<=cap:
+            chosen.append(("published_reference",s))
+    return tuple(OpponentScenario(p["speciesId"],name,stats) for name,stats in chosen)
+
+
+def _fighter(species, stats, *, shadow=False):
+    return Combatant(species_id=species["speciesId"],
+                     types=tuple(species["types"]),
+                     attack=stats.attack,defense=stats.defense,
+                     hp=stats.hp,max_hp=stats.hp,shadow=shadow)
+
+
+def _move(catalog, identifier):
+    record=catalog.moves[identifier]
+    move=Move.from_gm(record)
+    if move.damage_method or move.is_mega_move or move.power<=0:
+        raise ValueError("Unsupported special or non-damaging attack: "+identifier)
+    return move
+
+
+def static_matchup(focal, focal_species, rival, rival_species, *,
+                   catalog, focal_fast, opponent_fast,
+                   focal_shadow=False, opponent_shadow=False):
+    """Returns only deterministic single-hit metrics. No win/lose simulation."""
+    a=_fighter(focal_species,focal,shadow=focal_shadow)
+    b=_fighter(rival_species,rival,shadow=opponent_shadow)
+    f=_move(catalog,focal_fast)
+    o=_move(catalog,opponent_fast)
+    if focal_fast not in focal_species["fastMoves"] or opponent_fast not in rival_species["fastMoves"]:
+        raise ValueError("A fast move isn't in the species' pinned fast-move pool")
+    out=ordinary_damage(a,b,f)
+    inc=ordinary_damage(b,a,o)
+    return {"outgoing_fast_damage":out,"incoming_fast_damage":inc,
+            "fast_hits_to_faint_opponent":ceil(rival.hp/out),
+            "fast_hits_to_faint_self":ceil(focal.hp/inc),
+            "cmp":1 if focal.attack>rival.attack else -1 if focal.attack<rival.attack else 0,
+            "focal_attack":focal.attack,
+            "opponent_attack":rival.attack}
+
+
+def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=(),
+                cp_cap=1500,max_level=50.,min_ivs=(0,0,0),
+                opponent_min_ivs=(0,0,0),focal_fast=None,
+                opponent_fast: dict[str,str] | None=None,
+                selected_ivs: tuple[tuple[int,int,int],...]=(),
+                top_n=12,focal_shadow=False,opponent_shadow=False):
+    """Contrast all feasible IVs against mirror + specified named opponents.
+
+    Selection reports distinct objective leaders and one-point threshold
+    improvements relative to the best stat-product spread. It is deliberately
+    NOT a weighted win-rate objective or team recommendation.
+    """
+    if focal_id not in catalog.species:
+        raise ValueError("Unknown focal species "+focal_id)
+    if not isinstance(top_n,int) or not 1<=top_n<=200:
+        raise ValueError("top_n must be within 1..200")
+    if len(opponents)>25:
+        raise ValueError("At most 25 named opponent species per comparison")
+    cpms=load_reference_cpm()
+    focal_species=catalog.species[focal_id]
+    focal_pool=focal_species["fastMoves"]
+    if not focal_pool:
+        raise ValueError("Focal species has no source fast moves")
+    fast=focal_fast or focal_pool[0]
+    if fast not in focal_pool:
+        raise ValueError("Invalid focal fast move")
+    _move(catalog,fast)
+    spreads=all_spreads(focal_species,cpms,cp_cap,max_level,min_ivs)
+    if not spreads:
+        raise ValueError("No feasible focal spreads under the stated constraints")
+    best=max(spreads,key=lambda x:(x.stat_product,x.defense,x.hp))
+    choices={focal_id:catalog.species[focal_id]}
+    for other in opponents:
+        if other not in catalog.species:
+            raise ValueError("Unknown opponent species "+other)
+        choices[other]=catalog.species[other]
+    opponent_fast=opponent_fast or {}
+    tasks=[]
+    skipped=[]
+    for other,p in choices.items():
+        move_id=opponent_fast.get(other) or (p.get("fastMoves") or [None])[0]
+        if move_id is None or move_id not in p["fastMoves"]:
+            raise ValueError("Invalid opponent fast move for "+other)
+        try:
+            _move(catalog,move_id)
+        except ValueError as err:
+            skipped.append({"species_id":other,"reason":str(err)})
+            continue
+        for scenario in opponent_scenarios(p,cpms,cap=cp_cap,max_level=max_level,
+                                            min_ivs=opponent_min_ivs):
+            tasks.append((other,move_id,scenario,p))
+    if not tasks:
+        raise ValueError("No ordinary fast-move comparisons are supported")
+    def scenario_key(other,scenario):
+        return other+":"+scenario.profile
+
+    baseline={}
+    for other,move_id,scen,p in tasks:
+        key=scenario_key(other,scen)
+        baseline[key]=static_matchup(best,focal_species,scen.stats,p,catalog=catalog,
+                             focal_fast=fast,opponent_fast=move_id,
+                             focal_shadow=focal_shadow,opponent_shadow=opponent_shadow)
+
+    leaders={}
+    flags={}
+    def add_leader(reason,s,details):
+        old=leaders.get(reason)
+        if old is None or (s.stat_product,s.defense,s.hp)>(
+                old[0].stat_product,old[0].defense,old[0].hp):
+            leaders[reason]=(s,details)
+    add_leader("max_stat_product",best,{})
+    add_leader("max_attack",max(spreads,key=lambda x:(x.attack,x.stat_product)),{})
+    add_leader("max_defense",max(spreads,key=lambda x:(x.defense,x.stat_product)),{})
+    add_leader("max_hp",max(spreads,key=lambda x:(x.hp,x.stat_product)),{})
+    add_leader("max_bulk",max(spreads,key=lambda x:(x.defense*x.hp,x.stat_product)),{})
+    for wanted in selected_ivs:
+        candidate=next((x for x in spreads if x.ivs==tuple(wanted)),None)
+        if candidate is None:
+            raise ValueError("Selected IVs not feasible under cap/floor: "+str(wanted))
+        add_leader("selected_"+"/".join(map(str,wanted)),candidate,{})
+
+    objective_max={}
+    outcome_by_spread={}
+    for s in spreads:
+        gains={}
+        for other,move_id,scen,p in tasks:
+            key=scenario_key(other,scen)
+            metrics=static_matchup(s,focal_species,scen.stats,p,catalog=catalog,
+                     focal_fast=fast,opponent_fast=move_id,
+                     focal_shadow=focal_shadow,opponent_shadow=opponent_shadow)
+            reference=baseline[key]
+            # Strictly beneficial discrete changes; don't treat CMP with
+            # nonmatching species as a literal imminent tie.
+            for label,delta in (
+                ("attack_breakpoint",metrics["outgoing_fast_damage"]-reference["outgoing_fast_damage"]),
+                ("defense_bulkpoint",reference["incoming_fast_damage"]-metrics["incoming_fast_damage"]),
+                ("outgoing_fast_count",reference["fast_hits_to_faint_opponent"]-metrics["fast_hits_to_faint_opponent"]),
+                ("survival_fast_count",metrics["fast_hits_to_faint_self"]-reference["fast_hits_to_faint_self"]),
+                ("cmp_advantage",metrics["cmp"]-reference["cmp"]),
+            ):
+                if delta>0:
+                    gains[key+":"+label]=int(delta)
+        outcome_by_spread[s.ivs]=gains
+        for reason,val in gains.items():
+            old=objective_max.get(reason)
+            if old is None or val>old[0] or (val==old[0] and s.stat_product>old[1].stat_product):
+                objective_max[reason]=(val,s)
+    for reason,(gain,s) in objective_max.items():
+        add_leader(reason,s,{"improvement":gain})
+
+    ranked=[]
+    unique={}
+    for reason,(s,details) in leaders.items():
+        record=unique.setdefault(s.ivs,{"stats":s,"reasons":[],"gains":outcome_by_spread[s.ivs]})
+        record["reasons"].append(reason)
+    for item in unique.values():
+        ranked.append({
+            "stats":asdict(item["stats"]),
+            "relative_stat_product_pct":100*item["stats"].stat_product/best.stat_product,
+            "reason_codes":sorted(item["reasons"]),
+            "improvements_vs_best_stat_product":item["gains"],
+        })
+    ranked.sort(key=lambda x:(-len(x["reason_codes"]),
+                              -x["stats"]["stat_product"],x["stats"]["ivs"]))
+    top=ranked[:top_n]
+    # Never hide specified spreads because too many category winners exist.
+    selected_set={tuple(x) for x in selected_ivs}
+    for item in ranked[top_n:]:
+        if tuple(item["stats"]["ivs"]) in selected_set:
+            top.append(item)
+    return {
+        "focal_species":focal_id,"focal_fast_move":fast,
+        "pinned_snapshot_timestamp":catalog.raw.get("timestamp"),
+        "cp_cap":cp_cap,"max_level":max_level,
+        "focal_iv_spreads_checked":len(spreads),
+        "opponent_scenarios": [
+            {"species_id":other,"profile":scen.profile,
+             "ivs":scen.stats.ivs,"level":scen.stats.level,
+             "opponent_fast":move_id,
+             "baseline":baseline[scenario_key(other,scen)]}
+            for other,move_id,scen,p in tasks
+        ],
+        "skipped_scenarios":skipped,
+        "reference_spread":asdict(best),
+        "distinct_objective_profiles":len(unique),
+        "selected_profiles":top,
+        "warning":(
+            "Static fast-move damage, HP/faint thresholds and conditional CMP only. "
+            "No charge timing, shield policy, hidden IV prevalence, full 3v3 win rate "
+            "or reliable IV-build priority is inferred. Higher CMP Attack only matters "
+            "if both players actually initiate a charged move on the same turn. "
+            "All opponent IV profiles are scenarios, not population frequencies."
+        )
+    }
