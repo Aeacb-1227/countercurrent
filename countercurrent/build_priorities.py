@@ -1,8 +1,8 @@
-"""Roster-independent strategic rankings and *separate* build-gap advice.
+"""Unranked account readiness checks; absolutely no strategic ranking.
 
-This module only annotates an ALREADY objectively ranked candidate collection.
-It cannot generate PvP strength from a player's Pokémon collection, scarcity,
-Elite TM supply, popularity, or rarity. No evidence => no ranked priority list.
+Until an independently validated whole-team optimizer is available, input
+order, stat product, roster ownership, resource costs and account moves must
+NOT be repackaged as strategic priority. This module cannot assign ranks.
 """
 from __future__ import annotations
 from dataclasses import dataclass
@@ -10,66 +10,74 @@ import json
 
 from .roster import Roster, verify_specimen_moves
 
-QUALITY = frozenset({"hypothesis", "simulated_unvalidated", "heldout_tested"})
-VALID_GAP = frozenset({
-    "ready_move_confirmed", "owned_move_access_unverified",
-    "owned_needs_move_change", "owned_build_incomplete",
-    "owned_no_specimen_details", "owned_form_unresolved",
-    "ownership_unknown", "not_owned_confirmed",
-})
+QUALITY = frozenset({"unverified", "observed", "simulated_unvalidated"})
 
 
 @dataclass(frozen=True)
-class RankedCandidate:
-    """Strategic evidence supplied by an independent optimizer, not this overlay."""
+class CandidateToCheck:
+    """Unranked inspection target, not a strategic recommendation."""
     species_id: str
     fast_move: str
     charged_moves: tuple[str, ...]
     format_id: str
-    objective_rank: int
-    score_reference: str
-    evidence_quality: str = "hypothesis"
+    evidence_reference: str = ""
+    evidence_quality: str = "unverified"
     rules_verified: bool = False
     cp_cap: int = 1500
 
     def __post_init__(self):
-        for x in (self.species_id,self.fast_move,self.format_id,self.score_reference):
-            if not isinstance(x,str) or not x.strip():
-                raise ValueError("Candidate requires an exact identity and evidence citation")
-        if (not isinstance(self.charged_moves,tuple) or not 1 <= len(self.charged_moves) <= 2 or
-                len(set(self.charged_moves))!=len(self.charged_moves) or
-                any(not isinstance(x,str) or not x for x in self.charged_moves)):
-            raise ValueError("A candidate must specify one or two charged moves")
-        if type(self.objective_rank) is not int or self.objective_rank<1:
-            raise ValueError("Objective ranks start at 1")
+        for key in ("species_id", "fast_move", "format_id"):
+            value = getattr(self,key)
+            if not isinstance(value,str) or not value.strip():
+                raise ValueError("Candidate needs an exact Pokémon, move and format")
+        if (not isinstance(self.charged_moves,tuple)
+            or not 1 <= len(self.charged_moves) <= 2
+            or len(set(self.charged_moves)) != len(self.charged_moves)
+            or any(not isinstance(x,str) or not x for x in self.charged_moves)):
+            raise ValueError("Candidate needs one or two nonduplicate charged moves")
+        if not isinstance(self.evidence_reference,str):
+            raise ValueError("Invalid observation reference")
         if self.evidence_quality not in QUALITY:
-            raise ValueError("Unsupported evidence quality")
-        if type(self.rules_verified) is not bool or type(self.cp_cap) is not int or self.cp_cap<10:
-            raise ValueError("Invalid verified-rules or CP cap status")
+            raise ValueError("Unknown observation quality")
+        if type(self.rules_verified) is not bool or type(self.cp_cap) is not int or self.cp_cap < 10:
+            raise ValueError("Invalid rules/CP fields")
 
 
-def parse_ranked_jsonl(lines) -> tuple[RankedCandidate,...]:
-    seen=set()
-    ranks=set()
-    rows=[]
-    for line_number,line in enumerate(lines,1):
+def parse_unranked_jsonl(lines) -> tuple[CandidateToCheck, ...]:
+    """Reject legacy rank/score fields rather than inadvertently endorsing them."""
+    rows = []
+    seen = set()
+    fields = set(CandidateToCheck.__dataclass_fields__)
+    for n,line in enumerate(lines,1):
         if not line.strip():
             continue
         try:
-            item=json.loads(line)
-            if type(item) is not dict or set(item)-set(RankedCandidate.__dataclass_fields__):
+            item = json.loads(line)
+            if type(item) is not dict:
+                raise ValueError("Expected JSON object")
+            prohibited = {"objective_rank", "strategic_rank", "rank",
+                          "strategic_score", "objective_score", "score_reference"}
+            if prohibited & set(item):
+                raise ValueError(
+                    "Strategic ranks/scores are disabled until the complete validated "
+                    "team optimizer exists; submit an unranked candidate"
+                )
+            if set(item) - fields:
                 raise ValueError("Unexpected candidate fields")
-            item["charged_moves"]=tuple(item["charged_moves"])
-            row=RankedCandidate(**item)
-        except (ValueError,TypeError,KeyError) as e:
-            raise ValueError(f"Invalid objective candidate on line {line_number}: {e}") from e
-        key=(row.species_id,row.fast_move,tuple(sorted(row.charged_moves)),row.format_id)
-        if key in seen or row.objective_rank in ranks:
-            raise ValueError("Objective candidate identity or rank repeated")
+            item = dict(item)
+            item["charged_moves"] = tuple(item["charged_moves"])
+            candidate = CandidateToCheck(**item)
+        except (ValueError,TypeError,KeyError) as err:
+            raise ValueError(f"Invalid unranked candidate on line {n}: {err}") from err
+        key=(candidate.species_id,candidate.fast_move,
+             tuple(sorted(candidate.charged_moves)),candidate.format_id)
+        if key in seen:
+            raise ValueError("Duplicate unranked candidate")
         seen.add(key)
-        ranks.add(row.objective_rank)
-        rows.append(row)
-    return tuple(sorted(rows,key=lambda r:r.objective_rank))
+        rows.append(candidate)
+    # Alphabetical display is not a strategic recommendation or preference.
+    return tuple(sorted(rows,key=lambda r:(
+        r.species_id,r.fast_move,tuple(sorted(r.charged_moves)))))
 
 
 def _move_access(candidate, catalog):
@@ -132,49 +140,62 @@ def _assess(candidate, roster, catalog):
     return status, next_step, move
 
 
-def prioritize_build_gaps(candidates, roster: Roster, catalog, *, format_id: str):
-    """Return fixed objective order plus readiness/gap overlays.
 
-    The 'build_priorities' subset excludes only confirmed-ready candidates;
-    it keeps ownership-unknown candidates visible as CHECK rather than missing.
-    No score is adjusted by roster/Elite TM/rarity or personal resources.
+def inspect_build_readiness(candidates, roster: Roster, catalog, *, format_id: str):
+    """Produce only alphabetically displayed roster/moveset inspection results.
+
+    No strategic rank, score, priority number, or suggested *next build* is
+    produced. Unknown ownership is not absence and move access is not presumed.
     """
-    ordered=tuple(sorted(candidates,key=lambda r:r.objective_rank))
-    if not ordered:
-        return {"status":"insufficient_objective_evidence", "evaluated":0,
-                "objective_rankings":[], "build_priorities":[]}
-    if any(x.format_id != format_id for x in ordered):
-        raise ValueError("Cannot pool candidate scores from different formats")
-    if len({x.objective_rank for x in ordered})!=len(ordered):
-        raise ValueError("Duplicate objective ranks")
+    candidates=tuple(candidates)
+    if not candidates:
+        return {"status":"no_candidates_to_check",
+                "strategy_ranking_status":"disabled_pending_validated_optimizer",
+                "evaluated":0,"candidate_checks":[],"requires_attention":[],
+                "confirmed_ready":[]}
+    if any(x.format_id != format_id for x in candidates):
+        raise ValueError("Cannot mix candidates from different formats")
+    if len({
+        (x.species_id,x.fast_move,tuple(sorted(x.charged_moves)),x.format_id)
+        for x in candidates
+    }) != len(candidates):
+        raise ValueError("Duplicate candidates")
+
     audits=verify_specimen_moves(roster,catalog)
     conflicts={x["specimen_id"] for x in audits if x["status"] in (
-        "moveset_source_conflict","form_not_in_pinned_source")}
-    result=[]
-    for candidate in ordered:
-        status,step,source_flags=_assess(candidate,roster,catalog)
+        "moveset_source_conflict", "form_not_in_pinned_source")}
+    output=[]
+    for candidate in sorted(candidates,key=lambda x:(
+            x.species_id,x.fast_move,tuple(sorted(x.charged_moves)))):
+        state,step,source_flags=_assess(candidate,roster,catalog)
         if any(s.specimen_id in conflicts for s in roster.specimens_for(candidate.species_id)):
-            step+="; repair any conflicting specimen move records"
-        result.append({
-            "objective_rank":candidate.objective_rank,
+            step += "; repair conflicting specimen move records"
+        output.append({
             "species_id":candidate.species_id,
             "fast_move":candidate.fast_move,
             "charged_moves":list(candidate.charged_moves),
-            "objective_reference":candidate.score_reference,
-            "objective_quality":candidate.evidence_quality,
+            "evidence_reference":candidate.evidence_reference,
+            "evidence_quality":candidate.evidence_quality,
             "rules_verified":candidate.rules_verified,
-            "build_status":status,
-            "next_step":step,
+            "build_status":state,
+            "inspection_action":step,
             **source_flags,
         })
     return {
-        "status":"ranked_from_external_objective_evidence",
+        "status":"unranked_readiness_only",
+        "strategy_ranking_status":"disabled_pending_validated_optimizer",
         "format_id":format_id,
-        "evaluated":len(result),
-        "objective_rankings":result,
-        "build_priorities":[x for x in result if x["build_status"]!="ready_move_confirmed"],
-        "warning":("Order is copied unchanged from independent strategic evidence; "
-                   "not a new meta ranking. Ownership unknown means unknown, "
-                   "and a source Elite/legacy flag is not proof of TM availability. "
-                   "Unverified rules/holdout quality must be shown before investing."),
+        "evaluated":len(output),
+        "display_order":"alphabetical_not_strategic",
+        "candidate_checks":output,
+        "requires_attention":[x for x in output
+                              if x["build_status"]!="ready_move_confirmed"],
+        "confirmed_ready":[x for x in output
+                           if x["build_status"]=="ready_move_confirmed"],
+        "warning":(
+            "No strategic ranks, scores, or next-build priorities are generated. "
+            "Inputs are unranked inspection subjects, not recommendations. "
+            "Ownership and Elite/legacy flags do not affect strategic discovery. "
+            "Unlisted means unknown, and source move access is not proof of possession."
+        ),
     }
