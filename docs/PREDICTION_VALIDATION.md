@@ -24,6 +24,14 @@ and rating when reliably known.
 - Do not infer the unseen second/third Pokémon or unrevealed charged moves.
 - Do not merge decisions across cups, leagues, source types, or player roles.
 - Do not train and evaluate on separate decisions from the same battle.
+- Exact duplicate shield event IDs are counted once, and contradictory records
+  with the same identity are rejected by both direct model construction and
+  held-out evaluation. This does **not** identify reuploads of the same battle
+  under different source IDs; cross-uploader deduplication is still pending.
+- The shield predictor and held-out evaluator reject non-integer or fewer-than-two
+  battle-support thresholds rather than allowing caller overrides to remove
+  minimum evidence checks. Real-world calibration requires substantially more
+  evidence than this basic software-integrity floor.
 - The current model is a **basic smoothed frequency estimator**, not a neural
   player simulator. It backs off from specific revealed-pair contexts to
   shield-count or source baseline contexts, and refuses to predict if too few
