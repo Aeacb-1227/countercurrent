@@ -89,7 +89,7 @@ class TodayLogTests(unittest.TestCase):
         self.assertEqual(LoggedBattle.from_record(
             json.loads(json.dumps(row.as_record()))),row)
         old=game(2)
-        old_dict=old.as_record()
+        old_dict=json.loads(json.dumps(old.as_record()))
         del old_dict["your_movesets"]
         self.assertEqual(LoggedBattle.from_record(old_dict),old)
         with self.assertRaisesRegex(ValueError,"nested arrays"):
