@@ -1,4 +1,7 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 from countercurrent.catalog import (
     Catalog, battle_stats, best_legal_level, cpm_for, load_reference_cpm,
     representative_stats,
@@ -83,6 +86,30 @@ class CatalogTests(unittest.TestCase):
     def test_under_cap_no_feasible_power_up(self):
         p = self.catalog.species["melmetal"]
         self.assertIsNone(best_legal_level(p, (15,15,15), self.cpms, cp_cap=10, min_level=15))
+
+
+    def test_rejects_nan_infinite_and_malformed_reference_cpms(self):
+        payload = json.loads(
+            (Path(__file__).resolve().parents[1] /
+             "data/reference/cpms_pvpoke.json").read_text(encoding="utf-8")
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "cpms.json"
+            for corrupt in (float("nan"), float("inf"), float("-inf"), True):
+                with self.subTest(corrupt=corrupt):
+                    edited = {**payload, "values": list(payload["values"])}
+                    edited["values"][42] = corrupt
+                    target.write_text(json.dumps(edited))
+                    with self.assertRaisesRegex(ValueError, "Invalid CP multiplier"):
+                        load_reference_cpm(target)
+            for invalid_length in (108, 110):
+                with self.subTest(length=invalid_length):
+                    edited = {**payload, "values": list(payload["values"])[:invalid_length]}
+                    if invalid_length == 110:
+                        edited["values"].extend([0.87])
+                    target.write_text(json.dumps(edited))
+                    with self.assertRaisesRegex(ValueError, "109 CP multipliers"):
+                        load_reference_cpm(target)
 
     def test_ownership_is_not_in_catalog(self):
         for option in self.catalog.move_sets("altaria"):
