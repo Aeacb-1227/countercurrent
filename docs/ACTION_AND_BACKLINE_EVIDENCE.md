@@ -72,7 +72,32 @@ It reports:
 
 The gate requires substantial counts and a sufficiently high complete-reveal fraction. **Even when it passes**, completing a battle and revealing a third Pokémon is a nonrandom event: team frequencies may be heavily affected by opponent surrender, alignment and battle duration. The apparent proportions of fully revealed teams are therefore not necessarily frequencies in matchmaking.
 
-## 3. What the next stage needs
+## 3. Which charged attack was actually thrown
+
+The *observed cast* experiment differs from charge timing:
+
+- It records the charged move **after** the game reveals it.
+- The predictor receives a separate `CastContext` object containing only public information available beforehand, with no `cast_move` label.
+- It compares those recorded casts to the species' source-declared charged move pool. Unknown or exceptional attacks are rejected until mechanics verification catches up.
+- It counts multiple casts within one battle with total weight **one battle**, so spammed footage cannot dominate purely through more event rows.
+- It abstains when too few independent battles exist and compares held-out log loss to a simple source baseline.
+
+Example JSONL (hypothetical, not actual player data):
+
+```json
+{"source":"video-reviews","battle_id":"example-1","event_id":"cast-1","date":"2026-10-09","context":{"format_id":"great-mega","league":"great","source_kind":"firsthand","role":"opponent","actor_species":"cramorant","facing_species":"melmetal","actor_shields":1,"opposing_shields":1,"previously_revealed_casts":[]},"cast_move":"FLY","evidence_ref":"example.mp4#00:40","rating":2050}
+```
+
+```bash
+python -m countercurrent.cli evaluate-casts \
+  --input evidence/recorded-casts.jsonl \
+  --species cramorant --format-id great-mega --league great \
+  --source-kind firsthand --role opponent --as-of 2026-10-09
+```
+
+**Critical:** The output estimates the observed *mix of cast attacks* by that species in a filtered sample, **not** its actual equipped two-charge set, the likelihood of one attack being stored, the opponent's intentions, or a reliable bait probability. Teammates, shield pressure, earned energy and unobserved alternate moves can all distort simple cast frequencies.
+
+## 4. What the next stage needs
 
 Real decision recordings with reviewed action windows and reliable dates/rating bands. We should then test policy estimates on held-out recordings (separating uploaders and seasons), validate move/energy/turn mechanics against those same events, and only afterwards allow action predictions to influence team optimization.
 
