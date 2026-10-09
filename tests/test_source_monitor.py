@@ -1,5 +1,9 @@
 import json
+import os
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 from countercurrent.source_monitor import validate, changes, manifest
 
 def sample():
@@ -82,6 +86,50 @@ class SourceMonitorTests(unittest.TestCase):
         raw=json.dumps(d).encode()
         self.assertEqual(manifest(d,raw)["species_count"],1100)
         self.assertEqual(len(manifest(d,raw)["sha256"]),64)
+
+
+    def test_cpm_only_end_to_end_offline_generates_review_alert(self):
+        from countercurrent import source_monitor
+        from countercurrent.alert_report import build_report, report_issue_key
+        from countercurrent.cpm_source_monitor import SOURCE_REFERENCE
+
+        pinned = sample()
+        cpm = {
+            "source_url": SOURCE_REFERENCE,
+            "pinned_blob_sha": "a" * 40,
+            "observed_blob_sha": "b" * 40,
+            "changed": True,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            old_dir = Path.cwd()
+            try:
+                os.chdir(tmp)
+                Path("data/pvpoke").mkdir(parents=True)
+                Path("data/pvpoke/gamemaster.json").write_text(json.dumps(pinned))
+                with (patch("countercurrent.source_monitor.fetch_json",
+                            return_value=(pinned, json.dumps(pinned).encode())),
+                      patch("countercurrent.source_monitor.inspect_pinned_cpm_source",
+                            return_value=cpm),
+                      patch("sys.argv", ["source_monitor",
+                                         "--output", "build/source-monitor"])):
+                    source_monitor.main()
+                output = Path("build/source-monitor")
+                diff = json.loads((output / "diff.json").read_text())
+                manifest = json.loads((output / "current-manifest.json").read_text())
+                self.assertEqual(diff["pokemon"],
+                                 {"added": [], "removed": [], "modified": []})
+                self.assertEqual(diff["moves"],
+                                 {"added": [], "removed": [], "modified": []})
+                self.assertEqual(diff["reference_sources"]["cpm_source"], cpm)
+                self.assertEqual(manifest["cpm_source"], cpm)
+                self.assertEqual(json.loads((output/"cpm-source-review.json").read_text()), cpm)
+                changed, report = build_report(diff, manifest)
+                self.assertTrue(changed)
+                self.assertIn("multiplier provenance requires review", report)
+                self.assertEqual(len(report_issue_key(manifest)), 31)
+            finally:
+                os.chdir(old_dir)
+
 
 if __name__=="__main__":
     unittest.main()
