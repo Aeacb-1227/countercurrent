@@ -20,6 +20,25 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(len(options), 21)  # 7 choose 2 with one fast move
         self.assertTrue(any("DOUBLE_IRON_BASH" in set(x.elite_moves) for x in options))
 
+    def test_legacy_fast_moves_are_discoverable_and_marked(self):
+        options = self.catalog.move_sets("grimer")
+        acid_sets = [x for x in options if x.fast_move == "ACID"]
+        self.assertTrue(acid_sets)
+        self.assertTrue(all("ACID" in x.legacy_moves for x in acid_sets))
+        self.assertTrue(all("ACID" not in x.elite_moves for x in acid_sets))
+
+    def test_dynamic_extra_move_is_not_an_ordinary_charged_slot(self):
+        p = self.catalog.species["beedrill_mega"]
+        self.assertIn("FELL_STINGER_PLUS", p["extraChargedMoves"])
+        sets = self.catalog.move_sets("beedrill_mega")
+        self.assertTrue(sets)
+        self.assertTrue(all("FELL_STINGER_PLUS" not in x.charged_moves for x in sets))
+        self.assertTrue(all("FELL_STINGER_PLUS" in x.dynamic_extra_moves for x in sets))
+
+    def test_dynamic_form_is_flagged(self):
+        options = self.catalog.move_sets("cramorant")
+        self.assertTrue(all(x.form_change for x in options))
+
     def test_unreleased_source_data_does_not_become_a_playable_assumption(self):
         self.assertTrue(self.catalog.move_sets("pecharunt"))
         self.assertFalse(self.catalog.move_sets("pecharunt", source_released_only=True))
