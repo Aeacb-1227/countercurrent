@@ -33,3 +33,24 @@ Reviewed current Countercurrent main commit `5b0da0b07660a34fe73c867221e034453b7
 6. Independently review privacy/consent handling and accessibility of the final user interface.
 
 Today Countercurrent does **not** have evidence of objectively superior win rates, strategic recommendations or user performance. These are measurable future acceptance tests, not marketing claims.
+
+## Full-team Training and evidence layers
+
+PvPoke has a real [interactive 3v3 Training mode](https://pvpoke.com/train/)
+and [Training Analysis](https://pvpoke.com/train/analysis/) containing
+human-versus-bot team outcomes. This is distinct from the matchup-based
+Team Builder and 1v1 regular rankings. Both are competitors to compare
+fairly; training data are not direct real-world GBL battle results.
+
+[GO Battle Log](https://gobattlelog.com/guide) collects structured,
+rating-scoped actual player battle summaries. Prefer broadly sampled,
+permissioned battle records for lead, backline and team-result distributions.
+Precise shield timing, charged-move decisions, energy and catch intent instead
+require separately reviewed detailed turn events or recordings. Unknown moves
+must remain unknown, including when another tool fills a moveset by default.
+
+For team optimization, explicitly vary the individual exact movesets and
+lead/safe-swap/closer positions within complete 3v3 team outcomes. A move
+losing more isolated 1v1 matchups can still improve the actual team's
+strategy. Validate with paired opponent scenarios and independent game
+mechanics, not only team scorecards.
