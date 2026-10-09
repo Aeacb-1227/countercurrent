@@ -10,6 +10,22 @@ class IVAnalysisTests(unittest.TestCase):
         cls.catalog=Catalog.pinned()
         cls.cpms=load_reference_cpm()
 
+    def test_cached_iv_summary_matches_full_recalculation(self):
+        from countercurrent.stat_precompute import StatCache
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        species=self.catalog.species["cramorant"]
+        with TemporaryDirectory() as tmp:
+            cache=StatCache(Path(tmp)/"stats.sqlite3")
+            baseline=iv_options(species,self.cpms,cp_cap=1500,
+                                min_ivs=(10,10,10),top_n=5)
+            cached=iv_options(species,self.cpms,cp_cap=1500,
+                              min_ivs=(10,10,10),top_n=5,stat_cache=cache)
+            repeated=iv_options(species,self.cpms,cp_cap=1500,
+                                min_ivs=(10,10,10),top_n=5,stat_cache=cache)
+            self.assertEqual(baseline,cached)
+            self.assertEqual(baseline,repeated)
+
     def test_all_4096_spreads_considered_without_roster_filter(self):
         species=self.catalog.species["cramorant"]
         result=iv_options(species,self.cpms)
