@@ -124,6 +124,12 @@ def save_roster_local(specimens: tuple[Specimen,...], output: Path) -> None:
     """Never overwrite evidence; caller must provide an ignored/private path."""
     output=Path(output).expanduser()
     from dataclasses import asdict
+    project=Path(__file__).resolve().parent.parent
+    resolved=output.resolve()
+    if resolved==project or project in resolved.parents:
+        raise ValueError("Personal roster cannot be saved inside the Git checkout")
+    if output.is_symlink():
+        raise ValueError("Cannot write roster through a symlink")
     if output.exists():
         raise ValueError("Refusing to overwrite prior roster")
     output.parent.mkdir(parents=True,exist_ok=True)
