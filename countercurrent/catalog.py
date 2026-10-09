@@ -64,7 +64,7 @@ def cpm_for(level: float, cpms: tuple[float, ...]) -> float:
     if not isinstance(level, (int, float)) or isinstance(level, bool):
         raise ValueError("Level must be numeric")
     offset = (level - 1) * 2
-    if not offset.is_integer() if isinstance(offset, float) else False:
+    if abs(offset - round(offset)) > 1e-9:
         raise ValueError("Level must be on a half-level boundary")
     idx = int(offset)
     if idx < 0 or idx >= len(cpms):
@@ -108,11 +108,19 @@ def best_legal_level(species: dict, ivs: tuple[int, int, int],
         raise ValueError("Level endpoints must be half-levels")
     if floor_idx < 0 or max_idx >= len(cpms) or floor_idx > max_idx:
         raise ValueError("Invalid level bounds")
-    for i in range(max_idx, floor_idx - 1, -1):
-        stats = battle_stats(species, ivs, i / 2 + 1, cpms)
+    # CP is nondecreasing with level. Binary search matters when evaluating
+    # thousands of possible IV spreads over the full species catalog.
+    best = None
+    low, high = floor_idx, max_idx
+    while low <= high:
+        middle = (low + high) // 2
+        stats = battle_stats(species, ivs, middle / 2 + 1, cpms)
         if stats.cp <= cp_cap:
-            return stats
-    return None
+            best = stats
+            low = middle + 1
+        else:
+            high = middle - 1
+    return best
 
 
 def representative_stats(species: dict, cpms: tuple[float, ...],
