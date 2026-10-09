@@ -148,24 +148,29 @@ Moves are verified against the pinned reference learnset, with Elite and
 legacy flags and explicit evidence status. User-verified equipped moves
 are separate from Elite TM inventory. No IV, CP or form is invented.
 
-### Build priority report
+### Unranked build-readiness checks (no strategic ranks yet)
+
+The engine is **not complete enough to rank Pokémon strategically**. Until
+independent full-team optimization and real-world validation pass, no species
+receives a strategy rank, score, "best next build" priority or recommendation
+to spend resources. A readiness checklist can still inspect user-confirmed
+moves, Elite/legacy flags, build completion and ownership unknowns.
 
 ```bash
 python -m countercurrent.private_cli build-gaps \
   --roster ~/countercurrent-private/roster-v2.private.json \
-  --candidates ~/countercurrent-private/independent-rankings.jsonl \
+  --candidates ~/countercurrent-private/unranked-candidate-checks.jsonl \
   --format-id great-mega
 ```
 
-The candidate input must come from independent strategic evidence or an
-objective optimizer; **Countercurrent does not yet produce proven team
-rankings**. The roster overlay preserves its original ranking and shows
-confirmed-ready builds, missing moves, unresolved forms, and *unknown*
-ownership. It cannot assume an unlisted Pokémon is absent or adjust the
-strategic score based on ownership, Elite TM scarcity or rarity.
+Candidate inputs must be **unranked**. Older files containing
+`objective_rank` or a strategic score are rejected. The output lists
+`candidate_checks`, `requires_attention` and `confirmed_ready` in
+alphabetical order, explicitly **not** strength order. Unknown ownership is
+never interpreted as missing.
 
-See [roster and build-priority guide](docs/ROSTER_AND_BUILD_PRIORITIES.md)
-for complete commands and known limitations.
+See [roster and readiness policy](docs/ROSTER_AND_BUILD_PRIORITIES.md) for
+supported fields and validation limits.
 
 ## Matchup-aware IV scouting
 
@@ -184,10 +189,9 @@ Core high-Attack, high-Defense, high-HP, high-bulk and stat-product spreads
 always appear even when additional niche profiles are truncated.
 
 **These numbers are isolated move/hit comparisons, not predicted battle
-win rates.** The existing **private roster and build-priority commands above**
-remain the canonical account system. Ranked strategies are generated
-without using roster status; then the roster checks Elite/legacy move
-claims and build gaps. Unknown ownership remains unknown.
+win rates.** The existing **private roster and unranked readiness commands above**
+remain the canonical account system. Candidate movesets are researched without using roster status; the roster
+then checks Elite/legacy move claims and readiness. Strategic ranks remain disabled. Unknown ownership remains unknown.
 
 For public battle evidence, prefer URL-only references instead of
 downloading high-volume footage and choose high-skill recordings using
