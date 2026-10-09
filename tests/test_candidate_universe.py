@@ -23,7 +23,12 @@ class SourceCandidateCensusTests(unittest.TestCase):
         row=next(r for r in report["listed_species"] if r["species_id"]=="pecharunt")
         self.assertFalse(row["source_release_flag"])
         self.assertEqual(row["active_game_legality"],"not_independently_verified")
-        self.assertTrue(all("owned" not in str(item).lower() for item in report["listed_species"]))
+        # Form IDs such as 'zacian_crowned' may contain the substring
+        # "owned"; inspect schema keys rather than Pokémon names or values.
+        forbidden={"owner", "owned", "ownership", "ownership_state",
+                   "strategic_rank", "stat_product_rank", "score"}
+        self.assertTrue(all(forbidden.isdisjoint(item)
+                            for item in report["listed_species"]))
 
     def test_one_charge_alternatives_do_not_change_existing_two_slot_api(self):
         ordinary=self.catalog.move_sets("melmetal")
