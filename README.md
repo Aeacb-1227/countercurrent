@@ -148,24 +148,34 @@ Moves are verified against the pinned reference learnset, with Elite and
 legacy flags and explicit evidence status. User-verified equipped moves
 are separate from Elite TM inventory. No IV, CP or form is invented.
 
-### Build priority report
+### Unranked moveset readiness (no strategic ranks yet)
+
+Countercurrent's strategic optimizer **has not been completed or validated**.
+Therefore it does **not** assign Pokémon a strategic rank, give numerical
+strategy scores, or publish priority builds. Those would be premature.
+
+You can still verify owned builds against movesets you're researching. Write
+unranked candidate movesets as JSONL, e.g.:
+
+```json
+{"species_id":"cramorant","fast_move":"PECK","charged_moves":["FLY","DIVE"],"format_id":"great-mega"}
+```
 
 ```bash
-python -m countercurrent.private_cli build-gaps \
+python -m countercurrent.private_cli inspect-movesets \
   --roster ~/countercurrent-private/roster-v2.private.json \
-  --candidates ~/countercurrent-private/independent-rankings.jsonl \
+  --candidates ~/countercurrent-private/unranked-movesets.jsonl \
   --format-id great-mega
 ```
 
-The candidate input must come from independent strategic evidence or an
-objective optimizer; **Countercurrent does not yet produce proven team
-rankings**. The roster overlay preserves its original ranking and shows
-confirmed-ready builds, missing moves, unresolved forms, and *unknown*
-ownership. It cannot assume an unlisted Pokémon is absent or adjust the
-strategic score based on ownership, Elite TM scarcity or rarity.
+The result is alphabetical and **not ordered by strength, ownership, or
+purchase priority**. It reports equipped-move evidence, incomplete builds,
+unresolved forms and unknown ownership. Ranked input fields are rejected.
+When a *future* independently validated strategic optimizer exists, its
+rankings can be annotated afterward without changing its competitive results.
 
-See [roster and build-priority guide](docs/ROSTER_AND_BUILD_PRIORITIES.md)
-for complete commands and known limitations.
+See [roster and move verification](docs/ROSTER_AND_BUILD_PRIORITIES.md) and
+[local evidence/roster policy](docs/LOCAL_EVIDENCE_AND_ROSTER.md).
 
 ## Planned progression
 
