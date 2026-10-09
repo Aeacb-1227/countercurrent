@@ -1,6 +1,6 @@
 import json
 import unittest
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import date, timedelta
 
 from countercurrent.decision_evidence import (
@@ -66,6 +66,19 @@ class DecisionEvidenceTests(unittest.TestCase):
         train,test=chronological_split(rows,holdout=.34)
         self.assertTrue(set(x.battle_key for x in train).isdisjoint(x.battle_key for x in test))
 
+    def test_same_date_never_split_across_train_and_test(self):
+        rows=[shield_event(i,day=date(2026,10,1)) for i in range(20)]
+        rows += [shield_event(i+100,day=date(2026,10,2)) for i in range(5)]
+        train,test=chronological_split(rows)
+        self.assertEqual({e.date for e in train},{date(2026,10,1)})
+        self.assertEqual({e.date for e in test},{date(2026,10,2)})
+
+    def test_conflicting_dates_in_one_battle_fail_closed(self):
+        first=shield_event("a",day=date(2026,10,1))
+        second=replace(first,event_id="second",date=date(2026,10,2))
+        with self.assertRaisesRegex(ValueError,"Conflicting dates"):
+            chronological_split([first,second,shield_event("b")])
+
     def test_requires_two_battles(self):
         with self.assertRaises(ValueError):
             chronological_split([shield_event("a")])
@@ -89,6 +102,26 @@ class ShieldModelTests(unittest.TestCase):
         pred=EmpiricalShieldModel(rows).predict(shield_event("new",attacker="melmetal"))
         self.assertEqual(pred["level"],"same_shield_count")
         self.assertLess(pred["probability"],.2)
+
+    def test_duplicate_import_does_not_inflate_shield_model(self):
+        rows=[shield_event(i,action="shield" if i%3 else "no_shield")
+              for i in range(35)]
+        target=shield_event("new")
+        expected=EmpiricalShieldModel(rows).predict(target)
+        actual=EmpiricalShieldModel(rows+[rows[0]]*100).predict(target)
+        self.assertEqual(actual,expected)
+
+    def test_conflicting_duplicate_import_fails_closed(self):
+        first=shield_event("same")
+        conflict=replace(first,action="no_shield")
+        with self.assertRaisesRegex(ValueError,"Conflicting duplicate shield"):
+            EmpiricalShieldModel([first,conflict])
+        with self.assertRaisesRegex(ValueError,"Conflicting duplicate shield"):
+            evaluate_temporally([first,conflict])
+
+    def test_invalid_threshold_does_not_bypass_abstention(self):
+        with self.assertRaisesRegex(ValueError,"Support thresholds"):
+            EmpiricalShieldModel([shield_event("a")],min_global_battles=0)
 
     def test_repeated_decisions_one_battle_weight_cap(self):
         rows=[shield_event(i,action="shield") for i in range(35)]
@@ -141,6 +174,19 @@ class ShieldModelTests(unittest.TestCase):
                        "model_log_loss","baseline_log_loss"):
             self.assertAlmostEqual(amended[metric],reference[metric],places=12)
 
+    def test_large_single_day_sample_cannot_claim_temporal_holdout(self):
+        out=evaluate_temporally([shield_event(i) for i in range(80)])
+        self.assertEqual(out["status"],"insufficient_evidence")
+        self.assertEqual(out["reason"],"no_distinct_holdout_dates")
+
+    def test_duplicate_heldout_event_does_not_change_metrics(self):
+        rows=[shield_event(i,day=date(2026,10,1) if i<45 else date(2026,10,8),
+                           action="shield" if i%3 else "no_shield")
+              for i in range(60)]
+        expected=evaluate_temporally(rows)
+        actual=evaluate_temporally(rows+[rows[45]]*100)
+        self.assertEqual(actual,expected)
+
     def test_out_of_sample_scores_against_baseline(self):
         rows=[]
         for i in range(40):
@@ -148,7 +194,7 @@ class ShieldModelTests(unittest.TestCase):
             rows.append(shield_event(i,day=day,action="shield" if i%5 else "no_shield"))
         out=evaluate_temporally(rows,min_train_battles=20,min_test_battles=7)
         self.assertEqual(out["status"],"evaluated_on_held_out_sample")
-        self.assertEqual(out["test_decisions"],10)
+        self.assertEqual(out["test_decisions"],8)
         self.assertGreaterEqual(out["model_brier"],0)
         self.assertGreaterEqual(out["baseline_brier"],0)
 

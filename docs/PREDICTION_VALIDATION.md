@@ -24,6 +24,11 @@ and rating when reliably known.
 - Do not infer the unseen second/third Pokémon or unrevealed charged moves.
 - Do not merge decisions across cups, leagues, source types, or player roles.
 - Do not train and evaluate on separate decisions from the same battle.
+- Date-only evidence is split by **whole calendar dates**, never arbitrary
+  alphabetic battle IDs within the same date. A single-date sample cannot
+  support a forward-in-time evaluation, regardless of its size.
+- Conflicting dates within one battle are rejected. Duplicate shield event
+  imports are deduplicated, and conflicting labels fail closed.
 - The current model is a **basic smoothed frequency estimator**, not a neural
   player simulator. It backs off from specific revealed-pair contexts to
   shield-count or source baseline contexts, and refuses to predict if too few

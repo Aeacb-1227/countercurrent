@@ -7,7 +7,16 @@ from __future__ import annotations
 from collections import defaultdict
 from math import log
 
-from .decision_evidence import chronological_split
+from .decision_evidence import chronological_split, InsufficientTemporalCoverage
+
+
+def _deduplicate(events):
+    seen = {}
+    for event in events:
+        if event.key in seen and seen[event.key] != event:
+            raise ValueError("Conflicting duplicate shield decision")
+        seen[event.key] = event
+    return tuple(seen.values())
 
 
 def _event_scope(row):
@@ -40,8 +49,11 @@ def _prior(rows, *, prior=2.0):
 class EmpiricalShieldModel:
     def __init__(self, events, *, min_pair_battles=15, min_shield_count_battles=20,
                  min_global_battles=30):
-        self.events = tuple(events)
+        self.events = _deduplicate(events)
         self.scope = _scope(self.events)
+        if any(type(n) is not int or n < 2 for n in
+               (min_pair_battles, min_shield_count_battles, min_global_battles)):
+            raise ValueError('Support thresholds require at least two distinct battles')
         self.min_pair_battles = min_pair_battles
         self.min_shield_count_battles = min_shield_count_battles
         self.min_global_battles = min_global_battles
@@ -87,9 +99,12 @@ def evaluate_temporally(events, *, min_train_battles=30, min_test_battles=10):
     source_kind and actor before evaluation. Returns no claimed calibration
     when tests or model evidence are too sparse.
     """
-    events = tuple(events)
+    events = _deduplicate(events)
     _scope(events)
-    train,test=chronological_split(events)
+    try:
+        train,test=chronological_split(events)
+    except InsufficientTemporalCoverage:
+        return {'status':'insufficient_evidence', 'reason':'no_distinct_holdout_dates'}
     n_train=len({x.battle_key for x in train})
     n_test=len({x.battle_key for x in test})
     if n_train < min_train_battles or n_test < min_test_battles:

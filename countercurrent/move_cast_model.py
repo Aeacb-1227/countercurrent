@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import defaultdict
 from math import log
 
-from .decision_evidence import chronological_split
+from .decision_evidence import chronological_split, InsufficientTemporalCoverage
 from .move_cast_evidence import validate_casts_against_catalog
 
 
@@ -92,7 +92,10 @@ def evaluate_casts(records, catalog, *, min_train=35,min_test=12):
     if scope is None or len({r.battle_key for r in records})<2:
         return {"status":"insufficient_evidence"}
     validate_casts_against_catalog(records,catalog)
-    train,test=chronological_split(records)
+    try:
+        train,test=chronological_split(records)
+    except InsufficientTemporalCoverage:
+        return {'status':'insufficient_evidence', 'reason':'no_distinct_holdout_dates'}
     ntrain=len({r.battle_key for r in train})
     ntest=len({r.battle_key for r in test})
     if ntrain<min_train or ntest<min_test:

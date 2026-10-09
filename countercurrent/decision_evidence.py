@@ -90,15 +90,36 @@ def scope_events(events, *, format_id, league, source_kind, role, as_of,
         output.append(e)
     return tuple(sorted(output, key=lambda r: (r.date, *r.key)))
 
+class InsufficientTemporalCoverage(ValueError):
+    pass
+
+
 def chronological_split(events, *, holdout=.25):
     if not 0 < holdout < 1:
-        raise ValueError("Invalid holdout")
+        raise ValueError('Invalid holdout')
     groups = {}
     for e in events:
         groups.setdefault(e.battle_key, []).append(e)
-    ordered = sorted(groups, key=lambda k: (min(e.date for e in groups[k]), k))
-    if len(ordered) < 2:
-        raise ValueError("Need distinct battles for holdout")
-    cut = min(len(ordered)-1, max(1, int(len(ordered)*(1-holdout))))
-    return (tuple(e for key in ordered[:cut] for e in groups[key]),
-            tuple(e for key in ordered[cut:] for e in groups[key]))
+    if len(groups) < 2:
+        raise ValueError('Need distinct battles for holdout')
+    by_day = {}
+    for key, battle in groups.items():
+        dates = {e.date for e in battle}
+        if len(dates) != 1:
+            raise ValueError('Conflicting dates within one battle')
+        by_day.setdefault(next(iter(dates)), []).append(key)
+    days = sorted(by_day)
+    if len(days) < 2:
+        raise InsufficientTemporalCoverage('Need distinct battle dates for temporal holdout')
+    target = len(groups) * (1 - holdout)
+    total = 0
+    options = []
+    for day in days[:-1]:
+        total += len(by_day[day])
+        options.append((abs(total-target), -total, day))
+    cut_day = min(options)[2]
+    train = tuple(e for day in days if day <= cut_day
+                  for key in sorted(by_day[day]) for e in groups[key])
+    test = tuple(e for day in days if day > cut_day
+                 for key in sorted(by_day[day]) for e in groups[key])
+    return train, test
