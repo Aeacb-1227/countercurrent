@@ -1,0 +1,62 @@
+import unittest
+from countercurrent.catalog import (
+    Catalog, battle_stats, best_legal_level, cpm_for, load_reference_cpm,
+    representative_stats,
+)
+
+class CatalogTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = Catalog.pinned()
+        cls.cpms = load_reference_cpm()
+
+    def test_pinned_2026_10_04_snapshot_shape(self):
+        self.assertEqual(len(self.catalog.species), 1751)
+        self.assertEqual(len(self.catalog.moves), 352)
+        self.assertEqual(len(self.cpms), 109)
+
+    def test_species_with_elite_coverage_is_not_filtered_out(self):
+        options = self.catalog.move_sets("melmetal")
+        self.assertEqual(len(options), 21)  # 7 choose 2 with one fast move
+        self.assertTrue(any("DOUBLE_IRON_BASH" in set(x.elite_moves) for x in options))
+
+    def test_unreleased_source_data_does_not_become_a_playable_assumption(self):
+        self.assertTrue(self.catalog.move_sets("pecharunt"))
+        self.assertFalse(self.catalog.move_sets("pecharunt", source_released_only=True))
+
+    def test_cramorant_reference_spread_exact_cp(self):
+        x = self.catalog.species["cramorant"]
+        s = representative_stats(x, self.cpms)
+        self.assertEqual((s.level, s.ivs, s.cp, s.hp), (26, (5, 15, 13), 1498, 126))
+        self.assertGreater(s.attack, 120)
+        self.assertLessEqual(s.cp, 1500)
+
+    def test_explicit_ivs_find_highest_level_under_cap(self):
+        p = self.catalog.species["cramorant"]
+        s = best_legal_level(p, (6, 14, 13), self.cpms, cp_cap=1500, max_level=50)
+        self.assertIsNotNone(s)
+        self.assertLessEqual(s.cp, 1500)
+        if s.level < 50:
+            nxt = battle_stats(p, (6,14,13), s.level + .5, self.cpms)
+            self.assertGreater(nxt.cp, 1500)
+
+    def test_reject_bad_ivs_and_levels(self):
+        p = self.catalog.species["altaria"]
+        with self.assertRaises(ValueError):
+            battle_stats(p, (16, 0, 0), 20, self.cpms)
+        with self.assertRaises(ValueError):
+            battle_stats(p, (0, 0, 0), 20.1, self.cpms)
+        with self.assertRaises(ValueError):
+            cpm_for(56, self.cpms)
+
+    def test_under_cap_no_feasible_power_up(self):
+        p = self.catalog.species["melmetal"]
+        self.assertIsNone(best_legal_level(p, (15,15,15), self.cpms, cp_cap=10, min_level=15))
+
+    def test_ownership_is_not_in_catalog(self):
+        for option in self.catalog.move_sets("altaria"):
+            self.assertFalse(hasattr(option, "owned"))
+            self.assertFalse(hasattr(option, "preferred"))
+
+if __name__ == "__main__":
+    unittest.main()
