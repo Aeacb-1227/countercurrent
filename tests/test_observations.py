@@ -12,8 +12,10 @@ def row(battle, lead, *, source="personal-video", when="2026-10-08", kind="first
 
 class ObservationTests(unittest.TestCase):
     def scope(self, items, **kwargs):
-        return lead_distribution(items, format_id="great-league-mega",
-             league="great",source_kind="firsthand",as_of=date(2026,10,9),**kwargs)
+        params = {"format_id": "great-league-mega", "league": "great",
+                  "source_kind": "firsthand", "as_of": date(2026,10,9)}
+        params.update(kwargs)
+        return lead_distribution(items, **params)
 
     def test_unseen_backline_preserved_and_never_guessed(self):
         x=read_jsonl([json.dumps(row("1","ninetales",backline=("quagsire",None)))])[0]
