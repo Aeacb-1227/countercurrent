@@ -1,0 +1,176 @@
+# START HERE — Countercurrent project handoff
+
+**Updated: October 9, 2026.** This is the durable cross-chat project memory.
+Repository: https://github.com/Aeacb-1227/countercurrent (private; owner Aeacb-1227).
+Read this, README.md, docs/ENGINE_DESIGN.md, docs/AUDIT_2026-10-09.md,
+docs/PREDICTION_VALIDATION.md and latest PR/CI state **before making changes**.
+
+## Mission
+
+Build a lasting, independently verifiable Pokémon GO PvP competitive-intelligence
+system: discover ALL potentially viable Pokémon, forms and movesets (including
+sleeper/off-meta options), track current legal formats and mechanical changes,
+simulate full 3v3 games and meaningful human counterplay, learn from battle
+evidence, then recommend robust teams and **priority investments** with honest
+confidence and an executable matchup playbook. Accuracy and reproducibility
+take precedence over speed, novelty, or outputting a confident "best" team.
+
+User is an experienced GBL player who wants technical initiative from the
+assistant and input only when genuinely useful. The user prefers substantial
+implementation, clean commits/PRs, and evidence rather than unsupported claims.
+Do not require Megas; verify current season, rotation, league caps, releases,
+moves and mechanics each time. Do not overfocus the top 20 PvPoke rankings,
+or claim that a roster subset is the user's whole collection.
+
+## Non-negotiable architecture
+
+1. **Independent strategic discovery FIRST.** Search current-format legal
+   species/forms/fast+charge moves, alternate role moves and sleeper picks
+   without access to the user's roster, item supply, rarity or favorite picks.
+   Evaluate teams as *full 3v3 structures*, including lead, swaps, shields,
+   energy, turn timing, bait/charge/switch policies, severe alignment/failure
+   chains, realistic uncertainty, and adversarial counterplay. Rank by
+   defensible, robust repeatable team outcomes under a date/Elo/format-scoped
+   opponent distribution, not PvPoke solo rankings or novelty.
+2. **Bias controls.** No team/Pokémon can get a higher *strategic* rank
+   because the owner already owns it, has Elite TMs, or prefers it. Don't
+   penalize off-meta candidates for being rare/unseen alone; quantify weak
+   sampling separately. Handle measurement/source bias, model uncertainty,
+   and varying human strategies. Run controlled baselines, held-out battles,
+   sensitivity and stress tests, and withhold quantitative probabilities
+   when unvalidated. No predeclared "optimal" team.
+3. **Roster overlay SECOND.** Owner-provided positive roster (confirmed
+   ownership means owned, unlisted means UNKNOWN, not unowned). Specific
+   specimens, exact moves, IVs, CP, buddy status, resources and TM access
+   are separately verified. Use overlays to identify immediately playable,
+   upgradeable, needs acquisition, form-unresolved, and unknown status.
+   After the independent competitive evaluation, present high-value
+   **priority builds** and their marginal *team-level* payoff, costs,
+   resource opportunities and confidence. Do not tell user to build
+   something solely because it's unowned/unlisted.
+4. **Evidence privacy.** User explicitly chose BOTH privately retained
+   personal recordings AND permitted external human battle evidence, with
+   user control over retention and deletion. Keep personal video/roster
+   content outside Git. Source kind, date, Elo (if known), cup/format,
+   evidence reference, reveal censoring and clip/action provenance must
+   travel with annotations. Do not mix human with bot training telemetry;
+   respect source rights and do not silently upload to providers. User
+   controls training/export permission, TTL and purge. Local purge cannot
+   remove originals/backups/copied exports; don't overpromise.
+5. **Prediction layer.** Shield/no-shield, throw/hold, switch/stay,
+   cast-move mixtures, hidden team candidate evidence, eventual
+   bait/moveset-belief/energy forecasts. Never count a forced action as a
+   choice, reveal an incoming charged move to the shield predictor,
+   infer unseen third members or conflate source learnset with equipped
+   moves. Train/test by **complete battle** chronologically, eventually
+   cross-uploader deduplicate. Compare to simple baselines with
+   calibration/Brier/log loss. Abstain when data are thin.
+6. **Autonomy and verification.** GitHub code, reviewed branches/PRs,
+   CI, scheduled Game Master change checks and attribution/version hashes.
+   Do not promote upstream changes as certified live Niantic state;
+   separately verify legal active league, special moves, obtainability,
+   CPM updates, new releases and game mechanics. Scheduled GitHub Actions
+   are best effort, not instantaneous.
+
+## What exists, as of this handoff
+
+- Pinned PvPoke October 4, 2026 Game Master: **1,751 Pokémon/form records,
+  352 moves**. Versioned CPM table, source integrity audit,
+  source/rules diff reporting, scheduled GitHub review issues.
+  Upstream presence does NOT prove release/cup eligibility.
+- Exact IV/CP stat calculations and enumerated source-declared movesets;
+  Elite/legacy/special-move classification, not universal obtainable legality.
+- Imported experimental 3v3 mechanical research, special-mechanics modules
+  and **44** regression tests; NOT independently certified real-battle parity.
+- Observed battle-log schema, owner history converter, meta lead
+  reports with source/Elo/date/censoring.
+- Experimental empirical action baselines for shielding, charge timing,
+  switching, actual cast frequencies and positively observed backline
+  co-occurrences, with backoff/abstention, temporal held-out scoring.
+  NOT validated on extensive real human event evidence; no calibrated
+  universal bait probability or trustworthy ladder win rate yet.
+- Local-only private evidence vault, consent/rights/retention and
+  cascading purge; positive roster and exact equipped Elite/legacy
+  move audit. See PR #5, README and associated docs.
+- **Important current safeguard:** `countercurrent/build_priorities.py`
+  intentionally provides **UNRANKED moveset readiness checks only**.
+  It rejects imported numerical strategy ranks. No validated strategic
+  optimizer yet exists, so do not pretend strategic ranking/build priority
+  values are implemented. This was explicitly chosen to avoid fabricated
+  evidence and ownership bias.
+- Audit PR #4 corrected three issues: rules/settings changes were
+  missed by source monitor; species level floor could be overridden
+  in IV calculations; shield quality metrics overweighted multi-prompt
+  battles. Tests were added and passed.
+- Last verified broad CI before PR #5: 168 tests; check current CI
+  live rather than repeating this as current forever. PR #5 was merged,
+  introducing local privacy and roster modules; check its final CI.
+
+## What is NOT done
+
+- Complete mechanic replay/parity (all fast-move timing, CMP, shielding,
+  simultaneous events, form/special effects, move availability).
+- Fully autonomous official format/current-release/CPM source verification,
+  proven end-to-end scheduled alert behavior and deployment.
+- Representative real-human battle collection/clip-to-event extraction,
+  skill-conditioned/calibrated opponent behavior and hidden-team posterior.
+- Objective full-team search, adversarial team ranking, build-marginal-value
+  computation, trustworthy *priority builds* or playbooks.
+- Complete item/Elite TM and specimen user interface; rich dashboard.
+- No automatic background ChatGPT work; GitHub scheduled jobs are separate.
+
+## User-specific account/experience constraints
+
+- Owner states they have 171+ Great League builds, many additional owned
+  Pokémon, and extensive past GBL experience; **do not assume unlisted
+  species are unowned**. Prior owned-roster source available in
+  ChatGPT Library: `/Pokemon GO PvP/GBL_OWNED_ROSTER_FLAGS_V2.csv`.
+  This older list is informative but may need user reconfirmation.
+- Confirmed Melmetal equipped with **Double Iron Bash**; Cramorant built;
+  Sandaconda built; Galarian Corsola may be built; user has a maxed
+  Necrozma Dusk Mane, hundo Xerneas and other Master pieces. These
+  examples DO NOT constrain objective search.
+- User previously reported one Elite Charged TM and no Elite Fast TM.
+  Treat resource quantities as historical until reconfirmed for finalists.
+  Never invent CP, specific IVs, equipped moves or Best Buddy status.
+
+## Current priority & next implementation
+
+1. Ensure privacy, roster and readiness checks from PR #5 are accurate,
+   secure, CI green and access-controlled. Confirm data deletion limits.
+2. Define user-friendly private import/verification workflow for the older
+   roster plus new specific specimen/move statuses, avoiding any speculative
+   upgrades of ownership or Elite TMs.
+3. Investigate **objective strategic ranking contract** before coding
+   numeric ranks: legal universe and independent current meta sampling,
+   full-team simulator parity, multiple real opponent strategies,
+   robust out-of-sample performance and calibrated uncertainty.
+4. Only when validated attach readiness, resource cost, and *incremental
+   team-level value* to generate build priority recommendations.
+5. Incorporate both permitted external evidence and user-controlled local
+   recordings, with provenance and anti-selection-bias safeguards.
+
+## Answers to recurring question: "What determines strategic rank? Will it be biased?"
+
+**There is not an operational strategic-ranking algorithm today.**
+Currently `build_priorities.py` provides **unranked** roster/move checks
+so it won't manufacture rankings. The intended future rank is **independent
+expected robustness of a complete team or a Pokémon's marginal contribution
+to viable teams under date/Elo/format-specific meta, legal mechanics,
+diverse human policies, counterplay, and uncertainty**, with holdout tests
+and confidence. User-owned/Elite-ready items do **not** enter that score.
+Only afterward do build readiness and costs affect *investment priority*.
+Every empirical model can still carry source selection, skill-stratum,
+recency and simulator bias: audit and disclose rather than claim zero bias.
+
+## New chat handoff prompt
+
+> Continue Countercurrent at https://github.com/Aeacb-1227/countercurrent.
+> First read `START_HERE_COUNTERCURRENT.md`, `README.md`,
+> `docs/ENGINE_DESIGN.md`, and current PR/CI state. Do not assume
+> unfinished features exist. Verify current GO mechanics and cup first.
+> Preserve the independent optimizer → positive roster overlay separation;
+> unknown ownership is not unowned. Prioritize accurate code, regression
+> tests, traceable empirical data, privacy and reviewable pull requests.
+> Continue the earliest unfinished high-value milestone; report test results
+> and limits without inventing competitive accuracy.
