@@ -117,6 +117,41 @@ def compute_partition(species, cpms, *, cp_cap=1500, max_level=50.0):
         tuple(cells), eligible)
 
 
+def cached_legal_spreads(partition: StatPartition, species, cpms, *,
+                         cp_cap=1500, max_level=50.0,
+                         min_ivs=(0, 0, 0), min_level=None):
+    """Read source-verified cached *stats* in the same order as raw IV search.
+
+    Never bypass explicit IV acquisition minimums or a higher minimum level.
+    Callers provide an integrity-checked StatPartition from a StatCache lookup.
+    """
+    from .catalog import BattleStats, check_ivs
+    validate_parameters(cp_cap, max_level, cpms)
+    check_ivs(min_ivs)
+    if (partition.species_id != species["speciesId"] or
+            partition.cp_cap != cp_cap or
+            partition.max_level != float(max_level) or
+            partition.dependencies_sha256 != partition_digest(species, cpms)):
+        raise ValueError("Cached stats incompatible with requested source and cap")
+    _validate_cells(partition.cells, cp_cap, partition.eligible)
+    if sha256(_canonical(partition.cells)).hexdigest() != partition.cells_sha256:
+        raise ValueError("Cached stats failed integrity check")
+    floor = float(species.get("levelFloor", 1))
+    minimum = floor if min_level is None else float(min_level)
+    if minimum < floor:
+        raise ValueError("Minimum level cannot override source level floor")
+    if minimum > max_level:
+        raise ValueError("Minimum level exceeds requested maximum")
+    cpm_for(minimum, cpms)
+    return tuple(
+        BattleStats(partition.species_id, float(row[3]), tuple(row[:3]),
+                    row[4], row[5], row[6], row[7])
+        for row in partition.cells
+        if (row[3] is not None and row[3] >= minimum and
+            all(iv >= needed for iv, needed in zip(row[:3], min_ivs)))
+    )
+
+
 class StatCache:
     """Local SQLite cache. Never writes personal roster or battle logs."""
 
