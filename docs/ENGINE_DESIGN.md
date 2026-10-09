@@ -90,6 +90,15 @@ The Aegislash overfarm policy now checks the *active form's* Fast Attack energy,
 not its original fast slot. This is a deterministic consistency correction,
 not certification of Aegislash's full mechanics.
 
+### Independent 2026 turn-order evidence and acceptance gate
+
+The [2026 mechanics parity ledger](2026_TURN_MECHANICS_PARITY.md) records
+official rules, footage-linked independently derived phase ordering, existing
+regression coverage, and unsupported 3v3 trajectories. The experimental
+`BattleRecord` explicitly states it is **not** eligible for strategic ranking
+until comprehensive live 3v3 replay acceptance checks pass. This remains
+true even if an experimental battle returns a non-null winner.
+
 ### Layer B: observable practice
 
 Every observation record should include:

@@ -122,6 +122,14 @@ class BattleRecord:
     b: SideState
     events: tuple[str, ...]
     oracle_assumptions: tuple[str, ...] = ()
+    mechanics_parity_status: str = "experimental_not_independently_replay_validated"
+
+    @property
+    def eligible_for_strategic_ranking(self) -> bool:
+        # This solver has not passed the documented 2026 independent
+        # turn/switch/special-mechanics replay acceptance gate. Never use its
+        # current apparent winner as a certified strategic result.
+        return False
 
 
 def _oracle_assumptions(policy_a: Policy, policy_b: Policy) -> tuple[str, ...]:
