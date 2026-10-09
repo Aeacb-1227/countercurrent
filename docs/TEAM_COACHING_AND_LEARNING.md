@@ -23,8 +23,14 @@ produce win percentages or train models.
   as a valid strategic zero.
 - Exhaustive means exact coverage of these finite lists, with independent
   cardinality checks and missing/duplicate detection. The current
-  `exhaustive_source_plan` generates an inventory only; the actual computed
-  values and integrity/performance cache must still be developed and audited.
+  `exhaustive_source_plan` remains a count-only work inventory. The
+  separately implemented `stat_precompute` now computes actual
+  max-CP-eligible level/CP/Attack/Defense/HP cells for all 4,096 IV spreads
+  per form, with resumable per-form SQLite partitions and payload/dependency
+  integrity checks. It does NOT yet cache all intermediate half-level cells,
+  legal moveset combinations or team simulation states. Source completeness
+  requires running the whole catalog and passing its audit; this has NOT been
+  claimed simply by shipping the implementation.
 - Full battle trees include unbounded-seeming combinations of energy,
   turn alignment, queued actions, switches, shields, buffs, opponent
   uncertainty, and policies. Exhaustive advance enumeration of *all*
