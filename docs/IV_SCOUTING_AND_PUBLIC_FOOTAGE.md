@@ -60,7 +60,7 @@ PvPoke has independent descriptions of [CMP using full Attack
 precision](https://pvpoke.com/attack-cmp-chart/) and
 [breakpoints/bulkpoints](https://pvpoke.com/).
 
-## Separate candidate ranking from personal roster
+## Separate unranked candidate inspection from personal roster
 
 The currently deployed private roster workflow already lives in:
 - `countercurrent/roster.py`
@@ -93,15 +93,16 @@ python -m countercurrent.private_cli roster-audit \
   --roster ~/countercurrent-private/roster-v2.private.json
 ```
 
-The roster overlay is **downstream** of the independent team-ranking system,
-never the initial search filter. An unlisted species remains ownership
-unknown, not absent, and a source Elite move flag does **not** mean the
-player already owns it or can use an Elite TM.
+Roster information is downstream of roster-blind research, never the
+initial candidate search filter. **There is currently no strategic ranking
+system.** An unlisted species means ownership unknown, not absent; a source
+Elite move flag does not mean the owner already has it or an Elite TM.
 
-The `build-gaps` command already prioritizes candidates supplied by
-*separate objective evidence* and labels which builds/moves need work.
-It is **not yet a validated independent best-new-build engine**, because
-full-team predictive strategy ranking is still under development.
+The `build-gaps` command now processes **unranked** inspection candidates
+in alphabetical order. It labels move and ownership readiness only,
+**rejects any supplied strategic rank or score**, and does not recommend
+what to build or spend resources on. Actual priorities must wait for
+independently validated whole-team strategy evaluation.
 
 ## High-skill public videos without storing giant files
 
