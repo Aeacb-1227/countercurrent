@@ -54,6 +54,56 @@ class TodayLogTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Omit unseen"):
             game(4,opponents=("unknown",))
 
+    def test_move_changes_are_not_pooled_as_one_team_performance(self):
+        from dataclasses import replace
+        moves=(
+            ("Peck","Dive","Fly"),
+            ("Thunder Shock","Double Iron Bash","Dynamic Punch"),
+            ("Dragon Breath","Moonblast","Flamethrower"),
+        )
+        changed=(moves[0],("Thunder Shock","Rock Slide","Dynamic Punch"),
+                 moves[2])
+        records=tuple(replace(game(i,result="W"),your_movesets=moves)
+                      for i in range(10))
+        records+=tuple(replace(game(i+10,result="L"),
+                               your_movesets=changed) for i in range(10))
+        combined=personal_report(records,format_id="great-mega")
+        self.assertEqual(combined["distinct_battles"],20)
+        self.assertEqual(combined["distinct_team_loadouts"],2)
+        self.assertEqual(combined["move_set_variants_present"],2)
+        self.assertIsNone(combined["observed_team_win_share"])
+        self.assertFalse(combined["eligible_as_opponent_probability_weights"])
+        exact=personal_report(records,format_id="great-mega",
+                              your_movesets=moves)
+        self.assertEqual(exact["distinct_battles"],10)
+        self.assertEqual(exact["move_set_variants_present"],1)
+        self.assertIsNone(exact["observed_team_win_share"])
+
+    def test_old_jsonl_roundtrip_and_explicit_moves(self):
+        from dataclasses import replace
+        from countercurrent.today_log import _parse_movesets
+        moves=_parse_movesets(
+            "Peck|Dive|Fly;Thunder Shock|Double Iron Bash|Dynamic Punch;"
+            "Dragon Breath|Moonblast|Flamethrower")
+        row=replace(game(1),your_movesets=moves)
+        self.assertEqual(LoggedBattle.from_record(
+            json.loads(json.dumps(row.as_record()))),row)
+        old=game(2)
+        old_dict=old.as_record()
+        del old_dict["your_movesets"]
+        self.assertEqual(LoggedBattle.from_record(old_dict),old)
+        with self.assertRaisesRegex(ValueError,"nested arrays"):
+            LoggedBattle.from_record({**row.as_record(),
+                                      "your_movesets":"Peck Dive Fly"})
+        with self.assertRaisesRegex(ValueError,"Duplicate charged"):
+            _parse_movesets("Peck|Dive|Dive;Thunder Shock|Dynamic Punch;"
+                            "Dragon Breath|Moonblast")
+        with self.assertRaisesRegex(ValueError,"three exact"):
+            _parse_movesets("Peck|Dive|Fly;Thunder Shock|Dynamic Punch")
+        with self.assertRaisesRegex(ValueError,"known"):
+            _parse_movesets("Peck|Dive|Fly;Thunder Shock|unknown;"
+                            "Dragon Breath|Moonblast")
+
     def test_unknown_opponent_third_stays_unseen(self):
         report=personal_report((game(1,opponents=("stunfisk","cramorant")),),
                                format_id="great-mega")
