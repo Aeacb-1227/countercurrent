@@ -10,7 +10,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from .build_priorities import parse_ranked_jsonl, prioritize_build_gaps
+from .build_priorities import parse_unranked_jsonl, inspect_build_readiness
 from .catalog import Catalog
 from .evidence_vault import EvidenceVault, _allowed_storage
 from .roster import (Roster, RosterFlag, Specimen, load_roster_json,
@@ -85,7 +85,7 @@ def parser():
     add.add_argument("--output",required=True)
 
     own=sub.add_parser("roster-set-ownership",
-             help="Explicitly mark a species owned/not-owned/unknown without affecting rankings")
+             help="Explicitly record ownership without assigning any strategic ranking")
     own.add_argument("--roster",required=True)
     own.add_argument("--species",required=True)
     own.add_argument("--state",required=True,choices=[
@@ -111,7 +111,7 @@ def parser():
     check=sub.add_parser("roster-audit",help="Review verified Elite/legacy moves and conflicts")
     check.add_argument("--roster",required=True)
 
-    rank=sub.add_parser("build-gaps",help="Overlay local roster on an independent objective ranking")
+    rank=sub.add_parser("build-gaps",help="Unranked local roster and moveset readiness checklist (NO strategic priority)")
     rank.add_argument("--roster",required=True)
     rank.add_argument("--candidates",required=True)
     rank.add_argument("--format-id",required=True)
@@ -140,7 +140,7 @@ def execute(argv):
         updated=Roster(tuple(flags),roster.specimens)
         saved=_write_private(Path(args.output),serialize_roster(updated))
         return {"saved":saved,"species":args.species,"ownership_state":args.state,
-                "warning":"Ownership status never changes strategic objective rankings."}
+                "warning":"Ownership details cannot rank Pokémon. Strategy ranking is disabled pending validation."}
     if args.command=="roster-add-specimen":
         roster=load_roster_json(Path(args.roster).read_text(encoding="utf-8"))
         ivs=None
@@ -167,8 +167,8 @@ def execute(argv):
                 "move_checks":verify_specimen_moves(roster,catalog)}
     if args.command=="build-gaps":
         roster=load_roster_json(Path(args.roster).read_text(encoding="utf-8"))
-        candidates=parse_ranked_jsonl(Path(args.candidates).read_text(encoding="utf-8").splitlines())
-        result=prioritize_build_gaps(candidates,roster,Catalog.pinned(),format_id=args.format_id)
+        candidates=parse_unranked_jsonl(Path(args.candidates).read_text(encoding="utf-8").splitlines())
+        result=inspect_build_readiness(candidates,roster,Catalog.pinned(),format_id=args.format_id)
         if args.output:
             result["saved"]=_write_private(Path(args.output),json.dumps(result,indent=2)+"\n")
         return result
