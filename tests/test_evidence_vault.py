@@ -98,6 +98,65 @@ class EvidenceVaultTests(unittest.TestCase):
         self.assertFalse(next(r for r in self.vault.list_records(today=DAY)
                     if r["id"]==child)["effective"]["can_train"])
 
+    def test_annotations_inherit_source_provenance_not_default_unknown(self):
+        parent=self.vault.add_file(self.clip,kind="personal_video",
+                                    provenance="mixed_human_bot",today=DAY)
+        annot=self.work/"annot.json"
+        annot.write_text('{"event":"example"}')
+        child=self.vault.add_file(annot,kind="annotation",
+                                  parent_id=parent,today=DAY)
+        grandchild=self.vault.add_file(annot,kind="annotation",
+                                       parent_id=child,today=DAY)
+        records={r["id"]:r for r in self.vault.list_records(today=DAY)}
+        self.assertEqual(records[child]["provenance"],"mixed_human_bot")
+        self.assertEqual(records[grandchild]["provenance"],"mixed_human_bot")
+        self.assertEqual(self.vault.audit_integrity()["failed"],0)
+
+    def test_annotations_cannot_upgrade_unknown_or_mixed_source_to_human(self):
+        ann=self.work/"annotation.jsonl"
+        ann.write_text("{}\\n")
+        for source_kind in ("unknown","mixed_human_bot"):
+            with self.subTest(source_kind=source_kind):
+                parent=self.vault.add_file(self.clip,kind="personal_video",
+                                           provenance=source_kind,today=DAY)
+                with self.assertRaisesRegex(ValueError,"provenance must match parent"):
+                    self.vault.add_file(ann,kind="annotation",
+                           parent_id=parent,provenance="human_gbl",today=DAY)
+        self.assertEqual(len(self.vault.list_records(today=DAY)),2)
+
+    def test_prior_mismatched_annotation_denied_even_after_opt_in(self):
+        parent=self.vault.add_file(self.clip,kind="personal_video",
+                                    provenance="mixed_human_bot",today=DAY)
+        ann=self.work/"review.json"
+        ann.write_text('{"event":"reviewed"}')
+        child=self.vault.add_file(ann,kind="annotation",parent_id=parent,today=DAY)
+        self.vault.modify(parent,status="reviewed",allow_training=True,today=DAY)
+        self.vault.modify(child,status="reviewed",allow_training=True,today=DAY)
+        self.vault.require_access(child,purpose="training",today=DAY)
+        payload=json.loads(self.vault.registry_path.read_text())
+        payload["records"][child]["provenance"]="human_gbl"
+        self.vault.registry_path.write_text(json.dumps(payload))
+        record=next(r for r in self.vault.list_records(today=DAY)
+                    if r["id"]==child)
+        self.assertFalse(record["effective"]["can_analyze"])
+        self.assertFalse(record["effective"]["can_train"])
+        with self.assertRaises(PermissionError):
+            self.vault.require_access(child,purpose="training",today=DAY)
+        states={r["id"]:r["integrity"] for r in
+                self.vault.audit_integrity()["records"]}
+        self.assertEqual(states[parent],"verified")
+        self.assertEqual(states[child],"invalid_ancestor")
+
+    def test_matching_explicit_annotation_provenance_remains_allowed(self):
+        root=self.vault.add_file(self.clip,kind="personal_video",
+                                  provenance="human_gbl",today=DAY)
+        ann=self.work/"matching.json"
+        ann.write_text("{}")
+        child=self.vault.add_file(ann,kind="annotation",parent_id=root,
+                                   provenance="human_gbl",today=DAY)
+        self.assertEqual(next(r["provenance"] for r in
+                self.vault.list_records(today=DAY) if r["id"]==child),"human_gbl")
+
     def test_expiry_purges_raw_and_derived(self):
         entry=self.vault.add_file(self.clip,kind="personal_video",keep_days=1,today=DAY)
         annot=self.work/"annot.jsonl"

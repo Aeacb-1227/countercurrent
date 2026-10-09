@@ -18,9 +18,16 @@ provider.
 - Imported files start `unreviewed` and **cannot be analyzed or trained on**
   until reviewed. Analysis is available once manually reviewed; **training and
   export remain denied** unless the owner explicitly opts in.
-- Derived annotations inherit every restriction from their parent. Disabling
-  or deleting the recording immediately removes permission to train or export
-  descendants; purging the recording deletes vault-managed derived files.
+- Derived annotations inherit every restriction **and original source
+  provenance classification** from their parent. Omitted/default
+  `--provenance unknown` on an annotation inherits the root's source kind.
+  A derived record cannot label mixed-human/bot or unknown footage as
+  `human_gbl`; contradictory annotations (including previously stored ones)
+  are denied analysis/training/export by the effective-permission gate and
+  flagged by the integrity audit. Recording classification is not the
+  annotation reviewer's confidence or extraction method; these require
+  separate evidence fields. Disabling or deleting the recording removes
+  descendant permissions, and purging deletes vault-managed derived files.
 - There is **no automatic uploading** to GitHub or outside storage. Private
   files are ignored by the Git repository when common video or private names
   are used; additionally the vault refuses a path inside the repository.
