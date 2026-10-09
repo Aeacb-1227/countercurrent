@@ -144,6 +144,26 @@ class BehaviorModelTests(unittest.TestCase):
         result=evaluate_actions(rows)
         self.assertEqual(result["status"],"insufficient_evidence")
 
+    def test_support_gates_reject_bool_float_and_nonpositive_values(self):
+        rows=[event(i) for i in range(8)]
+        for bad in (0, 1, -3, 2.5, True, "20", None):
+            for parameter in ("detailed_min", "coarse_min", "overall_min"):
+                with self.subTest(parameter=parameter, value=bad):
+                    with self.assertRaisesRegex(ValueError, "support thresholds"):
+                        ActionBaseline(rows, **{parameter: bad})
+        # Legal custom thresholds still allow abstention rather than forced estimates.
+        pred=ActionBaseline(rows, detailed_min=9, coarse_min=9,
+                            overall_min=9).predict(event("new"))
+        self.assertEqual(pred["status"], "insufficient_evidence")
+
+    def test_holdout_gates_reject_unrepresentative_one_battle_override(self):
+        rows=[event(i) for i in range(8)]
+        for bad in (0, 1, -1, 2.5, True, "10", None):
+            for parameter in ("min_train", "min_test"):
+                with self.subTest(parameter=parameter, value=bad):
+                    with self.assertRaisesRegex(ValueError, "evaluation thresholds"):
+                        evaluate_actions(rows, **{parameter: bad})
+
 
 if __name__=="__main__":
     unittest.main()

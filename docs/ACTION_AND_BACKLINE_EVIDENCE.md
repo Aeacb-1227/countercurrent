@@ -37,6 +37,14 @@ Switch behavior uses `--kind switch_timing` and the same evidence structure. The
 5. Compares a smoothed conditional baseline against a simple source baseline using held-out Brier and log loss.
 6. Returns `insufficient_evidence` if there are too few battles or it must abstain.
 
+The action and observed-cast models require support gates expressed as integers
+of **at least two distinct battles**, including caller-supplied training and
+held-out evaluation minimums. Boolean, fractional, zero, negative, or otherwise
+invalid overrides are rejected instead of silently weakening these guards.
+These are software-integrity minimums, **not** sufficient sample sizes for
+real-world calibration; the stricter default gates and independent evidence
+requirements still apply.
+
 No field accuracy is established by unit tests built from synthetic examples.
 
 ### Not yet modeled

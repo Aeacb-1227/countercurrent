@@ -115,6 +115,26 @@ class CastModelTests(unittest.TestCase):
         result=evaluate_casts(rows,self.catalog)
         self.assertEqual(result["status"],"insufficient_evidence")
 
+    def test_support_thresholds_must_be_integer_and_at_least_two(self):
+        rows=[cast(i) for i in range(8)]
+        for bad in (0, 1, -2, 2.5, True, "35", None):
+            for parameter in ("min_context_battles", "min_species_battles"):
+                with self.subTest(parameter=parameter, value=bad):
+                    with self.assertRaisesRegex(ValueError, "support thresholds"):
+                        CastMixBaseline(rows, self.catalog, **{parameter: bad})
+        pred=CastMixBaseline(rows, self.catalog,
+                             min_context_battles=9, min_species_battles=9
+                             ).predict(cast("new").context)
+        self.assertEqual(pred["status"], "insufficient_evidence")
+
+    def test_holdout_thresholds_cannot_disable_evidence_gate(self):
+        rows=[cast(i) for i in range(8)]
+        for bad in (0, 1, -2, 2.5, True, "12", None):
+            for parameter in ("min_train", "min_test"):
+                with self.subTest(parameter=parameter, value=bad):
+                    with self.assertRaisesRegex(ValueError, "evaluation thresholds"):
+                        evaluate_casts(rows, self.catalog, **{parameter: bad})
+
     def test_conflicting_cast_training_labels_are_rejected(self):
         with self.assertRaisesRegex(ValueError,"Conflicting"):
             CastMixBaseline((cast(1),cast(1,move="DIVE")),self.catalog)
