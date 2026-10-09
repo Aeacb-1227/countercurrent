@@ -69,6 +69,19 @@ class MatchupAwareIVTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Unsupported special"):
             compare_ivs(self.catalog,"aegislash_shield",focal_fast="AEGISLASH_CHARGE_PSYCHO_CUT")
 
+    def test_custom_opponent_iv_avoids_average_assumption(self):
+        result=compare_ivs(self.catalog,"cramorant",opponents=("altaria",),
+                   opponent_ivs={"altaria":(15,15,15)},top_n=8)
+        extra=[x for x in result["opponent_scenarios"]
+               if x["species_id"]=="altaria" and x["profile"]=="explicit_opponent_iv"]
+        self.assertEqual(len(extra),1)
+        self.assertEqual(tuple(extra[0]["ivs"]),(15,15,15))
+
+    def test_cannot_supply_opponent_ivs_for_unlisted_opponent(self):
+        with self.assertRaisesRegex(ValueError,"corresponding named opponent"):
+            compare_ivs(self.catalog,"cramorant",
+                        opponent_ivs={"altaria":(15,15,15)})
+
     def test_multiple_named_opponents_included_not_just_mirror(self):
         data=compare_ivs(self.catalog,"cramorant",
                          opponents=("melmetal","altaria"),top_n=20)
