@@ -12,7 +12,7 @@ class LocalCLITests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name)
 
-    def test_private_roster_csv_to_priority_workflow(self):
+    def test_private_roster_csv_to_unranked_readiness_workflow(self):
         csv=self.root/"flags.csv"
         csv.write_text("canonical_species_id,ownership_state,source_group,notes\n"
                        "melmetal,owned_confirmed,owner,\n"
@@ -35,22 +35,38 @@ class LocalCLITests(unittest.TestCase):
         audit=execute(["roster-audit","--roster",str(upgraded)])
         self.assertEqual(audit["specimens"],1)
         self.assertEqual(audit["move_checks"][0]["elite_flags"],["DOUBLE_IRON_BASH"])
-        ranked=self.root/"independent-ranking.jsonl"
+        candidates=self.root/"unranked-candidates.jsonl"
         entries=[
             {"species_id":"cramorant","fast_move":"PECK",
              "charged_moves":["FLY","DIVE"],"format_id":"great-mega",
-             "objective_rank":1,"score_reference":"test-evidence-001"},
+             "evidence_quality":"unverified"},
             {"species_id":"melmetal","fast_move":"THUNDER_SHOCK",
              "charged_moves":["DOUBLE_IRON_BASH","DYNAMIC_PUNCH"],
-             "format_id":"great-mega","objective_rank":2,"score_reference":"test-evidence-001"},
+             "format_id":"great-mega","evidence_quality":"unverified"},
         ]
-        ranked.write_text("\n".join(json.dumps(x) for x in entries)+"\n")
+        candidates.write_text("\n".join(json.dumps(x) for x in entries)+"\n")
         report=execute(["build-gaps","--roster",str(upgraded),
-                "--candidates",str(ranked),"--format-id","great-mega"])
-        self.assertEqual(report["build_priorities"][0]["species_id"],"cramorant")
-        self.assertEqual(report["build_priorities"][0]["build_status"],"ownership_unknown")
-        self.assertEqual(report["objective_rankings"][1]["build_status"],"ready_move_confirmed")
-        self.assertEqual([r["objective_rank"] for r in report["objective_rankings"]],[1,2])
+                "--candidates",str(candidates),"--format-id","great-mega"])
+        self.assertEqual(report["status"],"unranked_readiness_only")
+        self.assertEqual(report["requires_attention"][0]["species_id"],"cramorant")
+        self.assertEqual(report["requires_attention"][0]["build_status"],"ownership_unknown")
+        self.assertEqual(report["confirmed_ready"][0]["build_status"],"ready_move_confirmed")
+        self.assertTrue(all("objective_rank" not in x for x in report["candidate_checks"]))
+
+    def test_cli_rejects_old_ranked_candidate_files(self):
+        csv=self.root/"empty.csv"
+        csv.write_text("canonical_species_id,ownership_state\n")
+        roster=self.root/"roster.private.json"
+        execute(["roster-import","--input",str(csv),"--output",str(roster)])
+        old=self.root/"old-ranked.jsonl"
+        old.write_text(json.dumps({
+            "species_id":"cramorant","fast_move":"PECK",
+            "charged_moves":["FLY","DIVE"],"format_id":"great-mega",
+            "objective_rank":1,
+        })+"\n")
+        with self.assertRaisesRegex(ValueError,"Strategic ranks/scores are disabled"):
+            execute(["build-gaps","--roster",str(roster),
+                     "--candidates",str(old),"--format-id","great-mega"])
 
     def test_easy_ownership_and_elite_move_registration(self):
         prior=self.root/"prior.csv"
