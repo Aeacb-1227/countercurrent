@@ -65,6 +65,8 @@ class Specimen:
             raise ValueError("Best buddy status must be true, false or unknown")
         if self.move_evidence!="unknown" and not self.fast_move:
             raise ValueError("Confirmed move evidence requires the actual fast move")
+        if self.move_evidence=="recording_verified" and not self.source_ref.strip():
+            raise ValueError("Recording-verified moves require a traceable source reference")
 
 
 @dataclass(frozen=True)
