@@ -10,7 +10,7 @@ from math import exp, log, sqrt
 import json
 from typing import Iterable
 
-KINDS = frozenset({"firsthand", "crowdsourced", "published_footage", "tournament"})
+KINDS = frozenset({"firsthand", "self_report", "crowdsourced", "published_footage", "tournament"})
 RESULTS = frozenset({"win", "loss", "tie", None})
 
 
