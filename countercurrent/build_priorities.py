@@ -62,9 +62,10 @@ def _outcome(candidate, specimens, catalog):
 
     if any(s.ownership=="confirmed_unowned" for s in relevant):
         return "acquisition_confirmed_missing", [], []
-    if any(s.ownership=="owned_form_unresolved" for s in relevant) or any(
-            s.ownership=="owned_form_unresolved" and
-            candidate.species_id in s.species_id for s in specimens):
+    unresolved_bases=[s.species_id.removeprefix("UNRESOLVED::")
+                      for s in specimens if s.ownership=="owned_form_unresolved"]
+    if any(candidate.species_id==base or
+           candidate.species_id.startswith(base+"_") for base in unresolved_bases):
         return "verify_exact_form", [], []
     return "ownership_unknown", [], []
 
