@@ -86,6 +86,8 @@ python -m countercurrent.alert_report --diff build/source-monitor/diff.json --ma
 - [Source provenance and limitations](docs/DATA_PROVENANCE.md)
 - [Pinned PvPoke MIT license](third_party/PVPOKE_LICENSE.txt)
 - [Original owner GBL mechanical research](research_engine/)
+- [2026 turn-resolution evidence and unresolved 3v3 parity](docs/2026_TURN_MECHANICS_PARITY.md)
+- [Open mechanics-validation blocker](https://github.com/Aeacb-1227/countercurrent/issues/29)
 
 The owner has an **optional, initially empty, positive ownership overlay**: every
 species/form remains unknown until freshly confirmed; prior collection notes are
