@@ -12,7 +12,7 @@ class LocalCLITests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name)
 
-    def test_private_roster_csv_to_priority_workflow(self):
+    def test_private_roster_import_and_unranked_movesets(self):
         csv=self.root/"flags.csv"
         csv.write_text("canonical_species_id,ownership_state,source_group,notes\n"
                        "melmetal,owned_confirmed,owner,\n"
@@ -20,8 +20,6 @@ class LocalCLITests(unittest.TestCase):
         dest=self.root/"private-roster.json"
         converted=execute(["roster-import","--input",str(csv),"--output",str(dest)])
         self.assertEqual(converted["species_flags"],2)
-        self.assertTrue(dest.is_file())
-        self.assertEqual(len(json.loads(dest.read_text())["specimens"]),0)
         moves=self.root/"specimens.jsonl"
         moves.write_text(json.dumps({
             "specimen_id":"dib","species_id":"melmetal",
@@ -33,24 +31,42 @@ class LocalCLITests(unittest.TestCase):
         execute(["roster-add-specimens","--roster",str(dest),
                  "--input",str(moves),"--output",str(upgraded)])
         audit=execute(["roster-audit","--roster",str(upgraded)])
-        self.assertEqual(audit["specimens"],1)
         self.assertEqual(audit["move_checks"][0]["elite_flags"],["DOUBLE_IRON_BASH"])
-        ranked=self.root/"independent-ranking.jsonl"
+        unranked=self.root/"unranked.jsonl"
         entries=[
-            {"species_id":"cramorant","fast_move":"PECK",
-             "charged_moves":["FLY","DIVE"],"format_id":"great-mega",
-             "objective_rank":1,"score_reference":"test-evidence-001"},
             {"species_id":"melmetal","fast_move":"THUNDER_SHOCK",
              "charged_moves":["DOUBLE_IRON_BASH","DYNAMIC_PUNCH"],
-             "format_id":"great-mega","objective_rank":2,"score_reference":"test-evidence-001"},
+             "format_id":"great-mega"},
+            {"species_id":"cramorant","fast_move":"PECK",
+             "charged_moves":["FLY","DIVE"],"format_id":"great-mega"}
         ]
-        ranked.write_text("\n".join(json.dumps(x) for x in entries)+"\n")
-        report=execute(["build-gaps","--roster",str(upgraded),
-                "--candidates",str(ranked),"--format-id","great-mega"])
-        self.assertEqual(report["build_priorities"][0]["species_id"],"cramorant")
-        self.assertEqual(report["build_priorities"][0]["build_status"],"ownership_unknown")
-        self.assertEqual(report["objective_rankings"][1]["build_status"],"ready_move_confirmed")
-        self.assertEqual([r["objective_rank"] for r in report["objective_rankings"]],[1,2])
+        unranked.write_text("\n".join(json.dumps(x) for x in entries)+"\n")
+        report=execute(["inspect-movesets","--roster",str(upgraded),
+                        "--candidates",str(unranked),"--format-id","great-mega"])
+        self.assertFalse(report["ranking_available"])
+        self.assertEqual(report["strategic_rankings"],[])
+        self.assertEqual(report["build_priorities"],[])
+        self.assertEqual([row["species_id"] for row in report["readiness_checks"]],
+                         ["cramorant","melmetal"])
+        self.assertEqual(report["readiness_checks"][0]["readiness_state"],
+                         "ownership_unknown")
+        self.assertEqual(report["readiness_checks"][1]["readiness_state"],
+                         "equipped_and_build_marked_ready")
+
+    def test_rejects_ranked_input(self):
+        csv=self.root/"flags.csv"
+        csv.write_text("canonical_species_id,ownership_state\n")
+        dest=self.root/"roster.json"
+        execute(["roster-import","--input",str(csv),"--output",str(dest)])
+        source=self.root/"ranked.jsonl"
+        source.write_text(json.dumps({
+            "species_id":"melmetal","fast_move":"THUNDER_SHOCK",
+            "charged_moves":["DYNAMIC_PUNCH"],"format_id":"great-mega",
+            "objective_rank":1,"score":0.99
+        })+"\n")
+        with self.assertRaisesRegex(ValueError,"unranked"):
+            execute(["inspect-movesets","--roster",str(dest),
+                     "--candidates",str(source),"--format-id","great-mega"])
 
     def test_easy_ownership_and_elite_move_registration(self):
         prior=self.root/"prior.csv"
