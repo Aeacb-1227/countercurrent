@@ -65,6 +65,27 @@ class ObservationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.scope((),source_kind="all")
 
+    def test_meta_scope_requires_finite_numeric_parameters(self):
+        entries=read_jsonl([json.dumps(row("1","cramorant"))])
+        for kwargs in ({"half_life_days":float("nan")},
+                       {"half_life_days":float("inf")},
+                       {"half_life_days":True},
+                       {"max_age_days":True},
+                       {"rating_min":True},
+                       {"rating_max":float("nan")},
+                       {"as_of":"2026-10-09"}):
+            with self.subTest(kwargs=kwargs):
+                with self.assertRaises(ValueError):
+                    self.scope(entries,**kwargs)
+
+    def test_old_sample_with_tiny_halflife_does_not_underflow(self):
+        entries=read_jsonl(json.dumps(x) for x in (
+            row("1","ninetales",when="2026-01-01"),
+            row("2","cramorant",when="2026-01-02")))
+        data=self.scope(entries,max_age_days=365,half_life_days=1e-300)
+        self.assertEqual(data["lead_rates"][0]["weighted_share"],1.)
+        self.assertEqual(data["effective_n"],1.)
+
     def test_intervals_bounded_not_presented_as_global_population(self):
         res=self.scope(read_jsonl([json.dumps(row("1","ninetales"))]))
         self.assertGreater(res["lead_rates"][0]["sample_interval_95"][0],0)
