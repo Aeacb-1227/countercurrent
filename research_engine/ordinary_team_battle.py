@@ -389,10 +389,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             a, b = _fast_completions(a, b)
             # Charged actions occupy a PvP turn. Earlier fast actions can float
             # into the following turn after a charge; preserve that pending state.
-            a = replace(a, switch_clock=max(0, a.switch_clock - 1),
-                        pending_fast=1 if a.pending_fast > 1 else 0)
-            b = replace(b, switch_clock=max(0, b.switch_clock - 1),
-                        pending_fast=1 if b.pending_fast > 1 else 0)
+            a = a.tick()
+            b = b.tick()
             turns += 1
             # The end-of-charge UI exposes a zero-turn switch opportunity.
             # Apply it *after* charged effects, Fast Attack leak/completion
