@@ -10,6 +10,17 @@ from math import log
 from .decision_evidence import chronological_split
 
 
+def _event_scope(row):
+    return row.format_id, row.league, row.source_kind, row.role
+
+
+def _scope(rows):
+    scopes = {_event_scope(row) for row in rows}
+    if len(scopes) > 1:
+        raise ValueError("Cannot pool different cups, leagues, source kinds or actor roles")
+    return next(iter(scopes)) if scopes else None
+
+
 def _weighted(rows):
     """Give each observed battle at most one unit of sample weight."""
     battles = defaultdict(list)
@@ -30,12 +41,16 @@ class EmpiricalShieldModel:
     def __init__(self, events, *, min_pair_battles=15, min_shield_count_battles=20,
                  min_global_battles=30):
         self.events = tuple(events)
+        self.scope = _scope(self.events)
         self.min_pair_battles = min_pair_battles
         self.min_shield_count_battles = min_shield_count_battles
         self.min_global_battles = min_global_battles
 
     def predict(self, event):
         """Estimate with explicit backoff. No guessed probability if unsupported."""
+        if self.scope is not None and _event_scope(event) != self.scope:
+            return {"status":"insufficient_evidence","probability":None,
+                    "support":0, "reason":"outside_trained_format_or_source"}
         if not self.events:
             return {"status": "insufficient_evidence", "probability": None, "support": 0}
         group = [x for x in self.events if
@@ -72,7 +87,9 @@ def evaluate_temporally(events, *, min_train_battles=30, min_test_battles=10):
     source_kind and actor before evaluation. Returns no claimed calibration
     when tests or model evidence are too sparse.
     """
-    train,test=chronological_split(tuple(events))
+    events = tuple(events)
+    _scope(events)
+    train,test=chronological_split(events)
     n_train=len({x.battle_key for x in train})
     n_test=len({x.battle_key for x in test})
     if n_train < min_train_battles or n_test < min_test_battles:
