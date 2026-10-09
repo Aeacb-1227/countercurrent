@@ -1,0 +1,356 @@
+"""Auditable ordinary three-Pokémon battle trajectories.
+
+The simulator operates at fast-move completion boundaries and keeps team shields and
+switch clocks shared. It refuses unsupported dynamic mechanics and stochastic effects.
+Each run has an explicit terminal reason; a turn cap never becomes a fabricated win.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from random import Random
+from typing import Callable, Optional
+
+from battle_state_core import (
+    Combatant, Move, SpecialMechanicRequired, cmp_order, effect_probability,
+    resolve_charged_move, resolve_simultaneous_fast_moves, ordinary_damage,
+)
+from scenario_policy_battery import Policy
+from special_mechanics_state import (
+    AegislashFormStats, AegislashHandler, AegislashState,
+    CramorantHandler, CramorantState, MimikyuHandler, MimikyuState,
+    MorpekoHandler, MorpekoState,
+)
+
+
+@dataclass(frozen=True)
+class Member:
+    combatant: Combatant
+    fast: Move
+    charged: tuple[Move, ...]
+    special_state: AegislashState | CramorantState | MimikyuState | MorpekoState | None = None
+    aura_wheel_dark: Move | None = None
+    blade_fast: Move | None = None
+    aegislash_stats: AegislashFormStats | None = None
+
+    def __post_init__(self):
+        if not self.fast.is_fast or not self.charged or any(not x.is_charged for x in self.charged):
+            raise ValueError("one fast and at least one charged move required")
+        if self.fast.damage_method or self.fast.is_mega_move or any(x.damage_method or x.is_mega_move for x in self.charged):
+            raise SpecialMechanicRequired("dynamic or Mega+ move requires dedicated state route")
+
+
+@dataclass(frozen=True)
+class SideState:
+    members: tuple[Member, Member, Member]
+    active: int = 0
+    shields: int = 2
+    switch_clock: int = 0
+    pending_fast: int = 0
+    swaps_used: int = 0
+
+    def __post_init__(self):
+        if len(self.members) != 3 or not 0 <= self.active < 3 or not 0 <= self.shields <= 2:
+            raise ValueError("three members, valid active index, and 0..2 shields required")
+        if self.pending_fast < 0 or self.switch_clock < 0:
+            raise ValueError("negative clock")
+
+    @property
+    def current(self) -> Member:
+        return self.members[self.active]
+
+    @property
+    def remaining(self) -> tuple[int, ...]:
+        return tuple(i for i, m in enumerate(self.members) if m.combatant.hp > 0)
+
+    def replace_current(self, combatant: Combatant) -> "SideState":
+        members = list(self.members)
+        members[self.active] = replace(members[self.active], combatant=combatant)
+        return replace(self, members=tuple(members))
+
+    def replace_member(self, member: Member) -> "SideState":
+        members = list(self.members)
+        members[self.active] = member
+        return replace(self, members=tuple(members))
+
+    def swap(self, target: int, *, forced: bool = False) -> "SideState":
+        if target == self.active or target not in self.remaining:
+            raise ValueError("swap target unavailable")
+        if not forced and self.switch_clock:
+            raise ValueError("switch clock not ready")
+        old = self.current.combatant
+        special = self.current.special_state
+        # Stages reset on exit; energy and HP persist.
+        defense_stage = special.native_defense_stage if isinstance(special, MimikyuState) else 0
+        state = self.replace_current(replace(old, attack_stage=0, defense_stage=defense_stage))
+        if isinstance(special, MorpekoState):
+            state = state.replace_member(replace(state.current, special_state=MorpekoHandler().on_switch_out(special)))
+        elif isinstance(special, CramorantState):
+            state = state.replace_member(replace(state.current, special_state=CramorantHandler().on_switch_out(special)))
+        elif isinstance(special, AegislashState):
+            stats = state.current.aegislash_stats
+            if stats is None:
+                raise SpecialMechanicRequired("Aegislash form stats missing")
+            state = state.replace_current(replace(state.current.combatant, attack=stats.shield_attack,
+                                                  defense=stats.shield_defense))
+            state = state.replace_member(replace(state.current, special_state=AegislashState()))
+        return replace(state, active=target, pending_fast=0,
+                       switch_clock=self.switch_clock if forced else 90,
+                       swaps_used=self.swaps_used + (0 if forced else 1))
+
+    def tick(self) -> "SideState":
+        return replace(self, switch_clock=max(0, self.switch_clock - 1),
+                       pending_fast=max(0, self.pending_fast - 1))
+
+
+@dataclass(frozen=True)
+class BattleRecord:
+    winner: Optional[str]
+    reason: str
+    turns: int
+    a: SideState
+    b: SideState
+    events: tuple[str, ...]
+
+
+def _charged_choice(side: SideState, policy: Policy) -> Optional[Move]:
+    ready = sorted((m for m in side.current.charged
+                    if side.current.combatant.energy >= m.energy_cost),
+                   key=lambda m: (m.energy_cost, m.move_id))
+    if not ready:
+        return None
+    if policy.farm == "overfarm_one" and side.current.combatant.energy + side.current.fast.energy_gain <= 100:
+        # One extra fast move at a time; the decision is reconsidered on the next boundary.
+        if side.current.combatant.energy < max(m.energy_cost for m in side.current.charged) + side.current.fast.energy_gain:
+            return None
+    return ready[0] if policy.charge == "cheap" else ready[-1]
+
+
+def _fast(side: SideState) -> Move:
+    member = side.current
+    if isinstance(member.special_state, AegislashState) and member.special_state.form == "blade":
+        if member.blade_fast is None:
+            raise SpecialMechanicRequired("Aegislash Blade fast move missing")
+        return member.blade_fast
+    return member.fast
+
+
+def _shield(side: SideState, policy: Policy, incoming: Move, target: Combatant, attacker: Combatant) -> bool:
+    if side.shields == 0 or policy.shield == "preserve":
+        return False
+    if policy.shield == "protect":
+        return True
+    if policy.shield == "lethal":
+        return ordinary_damage(attacker, target, incoming) >= target.hp
+    raise ValueError("unknown shield policy")
+
+
+def _forced(side: SideState) -> SideState:
+    if side.current.combatant.hp > 0:
+        return side
+    remaining = [i for i in side.remaining if i != side.active]
+    return side.swap(remaining[0], forced=True) if remaining else side
+
+
+def _voluntary_target(side: SideState, other: SideState, policy: Policy,
+                      other_policy: Policy, turns: int) -> Optional[int]:
+    options = [i for i in side.remaining if i != side.active]
+    if not options or side.switch_clock:
+        return None
+    if policy.switch == "swap_first" and turns == 0 and side.swaps_used == 0:
+        return options[0]
+    if policy.switch == "catch" and _charged_choice(other, other_policy) is not None:
+        return options[0]
+    if policy.switch == "sacrifice" and side.shields == 0:
+        return min(options, key=lambda i: side.members[i].combatant.hp)
+    return None
+
+
+def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Policy,
+            policy_defender: Policy, rng: Random | None) -> tuple[SideState, SideState, str]:
+    attacking = actor.current.combatant
+    defending = replace(defender.current.combatant, shields=defender.shields)
+    state_actor = actor.current.special_state
+    state_defender = defender.current.special_state
+    if isinstance(state_actor, AegislashState) and state_actor.form == "shield":
+        stats = actor.current.aegislash_stats
+        if stats is None:
+            raise SpecialMechanicRequired("Aegislash form stats missing")
+        attacking = replace(attacking, attack=stats.blade_attack, defense=stats.blade_defense)
+        actor = actor.replace_member(replace(actor.current, special_state=AegislashState("blade")))
+    if isinstance(state_actor, MorpekoState) and move.move_id == "AURA_WHEEL_ELECTRIC":
+        if state_actor.form == "hangry":
+            if actor.current.aura_wheel_dark is None:
+                raise SpecialMechanicRequired("Morpeko Dark Aura Wheel move missing")
+            move = actor.current.aura_wheel_dark
+    shield = _shield(defender, policy_defender, move, defending, attacking)
+    chance = effect_probability(move)
+    if 0 < chance < 1 and rng is None:
+        raise SpecialMechanicRequired("chance effect requires explicit seeded sampling")
+    applied = rng.random() < chance if rng is not None and 0 < chance < 1 else chance == 1
+    outcome = resolve_charged_move(
+        attacking, defending, move, shield=shield,
+        charge_multiplier=.5 if policy_actor.undercharge else 1.0,
+        effect_applies=applied,
+    )
+    actor = actor.replace_current(outcome.attacker)
+    resulting_defender = outcome.defender
+    actual_damage = outcome.damage
+    if isinstance(state_defender, MimikyuState):
+        protection = MimikyuHandler().on_incoming_charged(
+            state_defender, actual_shield_used=shield, instant=False
+        )
+        if protection.protected:
+            actual_damage = 1
+            resulting_defender = replace(resulting_defender,
+                                         hp=max(0, defending.hp - 1),
+                                         defense_stage=max(-4, resulting_defender.defense_stage - 1))
+            defender = defender.replace_member(replace(defender.current, special_state=protection.new_state))
+    defender = defender.replace_current(resulting_defender)
+    if isinstance(state_defender, AegislashState) and shield and state_defender.form == "blade":
+        stats = defender.current.aegislash_stats
+        if stats is None:
+            raise SpecialMechanicRequired("Aegislash form stats missing")
+        defender = defender.replace_current(replace(defender.current.combatant,
+                                                     attack=stats.shield_attack,
+                                                     defense=stats.shield_defense))
+        defender = defender.replace_member(replace(defender.current, special_state=AegislashState()))
+    if isinstance(state_defender, CramorantState):
+        next_state, missile = CramorantHandler().on_incoming_charged(
+            state_defender, actual_shield_used=shield, incoming_instant=False,
+            attacker_max_hp=attacking.max_hp,
+        )
+        defender = defender.replace_member(replace(defender.current, special_state=next_state))
+        if missile:
+            attacker = actor.current.combatant.with_hp_delta(-missile.damage)
+            from dataclasses import replace as dc_replace
+            attacker = dc_replace(attacker,
+                attack_stage=max(-4, attacker.attack_stage + missile.opponent_attack_delta),
+                defense_stage=max(-4, attacker.defense_stage + missile.opponent_defense_delta))
+            actor = actor.replace_current(attacker)
+            actual_damage = outcome.damage  # incoming damage; missile recorded separately below
+    if isinstance(state_actor, MorpekoState):
+        actor = actor.replace_member(replace(actor.current, special_state=MorpekoHandler().after_own_charged(state_actor)))
+    if isinstance(state_actor, CramorantState):
+        new_state = CramorantHandler().after_own_charged(
+            state_actor, move.move_id, actor.current.combatant.hp / actor.current.combatant.max_hp
+        )
+        actor = actor.replace_member(replace(actor.current, special_state=new_state))
+    if shield:
+        defender = replace(defender, shields=defender.shields - 1)
+    missile_note = f":missile={missile.damage}" if isinstance(state_defender, CramorantState) and missile else ""
+    return actor, defender, f"charge:{move.move_id}:damage={actual_damage}:shield={int(shield)}:effect={int(applied)}{missile_note}"
+
+
+def _fast_completions(a: SideState, b: SideState) -> tuple[SideState, SideState]:
+    fa, fb = a.pending_fast == 1 and a.current.combatant.hp > 0, b.pending_fast == 1 and b.current.combatant.hp > 0
+    # A queued fast attack cannot hit a fainted target after a charged KO.
+    if not a.current.combatant.hp or not b.current.combatant.hp:
+        return a, b
+    if fa and fb:
+        r = resolve_simultaneous_fast_moves(
+            a.current.combatant, _fast(a), b.current.combatant, _fast(b)
+        )
+        return a.replace_current(r.a), b.replace_current(r.b)
+    if fa:
+        damage = ordinary_damage(a.current.combatant, b.current.combatant, _fast(a))
+        a = a.replace_current(a.current.combatant.with_energy_delta(_fast(a).energy_gain))
+        b = b.replace_current(b.current.combatant.with_hp_delta(-damage))
+    elif fb:
+        damage = ordinary_damage(b.current.combatant, a.current.combatant, _fast(b))
+        b = b.replace_current(b.current.combatant.with_energy_delta(_fast(b).energy_gain))
+        a = a.replace_current(a.current.combatant.with_hp_delta(-damage))
+    return a, b
+
+
+def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
+               *, max_turns: int = 900, max_events: int = 10000,
+               chance_seed: int | None = None,
+               state_observer: Callable[[SideState, SideState, int], None] | None = None) -> BattleRecord:
+    """Run one explicit policy pairing, returning incomplete on event/turn cap.
+
+    The switch/charge timing here is a deliberately bounded ordinary trajectory. Dynamic
+    routes and chance effects raise, so callers cannot silently count their outcomes.
+    """
+    if max_turns < 0 or max_events < 1:
+        raise ValueError("invalid caps")
+    events: list[str] = []
+    rng = Random(chance_seed) if chance_seed is not None else None
+    turns = 0
+    post_charged_pause = False
+    for _ in range(max_events):
+        if not a.remaining or not b.remaining:
+            winner = "a" if a.remaining else "b" if b.remaining else None
+            return BattleRecord(winner, "faint", turns, a, b, tuple(events))
+        a, b = _forced(a), _forced(b)
+        if turns >= max_turns:
+            return BattleRecord(None, "turn_cap", turns, a, b, tuple(events))
+        if state_observer is not None:
+            state_observer(a, b, turns)
+        if post_charged_pause:
+            a, b = _fast_completions(a, b)
+            a, b = a.tick(), b.tick()
+            turns += 1
+            post_charged_pause = False
+            continue
+        ca = _charged_choice(a, policy_a) if not a.pending_fast else None
+        cb = _charged_choice(b, policy_b) if not b.pending_fast else None
+        caught_a = caught_b = False
+        # A catch is a declared attempt at the opponent's chosen throw boundary.
+        # The switch changes the target before the committed throw resolves.
+        if cb and not a.pending_fast and policy_a.switch == "catch":
+            ta = _voluntary_target(a, b, policy_a, policy_b, turns)
+            if ta is not None:
+                a = a.swap(ta)
+                ca = None
+                caught_a = True
+                events.append(f"a:catch_attempt:{ta}")
+        if ca and not b.pending_fast and policy_b.switch == "catch":
+            tb = _voluntary_target(b, a, policy_b, policy_a, turns)
+            if tb is not None:
+                b = b.swap(tb)
+                cb = None
+                caught_b = True
+                events.append(f"b:catch_attempt:{tb}")
+        if ca or cb:
+            # Both sides select an action at the turn boundary. A non-throwing side
+            # can begin a fast attack on the opponent's charged turn.
+            if ca and not cb and not b.pending_fast and not caught_b:
+                b = replace(b, pending_fast=_fast(b).turns)
+            if cb and not ca and not a.pending_fast and not caught_a:
+                a = replace(a, pending_fast=_fast(a).turns)
+            order = ("a", "b") if ca and not cb else ("b", "a") if cb and not ca else cmp_order(
+                a.current.combatant, b.current.combatant, tie_breaker=policy_a.cmp_tie
+            )
+            for who in order:
+                if who == "a" and ca and a.current.combatant.hp and b.current.combatant.hp:
+                    a, b, event = _charge(a, b, ca, policy_a, policy_b, rng)
+                    events.append("a:" + event + f":turn={turns + 1}")
+                if who == "b" and cb and a.current.combatant.hp and b.current.combatant.hp:
+                    b, a, event = _charge(b, a, cb, policy_b, policy_a, rng)
+                    events.append("b:" + event + f":turn={turns + 1}")
+            a, b = _fast_completions(a, b)
+            # Charged actions occupy a PvP turn. Earlier fast actions can float
+            # into the following turn after a charge; preserve that pending state.
+            a = replace(a, switch_clock=max(0, a.switch_clock - 1),
+                        pending_fast=1 if a.pending_fast > 1 else 0)
+            b = replace(b, switch_clock=max(0, b.switch_clock - 1),
+                        pending_fast=1 if b.pending_fast > 1 else 0)
+            turns += 1
+            post_charged_pause = True
+            continue
+        ta = _voluntary_target(a, b, policy_a, policy_b, turns) if not a.pending_fast else None
+        tb = _voluntary_target(b, a, policy_b, policy_a, turns) if not b.pending_fast else None
+        if ta is not None:
+            a = a.swap(ta)
+            events.append(f"a:swap:{ta}")
+        if tb is not None:
+            b = b.swap(tb)
+            events.append(f"b:swap:{tb}")
+        if not a.pending_fast and ta is None:
+            a = replace(a, pending_fast=_fast(a).turns)
+        if not b.pending_fast and tb is None:
+            b = replace(b, pending_fast=_fast(b).turns)
+        a, b = _fast_completions(a, b)
+        a, b = a.tick(), b.tick()
+        turns += 1
+    return BattleRecord(None, "event_cap", turns, a, b, tuple(events))
