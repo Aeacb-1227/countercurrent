@@ -123,6 +123,7 @@ def make_parser() -> argparse.ArgumentParser:
     matchup.add_argument("--opponent",action="append",default=[])
     matchup.add_argument("--focal-fast")
     matchup.add_argument("--opponent-fast",action="append",default=[],metavar="SPECIES:MOVE")
+    matchup.add_argument("--opponent-ivs",action="append",default=[],metavar="SPECIES:ATK/DEF/HP")
     matchup.add_argument("--ivs",action="append",type=_ivs,default=[],metavar="ATK/DEF/HP")
     matchup.add_argument("--cap",type=int,default=1500)
     matchup.add_argument("--max-level",type=float,default=50.)
@@ -168,10 +169,17 @@ def run(args: list[str]) -> dict:
                 raise ValueError("Use --opponent-fast SPECIES:MOVE")
             species,move=token.split(":",1)
             other_moves[species]=move
+        opponent_iv_map={}
+        for token in ns.opponent_ivs:
+            if ":" not in token:
+                raise ValueError("Use --opponent-ivs SPECIES:ATK/DEF/HP")
+            species,ivs_token=token.split(":",1)
+            opponent_iv_map[species]=_ivs(ivs_token)
         return compare_ivs(Catalog.pinned(),ns.species,opponents=tuple(ns.opponent),
                  cp_cap=ns.cap,max_level=ns.max_level,min_ivs=ns.min_ivs,
                  opponent_min_ivs=ns.opponent_min_ivs,focal_fast=ns.focal_fast,
                  opponent_fast=other_moves,selected_ivs=tuple(ns.ivs),
+                 opponent_ivs=opponent_iv_map,
                  focal_shadow=ns.shadow,opponent_shadow=ns.opponent_shadow,
                  top_n=ns.top)
     if ns.command=="roster-import":
