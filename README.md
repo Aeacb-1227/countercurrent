@@ -9,7 +9,7 @@ Countercurrent aims to build consistently effective teams from verified mechanic
 ## What works today
 
 - Complete imported PvPoke source snapshot dated October 4, 2026: 1,751 Pokémon/form records and 352 moves, including released and unreleased source entries.
-- Fast, fail-closed source validation, provenance audit, signed-off review boundary for updates, versioned diff reports.
+- Fast, fail-closed source validation, provenance audit, signed-off review boundary for updates, versioned diff reports. The scheduled checker also detects changes to PvPoke's `Pokemon.js` implementation supplying the separately pinned CPM table; this is a **review signal only**, not a confirmed CPM or live Niantic change.
 - Move-pool enumeration preserving source Elite, legacy, form-change, and special-extra-move distinctions.
 - Exact-IV stat/CP arithmetic using pinned CP multipliers and level bounds; scan every allowed IV spread, *without assuming the owner's IVs*.
 - JSONL battle-evidence model preserving unknown opponents and separating format, rating band, dates and source kinds.
