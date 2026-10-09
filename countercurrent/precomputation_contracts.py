@@ -88,7 +88,18 @@ def check_source_plan_coverage(plan: PrecomputationPlan, observed_rows) -> dict:
     unexpected = tuple(sorted(set(seen) - set(expected)))
     mismatch = tuple(sorted(k for k in set(expected) & set(seen)
                             if expected[k] != seen[k]))
-    return {"complete_work_unit_inventory":not (missing or unexpected or mismatch),
+    totals_consistent = (
+        plan.total_ordinary_slot_variants ==
+            sum(row.ordinary_slot_variants for row in plan.work)
+        and plan.total_iv_spreads == sum(row.iv_spreads for row in plan.work)
+        and plan.total_stat_level_cells ==
+            sum(row.stat_level_cells for row in plan.work)
+        and len(expected) == len(plan.work)
+        and plan.status == "planned_not_executed_or_live_verified"
+    )
+    return {"complete_work_unit_inventory":
+                bool(totals_consistent and not (missing or unexpected or mismatch)),
+            "plan_header_consistent":totals_consistent,
             "missing_forms":missing,"unexpected_forms":unexpected,
             "mismatched_forms":mismatch,
             "status":"inventory_check_only_not_precomputed_values"}
