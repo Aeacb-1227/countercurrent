@@ -49,8 +49,9 @@ class ActionBaseline:
                  overall_min=45):
         self.training = _deduplicate(training)
         self.scope = _scope(self.training)
-        if min(detailed_min,coarse_min,overall_min) < 2:
-            raise ValueError("Support thresholds must be at least two battles")
+        if any(type(n) is not int or n < 2 for n in
+               (detailed_min, coarse_min, overall_min)):
+            raise ValueError("Action support thresholds must be integer counts of at least two battles")
         self.detailed_min = detailed_min
         self.coarse_min = coarse_min
         self.overall_min = overall_min
@@ -96,6 +97,8 @@ class ActionBaseline:
 
 def evaluate_actions(events, *, min_train=45, min_test=12):
     """Battle-separated, forward-in-time held-out evaluation, scoped by caller."""
+    if any(type(n) is not int or n < 2 for n in (min_train, min_test)):
+        raise ValueError("Action evaluation thresholds must be integer counts of at least two battles")
     events=_deduplicate(events)
     scope=_scope(events)
     if scope is None or len({e.battle_key for e in events})<2:

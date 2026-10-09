@@ -44,6 +44,9 @@ def _mix(rows, moves, strength=4.0):
 class CastMixBaseline:
     def __init__(self, records, catalog, *, min_context_battles=20,
                  min_species_battles=35):
+        if any(type(n) is not int or n < 2 for n in
+               (min_context_battles, min_species_battles)):
+            raise ValueError("Cast support thresholds must be integer counts of at least two battles")
         self.records=_dedup(records)
         self.scope=_scope(self.records)
         validate_casts_against_catalog(self.records,catalog)
@@ -87,6 +90,8 @@ class CastMixBaseline:
 
 
 def evaluate_casts(records, catalog, *, min_train=35,min_test=12):
+    if any(type(n) is not int or n < 2 for n in (min_train, min_test)):
+        raise ValueError("Cast evaluation thresholds must be integer counts of at least two battles")
     records=_dedup(records)
     scope=_scope(records)
     if scope is None or len({r.battle_key for r in records})<2:
