@@ -83,6 +83,11 @@ class TeamIntent:
                 if len(indices) != 1 or (anchor.slot is not None and indices[0] != anchor.slot):
                     raise ValueError("Anchors must match the submitted team and fixed slots")
                 member = self.current_team[indices[0]]
+                if anchor.member.fast_move is not None and (
+                        anchor.member.fast_move != member.fast_move):
+                    raise ValueError("Specified anchored fast move differs from submitted team")
+                if not set(anchor.member.charged_moves).issubset(member.charged_moves):
+                    raise ValueError("Specified anchored charged move differs from submitted team")
                 if anchor.lock_moves and member != anchor.member:
                     raise ValueError("Locked exact moveset differs from submitted team")
 
