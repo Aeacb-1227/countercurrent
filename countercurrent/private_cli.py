@@ -60,6 +60,9 @@ def parser():
     listing=sub.add_parser("vault-list",help="Show local evidence IDs and effective permissions")
     listing.add_argument("--vault",required=True)
 
+    integrity=sub.add_parser("vault-audit",help="Read-only check of local evidence hashes and ancestry")
+    integrity.add_argument("--vault",required=True)
+
     review=sub.add_parser("vault-set",help="Update a recording's review, consent and retention")
     review.add_argument("--vault",required=True)
     review.add_argument("--id",required=True)
@@ -193,6 +196,8 @@ def execute(argv):
         return {"id":record,"note":"URL only, no download. External rights and training consent are unset."}
     if args.command=="vault-list":
         return {"records":vault.list_records()}
+    if args.command=="vault-audit":
+        return vault.audit_integrity()
     if args.command=="vault-set":
         values={"status":args.status,"allow_analysis":_choice(args.analysis),
                 "allow_training":_choice(args.training),

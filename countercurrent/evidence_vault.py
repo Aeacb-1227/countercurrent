@@ -164,6 +164,10 @@ class EvidenceVault:
             raise ValueError("Annotation parent required")
         if parent and parent.get("expires_on") <= _now(today).isoformat():
             raise ValueError("Source is expired")
+        if parent_id is not None:
+            # A source whose local bytes were altered or deleted cannot be
+            # trusted as the provenance root of a new derived annotation.
+            self._require_integrity(registry, parent_id)
         identifier = token_hex(16)
         copied_name = identifier + source.suffix.lower()
         self._checked_directory()
@@ -271,6 +275,92 @@ class EvidenceVault:
             "can_export": bool(allowed_export),
         }
 
+    def _integrity_status(self, registry, record_id, cache=None, checking=None):
+        """Read-only recursive SHA-256 and ancestry verification.
+
+        Consent and integrity are separate conditions: a reviewed, opted-in
+        record is NOT usable if its local bytes or an ancestor changed.
+        External references contain no local footage, so only their metadata
+        is checked. This does not authenticate an external URL or its owner.
+        """
+        if cache is None:
+            cache = {}
+        if checking is None:
+            checking = set()
+        if record_id in cache:
+            return cache[record_id]
+        if record_id in checking:
+            return "invalid_ancestor"
+        row = registry["records"].get(record_id)
+        if type(row) is not dict:
+            return "invalid_metadata"
+        if row.get("status") == "purged":
+            return "purged" if set(row) == {"status"} else "invalid_metadata"
+        kind = row.get("kind")
+        if kind == "external_reference":
+            url = row.get("source_url")
+            state = ("metadata_only" if isinstance(url, str)
+                     and url.startswith("https://")
+                     and row.get("file_key") is None
+                     and row.get("digest") is None else "invalid_metadata")
+        elif kind in EXTENSIONS:
+            digest = row.get("digest")
+            key = row.get("file_key")
+            if (type(digest) is not str or len(digest) != 64
+                    or any(c not in "0123456789abcdef" for c in digest)
+                    or type(key) is not str
+                    or Path(key).suffix.lower() not in EXTENSIONS[kind]):
+                state = "invalid_metadata"
+            else:
+                try:
+                    path = self._stored_path(key)
+                    if path is None or not path.is_file():
+                        state = "missing_or_unsafe"
+                    else:
+                        state = ("verified" if _file_digest(path) == digest
+                                 else "changed")
+                except (OSError, ValueError):
+                    state = "missing_or_unsafe"
+        else:
+            state = "invalid_metadata"
+        if state in ("verified", "metadata_only"):
+            parent_id = row.get("parent_id")
+            if (kind == "annotation" and not parent_id or
+                    kind != "annotation" and parent_id is not None):
+                state = "invalid_metadata"
+            elif parent_id is not None:
+                parent_state = self._integrity_status(
+                    registry, parent_id, cache, checking | {record_id})
+                if parent_state not in ("verified", "metadata_only"):
+                    state = "invalid_ancestor"
+        cache[record_id] = state
+        return state
+
+    def _require_integrity(self, registry, record_id):
+        state = self._integrity_status(registry, record_id)
+        if state not in ("verified", "metadata_only"):
+            raise PermissionError("Evidence integrity or ancestry check failed")
+        return state
+
+    def audit_integrity(self):
+        """Local-only, read-only integrity check; never expose private bytes."""
+        registry = self._read()
+        cache = {}
+        entries = [
+            {"id": record_id,
+             "integrity": self._integrity_status(registry, record_id, cache)}
+            for record_id in sorted(registry["records"])
+        ]
+        return {
+            "records": entries,
+            "failed": sum(e["integrity"] not in
+                          ("verified", "metadata_only", "purged")
+                          for e in entries),
+            "warning": ("Integrity checks detect changed local bytes and unsafe "
+                        "ancestry, not the authenticity of uploaded recordings. "
+                        "No file content was exported."),
+        }
+
     def require_access(self, record_id: str, *, purpose: str,
                        today: date | None = None):
         """Fail-closed gate for future analysis, model training and export.
@@ -284,6 +374,7 @@ class EvidenceVault:
         if not allowed[{"analysis":"can_analyze",
                         "training":"can_train","export":"can_export"}[purpose]]:
             raise PermissionError("Evidence usage denied by source/ancestor consent")
+        self._require_integrity(registry, record_id)
         return {"id":record_id,"purpose":purpose,"permitted":True}
 
     def list_records(self, *, today: date | None = None):

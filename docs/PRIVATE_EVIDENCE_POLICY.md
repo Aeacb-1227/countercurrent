@@ -32,6 +32,17 @@ provider.
   or earlier exports.
 - Automatic expiry purge is available as a command. **It is not yet scheduled
   continuously on the owner's computer**; schedule it locally if desired.
+- Before an approved source or annotation is made available through the
+  `require_access` gate, its local bytes and each file ancestor must still
+  match the imported SHA-256 digest. A reviewed or opted-in record with
+  missing/changed bytes is not usable. External URL references are metadata
+  only; this cannot establish whether the remote video or owner is authentic.
+- A **read-only** `vault-audit` command reports verified, changed,
+  missing/unsafe, invalid ancestry, metadata-only and purged states by local
+  opaque evidence ID. It does not open or download any external URLs and does
+  not export private media. The digest check is not tamper-proof against an
+  attacker able to modify both files and registry, or an actively racing
+  malicious local process.
 
 ## Privacy model
 
@@ -66,6 +77,10 @@ python -m countercurrent.private_cli vault-add \
 
 # List records and effective consent states.
 python -m countercurrent.private_cli vault-list \
+  --vault ~/countercurrent-private/evidence
+
+# Audit stored video/annotation hashes and ancestor integrity without uploading.
+python -m countercurrent.private_cli vault-audit \
   --vault ~/countercurrent-private/evidence
 
 # The add command prints the record ID. Review it before granting analysis.
