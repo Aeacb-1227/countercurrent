@@ -36,6 +36,7 @@ class ActionOpportunity:
     eligibility_proof: str
     actor_shields: int
     opposing_shields: int
+    evidence_ref: str
     rating: int | None = None
     publicly_revealed_opponent: tuple[str, ...] = ()
 
@@ -59,6 +60,8 @@ class ActionOpportunity:
             x = getattr(self,key)
             if type(x) is not int or x not in (0, 1, 2):
                 raise ValueError(f"Invalid {key}")
+        if not isinstance(self.evidence_ref, str) or not self.evidence_ref.strip():
+            raise ValueError("Every action opportunity requires a reviewable evidence reference")
         if self.rating is not None and (type(self.rating) is not int or not 0 <= self.rating <= 5000):
             raise ValueError("Invalid rating")
         if (not isinstance(self.publicly_revealed_opponent, tuple)
