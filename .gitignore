@@ -7,3 +7,12 @@ build/
 dist/
 *.egg-info/
 .DS_Store
+
+# User roster and derived battle evidence stay local unless explicitly shared.
+.countercurrent-private/
+private_roster/
+evidence-private/
+raw_video/
+*.mp4
+*.mkv
+*.mov
