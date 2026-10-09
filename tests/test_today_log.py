@@ -93,7 +93,7 @@ class TodayLogTests(unittest.TestCase):
         del old_dict["your_movesets"]
         self.assertEqual(LoggedBattle.from_record(old_dict),old)
         with self.assertRaisesRegex(ValueError,"nested arrays"):
-            LoggedBattle.from_record({**row.as_record(),
+            LoggedBattle.from_record({**json.loads(json.dumps(row.as_record())),
                                       "your_movesets":"Peck Dive Fly"})
         with self.assertRaisesRegex(ValueError,"Duplicate charged"):
             _parse_movesets("Peck|Dive|Dive;Thunder Shock|Dynamic Punch;"
