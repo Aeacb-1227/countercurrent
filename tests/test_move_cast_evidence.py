@@ -57,6 +57,39 @@ class CastEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Unknown species"):
             validate_casts_against_catalog((cast(2,name="fake_mon"),),self.catalog)
 
+    def test_third_source_legal_move_cannot_be_equipped_with_two_existing(self):
+        # Every move is in Sableye's source pool, but not all can be equipped.
+        sample=cast("one",name="sableye",move="FOUL_PLAY",
+                    prior=("POWER_GEM","SHADOW_SNEAK"))
+        with self.assertRaisesRegex(ValueError,"one cast history"):
+            validate_casts_against_catalog((sample,),self.catalog)
+        with self.assertRaisesRegex(ValueError,"one cast history"):
+            CastMixBaseline((sample,),self.catalog)
+
+    def test_disjoint_annotations_cannot_hide_three_moves_in_one_battle(self):
+        from dataclasses import replace
+        rows=[
+            cast("same",name="sableye",move="FOUL_PLAY",id="1"),
+            cast("same",name="sableye",move="POWER_GEM",id="2"),
+            cast("same",name="sableye",move="SHADOW_SNEAK",id="3"),
+        ]
+        with self.assertRaisesRegex(ValueError,"one battle"):
+            validate_casts_against_catalog(rows,self.catalog)
+        # The same labels in three independent battles are not an impossible
+        # equipped set; the model must distinguish specimens by battle.
+        independent=tuple(replace(r,battle_id=str(i)) for i,r in enumerate(rows))
+        self.assertTrue(validate_casts_against_catalog(independent,self.catalog))
+
+    def test_two_move_history_and_repeated_casts_are_allowed(self):
+        rows=(
+            cast("battle",name="sableye",move="FOUL_PLAY",id="1"),
+            cast("battle",name="sableye",move="POWER_GEM",
+                 prior=("FOUL_PLAY",),id="2"),
+            cast("battle",name="sableye",move="FOUL_PLAY",
+                 prior=("FOUL_PLAY","POWER_GEM"),id="3"),
+        )
+        self.assertTrue(validate_casts_against_catalog(rows,self.catalog))
+
     def test_dynamic_extra_is_not_ordinary_charged_pool(self):
         with self.assertRaisesRegex(ValueError,"not a selectable"):
             validate_casts_against_catalog(

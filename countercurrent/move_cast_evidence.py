@@ -102,7 +102,15 @@ def read_casts(lines):
 
 
 def validate_casts_against_catalog(records, catalog):
-    """Reject unknown species/moves instead of interpreting them as improbable."""
+    """Reject impossible ordinary equipped sets, not only unknown move IDs.
+
+    Individual rows and all rows for one source/battle/side/species must fit at
+    most two ordinary Charged Attack slots. The source can declare many legal
+    moves for a species, but one specimen cannot equip all of them at once.
+    Super Max third/extra attacks are NOT supported by this cast-evidence
+    path and must have a separately reviewed mechanic-aware schema.
+    """
+    observed_by_actor = {}
     for r in records:
         p=catalog.species.get(r.context.actor_species)
         if p is None:
@@ -111,6 +119,14 @@ def validate_casts_against_catalog(records, catalog):
             raise ValueError(f"Cast {r.cast_move} is not a selectable charged move for {r.context.actor_species}")
         if any(m not in p["chargedMoves"] for m in r.context.previously_revealed_casts):
             raise ValueError("Previously observed casts conflict with pinned moveset")
+        moves = {*r.context.previously_revealed_casts, r.cast_move}
+        if len(moves) > 2:
+            raise ValueError("More than two ordinary charged moves implied by one cast history")
+        actor=(r.source,r.battle_id,r.context.role,r.context.actor_species)
+        already=observed_by_actor.setdefault(actor,set())
+        already.update(moves)
+        if len(already)>2:
+            raise ValueError("More than two ordinary charged moves observed in one battle")
     return True
 
 
