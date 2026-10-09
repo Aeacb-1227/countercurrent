@@ -62,6 +62,29 @@ python -m countercurrent.alert_report --diff build/source-monitor/diff.json --ma
 
 The owner has a **positive ownership overlay**: items not listed are unknown, not unowned. Individual IV/specimen data and resource constraints must not bias initial candidate discovery. A third-party `released` flag never independently establishes game availability. Source-detected mechanics changes require review, not blind promotion.
 
+## Experimental observed-decision prediction
+
+The first predictive research layer is available on the development branch:
+
+- `countercurrent/decision_evidence.py` tracks **observed** opponent shield decisions and preserves the conditions visible at the time.
+- `countercurrent/shield_model.py` estimates cautious shield probabilities, backs off when contexts are sparse, and refuses to guess if evidence is insufficient.
+- It uses a **chronological, battle-group-separated test split** and reports Brier score and log loss against a source baseline.
+- `countercurrent/owner_log_adapter.py` imports reviewed historical CSV as **self-reported** observations, without fabricating hidden Pokémon, moves, or frame-level decisions.
+
+### Import owner battle history
+
+```bash
+python -m countercurrent.cli import-owner-log --input GBL_BATTLE_LOG.csv --cup "Mega Edition" --format-id great-mega --output observations/owner-great-mega.jsonl
+```
+
+### Evaluate observed shield decisions
+
+```bash
+python -m countercurrent.cli evaluate-shields --input evidence/shields.jsonl --format-id great-mega --league great --source-kind firsthand --role opponent --as-of 2026-10-09
+```
+
+**No held-out results from real human shield decisions are established yet.** The model is currently supported by unit fixtures, and must not claim live win rates or calibrated opponent responses until real data and validation are available. See [prediction validation criteria](docs/PREDICTION_VALIDATION.md).
+
 ## Planned progression
 
 1. Complete automated independent source checks, source-revision gates and current rules/availability verification.

@@ -54,6 +54,38 @@ class CLITests(unittest.TestCase):
         self.assertEqual(out["lead_rates"][0]["species_id"],"ninetales")
         self.assertIn("sample",out["evidence_class"])
 
+    def test_import_reviewed_log_without_inventing_backline(self):
+        with tempfile.TemporaryDirectory() as folder:
+            src=Path(folder)/"log.csv"
+            dst=Path(folder)/"observations.jsonl"
+            src.write_text("battle_id,date_time_local,league,cup,elo_before,opp_lead,opp_second,opp_third,result,reviewed,video_file_ref\n"
+                "battle_a,2026-10-08 14:57,Great League,Mega Edition,,Morpeko,,,L,True,\n")
+            status=run(["import-owner-log","--input",str(src),"--format-id","great-mega",
+                        "--cup","Mega Edition","--output",str(dst)])
+            self.assertEqual(status["reviewed_battles"],1)
+            obs=json.loads(dst.read_text().strip())
+            self.assertEqual(obs["source_kind"],"self_report")
+            self.assertEqual(obs["opponent_backline"],[None,None])
+            with self.assertRaises(ValueError):
+                run(["import-owner-log","--input",str(src),"--format-id","great-mega",
+                     "--cup","Mega Edition","--output",str(dst)])
+
+    def test_shield_evaluation_cli_abstains_on_single_event(self):
+        with tempfile.TemporaryDirectory() as folder:
+            src=Path(folder)/"shield.jsonl"
+            src.write_text(json.dumps({
+                "source":"recording", "battle_id":"a", "event_id":"1",
+                "date":"2026-10-08", "format_id":"great-mega", "league":"great",
+                "source_kind":"firsthand", "role":"opponent",
+                "defender":"cramorant", "attacker":"altaria",
+                "shields_available":1,"action":"shield"
+            })+"\n")
+            out=run(["evaluate-shields","--input",str(src),"--format-id","great-mega",
+                     "--league","great","--source-kind","firsthand","--role","opponent",
+                     "--as-of","2026-10-09"])
+            self.assertEqual(out["status"],"insufficient_evidence")
+            self.assertIsNone(out["prediction_metrics"])
+
     def test_missing_species_not_silently_substituted(self):
         with self.assertRaisesRegex(ValueError,"not in pinned source"):
             run(["moves","fictional_species_name"])
