@@ -17,6 +17,12 @@ from .action_model import evaluate_actions
 from .backline_evidence import backline_evidence
 from .move_cast_evidence import read_casts, select_casts
 from .move_cast_model import evaluate_casts
+from .matchup_ivs import compare_ivs
+from .roster import (
+    InventoryEntry, import_legacy_roster, load_inventory_json,
+    save_inventory_json, overlay, priority_work_queue,
+)
+from dataclasses import replace
 
 
 def _ivs(token: str) -> tuple[int, int, int]:
@@ -111,11 +117,114 @@ def make_parser() -> argparse.ArgumentParser:
     cast.add_argument("--rating-min",type=int)
     cast.add_argument("--rating-max",type=int)
     cast.add_argument("--days",type=int,default=30)
+    matchup=sub.add_parser("compare-ivs",
+           help="All-IV breakpoint/bulkpoint/CMP/HP scenarios vs mirror and selected opponents")
+    matchup.add_argument("species")
+    matchup.add_argument("--opponent",action="append",default=[])
+    matchup.add_argument("--focal-fast")
+    matchup.add_argument("--opponent-fast",action="append",default=[],metavar="SPECIES:MOVE")
+    matchup.add_argument("--ivs",action="append",type=_ivs,default=[],metavar="ATK/DEF/HP")
+    matchup.add_argument("--cap",type=int,default=1500)
+    matchup.add_argument("--max-level",type=float,default=50.)
+    matchup.add_argument("--min-ivs",type=_ivs,default=(0,0,0))
+    matchup.add_argument("--opponent-min-ivs",type=_ivs,default=(0,0,0))
+    matchup.add_argument("--shadow",action="store_true")
+    matchup.add_argument("--opponent-shadow",action="store_true")
+    matchup.add_argument("--top",type=int,default=12)
+    roster_import=sub.add_parser("roster-import",
+            help="Import the legacy user ownership CSV to local ignored JSON (no move assumptions)")
+    roster_import.add_argument("--input",required=True)
+    roster_import.add_argument("--output",required=True)
+    roster_set=sub.add_parser("roster-set",
+            help="Set a positively verified specimen/form, build status or equipped moves")
+    roster_set.add_argument("--roster",required=True)
+    roster_set.add_argument("--species",required=True)
+    roster_set.add_argument("--shadow",action="store_true")
+    roster_set.add_argument("--ownership",choices=["owned_confirmed","absent_confirmed","unknown","owned_form_unresolved"])
+    roster_set.add_argument("--build-status",choices=["built_confirmed","needs_build_confirmed","unknown"])
+    roster_set.add_argument("--fast-move")
+    roster_set.add_argument("--charged",action="append")
+    roster_set.add_argument("--verification",choices=["not_verified","user_confirmed","recording_verified"])
+    roster_set.add_argument("--ivs",type=_ivs)
+    roster_set.add_argument("--note")
+    roster_verify=sub.add_parser("roster-verify",
+           help="Source-verify learned/Elite moves on a stored private roster")
+    roster_verify.add_argument("--roster",required=True)
+    roster_verify.add_argument("--species",required=True)
+    roster_verify.add_argument("--shadow",action="store_true")
+    queue=sub.add_parser("build-priorities",
+           help="Attach ownership/build readiness to an independently ranked candidate file")
+    queue.add_argument("--roster",required=True)
+    queue.add_argument("--candidates",required=True)
     return p
 
 
 def run(args: list[str]) -> dict:
     ns=make_parser().parse_args(args)
+    if ns.command=="compare-ivs":
+        other_moves={}
+        for token in ns.opponent_fast:
+            if ":" not in token:
+                raise ValueError("Use --opponent-fast SPECIES:MOVE")
+            species,move=token.split(":",1)
+            other_moves[species]=move
+        return compare_ivs(Catalog.pinned(),ns.species,opponents=tuple(ns.opponent),
+                 cp_cap=ns.cap,max_level=ns.max_level,min_ivs=ns.min_ivs,
+                 opponent_min_ivs=ns.opponent_min_ivs,focal_fast=ns.focal_fast,
+                 opponent_fast=other_moves,selected_ivs=tuple(ns.ivs),
+                 focal_shadow=ns.shadow,opponent_shadow=ns.opponent_shadow,
+                 top_n=ns.top)
+    if ns.command=="roster-import":
+        catalog=Catalog.pinned()
+        owned,unresolved=import_legacy_roster(Path(ns.input),catalog)
+        count=save_inventory_json(owned,Path(ns.output))
+        return {"confirmed_exact_form_entries":count,"unresolved_records":unresolved,
+                "output":ns.output,"warning":"Private JSON should not be committed. Builds/IVs/moves not inferred."}
+    if ns.command=="roster-set":
+        file=Path(ns.roster)
+        entries=list(load_inventory_json(file)) if file.exists() else []
+        catalog=Catalog.pinned()
+        if ns.species not in catalog.species:
+            raise ValueError("Unknown exact Pokémon/form in pinned Game Master")
+        key=(ns.species,ns.shadow)
+        previous=next((x for x in entries if x.key==key),None)
+        if previous is None and ns.ownership is None:
+            raise ValueError("New specimen requires an explicit ownership state")
+        props={"species_id":ns.species,"shadow":ns.shadow}
+        for name,value in (("ownership",ns.ownership),("build_status",ns.build_status),
+                           ("fast_move",ns.fast_move),("charged_moves",ns.charged),
+                           ("move_verification",ns.verification),
+                           ("ivs",ns.ivs),("note",ns.note)):
+            if value is not None:
+                props[name]=tuple(value) if name=="charged_moves" else value
+        entry=replace(previous,**props) if previous else InventoryEntry(**props)
+        from .roster import verify_equipped
+        check=verify_equipped(catalog,entry)
+        if check["status"]=="review_required":
+            raise ValueError("Reported moves do not match pinned source: "+repr(check))
+        entries=[e for e in entries if e.key!=key]+[entry]
+        save_inventory_json(entries,file,overwrite=True)
+        return {"status":"stored_locally","entry":asdict(entry),
+                "source_move_check":check,
+                "warning":"No automatically verified player inventory or TM resource balance."}
+    if ns.command=="roster-verify":
+        from .roster import verify_equipped
+        catalog=Catalog.pinned()
+        found=next((e for e in load_inventory_json(Path(ns.roster))
+                    if e.key==(ns.species,ns.shadow)),None)
+        if found is None:
+            return {"ownership":"unknown","build_status":"unknown",
+                    "note":"Not in roster means unknown, never not owned."}
+        return {"ownership":found.ownership,"build_status":found.build_status,
+                "known_ivs":found.ivs,
+                "reported_moves":verify_equipped(catalog,found),
+                "source_elite_move_options":catalog.species[ns.species].get("eliteMoves",[])}
+    if ns.command=="build-priorities":
+        catalog=Catalog.pinned()
+        order=json.loads(Path(ns.candidates).read_text(encoding="utf-8"))
+        if type(order) is not list:
+            raise ValueError("Independent strategy candidates must be an ordered JSON list")
+        return priority_work_queue(catalog,load_inventory_json(Path(ns.roster)),order)
     if ns.command=="evaluate-casts":
         evidence=read_casts(Path(ns.input).read_text(encoding="utf-8").splitlines())
         rows=select_casts(evidence,as_of=ns.as_of,format_id=ns.format_id,
