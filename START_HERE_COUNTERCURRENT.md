@@ -83,9 +83,13 @@ unknown until deliberately verified afresh**.
   `countercurrent/precomputation_contracts.py`,
   `countercurrent/recommendation_feedback.py`, and
   `docs/TEAM_COACHING_AND_LEARNING.md`. These are pure APIs and source
-  enumeration/plans, **NOT operational recommendations, complete cache, or
-  trained learner**. Tests are synthetic. Preserve privacy and zero verified
-  owner roster.
+  enumeration/plans, **NOT operational recommendations or a trained
+  learner**. Separately, `countercurrent/stat_precompute.py` computes and
+  verifies real per-form/per-cap 4,096-IV max-eligible-level stat partitions
+  in a resumable SQLite cache, only claiming complete source coverage after
+  every form has been processed. It does NOT yet precompute every intermediate
+  half-level cell, all moveset/battle states, or strategic rankings. Preserve
+  privacy and zero verified owner roster.
 
 ## Mission
 
