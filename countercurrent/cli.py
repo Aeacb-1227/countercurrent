@@ -1,0 +1,134 @@
+"""Countercurrent research CLI. JSON output keeps assumptions inspectable."""
+from __future__ import annotations
+import argparse
+from dataclasses import asdict
+from datetime import date
+import json
+from pathlib import Path
+
+from .catalog import Catalog, best_legal_level, battle_stats, load_reference_cpm
+from .iv_analysis import iv_options
+from .observations import lead_distribution, read_jsonl
+
+
+def _ivs(token: str) -> tuple[int, int, int]:
+    try:
+        values = tuple(int(i) for i in token.split("/"))
+    except ValueError as e:
+        raise argparse.ArgumentTypeError("Use ATK/DEF/HP, e.g., 6/14/13") from e
+    if len(values) != 3 or any(i < 0 or i > 15 for i in values):
+        raise argparse.ArgumentTypeError("IVs must be three integers from 0 to 15")
+    return values
+
+
+def make_parser() -> argparse.ArgumentParser:
+    p=argparse.ArgumentParser(prog="countercurrent")
+    sub=p.add_subparsers(dest="command",required=True)
+    stats=sub.add_parser("stats",help="Inspect an explicit IV spread with exact CP arithmetic")
+    stats.add_argument("species")
+    stats.add_argument("--ivs",type=_ivs,required=True)
+    stats.add_argument("--cap",type=int,default=1500)
+    stats.add_argument("--max-level",type=float,default=50.)
+    stats.add_argument("--min-level",type=float)
+    mov=sub.add_parser("moves",help="Enumerate source-declared moves, never filter by rank")
+    mov.add_argument("species")
+    mov.add_argument("--list-sets",action="store_true")
+    search=sub.add_parser("ivs",help="Evaluate all feasible IV spreads under an explicit level cap")
+    search.add_argument("species")
+    search.add_argument("--min-ivs",type=_ivs,default=(0,0,0))
+    search.add_argument("--cap",type=int,default=1500)
+    search.add_argument("--max-level",type=float,default=50.)
+    search.add_argument("--top",type=int,default=10)
+    meta=sub.add_parser("meta",help="Analyze only separately sourced empirical observations")
+    meta.add_argument("--input",required=True)
+    meta.add_argument("--format-id",required=True)
+    meta.add_argument("--league",required=True)
+    meta.add_argument("--source-kind",required=True)
+    meta.add_argument("--as-of",type=date.fromisoformat,required=True)
+    meta.add_argument("--rating-min",type=int)
+    meta.add_argument("--rating-max",type=int)
+    meta.add_argument("--days",type=int,default=30)
+    return p
+
+
+def run(args: list[str]) -> dict:
+    ns=make_parser().parse_args(args)
+    if ns.command=="meta":
+        observations=read_jsonl(Path(ns.input).read_text(encoding="utf-8").splitlines())
+        out=lead_distribution(observations,format_id=ns.format_id,league=ns.league,
+                              source_kind=ns.source_kind,as_of=ns.as_of,
+                              rating_min=ns.rating_min,rating_max=ns.rating_max,
+                              max_age_days=ns.days)
+        out["evidence_class"]="observed sample; not population estimates"
+        return out
+
+    cat=Catalog.pinned()
+    if ns.species not in cat.species:
+        raise ValueError("Species/form not in pinned source; update source before use: "+ns.species)
+    p=cat.species[ns.species]
+    common={
+        "species":ns.species, "source_timestamp":cat.raw.get("timestamp"),
+        "source_release_flag":p.get("released"),
+        "game_availability": "NOT independently verified",
+        "cup_eligibility": "NOT independently verified",
+        "user_ownership": "unknown (not inferred)",
+    }
+    if ns.command=="moves":
+        sets=cat.move_sets(ns.species)
+        common.update({
+            "fast_moves":p["fastMoves"],
+            "charged_moves":p["chargedMoves"],
+            "elite_moves":p.get("eliteMoves",[]),
+            "legacy_moves":p.get("legacyMoves",[]),
+            "dynamic_extra_moves":p.get("extraChargedMoves",[]),
+            "form_change":p.get("formChange"),
+            "distinct_source_declared_move_sets":len(sets),
+            "move_access": "Not independently verified; legacy/Elite labels indicate restrictions",
+        })
+        if ns.list_sets:
+            common["move_sets"]=[asdict(x) for x in sets]
+        return common
+
+    cpms=load_reference_cpm()
+    if ns.command=="stats":
+        reference=p.get("defaultIVs",{}).get("cp1500")
+        calc=best_legal_level(p,ns.ivs,cpms,cp_cap=ns.cap,
+                              max_level=ns.max_level,min_level=ns.min_level)
+        common.update({
+            "input_ivs":ns.ivs, "cp_cap":ns.cap, "max_level":ns.max_level,
+            "source_level_floor":p.get("levelFloor",1),
+            "best_cp_legal_stats":asdict(calc) if calc else None,
+            "source_default_reference_spread":reference,
+            "source_reference_below_level_floor":
+                bool(reference and reference[0] < p.get("levelFloor",1)),
+            "note":"CP/level legality is not proof of obtaining the specimen or move access.",
+        })
+        return common
+
+    if ns.command=="ivs":
+        s=iv_options(p,cpms,cp_cap=ns.cap,min_ivs=ns.min_ivs,
+                     max_level=ns.max_level,top_n=ns.top)
+        common.update({
+            "examined_spreads":s.examined, "feasible_spreads":s.eligible,
+            "min_ivs":s.minimum_ivs,
+            "stat_product_best":asdict(s.top_stat_product) if s.top_stat_product else None,
+            "max_attack":asdict(s.top_attack) if s.top_attack else None,
+            "max_defense_times_hp":asdict(s.top_defense_hp) if s.top_defense_hp else None,
+            "top_stat_products":[asdict(x) for x in s.top_n_by_stat_product],
+            "note":"These are individual statistical options, NOT practical matchup rankings.",
+        })
+        return common
+    raise AssertionError("Unknown command")
+
+
+def main() -> None:
+    import sys
+    try:
+        result=run(sys.argv[1:])
+    except (ValueError,KeyError,OSError) as e:
+        raise SystemExit(str(e)) from e
+    print(json.dumps(result,indent=2,sort_keys=True))
+
+
+if __name__=="__main__":
+    main()
