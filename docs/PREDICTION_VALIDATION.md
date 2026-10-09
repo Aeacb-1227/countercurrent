@@ -44,6 +44,15 @@ Brier score and log loss on held-out decisions against a source-wide baseline.
 Results must disclose train/test battle counts and fallback levels. A positive
 score difference alone is not evidence of real-world generalization.
 
+**Strict calendar-date boundaries:** Input events provide dates, not exact
+timestamps. Whole battles from the same date must stay in the same partition,
+and every evaluation date must be strictly later than every training date.
+Otherwise same-day ordering of arbitrary IDs falsely resembles a forward
+holdout. If all events occur on one date, shield/action/cast evaluation now
+abstains with `no_strictly_later_holdout_date`. Different-date splits still
+require sufficient distinct battles and independently permissioned evidence;
+they do not fix creator overlap, repeated uploads or real-world sampling bias.
+
 Future validation must add:
 - held-out splits by player/creator and battle event to reduce duplicated-footage leakage;
 - reliability diagrams and coverage/error by probability bin;
