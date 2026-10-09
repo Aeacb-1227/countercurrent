@@ -86,6 +86,10 @@ class TeamCoachingContractsTests(unittest.TestCase):
         self.assertTrue(all(x.iv_spreads==4096 for x in plan.work))
         self.assertIn("pecharunt",{x.species_id for x in plan.work})
         self.assertTrue(plan.source_sha256)
+        from dataclasses import replace
+        altered = replace(plan, total_iv_spreads=0)
+        self.assertFalse(check_source_plan_coverage(
+            altered, altered.work)["complete_work_unit_inventory"])
         self.assertEqual(plan.status,"planned_not_executed_or_live_verified")
         self.assertGreater(plan.total_stat_level_cells,plan.total_iv_spreads)
         self.assertTrue(check_source_plan_coverage(
