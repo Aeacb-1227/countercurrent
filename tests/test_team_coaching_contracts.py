@@ -31,6 +31,45 @@ class TeamCoachingContractsTests(unittest.TestCase):
         self.assertTrue(all(x.status=="source_hypothesis_unranked" for x in edits))
         self.assertEqual(len(edits),len({(e.kind,e.after) for e in edits}))
 
+    def test_second_charged_slot_is_exhaustively_discovered(self):
+        mono=TeamMember("melmetal","THUNDER_SHOCK",("ROCK_SLIDE",))
+        team=(mono,TeamMember("cramorant"),TeamMember("altaria"))
+        intent=TeamIntent("team_review","great-mega",current_team=team)
+        additions=[x for x in review_source_edits(self.catalog,intent,
+                      include_species=False) if x.kind=="charged_slot_add"]
+        possible=set(self.catalog.species["melmetal"]["chargedMoves"])
+        self.assertEqual(
+            {e.after[0].charged_moves[1] for e in additions},
+            possible-{"ROCK_SLIDE"})
+        self.assertTrue(all(e.after[0].charged_moves[0]=="ROCK_SLIDE"
+                            for e in additions))
+        self.assertTrue(all(e.after[0].fast_move=="THUNDER_SHOCK"
+                            and e.status=="source_hypothesis_unranked"
+                            for e in additions))
+
+        partial=TeamIntent("team_review","great-mega",
+             anchors=(TeamAnchor(TeamMember("melmetal",
+                                            charged_moves=("ROCK_SLIDE",))),),
+             current_team=team)
+        self.assertEqual(
+            {e.after[0].charged_moves[1]
+             for e in review_source_edits(self.catalog,partial,
+                                          include_species=False)
+             if e.kind=="charged_slot_add"},
+            possible-{"ROCK_SLIDE"})
+        locked=TeamIntent("team_review","great-mega",
+             anchors=(TeamAnchor(mono,lock_moves=True),),
+             current_team=team)
+        self.assertFalse(any(e.kind=="charged_slot_add"
+            for e in review_source_edits(self.catalog,locked,
+                                         include_species=False)))
+        unknown=(TeamMember("melmetal"),*team[1:])
+        unknown_intent=TeamIntent("team_review","great-mega",
+                                  current_team=unknown)
+        self.assertFalse(any(e.kind=="charged_slot_add" and
+             e.changed_slot==0 for e in review_source_edits(
+                 self.catalog,unknown_intent,include_species=False)))
+
     def test_anchors_keep_species_and_exact_moves_when_requested(self):
         anchor=TeamAnchor(TeamMember("melmetal","THUNDER_SHOCK",
                            ("ROCK_SLIDE","SUPER_POWER")),slot=0,lock_moves=True)

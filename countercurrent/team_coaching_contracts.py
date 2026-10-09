@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from itertools import permutations
 
 MODES = frozenset({"open_discovery", "locked_core", "team_review"})
-EDIT_KINDS = frozenset({"fast_move", "charged_move", "species", "team_order"})
+EDIT_KINDS = frozenset({"fast_move", "charged_move", "charged_slot_add", "species", "team_order"})
 
 
 @dataclass(frozen=True)
@@ -170,6 +170,20 @@ def review_source_edits(catalog, intent: TeamIntent, *, include_species=True):
                     charges[slot] = move
                     edit = emit("charged_move", i, TeamMember(
                         member.species_id, member.fast_move, tuple(charges)))
+                    if edit:
+                        yield edit
+            # A one-Charged-Attack build can unlock a second move. Omitting
+            # these candidates makes the full ordinary moveset search
+            # incomplete, especially when the current team has only one
+            # declared attack. We add a *source hypothesis*; no ownership,
+            # stardust/TM cost or live availability is implied.
+            if len(member.charged_moves) == 1:
+                for move in sorted(set(p["chargedMoves"])):
+                    if move == member.charged_moves[0]:
+                        continue
+                    edit = emit("charged_slot_add", i, TeamMember(
+                        member.species_id, member.fast_move,
+                        (*member.charged_moves, move)))
                     if edit:
                         yield edit
         if include_species and not _anchor_locks_slot(intent, i, changing_moves=False):
