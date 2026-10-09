@@ -18,6 +18,15 @@ def _scope(events):
     return next(iter(scopes)) if scopes else None
 
 
+def _deduplicate(rows):
+    by_event = {}
+    for row in rows:
+        if row.key in by_event and by_event[row.key] != row:
+            raise ValueError("Conflicting duplicate human decision")
+        by_event[row.key] = row
+    return tuple(by_event.values())
+
+
 def _battle_weighted(rows):
     by_battle = defaultdict(list)
     for r in rows:
@@ -38,7 +47,7 @@ class ActionBaseline:
 
     def __init__(self, training, *, detailed_min=20, coarse_min=30,
                  overall_min=45):
-        self.training = tuple(training)
+        self.training = _deduplicate(training)
         self.scope = _scope(self.training)
         if min(detailed_min,coarse_min,overall_min) < 2:
             raise ValueError("Support thresholds must be at least two battles")
@@ -87,7 +96,7 @@ class ActionBaseline:
 
 def evaluate_actions(events, *, min_train=45, min_test=12):
     """Battle-separated, forward-in-time held-out evaluation, scoped by caller."""
-    events=tuple(events)
+    events=_deduplicate(events)
     scope=_scope(events)
     if scope is None or len({e.battle_key for e in events})<2:
         return {"status":"insufficient_evidence", "reason":"not_enough_battles"}
