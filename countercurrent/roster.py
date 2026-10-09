@@ -34,6 +34,9 @@ class Specimen:
             raise ValueError("Unsupported ownership/build status")
         if self.evidence_type not in EVIDENCE:
             raise ValueError("Unsupported evidence")
+        if (self.evidence_type in {"in_game_screenshot","game_export"}
+                and not (isinstance(self.source_ref,str) and self.source_ref.strip())):
+            raise ValueError("Visual/export move confirmation requires evidence reference")
         if self.species_id.startswith("UNRESOLVED::") and self.ownership == "owned_confirmed":
             raise ValueError("Unresolved form cannot verify a specific species")
         if self.ownership != "owned_confirmed" and self.build_state == "built_confirmed":
@@ -111,6 +114,12 @@ def verify_move_access(specimen: Specimen, catalog) -> dict:
     verified=set(specimen.verified_moves)
     return {
         "status":"checked_against_pinned_source_not_live_legal_certification",
+        "evidence_type":specimen.evidence_type,
+        "evidence_ref":specimen.source_ref,
+        "confirmation_strength":("user_attestation_only" if
+             specimen.evidence_type in {"user_confirmed","historical_import"} else
+             "user_supplied_evidence_reference_not_independently_reviewed"),
+
         "elite_equipped_verified":sorted(verified.intersection(species.get("eliteMoves",[]))),
         "legacy_equipped_verified":sorted(verified.intersection(species.get("legacyMoves",[]))),
         "unverified_equipped_moves":sorted(set(equipped)-verified),
