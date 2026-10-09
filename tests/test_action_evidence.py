@@ -112,6 +112,16 @@ class BehaviorModelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Cannot pool"):
             ActionBaseline([event(1),event(2,kind="switch_timing",action="stay")])
 
+    def test_exact_duplicate_does_not_inflate_support(self):
+        rows=[event(i) for i in range(19)]
+        many=rows+[rows[0]]*100
+        pred=ActionBaseline(many,detailed_min=20,coarse_min=20,overall_min=20).predict(event("new"))
+        self.assertIsNone(pred["probabilities"])
+
+    def test_conflicting_duplicate_training_fails_closed(self):
+        with self.assertRaisesRegex(ValueError,"Conflicting duplicate"):
+            ActionBaseline([event(1,action="throw"),event(1,action="hold")])
+
     def test_distinct_battles_not_events_control_support(self):
         rows=[event(0,event_id=str(i),action="hold") for i in range(35)]
         rows += [event(i,action="throw") for i in range(1,8)]
