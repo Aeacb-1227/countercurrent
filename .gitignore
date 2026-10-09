@@ -7,3 +7,26 @@ build/
 dist/
 *.egg-info/
 .DS_Store
+
+# Personal recordings and raw videos must never be committed.
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+*.m4v
+*.3gp
+# Keep extracted private observations, exact specimen inventories and consent offline.
+private/
+private_data/
+private-evidence/
+recordings/
+user_recordings/
+roster_private/
+personal_roster/
+evidence_private/
+*.private.json
+*.private.jsonl
+*.private.csv
+.env
+.env.*
