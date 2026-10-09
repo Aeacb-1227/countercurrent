@@ -42,6 +42,15 @@ class RosterTests(unittest.TestCase):
         self.assertEqual(report["elite_flags"],["DOUBLE_IRON_BASH"])
         self.assertEqual(report["legacy_flags"],[])
 
+    def test_recording_verified_requires_traceable_source(self):
+        with self.assertRaisesRegex(ValueError,"traceable source"):
+            Specimen("m","melmetal","THUNDER_SHOCK",("DOUBLE_IRON_BASH",),
+                     move_evidence="recording_verified")
+        specimen=Specimen("m","melmetal","THUNDER_SHOCK",("DOUBLE_IRON_BASH",),
+                          move_evidence="recording_verified",
+                          source_ref="private-clip-001#00:31")
+        self.assertEqual(specimen.source_ref,"private-clip-001#00:31")
+
     def test_unknown_move_evidence_is_not_verified(self):
         indiv=Specimen("m1","melmetal","THUNDER_SHOCK",("DOUBLE_IRON_BASH",))
         report=verify_specimen_moves(Roster(specimens=(indiv,)),self.catalog)[0]
