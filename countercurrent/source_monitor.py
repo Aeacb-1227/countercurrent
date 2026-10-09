@@ -10,6 +10,8 @@ import json
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+from .source_audit import audit_source
+
 UPSTREAM = "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.min.json"
 MIN_SPECIES = 1000
 MIN_MOVES = 250
@@ -45,6 +47,7 @@ def validate(data: dict) -> None:
         raise ValueError("Missing Pokémon mechanical fields")
     if any(not isinstance(m.get("type"), str) or "power" not in m for m in moves):
         raise ValueError("Missing move mechanical fields")
+    audit_source(data)  # full-reference checks and unexplained changes fail closed
 
 def manifest(data: dict, raw: bytes) -> dict:
     return {
@@ -78,6 +81,7 @@ def main() -> None:
     output.mkdir(parents=True,exist_ok=True)
     data, raw = fetch_json()
     metadata=manifest(data,raw)
+    (output/"integrity-audit.json").write_text(json.dumps(audit_source(data),indent=2,sort_keys=True)+"\n")
     (output/"current-manifest.json").write_text(json.dumps(metadata,indent=2,sort_keys=True)+"\n")
     previous=Path("data/pvpoke/gamemaster.json")
     if previous.is_file():
