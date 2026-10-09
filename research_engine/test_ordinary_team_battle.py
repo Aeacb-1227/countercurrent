@@ -69,6 +69,35 @@ class TeamBattleTests(unittest.TestCase):
         self.assertEqual(sum(x.startswith("a:charge:") for x in r.events), 1)
         self.assertGreater(r.b.current.combatant.energy, 0)
 
+    def test_third_charged_slot_cannot_sneak_into_ordinary_simulator(self):
+        from dataclasses import replace
+        m=side("a").current
+        with self.assertRaisesRegex(SpecialMechanicRequired,"third charged"):
+            replace(m,charged=(CHEAP,NUKE,Move("X","normal",45,energy_cost=35)))
+        with self.assertRaisesRegex(ValueError,"duplicate charged"):
+            replace(m,charged=(CHEAP,CHEAP))
+
+    def test_side_state_rejects_truthy_shields_and_fractional_clocks(self):
+        state=side("a")
+        for field,value in (("active",True),("shields",True),
+                            ("pending_fast",1.5),("switch_clock",False),
+                            ("swaps_used",-1),("swaps_used",0.25)):
+            with self.subTest(field=field,value=value):
+                with self.assertRaisesRegex(ValueError,
+                                             "members|clock|integer"):
+                    replace(state,**{field:value})
+
+    def test_simulation_caps_must_be_unambiguous_integers(self):
+        a,b=side("a"),side("b")
+        for bad in (True,1.5,"8",-1):
+            with self.subTest(value=bad):
+                with self.assertRaisesRegex(ValueError,"caps"):
+                    run_battle(a,b,STAY,STAY,max_turns=bad)
+        for bad in (True,2.5,0):
+            with self.subTest(value=bad):
+                with self.assertRaisesRegex(ValueError,"caps"):
+                    run_battle(a,b,STAY,STAY,max_events=bad)
+
     def test_incomplete_cap_does_not_become_a_win(self):
         r = run_battle(side("a", hp=100), side("b", hp=100), STAY, STAY, max_turns=0)
         self.assertIsNone(r.winner)

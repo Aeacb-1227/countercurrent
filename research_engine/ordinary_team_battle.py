@@ -33,8 +33,15 @@ class Member:
     aegislash_stats: AegislashFormStats | None = None
 
     def __post_init__(self):
-        if not self.fast.is_fast or not self.charged or any(not x.is_charged for x in self.charged):
+        if (not self.fast.is_fast or type(self.charged) is not tuple
+                or not self.charged or any(not x.is_charged for x in self.charged)):
             raise ValueError("one fast and at least one charged move required")
+        if len(self.charged) > 2:
+            # Super Max third attacks require their own eligibility, activation
+            # and special-move state; the ordinary route cannot fake this.
+            raise SpecialMechanicRequired("third charged move requires a verified Mega route")
+        if len({m.move_id for m in self.charged}) != len(self.charged):
+            raise ValueError("duplicate charged attack slots")
         if self.fast.damage_method or self.fast.is_mega_move or any(x.damage_method or x.is_mega_move for x in self.charged):
             raise SpecialMechanicRequired("dynamic or Mega+ move requires dedicated state route")
 
@@ -49,10 +56,14 @@ class SideState:
     swaps_used: int = 0
 
     def __post_init__(self):
-        if len(self.members) != 3 or not 0 <= self.active < 3 or not 0 <= self.shields <= 2:
+        if (type(self.members) is not tuple or len(self.members) != 3 or
+                any(not isinstance(m, Member) for m in self.members) or
+                type(self.active) is not int or not 0 <= self.active < 3 or
+                type(self.shields) is not int or not 0 <= self.shields <= 2):
             raise ValueError("three members, valid active index, and 0..2 shields required")
-        if self.pending_fast < 0 or self.switch_clock < 0:
-            raise ValueError("negative clock")
+        if any(type(n) is not int or n < 0 for n in
+               (self.pending_fast, self.switch_clock, self.swaps_used)):
+            raise ValueError("pending fast, switch clock and swap count must be nonnegative integers")
 
     @property
     def current(self) -> Member:
@@ -271,8 +282,9 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     The switch/charge timing here is a deliberately bounded ordinary trajectory. Dynamic
     routes and chance effects raise, so callers cannot silently count their outcomes.
     """
-    if max_turns < 0 or max_events < 1:
-        raise ValueError("invalid caps")
+    if (type(max_turns) is not int or max_turns < 0 or
+            type(max_events) is not int or max_events < 1):
+        raise ValueError("turn/event caps must be integer counts")
     events: list[str] = []
     rng = Random(chance_seed) if chance_seed is not None else None
     turns = 0

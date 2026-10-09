@@ -42,6 +42,30 @@ Other cup fields, IV/CP feasibility, Niantic releases, special rules and
 move access are marked unapplied. This supplies a reviewable input to future
 separately verified format/legality checks, not a production ranked pool.
 
+### Confirmed 2026 transition: mechanics parity remains an acceptance gate
+
+Pokémon GO's [official rebuilt Trainer Battle system](https://pokemongo.com/news/pvp-updates2026)
+was rolled out to all Trainers on **June 23, 2026** according to
+[its deployment notice](https://pokemongo.com/news/pvp-updates-competitors-cup-2026).
+It specifies turn-end fast damage and energy, next-turn charged activation,
+charged effects before queued fast resolution, switches preceding damage,
+and free forced/end-of-charge switches (vs one-turn ordinary quick swaps).
+
+**Current limitation:** `research_engine/ordinary_team_battle.py` is an
+*experimental trajectory generator*, not a verified 2026 rules engine. Its
+charged timing/pause and queued fast-move handling have not been differentially
+replayed against this newer official specification or independent footage.
+Do not feed its apparent wins into a calibrated team ranking until trace fixtures
+cover one- to five-turn Fast Attacks, catch/switch vs pending damage, queued
+charged actions, CMP/KO precedence, simultaneous damage, and the Super Max
+third charged slot. Unknown timing and third-slot effects must fail closed,
+not be assigned a favorable win.
+
+Input integrity now also requires explicit boolean undercharge intent, valid
+finite nonnegative observed weights, integral turn/event counts and no
+unsupported three-slot ordinary move set. Passing these guards does **not**
+constitute mechanics-parity certification.
+
 ### Layer B: observable practice
 
 Every observation record should include:
