@@ -74,55 +74,44 @@ is different from an *available Elite TM item*. Resource counts, available
 TM acquisition methods, and move access should be separately verified when a
 finalist is considered.
 
-## Check build readiness without strategic ranking
+## Unranked moveset inspection — rankings are NOT available yet
 
-**Strategic ranking is disabled.** Countercurrent is still validating complete
-battle mechanics, observed human opponent policies, usage data and the
-team-search evaluator. It is not permitted to assign Pokémon a strategic
-rank, score, priority number or recommendation to invest resources.
+The battle simulator and meta-aware team optimizer have not been independently
+validated. Countercurrent therefore does **not** assign strategic ranks or
+build-priority numbers. A hypothetical #1 or PvPoke position is not accepted as
+a Countercurrent strategic ranking.
 
-What we *can* already do is inspect an **unranked collection of candidate
-movesets**, without presuming any has greater competitive value than another.
-
-Example input in `candidate-checks.jsonl` (hypothetical inspection, not
-a recommendation):
+To compare current equipped moves against an unranked set you're researching,
+prepare a JSONL file:
 
 ```json
-{"species_id":"cramorant","fast_move":"PECK","charged_moves":["FLY","DIVE"],"format_id":"great-mega","evidence_quality":"unverified","rules_verified":false}
+{"species_id":"cramorant","fast_move":"PECK","charged_moves":["FLY","DIVE"],"format_id":"great-mega"}
 ```
 
 ```bash
-python -m countercurrent.private_cli build-gaps \
+python -m countercurrent.private_cli inspect-movesets \
   --roster /your/private-data/roster-v2.private.json \
-  --candidates /your/private-data/candidate-checks.jsonl \
+  --candidates /your/private-data/unranked-sets.jsonl \
   --format-id great-mega \
   --output /your/private-data/readiness.private.json
 ```
 
-This command is named `build-gaps` for continuity, but it is **not**
-a build-priority engine. Its output is:
-- `candidate_checks`: alphabetically ordered move access and ownership checks;
-- `requires_attention`: cases where a ready build is not confirmed;
-- `confirmed_ready`: moveset-and-CP-checked specimens, not a declaration of cup legality;
-- `strategy_ranking_status: disabled_pending_validated_optimizer`.
+Output is **alphabetical** and contains readiness checks, not rankings.
+`ranking_available=false`, `strategic_rankings=[]`, and
+`build_priorities=[]`. The parser rejects `rank`, `score`, and other
+unexpected ranking fields.
 
-Legacy files containing `objective_rank`, `strategic_rank` or a strategic
-score are rejected instead of being silently displayed as validated results.
+Readiness statuses distinguish:
+- A confirmed owned specimen with equipped moves vs still-unknown build status;
+- Owned but differing or unverified moves (including possible Elite requirements);
+- An unresolved exact regional, Shadow, or special form;
+- **Unknown ownership — investigate rather than assuming missing**;
+- Explicitly confirmed unavailable ownership (only when positively stated).
 
-Relevant questions the readiness checklist *can* answer:
-- Have you confirmed this specific Pokémon or form?
-- Are its Elite/legacy moves actually reported equipped?
-- Are existing moves different from the proposed inspection set?
-- Do we need to check CP, dust, TMs, move legality or species availability?
-- Are ownership and exact form still unresolved?
-
-These are practical **verification tasks**, not advice to build or spend.
-Unlisted Pokémon remain **unknown**, not unowned.
-
-Only after the independent full-team optimizer is validated against real
-matchups, complete 3v3 states and held-out human data should strategic
-rankings or prioritized investments be switched on. Until then, even
-hypothesis-grade candidates remain unranked.
+Eventually, priority builds will reflect evidence-backed, validated team
+performance first, then a separate feasibility analysis based on the roster.
+No ownership, scarcity or popularity field is allowed to influence the
+initial strategic rankings once they exist.
 
 ## Privacy
 
