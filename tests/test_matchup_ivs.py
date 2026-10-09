@@ -69,6 +69,13 @@ class MatchupAwareIVTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Unsupported special"):
             compare_ivs(self.catalog,"aegislash_shield",focal_fast="AEGISLASH_CHARGE_PSYCHO_CUT")
 
+    def test_core_profiles_are_included_even_when_top_is_one(self):
+        result=compare_ivs(self.catalog,"cramorant",top_n=1)
+        names={name for item in result["selected_profiles"]
+               for name in item["reason_codes"]}
+        self.assertTrue({"max_attack","max_defense","max_hp","max_bulk","max_stat_product"}.issubset(names))
+        self.assertTrue(all(item["per_opponent"] for item in result["selected_profiles"]))
+
     def test_custom_opponent_iv_avoids_average_assumption(self):
         result=compare_ivs(self.catalog,"cramorant",opponents=("altaria",),
                    opponent_ivs={"altaria":(15,15,15)},top_n=8)
