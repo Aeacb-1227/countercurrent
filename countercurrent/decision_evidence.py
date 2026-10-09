@@ -90,15 +90,48 @@ def scope_events(events, *, format_id, league, source_kind, role, as_of,
         output.append(e)
     return tuple(sorted(output, key=lambda r: (r.date, *r.key)))
 
+class InsufficientTemporalSeparation(ValueError):
+    """Calendar dates cannot support a strictly forward held-out evaluation."""
+
+
 def chronological_split(events, *, holdout=.25):
-    if not 0 < holdout < 1:
+    """Split whole battles on a strict calendar-date boundary.
+
+    Dates, not lexically sorted battle IDs, define chronology. All battles
+    recorded on a date remain together. If every battle has the same date,
+    a forward holdout is impossible and callers must abstain rather than
+    score a misleading same-day split.
+    """
+    if type(holdout) not in (float, int) or not 0 < holdout < 1:
         raise ValueError("Invalid holdout")
     groups = {}
     for e in events:
         groups.setdefault(e.battle_key, []).append(e)
-    ordered = sorted(groups, key=lambda k: (min(e.date for e in groups[k]), k))
-    if len(ordered) < 2:
+    if len(groups) < 2:
         raise ValueError("Need distinct battles for holdout")
-    cut = min(len(ordered)-1, max(1, int(len(ordered)*(1-holdout))))
-    return (tuple(e for key in ordered[:cut] for e in groups[key]),
-            tuple(e for key in ordered[cut:] for e in groups[key]))
+    by_day = {}
+    for key, group in groups.items():
+        dates = {e.date for e in group}
+        if len(dates) != 1:
+            raise ValueError("Inconsistent dates within a battle")
+        day = next(iter(dates))
+        by_day.setdefault(day, []).append(key)
+    days = sorted(by_day)
+    if len(days) < 2:
+        raise InsufficientTemporalSeparation(
+            "All battles have the same calendar date; no forward holdout")
+    for day in days:
+        by_day[day].sort()
+    target = len(groups) * holdout
+    train_count = 0
+    best = None
+    cut = None
+    for index, day in enumerate(days[:-1], 1):
+        train_count += len(by_day[day])
+        test_count = len(groups) - train_count
+        score = (abs(test_count - target), -test_count)
+        if best is None or score < best:
+            best, cut = score, index
+    train = tuple(e for day in days[:cut] for key in by_day[day] for e in groups[key])
+    test = tuple(e for day in days[cut:] for key in by_day[day] for e in groups[key])
+    return train, test

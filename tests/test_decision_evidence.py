@@ -5,6 +5,7 @@ from datetime import date, timedelta
 
 from countercurrent.decision_evidence import (
     ShieldEvent, load_events, scope_events, chronological_split,
+    InsufficientTemporalSeparation,
 )
 from countercurrent.shield_model import EmpiricalShieldModel, evaluate_temporally
 
@@ -66,6 +67,28 @@ class DecisionEvidenceTests(unittest.TestCase):
         train,test=chronological_split(rows,holdout=.34)
         self.assertTrue(set(x.battle_key for x in train).isdisjoint(x.battle_key for x in test))
 
+    def test_date_boundary_never_splits_same_day(self):
+        rows = [shield_event(i, day=date(2026,10,1)) for i in range(15)]
+        rows += [shield_event(i+15, day=date(2026,10,2)) for i in range(15)]
+        rows += [shield_event(i+30, day=date(2026,10,3)) for i in range(10)]
+        train, test = chronological_split(reversed(rows), holdout=.25)
+        self.assertEqual(len(train), 30)
+        self.assertEqual(len(test), 10)
+        self.assertLess(max(x.date for x in train), min(x.date for x in test))
+        self.assertTrue({x.battle_key for x in train}.isdisjoint(
+            {x.battle_key for x in test}))
+
+    def test_same_day_cannot_be_called_chronological_holdout(self):
+        with self.assertRaises(InsufficientTemporalSeparation):
+            chronological_split([shield_event(i) for i in range(50)])
+
+    def test_inconsistent_dates_for_one_battle_rejected(self):
+        rows = [shield_event("a", day=date(2026,10,1), event_id="1"),
+                shield_event("a", day=date(2026,10,2), event_id="2"),
+                shield_event("b", day=date(2026,10,3))]
+        with self.assertRaisesRegex(ValueError, "Inconsistent dates"):
+            chronological_split(rows)
+
     def test_requires_two_battles(self):
         with self.assertRaises(ValueError):
             chronological_split([shield_event("a")])
@@ -114,6 +137,12 @@ class ShieldModelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Cannot pool"):
             evaluate_temporally(rows)
 
+    def test_same_day_shields_abstain_from_temporal_validation(self):
+        rows = [shield_event(i) for i in range(80)]
+        result = evaluate_temporally(rows)
+        self.assertEqual(result["status"], "insufficient_evidence")
+        self.assertEqual(result["reason"], "no_strictly_later_holdout_date")
+
     def test_small_holdout_has_no_claim_of_calibration(self):
         rows=[shield_event(i,day=date(2026,10,1)) for i in range(12)]
         rows.extend(shield_event(i+100,day=date(2026,10,8)) for i in range(3))
@@ -148,7 +177,8 @@ class ShieldModelTests(unittest.TestCase):
             rows.append(shield_event(i,day=day,action="shield" if i%5 else "no_shield"))
         out=evaluate_temporally(rows,min_train_battles=20,min_test_battles=7)
         self.assertEqual(out["status"],"evaluated_on_held_out_sample")
-        self.assertEqual(out["test_decisions"],10)
+        # All eight battles on the last day stay together.
+        self.assertEqual(out["test_decisions"],8)
         self.assertGreaterEqual(out["model_brier"],0)
         self.assertGreaterEqual(out["baseline_brier"],0)
 

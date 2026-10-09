@@ -36,6 +36,15 @@ Brier score and log loss on held-out decisions against a source-wide baseline.
 Results must disclose train/test battle counts and fallback levels. A positive
 score difference alone is not evidence of real-world generalization.
 
+**Strict date boundary:** The source schema records calendar dates, not precise
+timestamps. Train/test splitting therefore keeps *all* battles from the same
+date on the same side of the split, as well as all events from each battle.
+The split chooses the nearest feasible held-out battle fraction while ensuring
+every test date is strictly later than every training date. If all battles are
+dated the same day, evaluation returns `insufficient_evidence` instead of
+manufacturing a chronological holdout from alphabetically ordered battle IDs.
+Same-date grouping does not solve cross-uploader duplication or selection bias.
+
 Future validation must add:
 - held-out splits by player/creator and battle event to reduce duplicated-footage leakage;
 - reliability diagrams and coverage/error by probability bin;

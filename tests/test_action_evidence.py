@@ -139,6 +139,12 @@ class BehaviorModelTests(unittest.TestCase):
         self.assertIn("model_brier",result)
         self.assertGreaterEqual(result["model_log_loss"],0)
 
+    def test_same_day_actions_abstain_from_temporal_validation(self):
+        rows = [event(i) for i in range(80)]
+        result = evaluate_actions(rows)
+        self.assertEqual(result["status"], "insufficient_evidence")
+        self.assertEqual(result["reason"], "no_strictly_later_holdout_date")
+
     def test_small_holdout_abstains(self):
         rows=[event(i) for i in range(10)]
         result=evaluate_actions(rows)

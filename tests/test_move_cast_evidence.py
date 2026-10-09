@@ -110,6 +110,12 @@ class CastModelTests(unittest.TestCase):
         self.assertEqual(result["test_battles"],20)
         self.assertGreaterEqual(result["model_log_loss"],0)
 
+    def test_same_day_casts_abstain_from_temporal_validation(self):
+        rows = [cast(i) for i in range(80)]
+        result = evaluate_casts(rows, self.catalog)
+        self.assertEqual(result["status"], "insufficient_evidence")
+        self.assertEqual(result["reason"], "no_strictly_later_holdout_date")
+
     def test_small_holdout_abstains(self):
         rows=[cast(i) for i in range(8)]
         result=evaluate_casts(rows,self.catalog)
