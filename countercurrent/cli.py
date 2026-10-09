@@ -9,6 +9,9 @@ from pathlib import Path
 from .catalog import Catalog, best_legal_level, battle_stats, load_reference_cpm
 from .iv_analysis import iv_options
 from .observations import lead_distribution, read_jsonl
+from .owner_log_adapter import parse_owner_log, export_observations
+from .decision_evidence import load_events, scope_events
+from .shield_model import evaluate_temporally
 
 
 def _ivs(token: str) -> tuple[int, int, int]:
@@ -48,11 +51,53 @@ def make_parser() -> argparse.ArgumentParser:
     meta.add_argument("--rating-min",type=int)
     meta.add_argument("--rating-max",type=int)
     meta.add_argument("--days",type=int,default=30)
+    importer=sub.add_parser("import-owner-log",
+            help="Convert reviewed owner CSV to self-reported evidence without inferring unknowns")
+    importer.add_argument("--input",required=True)
+    importer.add_argument("--format-id",required=True)
+    importer.add_argument("--cup",required=True)
+    importer.add_argument("--output",required=True)
+    importer.add_argument("--source",default="owner-gbl-log")
+    pred=sub.add_parser("evaluate-shields",
+            help="Chronological held-out evaluation of observed shield decisions only")
+    pred.add_argument("--input",required=True)
+    pred.add_argument("--format-id",required=True)
+    pred.add_argument("--league",required=True)
+    pred.add_argument("--source-kind",required=True)
+    pred.add_argument("--role",choices=["opponent","self"],required=True)
+    pred.add_argument("--as-of",type=date.fromisoformat,required=True)
+    pred.add_argument("--rating-min",type=int)
+    pred.add_argument("--rating-max",type=int)
+    pred.add_argument("--days",type=int,default=30)
     return p
 
 
 def run(args: list[str]) -> dict:
     ns=make_parser().parse_args(args)
+    if ns.command=="import-owner-log":
+        rows=parse_owner_log(Path(ns.input).read_text(encoding="utf-8"),
+                             format_id=ns.format_id,expected_cup=ns.cup,source=ns.source)
+        out=Path(ns.output)
+        if out.exists():
+            raise ValueError("Refusing to overwrite existing evidence file")
+        out.parent.mkdir(parents=True,exist_ok=True)
+        out.write_text(export_observations(rows),encoding="utf-8")
+        return {"status":"imported","reviewed_battles":len(rows),"output":str(out),
+                "source_quality":"self_report", "note":"No video verification or missing-team imputation"}
+    if ns.command=="evaluate-shields":
+        rows=load_events(Path(ns.input).read_text(encoding="utf-8").splitlines())
+        selected=scope_events(rows,format_id=ns.format_id,league=ns.league,
+                    source_kind=ns.source_kind,role=ns.role,as_of=ns.as_of,
+                    max_age_days=ns.days,rating_min=ns.rating_min,rating_max=ns.rating_max)
+        out={"selected_events":len(selected),"source_kind":ns.source_kind,
+             "format_id":ns.format_id,"league":ns.league,"role":ns.role}
+        if len({e.battle_key for e in selected})<2:
+            out["status"]="insufficient_evidence"
+            out["prediction_metrics"]=None
+        else:
+            out["prediction_metrics"]=evaluate_temporally(selected)
+            out["status"]=out["prediction_metrics"]["status"]
+        return out
     if ns.command=="meta":
         observations=read_jsonl(Path(ns.input).read_text(encoding="utf-8").splitlines())
         out=lead_distribution(observations,format_id=ns.format_id,league=ns.league,
