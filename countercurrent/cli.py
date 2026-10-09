@@ -17,6 +17,7 @@ from .action_model import evaluate_actions
 from .backline_evidence import backline_evidence
 from .move_cast_evidence import read_casts, select_casts
 from .move_cast_model import evaluate_casts
+from .matchup_ivs import compare_ivs
 
 
 def _ivs(token: str) -> tuple[int, int, int]:
@@ -111,11 +112,46 @@ def make_parser() -> argparse.ArgumentParser:
     cast.add_argument("--rating-min",type=int)
     cast.add_argument("--rating-max",type=int)
     cast.add_argument("--days",type=int,default=30)
+    matchup=sub.add_parser("compare-ivs",
+           help="All-IV breakpoint/bulkpoint/CMP/HP scenarios vs mirror and selected opponents")
+    matchup.add_argument("species")
+    matchup.add_argument("--opponent",action="append",default=[])
+    matchup.add_argument("--focal-fast")
+    matchup.add_argument("--opponent-fast",action="append",default=[],metavar="SPECIES:MOVE")
+    matchup.add_argument("--opponent-ivs",action="append",default=[],metavar="SPECIES:ATK/DEF/HP")
+    matchup.add_argument("--ivs",action="append",type=_ivs,default=[],metavar="ATK/DEF/HP")
+    matchup.add_argument("--cap",type=int,default=1500)
+    matchup.add_argument("--max-level",type=float,default=50.)
+    matchup.add_argument("--min-ivs",type=_ivs,default=(0,0,0))
+    matchup.add_argument("--opponent-min-ivs",type=_ivs,default=(0,0,0))
+    matchup.add_argument("--shadow",action="store_true")
+    matchup.add_argument("--opponent-shadow",action="store_true")
+    matchup.add_argument("--top",type=int,default=12)
     return p
 
 
 def run(args: list[str]) -> dict:
     ns=make_parser().parse_args(args)
+    if ns.command=="compare-ivs":
+        other_moves={}
+        for token in ns.opponent_fast:
+            if ":" not in token:
+                raise ValueError("Use --opponent-fast SPECIES:MOVE")
+            species,move=token.split(":",1)
+            other_moves[species]=move
+        opponent_iv_map={}
+        for token in ns.opponent_ivs:
+            if ":" not in token:
+                raise ValueError("Use --opponent-ivs SPECIES:ATK/DEF/HP")
+            species,ivs_token=token.split(":",1)
+            opponent_iv_map[species]=_ivs(ivs_token)
+        return compare_ivs(Catalog.pinned(),ns.species,opponents=tuple(ns.opponent),
+                 cp_cap=ns.cap,max_level=ns.max_level,min_ivs=ns.min_ivs,
+                 opponent_min_ivs=ns.opponent_min_ivs,focal_fast=ns.focal_fast,
+                 opponent_fast=other_moves,selected_ivs=tuple(ns.ivs),
+                 opponent_ivs=opponent_iv_map,
+                 focal_shadow=ns.shadow,opponent_shadow=ns.opponent_shadow,
+                 top_n=ns.top)
     if ns.command=="evaluate-casts":
         evidence=read_casts(Path(ns.input).read_text(encoding="utf-8").splitlines())
         rows=select_casts(evidence,as_of=ns.as_of,format_id=ns.format_id,

@@ -167,6 +167,33 @@ strategic score based on ownership, Elite TM scarcity or rarity.
 See [roster and build-priority guide](docs/ROSTER_AND_BUILD_PRIORITIES.md)
 for complete commands and known limitations.
 
+## Matchup-aware IV scouting
+
+Countercurrent now evaluates **all CP-feasible IV spreads** against the
+mirror and other specifically selected Pokémon, not merely stat-product
+rankings. It reports static Fast Move breakpoints, defensive bulkpoints,
+HP survival-hit thresholds, and full-precision conditional CMP, using
+multiple opponent IV scenarios and optionally specific opponent IVs.
+
+```bash
+python -m countercurrent.cli compare-ivs cramorant --focal-fast PECK --opponent melmetal --opponent altaria
+python -m countercurrent.cli compare-ivs cramorant --ivs 6/14/13 --opponent altaria --opponent-ivs altaria:15/15/15
+```
+
+Core high-Attack, high-Defense, high-HP, high-bulk and stat-product spreads
+always appear even when additional niche profiles are truncated.
+
+**These numbers are isolated move/hit comparisons, not predicted battle
+win rates.** The existing **private roster and build-priority commands above**
+remain the canonical account system. Ranked strategies are generated
+without using roster status; then the roster checks Elite/legacy move
+claims and build gaps. Unknown ownership remains unknown.
+
+For public battle evidence, prefer URL-only references instead of
+downloading high-volume footage and choose high-skill recordings using
+dated Elo or competitive credentials, visible context and quality checks.
+See [IV scouting and footage standards](docs/IV_SCOUTING_AND_PUBLIC_FOOTAGE.md).
+
 ## Planned progression
 
 1. Complete automated independent source checks, source-revision gates and current rules/availability verification.
