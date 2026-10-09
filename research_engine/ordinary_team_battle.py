@@ -121,6 +121,22 @@ class BattleRecord:
     a: SideState
     b: SideState
     events: tuple[str, ...]
+    oracle_assumptions: tuple[str, ...] = ()
+
+
+def _oracle_assumptions(policy_a: Policy, policy_b: Policy) -> tuple[str, ...]:
+    """Mark policies that see hidden opponent choices before the player could.
+
+    These are useful adversarial upper-bound scenarios, never calibrated human
+    action models. The explicit opt-in is enforced in run_battle.
+    """
+    assumptions=[]
+    for side, policy in (("a", policy_a), ("b", policy_b)):
+        if policy.shield == "lethal":
+            assumptions.append(side + ":shield_knows_unrevealed_incoming_move")
+        if policy.switch == "catch":
+            assumptions.append(side + ":catch_knows_opponent_throw_intent")
+    return tuple(assumptions)
 
 
 def _charged_choice(side: SideState, policy: Policy) -> Optional[Move]:
@@ -129,9 +145,11 @@ def _charged_choice(side: SideState, policy: Policy) -> Optional[Move]:
                    key=lambda m: (m.energy_cost, m.move_id))
     if not ready:
         return None
-    if policy.farm == "overfarm_one" and side.current.combatant.energy + side.current.fast.energy_gain <= 100:
-        # One extra fast move at a time; the decision is reconsidered on the next boundary.
-        if side.current.combatant.energy < max(m.energy_cost for m in side.current.charged) + side.current.fast.energy_gain:
+    fast_gain = _fast(side).energy_gain
+    if policy.farm == "overfarm_one" and side.current.combatant.energy + fast_gain <= 100:
+        # Use the currently active form's Fast Attack, not the original slot.
+        # Aegislash Blade and Shield forms can have different energy gains.
+        if side.current.combatant.energy < max(m.energy_cost for m in side.current.charged) + fast_gain:
             return None
     return ready[0] if policy.charge == "cheap" else ready[-1]
 
@@ -276,7 +294,8 @@ def _fast_completions(a: SideState, b: SideState) -> tuple[SideState, SideState]
 def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                *, max_turns: int = 900, max_events: int = 10000,
                chance_seed: int | None = None,
-               state_observer: Callable[[SideState, SideState, int], None] | None = None) -> BattleRecord:
+               state_observer: Callable[[SideState, SideState, int], None] | None = None,
+               allow_oracle_policies: bool = False) -> BattleRecord:
     """Run one explicit policy pairing, returning incomplete on event/turn cap.
 
     The switch/charge timing here is a deliberately bounded ordinary trajectory. Dynamic
@@ -285,6 +304,14 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     if (type(max_turns) is not int or max_turns < 0 or
             type(max_events) is not int or max_events < 1):
         raise ValueError("turn/event caps must be integer counts")
+    if type(allow_oracle_policies) is not bool:
+        raise ValueError("allow_oracle_policies must be an explicit boolean")
+    oracle_assumptions = _oracle_assumptions(policy_a, policy_b)
+    if oracle_assumptions and not allow_oracle_policies:
+        raise ValueError(
+            "Oracle policy sees private incoming Charged Attack or throw intent. "
+            "Use allow_oracle_policies=True for labeled adversarial stress tests only."
+        )
     events: list[str] = []
     rng = Random(chance_seed) if chance_seed is not None else None
     turns = 0
@@ -292,10 +319,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     for _ in range(max_events):
         if not a.remaining or not b.remaining:
             winner = "a" if a.remaining else "b" if b.remaining else None
-            return BattleRecord(winner, "faint", turns, a, b, tuple(events))
+            return BattleRecord(winner, "faint", turns, a, b, tuple(events), oracle_assumptions)
         a, b = _forced(a), _forced(b)
         if turns >= max_turns:
-            return BattleRecord(None, "turn_cap", turns, a, b, tuple(events))
+            return BattleRecord(None, "turn_cap", turns, a, b, tuple(events), oracle_assumptions)
         if state_observer is not None:
             state_observer(a, b, turns)
         if post_charged_pause:
@@ -365,4 +392,4 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         a, b = _fast_completions(a, b)
         a, b = a.tick(), b.tick()
         turns += 1
-    return BattleRecord(None, "event_cap", turns, a, b, tuple(events))
+    return BattleRecord(None, "event_cap", turns, a, b, tuple(events), oracle_assumptions)

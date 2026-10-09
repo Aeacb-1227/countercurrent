@@ -55,10 +55,46 @@ class TeamBattleTests(unittest.TestCase):
     def test_catch_policy_switches_before_committed_charge(self):
         catch = replace(STAY, switch="catch")
         r = run_battle(side("a", hp=60), side("b", hp=60, energy=60),
-                       catch, STAY, max_turns=5)
+                       catch, STAY, max_turns=5, allow_oracle_policies=True)
         self.assertTrue(any(e.startswith("a:catch_attempt:") for e in r.events))
         self.assertEqual(r.a.members[0].combatant.hp, 60)
         self.assertLess(r.a.members[1].combatant.hp, 60)
+        self.assertEqual(r.oracle_assumptions,
+                         ("a:catch_knows_opponent_throw_intent",))
+
+    def test_oracle_policies_require_explicit_opt_in_and_are_labeled(self):
+        # A shield chooser cannot know which incoming charged attack will be
+        # fired. Nor can a catcher see the opposing player's future intent.
+        lethal = replace(STAY, shield="lethal")
+        catch = replace(STAY, switch="catch")
+        for a_policy,b_policy in ((lethal,STAY),(STAY,catch),(lethal,catch)):
+            with self.subTest(a=a_policy,b=b_policy):
+                with self.assertRaisesRegex(ValueError,"Oracle policy"):
+                    run_battle(side("a"),side("b"),a_policy,b_policy,max_turns=0)
+        record = run_battle(side("a", energy=60), side("b", energy=60),
+                            lethal, catch, max_turns=0,
+                            allow_oracle_policies=True)
+        self.assertEqual(record.oracle_assumptions,
+                         ("a:shield_knows_unrevealed_incoming_move",
+                          "b:catch_knows_opponent_throw_intent"))
+        ordinary = run_battle(side("a"),side("b"),STAY,PROTECT,max_turns=0)
+        self.assertEqual(ordinary.oracle_assumptions, ())
+        with self.assertRaisesRegex(ValueError,"explicit boolean"):
+            run_battle(side("a"),side("b"),STAY,STAY,
+                       allow_oracle_policies="false")
+
+    def test_aegislash_overfarm_uses_current_blade_fast_energy(self):
+        from ordinary_team_battle import _charged_choice
+        shield_fast=Move("AEGISLASH_CHARGE_PSYCHO_CUT","psychic",0,
+                         energy_gain=6,turns=2)
+        blade_fast=Move("PSYCHO_CUT","psychic",5,energy_gain=9,turns=2)
+        s=side("a",energy=36,charged=(CHEAP,))
+        s=s.replace_member(replace(s.current,fast=shield_fast,
+             special_state=AegislashState("blade"),blade_fast=blade_fast))
+        overfarm=replace(STAY,farm="overfarm_one")
+        self.assertIsNone(_charged_choice(s,overfarm))
+        s=s.replace_current(replace(s.current.combatant,energy=40))
+        self.assertEqual(_charged_choice(s,overfarm),CHEAP)
 
     def test_charged_turn_blocks_next_action_and_allows_floating_fast(self):
         a = side("a", hp=100, energy=30)
