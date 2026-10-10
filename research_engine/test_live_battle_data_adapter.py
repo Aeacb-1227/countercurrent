@@ -43,6 +43,35 @@ class AdapterTests(unittest.TestCase):
         self.assertGreater(type_relation("water", ("fire",)), 0)
         self.assertEqual(type_relation("water", ("grass","ground")), 0)
 
+    def test_immunity_style_resistance_offsets_dual_type_weakness(self):
+        # GO immunity-like interactions count as two resisted steps (0.390625),
+        # not one (0.625). A secondary weakness does not cancel them.
+        for attacking, defenders in (
+            ("ground", ("flying", "rock")),
+            ("electric", ("ground", "water")),
+            ("dragon", ("fairy", "dragon")),
+            ("poison", ("steel", "grass")),
+        ):
+            with self.subTest(attack=attacking, defenders=defenders):
+                self.assertEqual(type_relation(attacking, defenders), -1)
+        self.assertEqual(type_relation("fire", ("steel", "water")), 0)
+
+    def test_every_type_relation_agrees_with_exact_damage_multiplier(self):
+        # Independently implemented damage-path multiplication is the
+        # reference: relation-only scoring must not invent neutral coverage.
+        from battle_state_core import type_effectiveness
+        for attack in (
+            "normal", "fire", "water", "electric", "grass", "ice",
+            "fighting", "poison", "ground", "flying", "psychic", "bug",
+            "rock", "ghost", "dragon", "dark", "steel", "fairy",
+        ):
+            for defenders in DEFENSIVE_TYPE_COMBINATIONS:
+                with self.subTest(attack=attack, defenders=defenders):
+                    multiplier = type_effectiveness(attack, defenders)
+                    expected = (1 if multiplier > 1.00000001 else
+                                -1 if multiplier < 0.99999999 else 0)
+                    self.assertEqual(type_relation(attack, defenders), expected)
+
     def test_cpms_parse(self):
         self.assertEqual(parse_cpms(CPMS_JS), (0.1,0.2,0.3,0.4,0.5))
 
