@@ -104,7 +104,7 @@ class ReplayInitialStateEnsembleTests(unittest.TestCase):
             a, b, recorded(), footage(), (axis(40, 50, base=a),))
         self.assertEqual(report["classification"], "none_consistent_with_evidence")
         self.assertEqual(report["contradicted_hypotheses"], 2)
-        self.assertFalse(report["observations_can_distinguish_real_ivs"])
+        self.assertFalse(report["actual_hidden_ivs_independently_verified"])
 
     def test_multiple_axes_cartesian_not_silent_pruning(self):
         a, b = side("a"), side("b")
