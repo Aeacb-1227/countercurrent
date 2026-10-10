@@ -103,6 +103,29 @@ See [the request format, example and limitations](docs/TEAM_PRESSURE_AUDIT.md).
 This is **not** a substitute for the independent full-2026-game mechanics
 parity and human-policy calibration required before ranking recommendations.
 
+## Partial real-recording replay evidence (not game parity yet)
+
+A new **local-only replay evidence validator** accepts individually sourced,
+timestamped observations from licensed, reviewed game footage. It can check
+visible shields and Pokémon, plus explicitly uncertain inferred HP/energy
+ranges, against an experimental complete 3v3 state trace. It reports the
+precise mismatch, source frame locator and provenance fingerprints rather
+than inventing hidden internal game telemetry.
+
+~~~bash
+cd research_engine
+python -m replay_evidence --fixture /your/private/footage-evidence.json --trace /your/private/model-trace.json
+python -m replay_suite --manifest /your/private/replay-cases.json
+~~~
+
+The second command provides a **mechanics coverage gap matrix** and requires
+real passing *positive and intentional-failure negative* synthetic controls
+to certify the test plumbing. Neither command authenticates its caller's
+recording nor grants a validated full-game simulation or strategic ranking.
+Documentation: [review protocol and fixture schema](docs/REAL_REPLAY_EVIDENCE_RUNNER.md).
+Live footage-derived fixtures remain a requirement, **not** supplied by
+synthetic tests.
+
 ## Hindsight-free replay snapshots for decision coaching
 
 The new local-only replay foundation stores **what was actually known at a
