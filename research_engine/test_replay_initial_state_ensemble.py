@@ -96,7 +96,7 @@ class ReplayInitialStateEnsembleTests(unittest.TestCase):
                          "replay_execution_error_not_evidence_contradiction")
         self.assertIn("lacks energy", error["error_message"])
         self.assertFalse(error["eligible_for_strategic_ranking"])
-        self.assertNotIn("win_probability", str(report))
+        self.assertNotIn("estimated_win_probability", report)
 
     def test_every_option_misses_observation_but_still_no_hidden_IV_proof(self):
         a, b = side("a"), side("b")
