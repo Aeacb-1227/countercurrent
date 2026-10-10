@@ -237,10 +237,19 @@ def _effect_traits(move: dict) -> set[str]:
         raise ValueError("Invalid source stage probability")
     if chance < 1:
         return {"chance_based_stage_effect"} if chance > 0 else set()
-    own = [float(a) + (float(b) if move.get("buffTarget") != "opponent" else 0)
-           for a, b in zip(effect[1], effect[0])]
-    opp = [float(a) + (float(b) if move.get("buffTarget") == "opponent" else 0)
-           for a, b in zip(effect[2], effect[0])]
+    if move.get("buffTarget") == "both":
+        # Both-target moves such as Obstruct explicitly specify the two
+        # vectors. Legacy "buffs" duplicates a self effect and is NOT
+        # an additional stage increase.
+        if not any((*effect[1], *effect[2])):
+            raise ValueError("Both-target move lacks explicit stage vectors")
+        own = [float(x) for x in effect[1]]
+        opp = [float(x) for x in effect[2]]
+    else:
+        own = [float(a) + (float(b) if move.get("buffTarget") != "opponent" else 0)
+               for a, b in zip(effect[1], effect[0])]
+        opp = [float(a) + (float(b) if move.get("buffTarget") == "opponent" else 0)
+               for a, b in zip(effect[2], effect[0])]
     tags = set()
     for prefix, vec in (("self", own), ("opponent", opp)):
         if prefix == "self":
@@ -326,11 +335,17 @@ def loadout_traits(catalog: Catalog, p: dict, fast_id: str,
         traits.add("charge_power_ge_90")
     if any(float(x["power"]) >= 90 and float(x["energy"]) <= 45 for x in charges):
         traits.add("high_power_charge_le_45_energy")
-    if len(charges) == 2 and (
-        max(float(x["energy"]) for x in charges) -
-        min(float(x["energy"]) for x in charges) >= 10 and
-        max(float(x["power"]) for x in charges) >= 80):
-        traits.add("bait_nuke_energy_gap_10")
+    if len(charges) == 2:
+        cheaper, costlier = sorted(
+            charges, key=lambda move: (float(move["energy"]), move["moveId"]))
+        # A genuine bait/nuke geometry requires the *costlier* move to be
+        # more powerful. The old max(power)>=80 test falsely marked pairs
+        # where a cheap 100-power Wild Charge was paired with a weaker,
+        # more expensive Thunderbolt as "bait + nuke".
+        if (float(costlier["energy"]) - float(cheaper["energy"]) >= 10
+                and float(costlier["power"]) >= 80
+                and float(costlier["power"]) > float(cheaper["power"])):
+            traits.add("bait_nuke_energy_gap_10")
     own_types = set(species_row["types"])
     if fast["type"] in own_types:
         traits.add("fast_move_stab")

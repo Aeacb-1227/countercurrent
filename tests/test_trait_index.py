@@ -48,6 +48,24 @@ class TraitIndexTests(unittest.TestCase):
         self.assertIn("guaranteed_opponent_attack_drop", tomb["traits"])
         self.assertNotIn("guaranteed_opponent_attack_drop", no_tomb["traits"])
 
+    def test_bait_nuke_needs_costlier_move_to_be_more_powerful(self):
+        # The old rule mistakenly treated Wild Charge + weaker Thunderbolt
+        # as a bait/nuke pair merely because there was an energy gap.
+        bad_geometry = self.loadout("pikachu", "THUNDER_SHOCK",
+                                    "WILD_CHARGE", "THUNDERBOLT")
+        self.assertNotIn("bait_nuke_energy_gap_10", bad_geometry["traits"])
+        # Cheap Crunch and substantially more expensive, more powerful
+        # Hydro Pump genuinely have the stated energy and power geometry.
+        valid_geometry = self.loadout("feraligatr", "SHADOW_CLAW",
+                                      "CRUNCH", "HYDRO_PUMP")
+        self.assertIn("bait_nuke_energy_gap_10", valid_geometry["traits"])
+
+    def test_obstruct_tags_both_defense_effects(self):
+        row = self.loadout("obstagoon", "COUNTER", "OBSTRUCT", "NIGHT_SLASH")
+        self.assertIn("guaranteed_self_defense_boost", row["traits"])
+        self.assertIn("guaranteed_opponent_defense_drop", row["traits"])
+        self.assertNotIn("guaranteed_self_defense_drop", row["traits"])
+
     def test_hisuian_electrode_risk_is_exact_move_loadout(self):
         charge = self.loadout("electrode_hisuian", "THUNDER_SHOCK",
                               "WILD_CHARGE", "ENERGY_BALL")

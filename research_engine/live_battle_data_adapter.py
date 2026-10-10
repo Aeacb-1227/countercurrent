@@ -414,11 +414,24 @@ class LiveBattleDataAdapter:
             return False
 
     @staticmethod
-    def _buff_vector(move: Mapping[str, Any]) -> Tuple[float, float]:
-        buffs = move.get("buffs") or [0, 0]
-        if len(buffs) < 2:
-            return 0.0, 0.0
-        return float(buffs[0]), float(buffs[1])
+    def _buff_vectors(move: Mapping[str, Any]) -> Tuple[Tuple[float, float], Tuple[float, float]]:
+        def vec(key: str) -> Tuple[float, float]:
+            value = move.get(key) or (0, 0)
+            if len(value) != 2:
+                raise ValueError("Malformed PvP move stat vector: " + key)
+            return float(value[0]), float(value[1])
+        legacy = vec("buffs")
+        own, other = vec("buffsSelf"), vec("buffsOpponent")
+        target = move.get("buffTarget")
+        if target == "both":
+            if own == (0, 0) and other == (0, 0) and legacy != (0, 0):
+                raise ValueError("Ambiguous both-target stat vector")
+            return own, other
+        if target == "opponent":
+            other = (other[0] + legacy[0], other[1] + legacy[1])
+        else:
+            own = (own[0] + legacy[0], own[1] + legacy[1])
+        return own, other
 
     @staticmethod
     def _stab(types: Sequence[str], move_type: str) -> float:
@@ -487,13 +500,12 @@ class LiveBattleDataAdapter:
         for c in charges:
             if not self._is_guaranteed_effect(c):
                 continue
-            ba, bd = self._buff_vector(c)
-            target = c.get("buffTarget")
-            if target == "opponent" and (ba < 0 or bd < 0):
+            (own_atk, own_def), (opp_atk, opp_def) = self._buff_vectors(c)
+            if opp_atk < 0 or opp_def < 0:
                 guaranteed_debuff = True
-            if target != "opponent" and (ba > 0 or bd > 0):
+            if own_atk > 0 or own_def > 0:
                 guaranteed_self_buff = True
-            if target != "opponent" and (ba < 0 or bd < 0):
+            if own_atk < 0 or own_def < 0:
                 self_debuff = True
 
         energies = sorted(float(c.get("energy") or 999) for c in charges if float(c.get("energy") or 0) > 0)
