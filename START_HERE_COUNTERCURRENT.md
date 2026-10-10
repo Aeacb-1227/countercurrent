@@ -5,6 +5,47 @@ Repository: https://github.com/Aeacb-1227/countercurrent (private; owner Aeacb-1
 Read this, README.md, docs/ENGINE_DESIGN.md, docs/AUDIT_2026-10-09.md,
 docs/PREDICTION_VALIDATION.md and latest PR/CI state **before making changes**.
 
+## Manual dispute adjudication and heldout-source leakage guards — Oct 10, 2026 (latest)
+
+Merged [PR #61](https://github.com/Aeacb-1227/countercurrent/pull/61),
+main commit `1862af0371354a54586c5380161a3aaa31becedc`.
+PR-head GitHub CI passed **335 core + 147 research = 482 tests**.
+Verify latest main CI before saying the merged-main result has passed.
+
+**Implemented (local/private research tools, not real-game parity):**
+
+- [ADJUDICATION_AND_HOLDOUT_GATES]
+  (docs/ADJUDICATION_AND_HOLDOUT_GATES.md) describes the workflow.
+- `research_engine/reviewer_adjudication.py`: accepts a third reviewer's
+  explicit disposition for **every** exact observation disagreement,
+  overlapping but different interval and unpaired annotation; binds
+  source files to both original canonical JSON SHA256 digests and a
+  fixed time-alignment tolerance. Rejects stale/duplicated/omitted
+  findings, selecting an observation from a reviewer who never made
+  it, selecting without a cited frame/explanation, and claimed
+  adjudicators matching the original reviewers. Never auto-generates
+  a supposedly resolved consensus annotation or authenticates reviewer
+  identity. Its optional local template prints **unresolved-only**
+  checklist entries without implying verification.
+- `research_engine/heldout_evidence_audit.py`: checks explicit
+  training/optional-validation/holdout case declarations for transitive
+  shared original IDs, source/parent media hashes, creators, uploaders
+  and references; refuses cross-partition source families, duplicate
+  case IDs, contradictory claimed original hashes, same-day or reversed
+  chronological partitions, and holdout cases previously used for
+  mechanics tuning. Reports that unlinked re-encodes and unverified
+  identity/consent can still escape this static audit.
+- Both CLIs read private local files outside Git checkout only.
+  Test fixtures are synthetic; no prior personal roster, battle history
+  or real user footage was imported. No strategic ranking gate changed.
+
+**Current blockers:** independent permissioned actual 2026 gameplay
+recordings and authenticated reviewer identity/source provenance,
+externally validated frame-turn alignment and mechanic parity
+(issue #29); separate representative human behavior data and robust
+full-team optimizer (issue #33). These remain OPEN, and the validator
+does not claim a calibrated win rate or the best team.
+
 ## Two-reviewer video annotation reconciliation — October 10, 2026 (latest)
 
 Merged [PR #59](https://github.com/Aeacb-1227/countercurrent/pull/59),
