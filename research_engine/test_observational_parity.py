@@ -353,7 +353,12 @@ class VideoObservationalParityTests(unittest.TestCase):
             with redirect_stdout(output):
                 self.assertEqual(main([
                     "--evidence", str(evidence_path), "--trace", str(trace_path)]), 0)
-            self.assertTrue(json.loads(output.getvalue())["all_provided_observations_match"])
+            report = json.loads(output.getvalue())
+            # The trace JSON alone cannot authenticate a move being cast;
+            # CLI must fail closed, rather than treating equipped as used.
+            self.assertFalse(report["all_provided_observations_match"])
+            self.assertEqual(report["discrepancies"][0]["reason"],
+                             "executed_move_not_proven_at_checkpoint")
         source_checkout_file = Path(__file__).resolve().parent.parent / "data" / "pvpoke" / "gamemaster.json"
         with self.assertRaisesRegex(ValueError, "Git checkout"):
             _private_read(str(source_checkout_file))
