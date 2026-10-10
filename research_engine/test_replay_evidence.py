@@ -149,6 +149,30 @@ class ReplayEvidenceTests(unittest.TestCase):
             self.state)
         self.assertFalse(result["matched_all_provided_observations"])
 
+    def test_visible_species_must_be_active_not_unseen_bench(self):
+        raw = fixture(self.state, "reviewed_real_game_recording", [
+            {"path": "b.members[1].species_id", "basis": "visible",
+             "locator": "0:00:01", "expected": "op1"}
+        ])
+        report = check_fixture(raw, self.state)
+        self.assertFalse(report["matched_all_provided_observations"])
+        self.assertEqual(report["discrepancies"][0]["reason"],
+                         "species_not_visible_in_selected_active_slot")
+        self.assertEqual(report["observation_assertions_compared"], 1)
+        self.assertEqual(report["observation_assertions_matched"], 0)
+        # Hypothetically revealed/sourced identities can still be tracked
+        # separately; they must not be attributed to this specific frame.
+
+    def test_model_trace_digest_changes_when_hidden_state_changes(self):
+        orig = check_fixture(fixture(self.state), self.state)
+        amended = copy.deepcopy(self.state)
+        amended[-1]["b"]["members"][2]["energy"] = 20
+        variant = check_fixture(fixture(self.state), amended)
+        self.assertNotEqual(orig["model_trace_sha256"],
+                            variant["model_trace_sha256"])
+        self.assertFalse(variant["independently_certified_2026_game_parity"])
+        self.assertTrue(variant["matched_all_provided_observations"])
+
     def test_false_source_claims_missing_rights_and_reviewer_fail(self):
         for modify in [
             {"rights_basis": "unlicensed_scrape"},
