@@ -118,6 +118,39 @@ python -m observational_parity \
   --media-file /private/actual-original-video.mp4
 ~~~
 
+For a fixture that annotates a **move actually used**, provide a local
+checkpoint-bound companion file (no changes to the video evidence schema):
+
+~~~json
+{
+  "schema_version": 1,
+  "events": [
+    {"checkpoint_index": 1, "side": "a",
+     "kind": "revealed_charged_move", "move_id": "CHARGE_MOVE_ID"}
+  ]
+}
+~~~
+
+This is a **synthetic illustration**, not a documented live attack.
+The index must refer to an emitted `after_charged` checkpoint;
+`revealed_fast_move` must refer to `after_fast_resolution`. Exact
+executed events can be exported from the existing
+`recorded_action_replay.run_recorded_actions` `action_observer` callback,
+then reviewed before use. Do not infer use from equipped moves or unknown
+turns. The CLI accepts it separately:
+
+~~~bash
+python -m observational_parity --evidence /private/annotations.json \
+  --trace /private/replayed-phases.json \
+  --action-events /private/recorded-move-events.json
+~~~
+
+Without `--action-events`, direct move-use observations cannot pass
+merely because an attack appears in a Pokémon's legal moveset. The
+manifest parser rejects duplicates, malformed indices, fabricated
+dimensions and non-local file paths. It does not authenticate declared
+actions or prove real-game mechanics parity.
+
 All paths must be regular files outside the checkout. The CLI only
 **reads**, never uploads, caches or rewrites recordings and annotations.
 The optional `--media-file` checks the **local media bytes SHA256**

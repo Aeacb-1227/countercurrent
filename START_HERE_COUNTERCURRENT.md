@@ -5,6 +5,38 @@ Repository: https://github.com/Aeacb-1227/countercurrent (private; owner Aeacb-1
 Read this, README.md, docs/ENGINE_DESIGN.md, docs/AUDIT_2026-10-09.md,
 docs/PREDICTION_VALIDATION.md and latest PR/CI state **before making changes**.
 
+## Actual executed-move observation validation — October 10, 2026
+
+Merged [PR #57](https://github.com/Aeacb-1227/countercurrent/pull/57),
+main commit `4c804b909a2fc9c2bb742304b9521ad2dd5045a0`.
+Postmerge main CI run `38042376711` PASSED: **335 core + 117 research
+= 452 tests**.
+
+Confirmed bug: the existing `observational_parity` comparator accepted
+a video-observed Charged Attack or Fast Attack when it was merely
+**equipped**, even if not executed during that phase. This could falsely
+validate a never-thrown CMP charge after a knockout.
+
+- The recorded-action runner emits actual executed Charged Attack moves
+  at `after_charged` and Fast Attack starts at `after_fast_resolution`,
+  attached to concrete emitted phase-checkpoint indices.
+- The existing observation comparator now requires matching executed
+  action evidence; absent cast/start evidence is an explicit failure,
+  and forged/malformed checkpoint bindings fail closed.
+- The correlated starting-state replay carries separate actual action
+  events into the SAME existing video schema/comparator, not a second
+  competing evidence model.
+- A companion local, strict `--action-events` CLI manifest now allows
+  reviewed replay action events to accompany local video annotations and
+  phase traces without uploading footage or importing owner rosters.
+- Source labels, claimed human review and the event list alone remain
+  **unauthenticated**. No independent Niantic live rules parity was
+  established; full team ranking still INELIGIBLE.
+
+**Still open:** independent permissioned real-game action/frame parity
+(issue #29) and representative human-policy / optimized team evaluation
+(issue #33). The scenario ensemble is non-exhaustive and never a win rate.
+
 ## Initial-state uncertainty replay milestone — October 10, 2026 (latest)
 
 Merged [PR #55](https://github.com/Aeacb-1227/countercurrent/pull/55),
