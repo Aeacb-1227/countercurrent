@@ -321,6 +321,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                *, max_turns: int = 900, max_events: int = 10000,
                chance_seed: int | None = None,
                state_observer: Callable[[SideState, SideState, int], None] | None = None,
+               phase_observer: Callable[[str, SideState, SideState, int], None] | None = None,
                allow_oracle_policies: bool = False) -> BattleRecord:
     """Run one explicit policy pairing, returning incomplete on event/turn cap.
 
@@ -341,6 +342,12 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     events: list[str] = []
     rng = Random(chance_seed) if chance_seed is not None else None
     turns = 0
+
+    def phase(name: str) -> None:
+        # Observational only. No replay expectation is allowed to affect a decision.
+        if phase_observer is not None:
+            phase_observer(name, a, b, turns)
+
     for _ in range(max_events):
         if not a.remaining or not b.remaining:
             winner = "a" if a.remaining else "b" if b.remaining else None
@@ -348,6 +355,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         a, b = _forced(a), _forced(b)
         if turns >= max_turns:
             return BattleRecord(None, "turn_cap", turns, a, b, tuple(events), oracle_assumptions)
+        phase("ready")
         if state_observer is not None:
             state_observer(a, b, turns)
         ca = _charged_choice(a, policy_a) if not a.pending_fast else None
@@ -369,6 +377,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 cb = None
                 caught_b = True
                 events.append(f"b:catch_attempt:{tb}")
+        if caught_a or caught_b:
+            phase("after_catch")
         if ca or cb:
             # Both sides select an action at the turn boundary. A non-throwing side
             # can begin a fast attack on the opponent's charged turn.
@@ -386,12 +396,15 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 if who == "b" and cb and a.current.combatant.hp and b.current.combatant.hp:
                     b, a, event = _charge(b, a, cb, policy_b, policy_a, rng)
                     events.append("b:" + event + f":turn={turns + 1}")
+            phase("after_charged")
             a, b = _fast_completions(a, b)
+            phase("after_fast_resolution")
             # Charged actions occupy a PvP turn. Earlier fast actions can float
             # into the following turn after a charge; preserve that pending state.
             a = a.tick()
             b = b.tick()
             turns += 1
+            phase("after_tick")
             # The end-of-charge UI exposes a zero-turn switch opportunity.
             # Apply it *after* charged effects, Fast Attack leak/completion
             # and elapsed-turn cooldown, without consuming another turn.
@@ -401,6 +414,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 events.append(f"a:post_charge_swap:{next_a}:turn={turns}")
             if next_b is not None:
                 events.append(f"b:post_charge_swap:{next_b}:turn={turns}")
+            phase("after_post_charge_swap")
             continue
         ta = _voluntary_target(a, b, policy_a, policy_b, turns) if not a.pending_fast else None
         tb = _voluntary_target(b, a, policy_b, policy_a, turns) if not b.pending_fast else None
@@ -410,11 +424,14 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         if tb is not None:
             b = b.swap(tb)
             events.append(f"b:swap:{tb}")
+        phase("after_voluntary_swaps")
         if not a.pending_fast and ta is None:
             a = replace(a, pending_fast=_fast(a).turns)
         if not b.pending_fast and tb is None:
             b = replace(b, pending_fast=_fast(b).turns)
         a, b = _fast_completions(a, b)
+        phase("after_fast_resolution")
         a, b = a.tick(), b.tick()
         turns += 1
+        phase("after_tick")
     return BattleRecord(None, "event_cap", turns, a, b, tuple(events), oracle_assumptions)

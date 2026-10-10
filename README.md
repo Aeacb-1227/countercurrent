@@ -40,6 +40,86 @@ requires explicit consent and independent evidence validation.
 
 See [comparative audit and objective validation targets](docs/COMPETITOR_REVIEW_2026_10_09.md) for a feature-level review of established PvP team builders and outstanding superiority benchmarks.
 
+## Published official GBL rotation gate (partial date coverage)
+
+The independent source-discovery and battle-study pipeline should not assume
+that the current live cup is the same as an old PvPoke cup or yesterday's
+rotation. A new **fail-closed published-schedule gate** transcribes the
+unambiguous portion of Niantic's September–October 2026 Twilight Trails GBL
+schedule and handles exact timezone-aware boundaries:
+
+~~~bash
+python -m countercurrent.official_formats --at 2026-10-10T18:00:00-04:00
+~~~
+
+It distinguishes October 6–13 **Great League: Mega Edition** from October
+13–20 **ordinary Great League**, and reports other concurrently available
+formats. Published official plans are **not live in-app verification**,
+special-cup legality isn't implemented, and dates outside the reviewed
+September 8–October 27 interval are refused rather than guessed.
+
+See [source provenance, timezone and integration gates](docs/OFFICIAL_FORMAT_GATE.md).
+
+## Search Pokémon by objective traits, not rank cutoffs
+
+Countercurrent now offers a **roster-blind, source-only trait facet index**
+covering all pinned Pokémon/forms. It distinguishes **species/form traits**
+(defensive weaknesses, resistances and explicitly labeled reference-IV bulk)
+from **exact-moveset traits** (Fast Attack energy pacing, Charged Attack
+timing/power, coverage, stage effects, self-debuffs and source Elite flags).
+
+A Pokémon can have different trait tags with different Fast/Charged Attack
+combinations. Queries can require/exclude traits or allow a limited number
+of explicitly reported **near-misses** to find related alternatives. Searches
+are paginated over source-declared one/two Charged Attack loadouts, including
+unreleased source forms and uncommon choices; **no usage/top-100 rank cutoff**.
+
+~~~bash
+python -m countercurrent.trait_index --definitions
+python -m countercurrent.trait_index --request /your/private/trait-query.json
+~~~
+
+See [the taxonomy and exact query recipes](docs/TRAIT_TAXONOMY.md). This does
+**not** assign team-context tags such as safe switch, closer, anti-meta or
+counter-lure without independently validated full 3v3 and human-play evidence.
+It neither supplies live legality nor produces strategic rankings or build
+recommendations.
+
+## Team pressure audit (mechanical, no win-rate claim)
+
+Countercurrent now has a runnable **roster-blind source-only team pressure audit**.
+Supply three explicit Pokémon/movesets, optional IVs and named threat IDs in a
+local JSON request. It reports Charged Attack energy milestones, selected
+source move effects, reference damage, CMP, typed threat coverage, and whether
+losing one member leaves the trio without any super-effective charged option.
+No source list is treated as the entire live game; no ownership, usage prior,
+unseen opposing moves, 3v3 win probability, or best-team rating is invented.
+
+```bash
+python -m countercurrent.team_pressure_audit --request /your/private/team-review.json
+```
+
+See [the request format, example and limitations](docs/TEAM_PRESSURE_AUDIT.md).
+This is **not** a substitute for the independent full-2026-game mechanics
+parity and human-policy calibration required before ranking recommendations.
+
+## Hindsight-free replay snapshots for decision coaching
+
+The new local-only replay foundation stores **what was actually known at a
+decision**, not the completed opponent team reconstructed afterward. If an
+opponent's third Pokémon was revealed after you shielded or switched, that
+later knowledge is **never backfilled** into the earlier choice. Opposing
+energy ranges are explicitly labeled *player estimates*, not in-game public
+energy data, and unknown backlines stay unknown.
+
+~~~bash
+python -m countercurrent.decision_timeline --input /your/private/replay.json
+~~~
+
+See [the fictional replay example and "What did I know?" app concept](docs/HINDSIGHT_FREE_COACH.md).
+This is an audited information-set organizer, **not** a validated full 3v3
+counterfactual, gameplay regret estimator, or mobile app.
+
 ## Play today: locally record battles without overfitting
 
 A **basic local-only battle tracker** is now available even though
@@ -133,6 +213,18 @@ source and still needs independent parity verification. Stat product
 cannot certify competitive performance, and no generated cells assert
 live-format legality or actual owned Pokémon. No personal collection,
 movesets, or battle results are sent or stored by the stat precomputer.
+
+## Experimental phase-by-phase full-team trace comparison
+
+The research 3v3 engine now emits non-invasive per-phase state snapshots of
+all six Pokémon, stored energy, shields, move stages, swap clocks and Fast
+Attack clocks. A strict comparator can locate mismatched fields/turns against
+an independently reviewed reference trace. **Synthetic self-consistency tests
+are not independent Pokémon GO replay parity.** No results from this engine
+are currently eligible for strategic rankings.
+
+See [phase trace comparator and evidence requirements](docs/PHASE_TRACE_PARITY.md)
+and the open [2026 mechanics parity blocker](https://github.com/Aeacb-1227/countercurrent/issues/29).
 
 ## Run locally
 
