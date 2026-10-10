@@ -31,6 +31,8 @@ _MAX_EVENTS = 5000
 def _nonempty(value, what: str) -> str:
     if type(value) is not str or not value.strip():
         raise ValueError(what + " must be a nonempty string")
+    if value.strip().casefold() in {"?", "unknown", "unseen", "none", "n/a"}:
+        raise ValueError(what + " cannot invent an unseen value")
     return value
 
 
@@ -243,8 +245,9 @@ def decision_information_sets(replay: Replay) -> dict:
             separators=(",", ":")).encode("utf-8")).hexdigest(),
         "decisions": decisions,
         "reported_outcome": seen_end,
-        "complete_backline_revealed_by_end": all(x is not None for x in known),
+        "complete_backline_revealed_by_end": seen_end is not None and all(x is not None for x in known),
         "currently_eligible_for_performance_ranking": False,
+        "owner_roster_accessed": False,
         "future_opponent_identity_never_attached_to_prior_decision": True,
         "note": ("Only manually observed information is included. A later-revealed "
                  "third Pokemon is not assumed known earlier. This is a hindsight "
