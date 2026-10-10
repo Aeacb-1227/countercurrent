@@ -1,9 +1,53 @@
 # START HERE — Countercurrent project handoff
 
-**Updated: October 9, 2026.** This is the durable cross-chat project memory.
+**Updated: October 10, 2026.** This is the durable cross-chat project memory.
 Repository: https://github.com/Aeacb-1227/countercurrent (private; owner Aeacb-1227).
 Read this, README.md, docs/ENGINE_DESIGN.md, docs/AUDIT_2026-10-09.md,
 docs/PREDICTION_VALIDATION.md and latest PR/CI state **before making changes**.
+
+## Latest verified engineering checkpoint — October 10, 2026
+
+Main commit 4125016450acf4a522fd9e1f006d2f5200634bf4 from merged
+[PR #47](https://github.com/Aeacb-1227/countercurrent/pull/47).
+The main GitHub Actions run 38025119123 succeeded, including 333 core and
+68 migrated research-engine unit tests (401 passing). Implementation PRs
+#42–#46 were superseded and closed; no open pull requests at this checkpoint.
+Always refresh main, CI and open issues before more work.
+
+**Implemented source-only features (NOT verified strategic rankings):**
+
+- [Team pressure audit](docs/TEAM_PRESSURE_AUDIT.md): exact chosen fast/charge
+  timings, source-reference CMP and single-point type coverage risks
+- [Phase trace comparator](docs/PHASE_TRACE_PARITY.md): capture all six simulated
+  Pokémon/energy/shield/switch states and report deviations from reference
+  trajectories, but no independent game-footage parity yet
+- [Trait Explorer](docs/TRAIT_TAXONOMY.md): all 1,751 pinned source forms,
+  separate move-independent species traits from exact-moveset energy/debuff/
+  coverage traits, near misses, revision- and query-bound paging and
+  honest bounded partial searches rather than arbitrary rank cutoffs
+- [Moveset Tradeoff Explorer](docs/LOADOUT_TRADEOFFS.md): gained/lost traits,
+  reference move cadence and coverage without assuming a better moveset
+- [Official published format gate](docs/OFFICIAL_FORMAT_GATE.md): reviewed
+  September 8–October 27 weekly schedule, including Oct 6–13 Great League:
+  Mega Edition and Oct 13–20 ordinary Great League. Not live-app confirmation
+- [Hindsight-free replay](docs/HINDSIGHT_FREE_COACH.md): an opponent revealed
+  after a player's decision is not backfilled into what was knowable then;
+  older own-state and estimated-energy reports retain timestamps
+- [Future app concept](docs/APP_PRODUCT_CONCEPT.md): private offline-first
+  Android/iOS/Linux replay timeline and mechanical loadout comparison.
+  This is a proposal, not an available app.
+
+**Remaining blockers:** issue #29 independent 2026 real game full-state replay
+parity; issue #33 validated full 3v3 optimizer, human-opponent distributions
+and held-out calibration. The experimental engine winner is ineligible for
+strategic ranking. Issue #41 notes an October 10 PvPoke Zoroark source diff
+requiring independent review. The pinned source is not the exhaustive
+Niantic live species/learnset truth.
+
+The optional personal roster overlay remains EMPTY: no older account
+ownership, IVs, inventory, personal recordings or personal battle logs
+are imported by default. Unlisted always means unknown, not unowned.
+The older October 9 checkpoint below is retained for history only.
 
 ## Verified development checkpoint — October 9, 2026
 
