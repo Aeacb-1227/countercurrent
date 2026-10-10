@@ -237,10 +237,19 @@ def _effect_traits(move: dict) -> set[str]:
         raise ValueError("Invalid source stage probability")
     if chance < 1:
         return {"chance_based_stage_effect"} if chance > 0 else set()
-    own = [float(a) + (float(b) if move.get("buffTarget") != "opponent" else 0)
-           for a, b in zip(effect[1], effect[0])]
-    opp = [float(a) + (float(b) if move.get("buffTarget") == "opponent" else 0)
-           for a, b in zip(effect[2], effect[0])]
+    if move.get("buffTarget") == "both":
+        # Both-target moves such as Obstruct explicitly specify the two
+        # vectors. Legacy "buffs" duplicates a self effect and is NOT
+        # an additional stage increase.
+        if not any((*effect[1], *effect[2])):
+            raise ValueError("Both-target move lacks explicit stage vectors")
+        own = [float(x) for x in effect[1]]
+        opp = [float(x) for x in effect[2]]
+    else:
+        own = [float(a) + (float(b) if move.get("buffTarget") != "opponent" else 0)
+               for a, b in zip(effect[1], effect[0])]
+        opp = [float(a) + (float(b) if move.get("buffTarget") == "opponent" else 0)
+               for a, b in zip(effect[2], effect[0])]
     tags = set()
     for prefix, vec in (("self", own), ("opponent", opp)):
         if prefix == "self":
