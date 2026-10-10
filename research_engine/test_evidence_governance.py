@@ -35,6 +35,7 @@ def adjudication(a, b):
         "adjudicator_id": "independent-claimed-third",
         "review_a_sha256": _digest(a),
         "review_b_sha256": _digest(b),
+        "frame_tolerance_ms": 250,
         "resolutions": [
             {"finding_sha256": _finding_digest(f), "decision": "unresolved",
              "evidence_frame_time_ms": None,
@@ -137,6 +138,36 @@ class AdjudicationTests(unittest.TestCase):
         first["reason"] = "seen"
         with self.assertRaisesRegex(ValueError, "review note"):
             adjudicate_review_pair(a, b, m)
+
+    def test_unpaired_review_cannot_be_selected_as_observation(self):
+        a, b = fixture(), fixture()
+        b["observations"].pop()
+        m = adjudication(a, b)
+        self.assertEqual(len(m["resolutions"]), 1)
+        m["resolutions"][0].update(
+            decision="select_review_b",
+            evidence_frame_time_ms=400,
+            reason="I manually searched the exact recording for this event",
+        )
+        with self.assertRaisesRegex(ValueError, "absent review"):
+            adjudicate_review_pair(a, b, m)
+        m["resolutions"][0]["decision"] = "select_review_a"
+        output = adjudicate_review_pair(a, b, m)
+        self.assertEqual(output["decisions"]["select_review_a"], 1)
+        self.assertFalse(output["video_frame_support_independently_checked"])
+
+    def test_adjudication_tolerance_is_pinned_not_implicitly_changed(self):
+        a, b = review_pair()
+        m = adjudication(a, b)
+        m["frame_tolerance_ms"] = 50
+        # A previously tolerated 100ms drift becomes a different discrepancy,
+        # so the stale per-finding digests cannot silently pass.
+        with self.assertRaisesRegex(ValueError, "changed"):
+            adjudicate_review_pair(a, b, m)
+        for bad in (True, -1, 2001, "250"):
+            m["frame_tolerance_ms"] = bad
+            with self.subTest(value=bad), self.assertRaises(ValueError):
+                adjudicate_review_pair(a, b, m)
 
     def test_date_reviewer_and_format_fail_closed(self):
         a, b = review_pair()
