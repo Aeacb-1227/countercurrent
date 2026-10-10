@@ -5,6 +5,43 @@ Repository: https://github.com/Aeacb-1227/countercurrent (private; owner Aeacb-1
 Read this, README.md, docs/ENGINE_DESIGN.md, docs/AUDIT_2026-10-09.md,
 docs/PREDICTION_VALIDATION.md and latest PR/CI state **before making changes**.
 
+## Explicit real-action replay bridge — October 10, 2026 (latest)
+
+Merged [PR #53](https://github.com/Aeacb-1227/countercurrent/pull/53),
+main commit `c62c4e7c5c100e3fc633029d4da3d50f8a79f564`.
+PR-head CI passed **335 core + 105 migrated research = 440 tests**;
+verify the latest merged-main CI before claiming post-merge green.
+
+**What changed:** the existing [video observation replay checker]
+(docs/VIDEO_OBSERVATION_PARITY.md) no longer needs traces generated solely
+from fixed synthetic cheap-charge/shield/swap policy choices.
+[Recorded-action replay](docs/RECORDED_ACTION_REPLAY.md) adds
+`research_engine/recorded_action_replay.py`, an **explicit per-turn full
+3v3 action scheduler** with:
+- Exact selected Fast Attack start/continuation or exact equipped Charged
+  Attack; no inferred Fast Attack, hidden move or shield decision
+- Required visible shield/no-shield decisions when shield is available;
+  explicit normal switch and selected zero-turn post-charge destination
+- Explicit forced replacement choice, rather than arbitrary first survivor
+- Explicit tie winner if equal-Attack CMP; never an invented deterministic tie
+- Rejection of unsupported recorded undercharge strength instead of using
+  the ordinary experimental engine's generic half-power approximation
+- Out-of-order/missing action frames and illegal moves/shields fail closed;
+  incomplete schedules end `recorded_actions_exhausted`, not fake wins
+- End-to-end regression feeding scripted phase states into the **existing**
+  video comparator and its negative-control mechanic coverage ledger
+
+**Research gate unchanged:** no real licensed battle video was uploaded or
+automatically annotated; no initial opponent IV/energy uncertainty has yet
+been reconstructed; Niantic 2026 full turn/switch mechanics remain
+independently **UNVERIFIED**. All scripted BattleRecords still have
+`eligible_for_strategic_ranking=False`. Complete real-game replay parity
+(issue #29), human policy and team optimizer (issue #33) remain open.
+
+The earlier video-observation bridge below is retained as historical
+progress. Its capability should be **reused**, not duplicated with a
+competing second public evidence schema.
+
 ## Video-observation parity milestone — October 10, 2026 (latest)
 
 Merged [PR #51](https://github.com/Aeacb-1227/countercurrent/pull/51),
