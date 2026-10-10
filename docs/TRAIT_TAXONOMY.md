@@ -143,6 +143,32 @@ for different loadouts, such as:
   "elite_source_move", while a configuration without it does not.
   This is *not* an assertion about a specific owned Feraligatr's move.
 
+### Finding close mechanical alternatives, not just exact matches
+
+You can explicitly allow a small number of **missing requested traits**, so
+an imperfect but mechanically related moveset is still discoverable. For
+example, find Dunsparce loadouts with >=4 Fast Attack energy/turn **and**
+a one-turn Fast Attack, but also include loadouts that miss one of those
+two requirements:
+
+~~~json
+{
+  "mode": "loadout",
+  "species_id": "dunsparce",
+  "charged_slots": 2,
+  "require_loadout_traits": ["fast_ept_ge_4", "fast_one_turn"],
+  "max_missing_loadout_traits": 1,
+  "limit": 30
+}
+~~~
+
+The output explicitly states "matched_requested_loadout_traits" and
+"missing_requested_loadout_traits" **for each exact moveset**. Species
+near-matches work analogously with "max_missing_species_traits". Exclusions
+are never relaxed. The query always remains lexical, not a new strategic
+ranking; these are **trait-similar alternatives**, not evidence of equivalent
+battle performance.
+
 ### Pagination and coverage
 
 Search results are ordered **lexically** by source species ID, fast move ID
