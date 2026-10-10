@@ -228,3 +228,43 @@ def run_recorded_actions(
     return BattleRecord(None, "recorded_actions_exhausted", elapsed, a, b,
                         tuple(events), mechanics_parity_status=(
                             "recorded_actions_experimental_not_game_replay_validated"))
+
+
+def frames_from_json(raw: dict) -> tuple[TurnFrame, ...]:
+    """Strict JSON input parser for a privately annotated turn sequence.
+
+    This parser does not infer unseen turns, unknown incoming attacks, or
+    missing shield/catch decisions. Initial full six-member state must be
+    independently constructed and verified by the caller.
+    """
+    if (type(raw) is not dict or set(raw) != {"schema_version", "frames"} or
+            type(raw["schema_version"]) is not int or raw["schema_version"] != 1 or
+            type(raw["frames"]) is not list or not 1 <= len(raw["frames"]) <= 2000):
+        raise ValueError("Invalid recorded-action JSON schema")
+    parsed = []
+    allowed_action = {"mode", "move_id", "target", "shield",
+                      "post_charge_target", "undercharge"}
+    allowed_frame = {"turn", "a", "b", "cmp_tie_winner",
+                     "forced_a_target", "forced_b_target"}
+    for entry in raw["frames"]:
+        if (type(entry) is not dict or
+                not {"turn", "a", "b"} <= set(entry) or
+                set(entry) - allowed_frame):
+            raise ValueError("Malformed turn frame")
+        sides = []
+        for field in ("a", "b"):
+            action = entry[field]
+            if (type(action) is not dict or "mode" not in action or
+                    set(action) - allowed_action):
+                raise ValueError("Malformed side action")
+            sides.append(TurnAction(**action))
+        parsed.append(TurnFrame(
+            entry["turn"], sides[0], sides[1],
+            cmp_tie_winner=entry.get("cmp_tie_winner", "a"),
+            forced_a_target=entry.get("forced_a_target"),
+            forced_b_target=entry.get("forced_b_target"),
+        ))
+    result = tuple(parsed)
+    if any(frame.turn != i for i, frame in enumerate(result)):
+        raise ValueError("Missing/out-of-order recorded turn frames")
+    return result
