@@ -129,6 +129,22 @@ action evidence is a mismatch. Local `--action-events` accepts a strict
 JSON companion file without replacing the existing video annotation schema.
 No caller-declared event is treated as authenticated footage.
 
+## Paired reviewer video evidence reconciliation (research only)
+
+The local `research_engine/reviewer_reconciliation.py` CLI checks whether
+**two separately prepared reviewer observation manifests** agree on the
+same recording, frame alignment, visible actions and HP/energy ranges.
+It reports conflicting, missing and only partially compatible evidence
+without silently generating a consensus or hiding mismatches. Optionally,
+it checks both original reviewers independently against a single experimental
+trace with recorded executed-action events. The private video and annotations
+remain outside GitHub.
+
+Matching a claimed second review still does **not** authenticate reviewers,
+independence, source consent, or Niantic live-game parity. The engine cannot
+rank strategies until those separate acceptance gates are met. See
+[paired reviewer workflow](docs/PAIRED_REVIEWER_VALIDATION.md).
+
 ## Recorded-action replay with explicit initial-state uncertainty
 
 The video-observation workflow can now test **multiple correlated starting

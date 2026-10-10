@@ -172,6 +172,19 @@ only that comparison plumbing works. A claimant who writes
 even two declared reviewer IDs are just text. The system **never**
 upgrades that claim to independent acceptance.
 
+## Two-reviewer disagreement gate (now implemented)
+
+`python -m reviewer_reconciliation` accepts two independently prepared
+manifests using **this same evidence schema**, checks that they claim
+the same original recording, and reports exact agreements, frame-tolerated
+agreements, incompatible facts, overlapping-but-different HP/energy
+estimates, and observations supplied by only one reviewer. No consensus
+manifest is auto-generated and no matching report authenticates reviewer
+identities. Optionally both reviewers are tested separately against the
+same experimental trace and executed-move companion manifest, without
+changing this comparator. See
+[PAIRED_REVIEWER_VALIDATION](PAIRED_REVIEWER_VALIDATION.md).
+
 ## Acceptance matrix and meaningful negatives
 
 The pure \`mechanics_coverage_ledger\` lays out fifteen unresolved
@@ -216,9 +229,10 @@ Regression tests include:
 2. Supply source-backed initial team/build states as separate verified
    assumptions. For opponent-hidden IV/energy/bench, do not impute unique
    values—enumerate plausible states or compare only observable ranges.
-3. Match the video to a reproducible explicit-action engine run. Today's
-   research runner uses simplified policies and does **not** yet accept a
-   complete replay-specific player-action schedule.
+3. Match the video to a reproducible explicit-action engine run. The
+   `recorded_action_replay` module **now** accepts complete explicit turn
+   actions and sends checkpoint-bound executed move uses to this
+   comparator; its actual rule fidelity is still unverified.
 4. Run the observation comparator for each case, review **mismatches**,
    adjust the simulator and rerun old regression controls.
 5. Add source-backed cases to the matrix, an independent reviewer audit,
