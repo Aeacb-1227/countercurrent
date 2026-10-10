@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from enum import Enum
-from math import floor
+from math import floor, isfinite
 from typing import Any, Mapping, Optional, Sequence, Tuple
 
 
@@ -74,16 +74,24 @@ _DEEP = {
 
 
 def stage_multiplier(stage: int) -> float:
-    if stage < -MAX_STAGE or stage > MAX_STAGE:
+    if type(stage) is not int or stage < -MAX_STAGE or stage > MAX_STAGE:
         raise ValueError("stage must be within -4..+4")
     return (4.0 + stage) / 4.0 if stage >= 0 else 4.0 / (4.0 - stage)
 
 
 def type_effectiveness(attack_type: str, defender_types: Sequence[str]) -> float:
+    # A misspelled or newly introduced unreviewed source type must not be
+    # quietly treated as neutral coverage.
+    if attack_type not in _SUPER:
+        raise ValueError("Unrecognized attack type: " + str(attack_type))
+    if not isinstance(defender_types, (tuple, list)):
+        raise ValueError("Defender types must be an explicit ordered sequence")
     mult = 1.0
     for dt in defender_types:
-        if not dt or dt == "none":
+        if dt == "none":
             continue
+        if dt not in _SUPER:
+            raise ValueError("Unrecognized defender type: " + str(dt))
         if dt in _DEEP.get(attack_type, ()):
             mult *= DEEP_RESISTED
         elif dt in _SUPER.get(attack_type, ()):
@@ -109,6 +117,26 @@ class Move:
     damage_method: Optional[str] = None
     is_mega_move: bool = False
 
+    def __post_init__(self):
+        if (type(self.move_id) is not str or not self.move_id or
+                self.move_type not in _SUPER or
+                type(self.power) not in (float, int) or
+                not isfinite(self.power) or self.power < 0 or
+                type(self.energy_cost) is not int or self.energy_cost < 0 or
+                type(self.energy_gain) is not int or self.energy_gain < 0 or
+                type(self.turns) is not int or self.turns < 1 or
+                type(self.buff_apply_chance) not in (float, int) or
+                not isfinite(self.buff_apply_chance) or
+                not 0 <= self.buff_apply_chance <= 1 or
+                self.buff_target not in (None, "self", "opponent") or
+                type(self.is_mega_move) is not bool):
+            raise ValueError("Malformed move mechanics")
+        for vector in (self.buffs, self.buffs_self, self.buffs_opponent):
+            if (type(vector) is not tuple or len(vector) != 2 or
+                    any(type(stage) is not int or not -4 <= stage <= 4
+                        for stage in vector)):
+                raise ValueError("Malformed source stat-effect vector")
+
     @classmethod
     def from_gm(cls, m: Mapping[str, Any]) -> "Move":
         def vec(v) -> Tuple[int,int]:
@@ -117,7 +145,8 @@ class Move:
         return cls(
             move_id=str(m["moveId"]), move_type=str(m.get("type") or "none"),
             power=float(m.get("power") or 0), energy_cost=int(m.get("energy") or 0),
-            energy_gain=int(m.get("energyGain") or 0), turns=max(1,int(m.get("turns") or 1)),
+            energy_gain=int(m.get("energyGain") or 0),
+            turns=int(m["turns"]) if "turns" in m else 1,
             buff_apply_chance=float(m.get("buffApplyChance") or 0),
             buff_target=m.get("buffTarget"), buffs=vec(m.get("buffs")),
             buffs_self=vec(m.get("buffsSelf")), buffs_opponent=vec(m.get("buffsOpponent")),
@@ -149,6 +178,23 @@ class Combatant:
     switch_cooldown_turns: int = 0
 
     def __post_init__(self) -> None:
+        if (type(self.species_id) is not str or not self.species_id or
+                type(self.types) is not tuple or not 1 <= len(self.types) <= 2 or
+                any(t not in _SUPER for t in self.types) or
+                type(self.attack) not in (int, float) or
+                type(self.defense) not in (int, float) or
+                not isfinite(self.attack) or not isfinite(self.defense) or
+                self.attack <= 0 or self.defense <= 0 or
+                type(self.max_hp) is not int or self.max_hp < 1 or
+                type(self.hp) is not int or
+                type(self.energy) is not int or
+                type(self.shields) is not int or
+                type(self.attack_stage) is not int or
+                type(self.defense_stage) is not int or
+                type(self.shadow) is not bool or
+                type(self.switch_cooldown_turns) is not int or
+                self.switch_cooldown_turns < 0):
+            raise ValueError("Invalid combatant identity, stats or counters")
         if not 0 <= self.energy <= ENERGY_CAP:
             raise ValueError("energy outside 0..100")
         if not 0 <= self.hp <= self.max_hp:
@@ -218,6 +264,11 @@ def ordinary_damage(
         raise SpecialMechanicRequired(f"{move.move_id} uses special damageMethod {move.damage_method}")
     if move.is_mega_move and mega_move_multiplier == 1.0:
         raise SpecialMechanicRequired(f"{move.move_id} is a Mega+ move and requires explicit multiplier")
+    if (type(charge_multiplier) not in (int, float) or
+            not isfinite(charge_multiplier) or charge_multiplier < 0 or
+            type(mega_move_multiplier) not in (int, float) or
+            not isfinite(mega_move_multiplier) or mega_move_multiplier <= 0):
+        raise ValueError("Damage multipliers must be finite and nonnegative")
     stab = STAB if move.move_type in attacker.types else 1.0
     eff = type_effectiveness(move.move_type, defender.types)
     raw = (
