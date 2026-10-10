@@ -35,7 +35,7 @@ def adjudicate_review_pair(left: dict, right: dict, manifest: dict) -> dict:
     if type(manifest) is not dict or set(manifest) != {
         "schema_version", "case_id", "adjudicated_on", "reviewer_a",
         "reviewer_b", "adjudicator_id", "review_a_sha256",
-        "review_b_sha256", "resolutions",
+        "review_b_sha256", "frame_tolerance_ms", "resolutions",
     } or type(manifest["schema_version"]) is not int or (
         manifest["schema_version"] != 1
     ):
@@ -52,6 +52,9 @@ def adjudicate_review_pair(left: dict, right: dict, manifest: dict) -> dict:
     c = _review_id(manifest["adjudicator_id"])
     if c in (a, b):
         raise ValueError("Declared adjudicator must differ from both reviewers")
+    if (type(manifest["frame_tolerance_ms"]) is not int or
+            not 0 <= manifest["frame_tolerance_ms"] <= 2000):
+        raise ValueError("Explicit 0..2000ms frame tolerance required")
     if type(manifest["adjudicated_on"]) is not str:
         raise ValueError("Valid adjudication date required")
     try:
@@ -60,8 +63,10 @@ def adjudicate_review_pair(left: dict, right: dict, manifest: dict) -> dict:
         raise ValueError("Valid adjudication date required") from exc
     pair = reconcile_video_reviews(
         left, right, reviewer_a=a, reviewer_b=b,
-        max_findings=2500,
+        max_findings=2500, frame_tolerance_ms=manifest["frame_tolerance_ms"],
     )
+    if c in {_review_id(i) for i in left["source"]["reviewer_ids"]}:
+        raise ValueError("Adjudicator cannot be an originally declared reviewer")
     if manifest["case_id"] != pair["case_id"] or type(manifest["case_id"]) is not str:
         raise ValueError("Case id changed during adjudication")
     if when < date.fromisoformat(left["observed_date"]):
@@ -96,6 +101,8 @@ def adjudicate_review_pair(left: dict, right: dict, manifest: dict) -> dict:
             if type(frame) is not int or not 0 <= frame <= 86400000:
                 raise ValueError("Selecting a review requires a cited video frame")
             side = "review_a" if decision == "select_review_a" else "review_b"
+            if outstanding[key][side + "_value"] is None:
+                raise ValueError("Cannot select an absent reviewer's observation")
             selected.append({
                 "observation_key": outstanding[key]["observation_key"],
                 "selection_claim_only": side,
@@ -118,6 +125,7 @@ def adjudicate_review_pair(left: dict, right: dict, manifest: dict) -> dict:
         "adjudication_manifest_sha256_not_signature": _digest(manifest),
         "adjudicator_id_claim_unverified": manifest["adjudicator_id"],
         "adjudication_date_claim": manifest["adjudicated_on"],
+        "frame_tolerance_ms": manifest["frame_tolerance_ms"],
         "different_observations_requiring_resolution": len(outstanding),
         "decisions": counts,
         "manual_selections_claims_not_verified": selected,
