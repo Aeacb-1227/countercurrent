@@ -14,6 +14,7 @@ import argparse
 from dataclasses import dataclass
 from hashlib import sha256
 from itertools import combinations
+from heapq import merge
 import json
 from math import ceil, isfinite
 
@@ -463,29 +464,31 @@ def search_traits(catalog: Catalog, request: dict) -> dict:
                 continue
             # Both one- and two-charge variants are retained, even when a
             # specimen would normally want its second charged attack unlocked.
-            for slots in (1, 2):
-                if request.get("charged_slots") not in (None, slots):
+            # Merge two sorted lazy streams instead of first enumerating
+            # every single-charge variant and only then every two-charge one.
+            # That would violate key ordering and make cursor pages miss movesets.
+            singles = ((m,) for m in charged)
+            pairs = combinations(charged, 2)
+            for cmoves in merge(singles, pairs):
+                if request.get("charged_slots") not in (None, len(cmoves)):
                     continue
-                for cmoves in combinations(charged, slots):
-                    if not chosen_moves <= set(cmoves):
-                        continue
-                    key = "|".join((species_id, fast, *cmoves))
-                    if cursor is not None and key <= cursor:
-                        continue
-                    checked_loadouts += 1
-                    row = loadout_traits(catalog, p, fast, cmoves, s,
-                                         coverage_cache=cache)
-                    if not matches(set(row["traits"]), required_l, excluded_l):
-                        continue
-                    if len(results) == n:
-                        more = True
-                        break
-                    # Explicitly link *species* facets for this precise moveset.
-                    row["species_traits"] = s["traits"]
-                    row["source_release_flag"] = s["source_released_flag"]
-                    results.append(row)
-                if more:
+                if not chosen_moves <= set(cmoves):
+                    continue
+                key = "|".join((species_id, fast, *cmoves))
+                if cursor is not None and key <= cursor:
+                    continue
+                checked_loadouts += 1
+                row = loadout_traits(catalog, p, fast, cmoves, s,
+                                     coverage_cache=cache)
+                if not matches(set(row["traits"]), required_l, excluded_l):
+                    continue
+                if len(results) == n:
+                    more = True
                     break
+                # Explicitly link *species* facets for this precise moveset.
+                row["species_traits"] = s["traits"]
+                row["source_release_flag"] = s["source_released_flag"]
+                results.append(row)
             if more:
                 break
         if more:
