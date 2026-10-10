@@ -105,6 +105,26 @@ annotated frames returns \`reason="recorded_actions_exhausted"\` with no
 winner, not a fabricated defeat/victory. A terminal fainted team can
 produce an explicit terminal BattleRecord.
 
+For the standalone local video comparator CLI, serialize the same
+`action_uses` map emitted above as a companion **event list**, without
+modifying or duplicating the original video annotation schema:
+
+~~~python
+events = {"schema_version": 1, "events": [
+    {"checkpoint_index": index, "side": side, "kind": kind,
+     "move_id": move_id}
+    for (index, side, kind), move_id in action_uses.items()
+]}
+with open("/private/actual-used-moves.json", "w", encoding="utf-8") as f:
+    json.dump(events, f)
+~~~
+
+Pass this file as `--action-events` to
+`python -m observational_parity` alongside `--evidence` and `--trace`.
+All private local input files must remain outside the Git checkout.
+These are reviewer/caller-provided actions, **not** authenticated video
+facts or independently proven game behavior.
+
 The experimental mechanics engine still conservatively refuses a
 post-charge swap while a Fast Attack is pending. That choice is an
 **unverified rule assumption** and footage proving otherwise should
