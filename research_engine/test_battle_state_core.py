@@ -135,6 +135,14 @@ class BattleStateCoreTests(unittest.TestCase):
              "energyGain": 7, "turns": 0},
             {"moveId": "BAD", "type": "normal", "power": 10,
              "energyGain": 7, "turns": -1},
+            {"moveId": "BAD", "type": "normal", "power": 10,
+             "energyGain": 7, "turns": 1.5},
+            {"moveId": "BAD", "type": "normal", "power": 10,
+             "energyGain": 7.5, "turns": 1},
+            {"moveId": "BAD", "type": "normal", "power": 10,
+             "energy": 35, "turns": 1, "buffs": [1.5, 0]},
+            {"moveId": "BAD", "type": "normal", "power": 10,
+             "energy": 35, "turns": 1, "isMegaMove": "false"},
         ):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 Move.from_gm(bad)
