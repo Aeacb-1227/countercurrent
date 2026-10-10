@@ -134,6 +134,18 @@ cannot certify competitive performance, and no generated cells assert
 live-format legality or actual owned Pokémon. No personal collection,
 movesets, or battle results are sent or stored by the stat precomputer.
 
+## Experimental phase-by-phase full-team trace comparison
+
+The research 3v3 engine now emits non-invasive per-phase state snapshots of
+all six Pokémon, stored energy, shields, move stages, swap clocks and Fast
+Attack clocks. A strict comparator can locate mismatched fields/turns against
+an independently reviewed reference trace. **Synthetic self-consistency tests
+are not independent Pokémon GO replay parity.** No results from this engine
+are currently eligible for strategic rankings.
+
+See [phase trace comparator and evidence requirements](docs/PHASE_TRACE_PARITY.md)
+and the open [2026 mechanics parity blocker](https://github.com/Aeacb-1227/countercurrent/issues/29).
+
 ## Run locally
 
 Requirements: Python 3.12+; the core tools use the Python standard library.
