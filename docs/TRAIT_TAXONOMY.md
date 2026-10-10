@@ -176,8 +176,12 @@ and the selected charged move IDs—not by rating, usage or strength.
 
 At most 200 results per page are emitted. If more hits exist, the response
 gives "has_more_matching_results" and "next_cursor". Copy the exact
-"canonical_source_sha256" into "expected_source_sha256" and use that cursor
-with the **same query** to retrieve the next page. Stale hashes are rejected.
+"canonical_source_sha256" into "expected_source_sha256" **and**
+"query_sha256" into "expected_query_sha256" before paging. The cursor is
+bound to the **normalized complete filter query** (page size may change).
+A changed source or changed query is rejected rather than silently omitting
+previous results. These SHA fingerprints protect against accidental changes;
+they are not authentication signatures.
 No apparent page is called complete when further results remain.
 The full source species/form count is always reported as an audit anchor.
 
