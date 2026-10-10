@@ -28,6 +28,17 @@ inventory, or proprietary sources to this private or any public repository.
 
 ## 1. Resolve differences without overwriting source testimony
 
+An optional pending-only checklist generator prints the exact SHA256
+references for all detected differences without filling in video proof or
+choosing either reviewer. It is read-only and starts every decision as
+`unresolved`. Supply `--review-a`, `--review-b`,
+`--prepare-unresolved-template`, `--reviewer-a`, `--reviewer-b`,
+`--adjudicator-id` and `--adjudicated-on` to
+`python -m reviewer_adjudication`. Save the output as a separate local
+JSON file outside Git, inspect the actual video, edit the decisions, and
+then run the audited adjudication command below. An unresolved template
+does not certify any observations.
+
 Run the existing paired-review CLI with `--review-a`, `--review-b`,
 the two reviewers' declared IDs and a **fixed 250ms frame tolerance**.
 It returns a canonical digest of each review and `unresolved_findings`.
