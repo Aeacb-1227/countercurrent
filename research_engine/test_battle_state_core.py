@@ -81,6 +81,28 @@ class BattleStateCoreTests(unittest.TestCase):
         self.assertTrue(r.b.fainted)
         self.assertEqual(r.second_damage,0)
 
+    def test_already_fainted_actors_cannot_initiate_or_receive_attacks(self):
+        # Distinguish a simultaneous KO (both start alive; both complete)
+        # from an impossible new attack from/to a Pokémon at 0 HP.
+        live_a, live_b = mon(name="a"), mon(name="b")
+        faint_a = live_a.with_hp_delta(-live_a.max_hp)
+        faint_b = live_b.with_hp_delta(-live_b.max_hp)
+        charged = Move("CHARGED", "normal", 50, energy_cost=35)
+        fast = Move("FAST", "normal", 6, energy_gain=8, turns=1)
+        for attacker, defender in (
+            (faint_a, live_b), (live_a, faint_b),
+        ):
+            with self.subTest(phase="charged", attacker=attacker.hp,
+                              defender=defender.hp):
+                with self.assertRaises(ValueError):
+                    resolve_charged_move(attacker, defender, charged)
+        for a, b in ((faint_a, live_b), (live_a, faint_b)):
+            with self.subTest(phase="fast", a=a.hp, b=b.hp):
+                with self.assertRaises(ValueError):
+                    resolve_simultaneous_fast_moves(a, fast, b, fast)
+        with self.assertRaises(ValueError):
+            resolve_charged_exchange(faint_a, charged, live_b, charged)
+
     def test_obstruct_applies_one_stage_to_each_target_not_double_self(self):
         # PvPoke source includes BOTH legacy buffs and explicit target vectors.
         # Treat explicit buffsSelf/buffsOpponent as authoritative for 'both'.

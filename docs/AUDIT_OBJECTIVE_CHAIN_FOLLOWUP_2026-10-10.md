@@ -140,6 +140,37 @@ level-50 13 HP, IV optimizer propagation, 4,096-IV precompute cache
 contents and a computed comparison against legacy v1 cache digests.
 No pinned source JSON, ownership, or strategic rankings changed.
 
+### 5. Already-fainted combatants could perform new attacks
+
+**Code:** `research_engine/battle_state_core.py::resolve_charged_move`,
+`resolve_simultaneous_fast_moves`, and `resolve_charged_exchange`.
+
+The transition primitives accepted initial `Combatant.hp=0` and
+could damage or drain the opposing combatant and award energy to an already
+fainted attacker. Fainted targets also accepted additional new attacks.
+This violates the ordinary battle-state precondition that both combatants
+must be alive **before** starting an attack; it is distinct from lawful
+simultaneous Fast Attack completions, where two previously alive
+combatants damage and faint each other during one joint resolution.
+
+**Reproduction:** initialize a legal battle combatant with HP reduced to
+zero and call `resolve_charged_move` or
+`resolve_simultaneous_fast_moves` with an alive second combatant, or
+enter a charged exchange with a fainted combatant. Before correction
+those calls did not fail closed.
+
+**Regression-first evidence:** [red GitHub CI run 38082996468]
+(https://github.com/Aeacb-1227/countercurrent/actions/runs/38082996468)
+passed 337 core tests; the newly added research test exposed four invalid
+charge/fast combinations and an invalid charged exchange (four assertion
+failures and one error within 153 research tests).
+
+**Correction:** reject any already-fainted participating combatant at the
+transition boundary, without changing joint resolution of two initially
+alive Fast Attacks or the existing CMP second-charge cancellation after a
+first-charge KO. The larger action scheduling engine remains experimental
+and requires real-game replay parity.
+
 ### Earlier audit branch reclassified (not a demonstrated bug)
 
 The original `audit/objective-fact-chain-pass` commit

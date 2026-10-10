@@ -347,6 +347,8 @@ def resolve_charged_move(
 ) -> ChargedResolution:
     if not move.is_charged:
         raise ValueError("move is not charged")
+    if attacker.fainted or defender.fainted:
+        raise ValueError("Fainted combatant cannot initiate or receive a new Charged Attack")
     if type(shield) is not bool or (
             effect_applies is not None and type(effect_applies) is not bool):
         raise ValueError("Shield and effect branch selections must be booleans")
@@ -382,6 +384,8 @@ def resolve_charged_move(
 
 
 def resolve_simultaneous_fast_moves(a: Combatant, move_a: Move, b: Combatant, move_b: Move) -> FastResolution:
+    if a.fainted or b.fainted:
+        raise ValueError("Fainted combatant cannot resolve a new Fast Attack")
     if not move_a.is_fast or not move_b.is_fast:
         raise ValueError("both moves must be fast moves")
     # Fast damage and energy finishing on the same turn resolve together. Compute both damages from
@@ -415,6 +419,8 @@ def resolve_charged_exchange(
     effect_b: Optional[bool] = None,
     tie_breaker: Optional[str] = None,
 ) -> ChargedExchangeResolution:
+    if a.fainted or b.fainted:
+        raise ValueError("Fainted combatants cannot enter a Charged Attack exchange")
     order = cmp_order(a, b, tie_breaker=tie_breaker)
     states = {"a": a, "b": b}
     moves = {"a": move_a, "b": move_b}
