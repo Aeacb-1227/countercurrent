@@ -111,8 +111,9 @@ Using literal recorded actions prevents four different false positives:
 3. Assuming the opponent always selects first available swap target.
 4. Attributing a simulation-policy mismatch to Niantic's turn mechanics.
 
-The module's tests cover specific move selection, a protected undercharged
-attack, Fast Attack queue continuation, a CMP tie order, ordinary versus
+The module's tests cover specific move selection, shielded charge resolution, **rejection of an
+unverified undercharge strength**, Fast Attack queue continuation,
+declared CMP tie order, ordinary versus
 zero-turn swaps, forced selection, rejected unknown or impossible actions,
 no-shield availability and explicit no-ranking results.
 
