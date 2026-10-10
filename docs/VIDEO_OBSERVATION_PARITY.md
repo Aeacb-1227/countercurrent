@@ -43,13 +43,24 @@ Observation types:
 | \`active_hp_range\` | A *range* estimated from an HP bar | Active HP within bounds |
 | \`energy_range\` (side a) | Bar estimate or counted Fast Attacks | Own energy within bounds |
 | \`energy_range\` (side b) | Explicitly **inferred** from Fast Attack counting | Opponent energy within bounds |
-| \`revealed_fast_move\` | Directly observed attack | Selected active Fast Attack ID |
-| \`revealed_charged_move\` | Directly observed Charged Attack | Attack within selected active Charged Attack slots |
+| `revealed_fast_move` | Directly observed attack start | Recorded Fast Attack start at `after_fast_resolution`, not merely an equipped move |
+| `revealed_charged_move` | Directly observed Charged Attack | Actual resolved cast at `after_charged`, not merely an equipped move |
 
 Side **a** is always the player's recording viewpoint; side **b** is
 the opposing trainer. Hidden opponent energy is never accepted as
 \`direct_frame\`. Bench Pokémon, exact IVs, hidden moves, unrevealed
 energy and guessed win rates are not valid observation kinds.
+
+**Move-use evidence is mandatory for both revealed-move dimensions.** An
+equipped attack is not proof it was used. Pass a separate
+`action_uses={(checkpoint_index, side, kind): exact_move_id}` mapping to
+`compare_video_observations`. Without the corresponding recorded action,
+the observed move fails as `executed_move_not_proven_at_checkpoint`.
+Resolved Charged Attacks must be tied to `after_charged`, and Fast Attack
+starts to `after_fast_resolution`. The recorded-action scheduler emits
+these checkpoint-bound events through its `action_observer`. Casts
+canceled by a prior CMP knockout are never emitted. User-supplied events
+are still not independently authenticated live-game evidence.
 
 Manual alignment to a checkpoint ordinal, PvP turn and phase **is a
 reviewer assertion**. The comparator detects mismatched ordinals, turns,

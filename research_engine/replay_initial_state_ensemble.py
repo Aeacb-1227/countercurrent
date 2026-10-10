@@ -194,13 +194,17 @@ def run_initial_state_ensemble(
             initial_state, sort_keys=True, separators=(",", ":"),
         ).encode("utf-8")).hexdigest()
         trace = []
+        actual_move_uses = {}
         try:
             record = run_recorded_actions(
                 aa, bb, frames, chance_seed=chance_seed,
                 phase_observer=lambda phase, sa, sb, turn:
                     trace.append(capture_phase(phase, sa, sb, turn)),
+                action_observer=lambda index, side, kind, move_id:
+                    actual_move_uses.__setitem__((index, side, kind), move_id),
             )
-            comparison = compare_video_observations(evidence, trace)
+            comparison = compare_video_observations(
+                evidence, trace, action_uses=actual_move_uses)
         except (ValueError, SpecialMechanicRequired) as exc:
             errors += 1
             reports.append({

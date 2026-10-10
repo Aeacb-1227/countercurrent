@@ -147,6 +147,7 @@ def run_recorded_actions(
     *,
     chance_seed: int | None = None,
     phase_observer: Callable[[str, SideState, SideState, int], None] | None = None,
+    action_observer: Callable[[int, str, str, str], None] | None = None,
 ) -> BattleRecord:
     """Run only recorded actions; unknown future turns end as incomplete.
 
@@ -163,10 +164,13 @@ def run_recorded_actions(
     rng = Random(chance_seed) if chance_seed is not None else None
     events = []
     elapsed = 0
+    emitted_checkpoints = 0
 
     def emit(phase):
+        nonlocal emitted_checkpoints
         if phase_observer is not None:
             phase_observer(phase, a, b, elapsed)
+        emitted_checkpoints += 1
 
     for frame in frames:
         if not a.remaining or not b.remaining:
@@ -185,15 +189,22 @@ def run_recorded_actions(
         emit("after_voluntary_swaps")
 
         # Fast Attacks begin on their declared turn and may finish during
-        # the other trainer's Charged Attack. Both sides' starts are known.
+        # the other trainer's Charged Attack. Capture the actual selected
+        # start, not merely a Fast Attack equipped on the Pokémon.
+        fast_starts = []
         if frame.a.mode == "fast":
-            a = replace(a, pending_fast=_fast(a).turns)
+            fast = _fast(a)
+            fast_starts.append(("a", fast.move_id))
+            a = replace(a, pending_fast=fast.turns)
         if frame.b.mode == "fast":
-            b = replace(b, pending_fast=_fast(b).turns)
+            fast = _fast(b)
+            fast_starts.append(("b", fast.move_id))
+            b = replace(b, pending_fast=fast.turns)
 
         pa = _response_policy(a, frame.a, incoming=cb is not None)
         pb = _response_policy(b, frame.b, incoming=ca is not None)
         if ca or cb:
+            actual_casts = []
             if (ca and cb and
                     a.current.combatant.attack == b.current.combatant.attack and
                     frame.cmp_tie_winner is None):
@@ -207,17 +218,27 @@ def run_recorded_actions(
                     p_actor = replace(_BASE, undercharge=frame.a.undercharge)
                     a, b, event = _charge(a, b, ca, p_actor, pb, rng)
                     events.append("a:recorded_" + event + f":turn={elapsed + 1}")
+                    actual_casts.append(("a", event.split(":", 2)[1]))
                 elif who == "b" and cb and a.current.combatant.hp and b.current.combatant.hp:
                     p_actor = replace(_BASE, undercharge=frame.b.undercharge)
                     b, a, event = _charge(b, a, cb, p_actor, pa, rng)
                     events.append("b:recorded_" + event + f":turn={elapsed + 1}")
+                    actual_casts.append(("b", event.split(":", 2)[1]))
             emit("after_charged")
+            if action_observer is not None:
+                for side, move_id in actual_casts:
+                    action_observer(emitted_checkpoints - 1, side,
+                                    "revealed_charged_move", move_id)
         else:
             if (frame.a.post_charge_target is not None or
                     frame.b.post_charge_target is not None):
                 raise ValueError("Post-charge window requested with no Charged Attack")
         a, b = _fast_completions(a, b)
         emit("after_fast_resolution")
+        if action_observer is not None:
+            for side, move_id in fast_starts:
+                action_observer(emitted_checkpoints - 1, side,
+                                "revealed_fast_move", move_id)
         a, b = a.tick(), b.tick()
         elapsed += 1
         emit("after_tick")

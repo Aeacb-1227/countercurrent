@@ -61,15 +61,23 @@ with open("/private/recorded-actions.json", encoding="utf-8") as f:
 # The caller supplies *explicit* verified initial SideState instances.
 # Never import an unverified private account roster automatically.
 states = []
+action_uses = {}
 result = run_recorded_actions(
     starting_side_a, starting_side_b, frames,
     phase_observer=lambda phase, a, b, turn:
         states.append(capture_phase(phase, a, b, turn)),
+    action_observer=lambda index, side, kind, move_id:
+        action_uses.__setitem__((index, side, kind), move_id),
 )
 ~~~
 
 The \`states\` array can be compared against video annotations with the
-already-existing \`observational_parity.compare_video_observations\`.
+already-existing \`observational_parity.compare_video_observations\`. Supply
+`action_uses=action_uses` when comparing footage. An attack being
+equipped no longer suffices: only an actually executed selected Charged
+Attack or a recorded Fast Attack start meets a directly observed move
+annotation. A selected CMP attack canceled by a prior knockout is not
+recorded as cast. This remains an experimental trace, not Niantic parity.
 For a complete live replay, **frames from the actual recording must be
 accurately annotated**, including difficult same-turn ordering choices.
 

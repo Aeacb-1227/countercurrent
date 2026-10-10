@@ -17,6 +17,19 @@ from observational_parity import (
 )
 
 
+# The legacy synthetic policy fixture explicitly throws on the first
+# after_charged checkpoint. Passing a move-use event is necessary: a move
+# merely being EQUIPPED is not proof it appeared in the battle footage.
+_COMPARE_RAW = compare_video_observations
+
+
+def compare_video_observations(evidence, states, **kwargs):
+    kwargs.setdefault("action_uses", {
+        (1, "a", "revealed_charged_move"): "CHARGE",
+    })
+    return _COMPARE_RAW(evidence, states, **kwargs)
+
+
 FAST = Move("FAST", "normal", 5, energy_gain=10, turns=2)
 CHARGE = Move("CHARGE", "normal", 50, energy_cost=30)
 STAY = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
@@ -117,6 +130,29 @@ class VideoObservationalParityTests(unittest.TestCase):
         self.assertFalse(report["manual_phase_alignment_confirmed_by_external_authority"])
         self.assertFalse(report["independently_certified_real_game_parity"])
         self.assertFalse(report["hidden_bench_HP_energy_IVs_inferred"])
+
+
+    def test_equipped_is_not_executed_and_cast_checkpoints_are_strict(self):
+        request = fixture(self.states)
+        missing = _COMPARE_RAW(request, self.states)
+        self.assertFalse(missing["all_provided_observations_match"])
+        self.assertEqual(missing["observations_failed"], 1)
+        self.assertEqual(missing["discrepancies"][0]["reason"],
+                         "executed_move_not_proven_at_checkpoint")
+        wrong = _COMPARE_RAW(request, self.states, action_uses={
+            (1, "a", "revealed_charged_move"): "WRONG_CHARGED_ATTACK",
+        })
+        self.assertEqual(wrong["observations_failed"], 1)
+        self.assertEqual(wrong["discrepancies"][0]["actual_engine_value_or_alignment"],
+                         "WRONG_CHARGED_ATTACK")
+        with self.assertRaisesRegex(ValueError, "checkpoint-bound"):
+            _COMPARE_RAW(request, self.states, action_uses={
+                (0, "a", "revealed_charged_move"): "CHARGE",
+            })
+        with self.assertRaisesRegex(ValueError, "checkpoint-bound"):
+            _COMPARE_RAW(request, self.states, action_uses={
+                (1, "a", "revealed_charged_move"): True,
+            })
 
     def test_real_observation_mismatch_and_video_frame_location(self):
         request = fixture(self.states)
@@ -317,7 +353,12 @@ class VideoObservationalParityTests(unittest.TestCase):
             with redirect_stdout(output):
                 self.assertEqual(main([
                     "--evidence", str(evidence_path), "--trace", str(trace_path)]), 0)
-            self.assertTrue(json.loads(output.getvalue())["all_provided_observations_match"])
+            report = json.loads(output.getvalue())
+            # The trace JSON alone cannot authenticate a move being cast;
+            # CLI must fail closed, rather than treating equipped as used.
+            self.assertFalse(report["all_provided_observations_match"])
+            self.assertEqual(report["discrepancies"][0]["reason"],
+                             "executed_move_not_proven_at_checkpoint")
         source_checkout_file = Path(__file__).resolve().parent.parent / "data" / "pvpoke" / "gamemaster.json"
         with self.assertRaisesRegex(ValueError, "Git checkout"):
             _private_read(str(source_checkout_file))

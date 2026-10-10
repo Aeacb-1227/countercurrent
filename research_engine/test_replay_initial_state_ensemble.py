@@ -84,6 +84,26 @@ class ReplayInitialStateEnsembleTests(unittest.TestCase):
         self.assertFalse(report["independently_certified_real_game_parity"])
         self.assertFalse(report["eligible_for_strategic_ranking"])
 
+
+    def test_ensemble_replays_observed_cast_not_just_equipped_move(self):
+        a, b = side("a"), side("b")
+        annotated = footage()
+        annotated["observations"].append({
+            "checkpoint_index": 2, "turn": 0, "phase": "after_charged",
+            "frame_time_ms": 500, "side": "a",
+            "kind": "revealed_charged_move", "value": "CHARGE",
+            "basis": "synthetic_fixture",
+        })
+        results = run_initial_state_ensemble(
+            a, b, recorded(), annotated, (axis(30, base=a),))
+        self.assertEqual(results["matched_hypotheses"], 1)
+        # A move cannot pass simply because the user wrote it in the
+        # footage annotations or because it is on the equipped loadout.
+        annotated["observations"][-1]["value"] = "NEVER_CAST"
+        results = run_initial_state_ensemble(
+            a, b, recorded(), annotated, (axis(30, base=a),))
+        self.assertEqual(results["contradicted_hypotheses"], 1)
+
     def test_illegal_action_in_branch_is_not_discarded_as_inconsistent_evidence(self):
         a, b = side("a"), side("b")
         report = run_initial_state_ensemble(

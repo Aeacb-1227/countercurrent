@@ -205,6 +205,7 @@ def _outcome(row: dict, state: dict) -> tuple[bool, object]:
 
 
 def compare_video_observations(evidence: dict, trace: list[dict], *,
+                               action_uses: dict[tuple[int, str, str], str] | None = None,
                                max_discrepancies: int = 100,
                                media_digest_locally_checked: bool = False) -> dict:
     """Compare only explicit observed facts, never full internal/hidden state.
@@ -217,6 +218,24 @@ def compare_video_observations(evidence: dict, trace: list[dict], *,
     if type(trace) is not list or not trace:
         raise ValueError("A nonempty simulator phase trace is required")
     _validate_trace(trace)
+    # Equipped moves are only possible actions, not proof that an attack was
+    # USED on screen. A cast/fast-start must be tied to a particular replay
+    # checkpoint before a visible move-use annotation can pass.
+    if action_uses is None:
+        action_uses = {}
+    if type(action_uses) is not dict:
+        raise ValueError("Executed move events must be an explicit mapping")
+    move_phases = {
+        "revealed_fast_move": "after_fast_resolution",
+        "revealed_charged_move": "after_charged",
+    }
+    for key, move_id in action_uses.items():
+        if (type(key) is not tuple or len(key) != 3 or
+                type(key[0]) is not int or not 0 <= key[0] < len(trace) or
+                key[1] not in ("a", "b") or key[2] not in move_phases or
+                type(move_id) is not str or not move_id or
+                trace[key[0]]["phase"] != move_phases[key[2]]):
+            raise ValueError("Invalid checkpoint-bound actual move event")
     _int(max_discrepancies, "max_discrepancies", 1, 2500)
     if type(media_digest_locally_checked) is not bool:
         raise ValueError("Media digest check must be an explicit boolean")
@@ -236,7 +255,18 @@ def compare_video_observations(evidence: dict, trace: list[dict], *,
                 actual = {"turn": checkpoint["turn"], "phase": checkpoint["phase"]}
             else:
                 ok, actual = _outcome(row, checkpoint)
-                if not ok:
+                if row["kind"] in ("revealed_fast_move", "revealed_charged_move"):
+                    event = action_uses.get((index, row["side"], row["kind"]))
+                    if event is None:
+                        issue = "executed_move_not_proven_at_checkpoint"
+                        actual = "no_checkpoint_bound_executed_move_event"
+                    else:
+                        # The recorded attack must match the video AND be a
+                        # source-equipped move on that active team member.
+                        actual = event
+                        if not ok or event != row["value"]:
+                            issue = "observed_dimension_mismatch"
+                elif not ok:
                     issue = "observed_dimension_mismatch"
         counter = by_kind[row["kind"]]
         counter["checked"] += 1
@@ -275,6 +305,7 @@ def compare_video_observations(evidence: dict, trace: list[dict], *,
         "observations_failed": len(evidence["observations"]) - passed,
         "observed_dimensions": {k: v for k, v in by_kind.items() if v["checked"]},
         "all_provided_observations_match": passed == len(evidence["observations"]),
+        "executed_move_evidence_caller_supplied_not_authenticated": True,
         "discrepancies": findings,
         "truncated_discrepancies": (
             len(evidence["observations"]) - passed > len(findings)),
@@ -285,8 +316,9 @@ def compare_video_observations(evidence: dict, trace: list[dict], *,
         "eligible_for_strategic_ranking": False,
         "warning": ("Match means only these manually aligned visible/derived "
                     "observations agree with an experimental simulator trace. "
-                    "No unobserved energy, bench Pokémon, IVs, battle policy or "
-                    "game replay authenticity was certified."),
+                    "Equipped moves without checkpoint-bound executions do not prove "
+                    "an attack was used. No unobserved energy, bench Pokémon, "
+                    "IVs, battle policy or game replay authenticity was certified."),
     }
 
 
