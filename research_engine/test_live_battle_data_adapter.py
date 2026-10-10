@@ -75,6 +75,27 @@ class AdapterTests(unittest.TestCase):
         self.assertLessEqual(rec.wall_fraction, 1)
         self.assertFalse(rec.requires_state_simulator)
 
+    def test_obstruct_dual_target_is_both_buff_and_debuff(self):
+        # PvPoke's OBSTRUCT has redundant legacy 'buffs' and the actual
+        # explicit buffsSelf/buffsOpponent vectors, with buffTarget='both'.
+        gm = fixture_gm()
+        gm["moves"].append({
+            "moveId": "OBSTRUCT", "type": "dark", "power": 15,
+            "energy": 40, "turns": 1, "buffApplyChance": "1",
+            "buffTarget": "both", "buffs": [0, 1],
+            "buffsSelf": [0, 1], "buffsOpponent": [0, -1],
+        })
+        gm["pokemon"][0]["chargedMoves"].append("OBSTRUCT")
+        adapter = LiveBattleDataAdapter(gm, parse_cpms(CPMS_JS))
+        rec = adapter.derive_mechanical_record(
+            gm["pokemon"][0], "FAST_A", ("OBSTRUCT", "CHARGE_A")
+        )
+        self.assertTrue(rec.guaranteed_self_buff)
+        self.assertTrue(rec.guaranteed_opponent_debuff)
+        self.assertFalse(rec.self_debuff_present)
+        self.assertEqual(adapter._buff_vectors(gm["moves"][-1]),
+                         ((0.0, 1.0), (0.0, -1.0)))
+
     def test_static_calibration_preserves_direction(self):
         ad = LiveBattleDataAdapter(fixture_gm(), parse_cpms(CPMS_JS))
         u, _ = ad.broad_gl_universe()
