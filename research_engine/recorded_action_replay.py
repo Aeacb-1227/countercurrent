@@ -40,6 +40,12 @@ class TurnAction:
         if self.mode == "charge":
             if type(self.move_id) is not str or not self.move_id:
                 raise ValueError("Charge actions need an exact move ID")
+            if self.undercharge:
+                # The ordinary research runner currently hardcodes one
+                # 50%-damage undercharge example. A real recording does not
+                # imply this exact coefficient; do not silently reuse it.
+                raise SpecialMechanicRequired(
+                    "Exact undercharge damage strength is not replay-verified")
         elif self.move_id is not None or self.undercharge:
             raise ValueError("Non-charge action cannot contain move or undercharge")
         if self.mode == "swap":
@@ -60,7 +66,7 @@ class TurnFrame:
     turn: int
     a: TurnAction
     b: TurnAction
-    cmp_tie_winner: str = "a"
+    cmp_tie_winner: str | None = None
     forced_a_target: int | None = None
     forced_b_target: int | None = None
 
@@ -68,7 +74,7 @@ class TurnFrame:
         if (type(self.turn) is not int or self.turn < 0 or
                 not isinstance(self.a, TurnAction) or
                 not isinstance(self.b, TurnAction) or
-                self.cmp_tie_winner not in ("a", "b")):
+                self.cmp_tie_winner not in (None, "a", "b")):
             raise ValueError("Invalid recorded turn frame")
         for idx in (self.forced_a_target, self.forced_b_target):
             if idx is not None and (type(idx) is not int or idx not in (0, 1, 2)):
@@ -188,10 +194,14 @@ def run_recorded_actions(
         pa = _response_policy(a, frame.a, incoming=cb is not None)
         pb = _response_policy(b, frame.b, incoming=ca is not None)
         if ca or cb:
+            if (ca and cb and
+                    a.current.combatant.attack == b.current.combatant.attack and
+                    frame.cmp_tie_winner is None):
+                raise ValueError("Unobserved CMP tie order cannot be guessed")
             order = (("a", "b") if ca and not cb else
                      ("b", "a") if cb and not ca else
                      cmp_order(a.current.combatant, b.current.combatant,
-                               tie_breaker=frame.cmp_tie_winner))
+                               tie_breaker=frame.cmp_tie_winner or "a"))
             for who in order:
                 if who == "a" and ca and a.current.combatant.hp and b.current.combatant.hp:
                     p_actor = replace(_BASE, undercharge=frame.a.undercharge)
@@ -260,7 +270,7 @@ def frames_from_json(raw: dict) -> tuple[TurnFrame, ...]:
             sides.append(TurnAction(**action))
         parsed.append(TurnFrame(
             entry["turn"], sides[0], sides[1],
-            cmp_tie_winner=entry.get("cmp_tie_winner", "a"),
+            cmp_tie_winner=entry.get("cmp_tie_winner"),
             forced_a_target=entry.get("forced_a_target"),
             forced_b_target=entry.get("forced_b_target"),
         ))
