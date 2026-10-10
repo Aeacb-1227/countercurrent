@@ -81,6 +81,79 @@ class BattleStateCoreTests(unittest.TestCase):
         self.assertTrue(r.b.fainted)
         self.assertEqual(r.second_damage,0)
 
+    def test_obstruct_applies_one_stage_to_each_target_not_double_self(self):
+        # PvPoke source includes BOTH legacy buffs and explicit target vectors.
+        # Treat explicit buffsSelf/buffsOpponent as authoritative for 'both'.
+        obstruct = Move.from_gm({
+            "moveId": "OBSTRUCT", "type": "dark", "power": 15,
+            "energy": 40, "turns": 1,
+            "buffs": [0, 1], "buffsSelf": [0, 1],
+            "buffsOpponent": [0, -1], "buffTarget": "both",
+            "buffApplyChance": "1",
+        })
+        a = mon(energy=100)
+        b = mon(shields=1)
+        result = resolve_charged_move(a, b, obstruct, shield=True)
+        self.assertEqual(result.attacker.defense_stage, 1)
+        self.assertEqual(result.defender.defense_stage, -1)
+        self.assertEqual(result.defender.shields, 0)
+        self.assertEqual(result.defender.hp, b.hp - 1)
+        # Repeated uses stack one stage per actual cast rather than +2.
+        again = resolve_charged_move(
+            result.attacker.with_energy_delta(40),
+            result.defender.with_hp_delta(10), obstruct,
+        )
+        self.assertEqual(again.attacker.defense_stage, 2)
+        self.assertEqual(again.defender.defense_stage, -2)
+
+    def test_both_target_without_explicit_vectors_rejected(self):
+        invalid = Move("BOTH", "dark", 15, energy_cost=40,
+                       buffs=(0, 1), buff_target="both",
+                       buff_apply_chance=1)
+        with self.assertRaisesRegex(Exception, "Both-target"):
+            resolve_charged_move(mon(), mon(), invalid)
+
+    def test_unknown_types_and_impossible_stats_fail_closed(self):
+        for attack, defender in (
+            ("madeup", ("fire",)), ("fire", ("madeup",)),
+            ("fire", (None,)),
+        ):
+            with self.subTest((attack, defender)), self.assertRaises(ValueError):
+                type_effectiveness(attack, defender)
+        # Pinned monotypes use a supported "none" secondary sentinel.
+        self.assertAlmostEqual(type_effectiveness("water", ("fire", "none")),
+                               SUPER_EFFECTIVE)
+        for atk, defense in ((float("nan"), 100), (100, float("inf")),
+                             (100, 0), (-2, 100)):
+            with self.subTest((atk, defense)), self.assertRaises(ValueError):
+                Combatant("invalid", ("normal",), atk, defense, 100, 100)
+        for power in (float("nan"), float("inf"), -5):
+            with self.subTest(power=power), self.assertRaises(ValueError):
+                Move("BAD", "normal", power, energy_cost=35)
+        for bad in (
+            {"moveId": "BAD", "type": "normal", "power": 10,
+             "energyGain": 7, "turns": 0},
+            {"moveId": "BAD", "type": "normal", "power": 10,
+             "energyGain": 7, "turns": -1},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                Move.from_gm(bad)
+
+    def test_negative_damage_cannot_heal_opponent(self):
+        a, b = mon(), mon()
+        move = Move("CHARGE", "normal", 70, energy_cost=35)
+        for kw in ({"charge_multiplier": -1}, {"mega_move_multiplier": -1},
+                   {"charge_multiplier": float("nan")},
+                   {"mega_move_multiplier": float("inf")},):
+            with self.subTest(kw=kw), self.assertRaises(ValueError):
+                ordinary_damage(a, b, move, **kw)
+        # Undercharge to zero is explicitly representable as minimum damage.
+        self.assertEqual(ordinary_damage(a, b, move, charge_multiplier=0), 1)
+        with self.assertRaises(ValueError):
+            stage_multiplier(0.5)
+        with self.assertRaises(ValueError):
+            stage_multiplier(True)
+
     def test_voluntary_swap_cost_and_post_charge_exception(self):
         a=mon()
         x,cost=voluntary_swap(a)
