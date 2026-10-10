@@ -95,15 +95,17 @@ class TraitIndexTests(unittest.TestCase):
     def test_lexical_paging_is_lossless_across_single_and_dual_charge_sets(self):
         base = {"species_id": "dunsparce", "fast_move": "BITE", "limit": 2}
         expected = []
-        cursor, digest = None, None
+        cursor, digest, fingerprint = None, None, None
         pages = 0
         while True:
             query = dict(base)
             if cursor is not None:
                 query["cursor"] = cursor
                 query["expected_source_sha256"] = digest
+                query["expected_query_sha256"] = fingerprint
             output = search_traits(self.catalog, query)
             digest = output["canonical_source_sha256"]
+            fingerprint = output["query_sha256"]
             pages += 1
             expected.extend(x["key"] for x in output["results"])
             if not output["has_more_matching_results"]:
@@ -116,6 +118,29 @@ class TraitIndexTests(unittest.TestCase):
         self.assertEqual(len(set(expected)), 6)
         self.assertIn("dunsparce|BITE|DRILL_RUN", expected)
         self.assertIn("dunsparce|BITE|DRILL_RUN|ROCK_SLIDE", expected)
+
+    def test_cursor_fails_closed_after_filter_change(self):
+        first = search_traits(self.catalog, {
+            "species_id": "dunsparce", "fast_move": "BITE", "limit": 1,
+        })
+        self.assertTrue(first["has_more_matching_results"])
+        base = {
+            "species_id": "dunsparce", "fast_move": "BITE", "limit": 1,
+            "cursor": first["next_cursor"],
+            "expected_source_sha256": first["canonical_source_sha256"],
+            "expected_query_sha256": first["query_sha256"],
+        }
+        second = search_traits(self.catalog, base)
+        self.assertNotEqual(first["results"][0]["key"],
+                            second["results"][0]["key"])
+        with self.assertRaisesRegex(ValueError, "query changed"):
+            search_traits(self.catalog, {
+                **base,
+                "require_loadout_traits": ["first_charge_le_10_turns"],
+            })
+        # A caller can change *page size* without altering the filter.
+        bigger = search_traits(self.catalog, {**base, "limit": 10})
+        self.assertTrue(bigger["results"])
 
     def test_species_query_scans_all_without_rank_or_ownership(self):
         out = search_traits(self.catalog, {
