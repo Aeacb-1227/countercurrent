@@ -56,6 +56,71 @@ def capture_phase(phase: str, a, b, turn: int) -> dict:
     return {"phase": phase, "turn": turn, "a": side(a), "b": side(b)}
 
 
+
+def _validate_trace(trace: list[dict]) -> None:
+    """Reject partial snapshots that could otherwise appear perfectly equal."""
+    side_keys = {"active", "shields", "switch_clock", "pending_fast",
+                 "swaps_used", "members"}
+    member_keys = {"species_id", "types", "attack", "defense",
+                   "hp", "max_hp", "energy", "attack_stage",
+                   "defense_stage", "shadow", "fast_move_id",
+                   "charged_move_ids", "special_state_type", "special_state"}
+    last_turn = -1
+    for index, point in enumerate(trace):
+        if (type(point) is not dict or set(point) != {"phase", "turn", "a", "b"}
+                or point["phase"] not in PHASES or
+                type(point["turn"]) is not int or
+                point["turn"] < last_turn):
+            raise ValueError("Malformed or out-of-order checkpoint " + str(index))
+        last_turn = point["turn"]
+        for label in ("a", "b"):
+            side = point[label]
+            if (type(side) is not dict or set(side) != side_keys or
+                    type(side["active"]) is not int or not 0 <= side["active"] < 3 or
+                    type(side["shields"]) is not int or
+                    not 0 <= side["shields"] <= 2 or
+                    any(type(side[key]) is not int or side[key] < 0 for key in
+                        ("switch_clock", "pending_fast", "swaps_used")) or
+                    type(side["members"]) is not list or len(side["members"]) != 3):
+                raise ValueError("Incomplete full-three-member side state")
+            for member in side["members"]:
+                if type(member) is not dict or set(member) != member_keys:
+                    raise ValueError("Missing member state field in checkpoint")
+                if (type(member["species_id"]) is not str or
+                        not member["species_id"] or
+                        type(member["types"]) is not list or
+                        not member["types"] or
+                        type(member["fast_move_id"]) is not str or
+                        not member["fast_move_id"] or
+                        type(member["charged_move_ids"]) is not list or
+                        not 1 <= len(member["charged_move_ids"]) <= 2 or
+                        any(type(m) is not str or not m for m in
+                            member["charged_move_ids"]) or
+                        type(member["shadow"]) is not bool):
+                    raise ValueError("Invalid member identity or move state")
+                if any(type(member[key]) is not int for key in
+                       ("hp", "max_hp", "energy", "attack_stage", "defense_stage")):
+                    raise ValueError("Member HP/energy/stages must be integers")
+                if (not 0 <= member["hp"] <= member["max_hp"] or
+                        not 0 <= member["energy"] <= 100 or
+                        not -4 <= member["attack_stage"] <= 4 or
+                        not -4 <= member["defense_stage"] <= 4 or
+                        type(member["attack"]) not in (float, int) or
+                        type(member["defense"]) not in (float, int) or
+                        not isfinite(member["attack"]) or
+                        not isfinite(member["defense"]) or
+                        member["attack"] <= 0 or member["defense"] <= 0):
+                    raise ValueError("Invalid member combat stats")
+                if (member["special_state_type"] is None) != (
+                        member["special_state"] is None):
+                    raise ValueError("Incomplete special state")
+                if (member["special_state"] is not None and
+                        (type(member["special_state_type"]) is not str or
+                         not member["special_state_type"] or
+                         type(member["special_state"]) is not dict)):
+                    raise ValueError("Invalid exceptional form state")
+
+
 def _first_difference(left: Any, right: Any, path: str,
                       *, float_tolerance: float) -> str | None:
     """Return a precise mismatched path. Types matter: True is not 1."""
@@ -106,6 +171,8 @@ def compare_phase_traces(expected: list[dict], actual: list[dict], *,
         raise ValueError("Invalid comparison tolerance/limit")
     if not expected or not actual:
         raise ValueError("Refuse to report parity on an empty trace")
+    _validate_trace(expected)
+    _validate_trace(actual)
     discrepancies = []
     for i in range(max(len(expected), len(actual))):
         if i >= len(expected) or i >= len(actual):
