@@ -185,6 +185,24 @@ they are not authentication signatures.
 No apparent page is called complete when further results remain.
 The full source species/form count is always reported as an audit anchor.
 
+Very broad searches can include **hundreds of thousands of source loadouts**
+(Smeargle is a notable example). To prevent one app/CLI search from silently
+running without a predictable compute budget, each page evaluates at most
+10,000 loadouts by default. You can set "max_evaluated_loadouts" from 1 to
+100,000. When this budget is hit:
+
+- "scan_budget_exhausted" is true;
+- "has_more_matching_results" is **null/unknown**, never falsely "false";
+- "next_cursor" advances past the last actually inspected source loadout
+  **even when this page yielded zero matches**;
+- "query_exhausted_on_this_page" is false.
+
+Copy both original source/query fingerprints and the continuation cursor
+to resume. You may change the budget or page size without changing the
+logical query fingerprint. No popularity-based candidate exclusions occur.
+A computationally bounded partial search must never be described as a
+complete empty search or a strategic ranking.
+
 Queries use the *full* pinned source inventory, including Smeargle's enormous
 move pool; they are **lazy** so a narrow search does not materialize a million
 records. Queries with no filter can be paged. No arbitrary top-100 cutoff.
