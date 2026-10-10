@@ -5,6 +5,44 @@ Repository: https://github.com/Aeacb-1227/countercurrent (private; owner Aeacb-1
 Read this, README.md, docs/ENGINE_DESIGN.md, docs/AUDIT_2026-10-09.md,
 docs/PREDICTION_VALIDATION.md and latest PR/CI state **before making changes**.
 
+## Initial-state uncertainty replay milestone — October 10, 2026 (latest)
+
+Merged [PR #55](https://github.com/Aeacb-1227/countercurrent/pull/55),
+main commit 7c31bd3d02eac374ffe085440f86ffe56bed75ef.
+Pull-request and branch CI passed 335 core tests + 113 research tests
+= **448 total tests**; check latest main CI before asserting the
+postmerge result has passed.
+
+**New feature:** [Replay initial-state ensemble]
+(docs/REPLAY_INITIAL_STATE_ENSEMBLE.md) — the recorded-action engine can
+now evaluate **explicitly supplied alternative starting IV, level,
+Defense, Attack, HP and stored-energy assumptions** instead of selecting
+a single arbitrary PvPoke reference build for an unseen opponent.
+- Complete correlated Pokémon candidate states preserve identity, typing,
+  form and equipped moves; the exact IV+level builder computes CP/Attack/
+  Defense/HP together from the pinned source, not impossible independent
+  min/max combinations.
+- Up to six explicitly specified member axes (16 choices each, at most
+  128 total Cartesian-product branches) replay the **same** exact player
+  action script and compare **the same** annotated video evidence.
+- Each hypothesis is marked consistent with only the supplied visible
+  observations, contradictory, or unable to execute the action script.
+  Replay execution errors are **never cherry-picked away** as evidence
+  contradictions; each complete initial six-member state is fingerprinted.
+- No import of an old personal roster, no claims that source or video
+  authenticity is automatically independently certified, no assumption
+  that candidate hypotheses exhaust all real IV/energy possibilities.
+- The fraction of matching hypotheses is NOT a real-player win rate,
+  species usage prevalence, simulator accuracy or Elo prediction.
+
+**Still blocked:** no genuine licensed/independently authenticated game
+footage or independent 2026 complete 3v3 turn/action parity (issue #29).
+Representative IV/opponent behavior inference and the validated
+full-team optimizer (issue #33) are also incomplete. Synthetic
+integration tests do not elevate these gates. Strategic ranking stays
+ineligible. The earlier recorded-action bridge entry below remains
+historical and complementary.
+
 ## Explicit real-action replay bridge — October 10, 2026 (latest)
 
 Merged [PR #53](https://github.com/Aeacb-1227/countercurrent/pull/53),
