@@ -119,6 +119,20 @@ The module is an **experimental mechanics reproduction tool**, not a validated
 IV/energy constraints, unverified undercharges and absent real recordings
 remain explicit blockers for full independent parity.
 
+## Recorded-action replay with explicit initial-state uncertainty
+
+The video-observation workflow can now test **multiple correlated starting
+states** for a particular opponent Pokémon instead of quietly selecting a
+single published reference-IV build. A bounded research API compares each
+explicit IV/level/HP/energy hypothesis using the SAME recorded decisions
+and the SAME visible evidence. Invalid/illegal action branches remain
+explicit errors, not cherry-picked losses; all matching branches are
+**observationally consistent hypotheses**, not proven hidden IVs.
+
+See [initial-state ensemble usage and limitations](docs/REPLAY_INITIAL_STATE_ENSEMBLE.md).
+No live 2026 game mechanics parity, player roster ownership, estimated win
+probability or recommended best team is inferred.
+
 ## Hindsight-free replay snapshots for decision coaching
 
 The new local-only replay foundation stores **what was actually known at a
