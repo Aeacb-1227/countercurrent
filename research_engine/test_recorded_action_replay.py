@@ -3,7 +3,7 @@ from dataclasses import replace
 
 from battle_state_core import Combatant, Move
 from ordinary_team_battle import Member, SideState
-from recorded_action_replay import TurnAction, TurnFrame, run_recorded_actions
+from recorded_action_replay import TurnAction, TurnFrame, run_recorded_actions, frames_from_json
 from phase_trace_parity import capture_phase, compare_phase_traces
 
 
@@ -166,6 +166,48 @@ class RecordedActionsTests(unittest.TestCase):
             run_recorded_actions(side("a"), side("b"), (frame(0), frame(2)))
         with self.assertRaisesRegex(ValueError, "integer"):
             run_recorded_actions(side("a"), side("b"), (frame(0),), chance_seed="1")
+
+    def test_json_parser_requires_full_turn_contiguity_and_explicit_slots(self):
+        raw = {
+            "schema_version": 1,
+            "frames": [
+                {"turn": 0, "a": {"mode": "fast"}, "b": {"mode": "fast"}},
+                {"turn": 1, "a": {"mode": "continue"}, "b": {"mode": "continue"}},
+            ],
+        }
+        frames = frames_from_json(raw)
+        self.assertEqual(len(frames), 2)
+        played = run_recorded_actions(side("a"), side("b"), frames)
+        self.assertEqual(played.a.current.combatant.energy, 10)
+        for bad in (
+            {**raw, "extra": "unknown"},
+            {**raw, "schema_version": True},
+            {"schema_version": 1, "frames": []},
+            {"schema_version": 1, "frames": [
+                {"turn": 0, "a": {"mode": "fast"}, "b": {"mode": "fast"}},
+                {"turn": 2, "a": {"mode": "continue"}, "b": {"mode": "continue"}},
+            ]},
+            {"schema_version": 1, "frames": [
+                {"turn": 0, "a": {"mode": "fast", "target": 1}, "b": {"mode": "fast"}},
+            ]},
+            {"schema_version": 1, "frames": [
+                {"turn": 0, "a": {"mode": "fast", "hidden_third": "skeledirge"},
+                 "b": {"mode": "fast"}},
+            ]},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                frames_from_json(bad)
+
+    def test_no_post_charge_choice_can_be_inferred_from_missing_frame(self):
+        out = run_recorded_actions(
+            side("a", energy=30), side("b"),
+            (frame(0, action("charge", move_id="CHARGE"), action("fast")),),
+        )
+        self.assertEqual(out.a.active, 0)
+        self.assertEqual(out.turns, 1)
+        self.assertFalse(out.eligible_for_strategic_ranking)
+        self.assertEqual(out.mechanics_parity_status,
+                         "recorded_actions_experimental_not_game_replay_validated")
 
     def test_zero_shields_cannot_be_spent(self):
         with self.assertRaisesRegex(ValueError, "zero shields"):
