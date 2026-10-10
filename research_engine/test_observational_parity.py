@@ -1,5 +1,6 @@
 import copy
 import json
+from hashlib import sha256
 import tempfile
 import unittest
 from dataclasses import replace
@@ -11,7 +12,8 @@ from scenario_policy_battery import Policy
 from phase_trace_parity import capture_phase
 from observational_parity import (
     KINDS, MECHANIC_CASES, compare_video_observations,
-    mechanics_coverage_ledger, validate_evidence, _private_read, main,
+    mechanics_coverage_ledger, validate_evidence,
+    _private_read, check_local_media_sha256, main,
 )
 
 
@@ -261,6 +263,44 @@ class VideoObservationalParityTests(unittest.TestCase):
         report2 = dict(report, observations_failed=1)
         with self.assertRaisesRegex(ValueError, "Inconsistent"):
             mechanics_coverage_ledger([report2])
+
+    def test_human_evidence_must_include_a_directly_visible_fact(self):
+        payload = fixture(self.states, human=True)
+        payload["observations"] = [row(
+            3, self.states, "b", "energy_range",
+            {"min": 0, "max": 100}, basis="reviewed_fast_action_count")]
+        with self.assertRaisesRegex(ValueError, "directly visible"):
+            validate_evidence(payload)
+
+    def test_local_video_digest_can_be_checked_without_claiming_authenticity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "example-video.mp4"
+            data = b"synthetic-not-real-game-footage"
+            path.write_bytes(data)
+            expected = sha256(data).hexdigest()
+            self.assertTrue(check_local_media_sha256(str(path), expected))
+            with self.assertRaisesRegex(ValueError, "disagrees"):
+                check_local_media_sha256(str(path), "a" * 64)
+            example = fixture(self.states, human=True)
+            example["source"]["media_sha256"] = expected
+            manifest = Path(tmp) / "manifest.json"
+            recording = Path(tmp) / "simulator-trace.json"
+            manifest.write_text(json.dumps(example))
+            recording.write_text(json.dumps(self.states))
+            import io
+            from contextlib import redirect_stdout
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(main([
+                    "--evidence", str(manifest), "--trace", str(recording),
+                    "--media-file", str(path)]), 0)
+            report = json.loads(output.getvalue())
+            self.assertTrue(report["local_media_bytes_digest_checked_not_authenticated"])
+            self.assertFalse(report["independently_certified_real_game_parity"])
+        with self.assertRaisesRegex(ValueError, "Git checkout"):
+            check_local_media_sha256(
+                str(Path(__file__).resolve().parent.parent / "data" / "pvpoke" / "gamemaster.json"),
+                "a" * 64)
 
     def test_cli_only_reads_explicit_outside_repo_local_evidence(self):
         request = fixture(self.states)
