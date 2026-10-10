@@ -103,6 +103,22 @@ See [the request format, example and limitations](docs/TEAM_PRESSURE_AUDIT.md).
 This is **not** a substitute for the independent full-2026-game mechanics
 parity and human-policy calibration required before ranking recommendations.
 
+## Full 3v3 playback from explicitly recorded actions (experimental)
+
+The existing video-observation comparator can now use traces generated from
+a **reviewed turn-by-turn action schedule**, rather than a synthetic
+always-cheap-charge/always-shield opponent policy. A strict parser accepts
+Fast Attack starts/continuations, exact Charged Attack moves, shield choices,
+selected normal and zero-turn post-charge swaps, forced replacement targets,
+and observed CMP tie priority. Unknown or illegal decisions fail rather than
+being silently guessed.
+
+See [recorded-action replay schema and integration test](docs/RECORDED_ACTION_REPLAY.md).
+The module is an **experimental mechanics reproduction tool**, not a validated
+2026 live game model or a prediction of how humans will play. Missing initial
+IV/energy constraints, unverified undercharges and absent real recordings
+remain explicit blockers for full independent parity.
+
 ## Hindsight-free replay snapshots for decision coaching
 
 The new local-only replay foundation stores **what was actually known at a
