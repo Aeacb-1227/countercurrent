@@ -273,7 +273,7 @@ class PairedReviewerTests(unittest.TestCase):
             self.assertTrue(report["both_claimed_reviews_consistent_with_experimental_trace_only"])
             self.assertFalse(report["independently_certified_real_game_parity"])
             with self.assertRaisesRegex(ValueError, "same reviewer file"):
-                main(arguments[:2] + [str(path_a)] + arguments[4:])
+                main(["--review-a", str(path_a), "--review-b", str(path_a)] + arguments[4:])
             with self.assertRaisesRegex(ValueError, "require an explicit trace"):
                 main(arguments + ["--action-events", str(action_path)])
             repo_file = Path(__file__).resolve().parent.parent / "README.md"
