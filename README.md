@@ -122,7 +122,7 @@ remain explicit blockers for full independent parity.
 **Move-use integrity gate:** source-equipped moves are not automatically
 counted as actions observed in footage. The existing replay scheduler now
 emits checkpoint-bound *actual selected Fast Attack starts and resolved
-Charged Attacks*, including CMP attacks canceled before execution.
+Charged Attacks*, excluding CMP attacks canceled before execution.
 The video checker requires these events before accepting
 `revealed_fast_move` or `revealed_charged_move` observations; missing
 action evidence is a mismatch. Local `--action-events` accepts a strict
