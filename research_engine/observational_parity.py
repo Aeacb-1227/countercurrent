@@ -109,7 +109,7 @@ def validate_evidence(raw: dict) -> dict:
     if type(source["reviewer_ids"]) is not list or any(
             type(x) is not str or not x.strip() for x in source["reviewer_ids"]):
         raise ValueError("Reviewer IDs must be a text array")
-    if len(source["reviewer_ids"]) != len(set(source["reviewer_ids"])):
+    if len(source["reviewer_ids"]) != len({x.strip().casefold() for x in source["reviewer_ids"]}):
         raise ValueError("Reviewer IDs must be distinct")
     if source["kind"] == "human_gbl_recording":
         if (source["permission_scope"] not in ("private_owner_consent", "licensed_public")
@@ -173,6 +173,9 @@ def validate_evidence(raw: dict) -> dict:
         if key in dedup:
             raise ValueError("Duplicate observation for a checkpoint/side/dimension")
         dedup.add(key)
+    if (source["kind"] == "human_gbl_recording" and
+            not any(x["basis"] == "direct_frame" for x in entries)):
+        raise ValueError("Human video case needs at least one directly visible reviewed fact")
     return raw
 
 
@@ -202,7 +205,8 @@ def _outcome(row: dict, state: dict) -> tuple[bool, object]:
 
 
 def compare_video_observations(evidence: dict, trace: list[dict], *,
-                               max_discrepancies: int = 100) -> dict:
+                               max_discrepancies: int = 100,
+                               media_digest_locally_checked: bool = False) -> dict:
     """Compare only explicit observed facts, never full internal/hidden state.
 
     Checkpoint alignment is MANUALLY asserted, then separately checked.
@@ -214,6 +218,8 @@ def compare_video_observations(evidence: dict, trace: list[dict], *,
         raise ValueError("A nonempty simulator phase trace is required")
     _validate_trace(trace)
     _int(max_discrepancies, "max_discrepancies", 1, 2500)
+    if type(media_digest_locally_checked) is not bool:
+        raise ValueError("Media digest check must be an explicit boolean")
     findings = []
     passed = 0
     by_kind = {kind: {"checked": 0, "matched": 0, "failed": 0} for kind in sorted(KINDS)}
@@ -261,6 +267,7 @@ def compare_video_observations(evidence: dict, trace: list[dict], *,
         "source_kind_unverified": source["kind"],
         "source_reference_unverified": source["reference"],
         "media_sha256_claim_unverified": source["media_sha256"],
+        "local_media_bytes_digest_checked_not_authenticated": media_digest_locally_checked,
         "reviewer_count_declared_not_authenticated": len(source["reviewer_ids"]),
         "video_rights_declared_not_authenticated": source["permission_scope"],
         "observations_checked": len(evidence["observations"]),
@@ -338,7 +345,7 @@ def mechanics_coverage_ledger(reports: list[dict]) -> dict:
     }
 
 
-def _private_read(path: str) -> object:
+def _private_file(path: str) -> Path:
     root = Path(__file__).resolve().parent.parent
     specified = Path(path).expanduser()
     if specified.is_symlink() or not specified.is_file():
@@ -346,8 +353,25 @@ def _private_read(path: str) -> object:
     resolved = specified.resolve()
     if root == resolved or root in resolved.parents:
         raise ValueError("Private footage annotations may not be read from the Git checkout")
-    with resolved.open(encoding="utf-8") as f:
+    return resolved
+
+
+def _private_read(path: str) -> object:
+    with _private_file(path).open(encoding="utf-8") as f:
         return json.load(f)
+
+
+def check_local_media_sha256(path: str, expected_sha256: str) -> bool:
+    """Verify exactly the local video bytes; do not assert reviewer authenticity."""
+    if type(expected_sha256) is not str or not SHA.fullmatch(expected_sha256):
+        raise ValueError("Media digest must be lower-case 64-digit hex")
+    digest = sha256()
+    with _private_file(path).open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    if digest.hexdigest() != expected_sha256:
+        raise ValueError("Local media file SHA256 disagrees with evidence manifest")
+    return True
 
 
 def main(argv=None):
@@ -355,9 +379,16 @@ def main(argv=None):
         description="Local evidence-to-simulator observable parity audit")
     parser.add_argument("--evidence", required=True, help="Local JSON review annotations outside repo")
     parser.add_argument("--trace", required=True, help="Local JSON engine trace outside repo")
+    parser.add_argument("--media-file", help="Optional local video bytes for SHA256 verification; never uploaded")
     args = parser.parse_args(argv)
+    evidence = _private_read(args.evidence)
+    validate_evidence(evidence)
+    checked = (check_local_media_sha256(
+        args.media_file, evidence["source"]["media_sha256"])
+        if args.media_file else False)
     report = compare_video_observations(
-        _private_read(args.evidence), _private_read(args.trace))
+        evidence, _private_read(args.trace),
+        media_digest_locally_checked=checked)
     print(json.dumps(report, indent=2, sort_keys=True))
     return 0
 
