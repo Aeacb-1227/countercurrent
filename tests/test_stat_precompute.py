@@ -125,6 +125,35 @@ class PrecomputedStatCacheTests(unittest.TestCase):
         self.assertEqual(part.eligible,0)
         self.assertTrue(all(len(row)==4 and row[3] is None for row in part.cells))
 
+    def test_shedinja_hp_fix_invalidates_only_affected_cached_stats(self):
+        # Historical v1 SHA includes dex but incorrectly pinned every
+        # Shedinja spread to 10 HP; do not read those now-stale cached cells.
+        from hashlib import sha256
+        from countercurrent.stat_precompute import ALGORITHM_VERSION
+        def legacy_digest(p):
+            original = {
+                "algorithm": "stat-cell-v1",
+                "species_id": p["speciesId"],
+                "base_stats": p["baseStats"],
+                "level_floor": p.get("levelFloor", 1),
+                "dex": p.get("dex"),
+                "cpms": self.cpms,
+            }
+            blob = json.dumps(original, ensure_ascii=False, sort_keys=True,
+                              separators=(",", ":"), allow_nan=False).encode("utf-8")
+            return sha256(blob).hexdigest()
+
+        shedinja = self.catalog.species["shedinja"]
+        cramorant = self.catalog.species["cramorant"]
+        self.assertNotEqual(partition_digest(shedinja, self.cpms),
+                            legacy_digest(shedinja))
+        self.assertEqual(partition_digest(cramorant, self.cpms),
+                         legacy_digest(cramorant))
+        part = compute_partition(shedinja, self.cpms)
+        row = part.cells[15 * 256 + 15 * 16 + 15]
+        self.assertEqual(row[:3], (15, 15, 15))
+        self.assertEqual(row[-1], 13)
+
     def test_invalid_parameters_are_rejected(self):
         p=self.catalog.species["melmetal"]
         for bad in (True,0,1.5,"1500"):
