@@ -92,26 +92,23 @@ class DecisionTimelineTests(unittest.TestCase):
 
     def test_unknown_or_late_information_never_becomes_a_public_fact(self):
         bad = [
-            (event(0, "opponent_reveal", opponent_seen_index=0,
-                   species_id="?"), "invent"),
-            (event(0, "opponent_energy_estimate", opponent_seen_index=0,
-                   energy_min=30, energy_max=50), "fields"),
-            (event(0, "opponent_energy_estimate", opponent_seen_index=0,
-                   energy_min=30, energy_max=50, energy_basis="observed"), "inferred"),
-            (event(0, "decision", choice="predict_ghost_in_back"), "decision"),
-            (event(0, "opponent_reveal", opponent_seen_index=0,
-                   species_id="charjabug", own_energy=100), "fields"),
+            ({"turn": 0, "kind": "opponent_reveal",
+              "opponent_seen_index": 0, "species_id": "?"}, "invent"),
+            ({"turn": 0, "kind": "opponent_energy_estimate",
+              "opponent_seen_index": 0, "energy_min": 30,
+              "energy_max": 50}, "fields"),
+            ({"turn": 0, "kind": "opponent_energy_estimate",
+              "opponent_seen_index": 0, "energy_min": 30,
+              "energy_max": 50, "energy_basis": "observed"}, "inferred"),
+            ({"turn": 0, "kind": "decision",
+              "choice": "predict_ghost_in_back"}, "decision"),
+            ({"turn": 0, "kind": "opponent_reveal",
+              "opponent_seen_index": 0, "species_id": "charjabug",
+              "own_energy": 100}, "fields"),
         ]
-        for item, message in bad:
-            with self.subTest(event=item), self.assertRaisesRegex(ValueError, message):
-                event(0, "opponent_reveal", opponent_seen_index=0,
-                      species_id="cradily") if False else Replay(
-                    "bad", date(2026, 10, 10), "great-mega", (
-                        event(0, "opponent_reveal", opponent_seen_index=0,
-                              species_id="cradily"),
-                        item,
-                    )) if item.kind in ("opponent_energy_estimate", "decision") and False \
-                    else ReplayEvent(**vars(item))
+        for kwargs, message in bad:
+            with self.subTest(kwargs=kwargs), self.assertRaisesRegex(ValueError, message):
+                ReplayEvent(**kwargs)
         with self.assertRaisesRegex(ValueError, "before reveal"):
             decision_information_sets(Replay(
                 "bad", date(2026, 10, 10), "great-mega", (
