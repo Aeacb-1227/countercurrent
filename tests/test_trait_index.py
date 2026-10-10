@@ -119,6 +119,57 @@ class TraitIndexTests(unittest.TestCase):
         self.assertIn("dunsparce|BITE|DRILL_RUN", expected)
         self.assertIn("dunsparce|BITE|DRILL_RUN|ROCK_SLIDE", expected)
 
+    def test_bounded_search_reports_unknown_matches_and_lossless_progress(self):
+        # Zero returned matches does not imply zero remaining matches when a
+        # finite examination budget has been exhausted.
+        base = {
+            "species_id": "dunsparce", "fast_move": "BITE",
+            "charged_slots": 2,
+            "require_loadout_traits": ["guaranteed_self_attack_drop"],
+            "limit": 30, "max_evaluated_loadouts": 1,
+        }
+        old_cursor, digest, fingerprint = None, None, None
+        scanned_cursors = []
+        for _ in range(4):
+            q = dict(base)
+            if old_cursor is not None:
+                q.update(cursor=old_cursor,
+                         expected_source_sha256=digest,
+                         expected_query_sha256=fingerprint)
+            part = search_traits(self.catalog, q)
+            digest = part["canonical_source_sha256"]
+            fingerprint = part["query_sha256"]
+            self.assertEqual(part["page_size"], 0)
+            self.assertEqual(part["results"], [])
+            self.assertLessEqual(part["search_loadouts_evaluated_this_page"], 1)
+            if part["scan_budget_exhausted"]:
+                self.assertIsNone(part["has_more_matching_results"])
+                self.assertFalse(part["query_exhausted_on_this_page"])
+                self.assertIsNotNone(part["next_cursor"])
+            else:
+                self.assertFalse(part["has_more_matching_results"])
+                self.assertTrue(part["query_exhausted_on_this_page"])
+                break
+            old_cursor = part["next_cursor"]
+            scanned_cursors.append(old_cursor)
+        self.assertEqual(scanned_cursors, sorted(set(scanned_cursors)))
+        self.assertGreaterEqual(len(scanned_cursors), 2)
+
+    def test_changing_search_scan_budget_preserves_query_fingerprint(self):
+        q = {"species_id": "dunsparce", "fast_move": "BITE",
+             "max_evaluated_loadouts": 1}
+        first = search_traits(self.catalog, q)
+        self.assertTrue(first["scan_budget_exhausted"])
+        second = search_traits(self.catalog, {
+            **q, "max_evaluated_loadouts": 20,
+            "cursor": first["next_cursor"],
+            "expected_source_sha256": first["canonical_source_sha256"],
+            "expected_query_sha256": first["query_sha256"],
+        })
+        self.assertEqual(second["query_sha256"], first["query_sha256"])
+        self.assertFalse(second["scan_budget_exhausted"])
+        self.assertTrue(second["query_exhausted_on_this_page"])
+
     def test_cursor_fails_closed_after_filter_change(self):
         first = search_traits(self.catalog, {
             "species_id": "dunsparce", "fast_move": "BITE", "limit": 1,
@@ -234,6 +285,9 @@ class TraitIndexTests(unittest.TestCase):
             {"charged_slots": True},
             {"limit": False},
             {"limit": 0},
+            {"max_evaluated_loadouts": 0},
+            {"max_evaluated_loadouts": True},
+            {"mode": "species", "max_evaluated_loadouts": 12},
             {"mode": "species", "charged_slots": 2},
             {"mode": "species", "require_loadout_traits": []},
             {"mode": "species", "max_missing_loadout_traits": 0},
