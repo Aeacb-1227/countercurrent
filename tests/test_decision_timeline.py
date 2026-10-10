@@ -119,8 +119,8 @@ class DecisionTimelineTests(unittest.TestCase):
 
     def test_rejects_conflicting_or_unordered_sightings(self):
         cases = [
-            (event(0, "opponent_reveal", opponent_seen_index=1,
-                   species_id="charjabug"), "backline"),
+            (event(0, "opponent_reveal", opponent_seen_index=2,
+                   species_id="charjabug"), "contiguous"),
             (event(0, "opponent_reveal", opponent_seen_index=0,
                    species_id="skeledirge"), "lead identity"),
             (event(0, "opponent_reveal", opponent_seen_index=2,
@@ -134,6 +134,11 @@ class DecisionTimelineTests(unittest.TestCase):
                     "bad", date(2026, 10, 10), "great-mega", (
                         event(0, "opponent_reveal", opponent_seen_index=0,
                               species_id="cradily"), item)))
+        with self.assertRaisesRegex(ValueError, "backline"):
+            decision_information_sets(Replay(
+                "bad", date(2026, 10, 10), "great-mega",
+                (event(0, "opponent_reveal", opponent_seen_index=1,
+                       species_id="charjabug"),)))
         with self.assertRaisesRegex(ValueError, "chronological"):
             Replay("bad", date(2026, 10, 10), "great-mega",
                    (event(3, "decision", choice="charge"),
