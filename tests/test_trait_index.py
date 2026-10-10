@@ -170,6 +170,34 @@ class TraitIndexTests(unittest.TestCase):
                             "ICE_BEAM" in x["charged_moves"]
                             for x in out["results"]))
 
+
+    def test_near_miss_finds_alternative_moves_without_pretending_rank(self):
+        strict = search_traits(self.catalog, {
+            "species_id": "dunsparce", "charged_slots": 2,
+            "require_loadout_traits": ["fast_ept_ge_4", "fast_one_turn"],
+            "limit": 20,
+        })
+        relaxed = search_traits(self.catalog, {
+            "species_id": "dunsparce", "charged_slots": 2,
+            "require_loadout_traits": ["fast_ept_ge_4", "fast_one_turn"],
+            "max_missing_loadout_traits": 1,
+            "limit": 30,
+        })
+        assert_bite = [row for row in strict["results"]
+                       if row["fast_move"] == "BITE"]
+        self.assertTrue(assert_bite)
+        rollout = [row for row in relaxed["results"]
+                   if row["fast_move"] == "ROLLOUT"]
+        self.assertTrue(rollout)
+        self.assertTrue(all(row["missing_requested_loadout_traits"] ==
+                            ["fast_one_turn"] for row in rollout))
+        self.assertEqual(relaxed["strategic_rankings"], [])
+
+    def test_special_state_pokemon_keeps_huge_move_pool_visible(self):
+        smeargle = self.species("smeargle")
+        self.assertIn("needs_mechanics_review", smeargle["traits"])
+        self.assertTrue(smeargle["review"]["mechanical_special_route"])
+
     def test_refuse_unknown_wrong_scope_stale_cursor_and_bad_shapes(self):
         invalid = [
             {"mode": "ranked"},
@@ -183,6 +211,12 @@ class TraitIndexTests(unittest.TestCase):
             {"limit": 0},
             {"mode": "species", "charged_slots": 2},
             {"mode": "species", "require_loadout_traits": []},
+            {"mode": "species", "max_missing_loadout_traits": 0},
+            {"max_missing_loadout_traits": 1},
+            {"require_species_traits": ["weak_to_fire"],
+             "max_missing_species_traits": 2},
+            {"require_species_traits": ["weak_to_fire"],
+             "max_missing_species_traits": True},
             {"cursor": "dunsparce|BITE|DRILL_RUN"},
             {"expected_source_sha256": "stale", "mode": "species"},
             {"not_an_account_roster": ["feraligatr"]},
