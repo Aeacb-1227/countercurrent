@@ -90,7 +90,7 @@ class AdjudicationTests(unittest.TestCase):
         outcome = adjudicate_review_pair(a, b, checklist)
         self.assertFalse(outcome["all_differences_resolved_or_excluded"])
         self.assertFalse(outcome["independently_certified_real_game_parity"])
-        with self.assertRaisesRegex(ValueError, "Adjudicator"):
+        with self.assertRaisesRegex(ValueError, "adjudicator must differ"):
             prepare_unresolved_adjudication(
                 a, b, reviewer_a="mock-reviewer-a", reviewer_b="mock-reviewer-b",
                 adjudicator_id="mock-reviewer-a",
