@@ -74,6 +74,23 @@ class RecordedActionsTests(unittest.TestCase):
         self.assertEqual(out.a.current.combatant.energy, 0)
         self.assertEqual(out.b.current.combatant.energy, 0)
 
+
+    def test_action_observer_reports_only_executed_casts_after_cmp_ko(self):
+        # Faster-side charge KOs the slower attacker; the latter is equipped
+        # with and selected a charge but never actually performs the move.
+        casts = []
+        run_recorded_actions(
+            side("a", hp=10, energy=30, attack=100),
+            side("b", energy=30, attack=300),
+            (frame(0, action("charge", move_id="CHARGE"),
+                     action("charge", move_id="CHARGE")),),
+            action_observer=lambda index, side, kind, move:
+                casts.append((index, side, kind, move)),
+        )
+        self.assertEqual([(side, kind, move) for _, side, kind, move in casts],
+                         [("b", "revealed_charged_move", "CHARGE")])
+        self.assertEqual(casts[0][0], 2)
+
     def test_post_charge_swap_target_is_selected_not_first_bench(self):
         a = side("a", energy=30)
         b = side("b")
