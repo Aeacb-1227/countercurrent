@@ -109,9 +109,18 @@ def type_relation(attack_type: str, defender_types: Sequence[str]) -> int:
     double resistance -2 (0.390625 = 0.625 ** 2). These must not cancel
     a secondary weakness into a false neutral result.
     """
+    if attack_type not in _SUPER:
+        raise ValueError(f"Unrecognized attacking type: {attack_type!r}")
+    if (type(defender_types) not in (list, tuple) or
+            not 1 <= len(defender_types) <= 2 or
+            defender_types[0] == "none" or
+            any(type(t) is not str or (t != "none" and t not in _SUPER)
+                for t in defender_types) or
+            len(set(defender_types)) != len(defender_types)):
+        raise ValueError("Defender must have one or two distinct recognized types")
     exponent = 0
     for dt in defender_types:
-        if not dt or dt == "none":
+        if dt == "none":
             continue
         if dt in _SUPER.get(attack_type, ()):
             exponent += 1
