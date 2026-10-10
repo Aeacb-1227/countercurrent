@@ -139,9 +139,23 @@ class Move:
 
     @classmethod
     def from_gm(cls, m: Mapping[str, Any]) -> "Move":
+        # Do not silently round a malformed source's 1.5-turn attack to a
+        # 1-turn attack, or coerce a truthy "false" string into a Mega move.
+        for key in ("turns", "energy", "energyGain"):
+            if key in m and m[key] is not None and type(m[key]) is not int:
+                raise ValueError("Malformed Game Master integer field: " + key)
+        if "power" in m and (type(m["power"]) not in (int, float) or
+                              not isfinite(m["power"])):
+            raise ValueError("Malformed Game Master move power")
+        if "isMegaMove" in m and type(m["isMegaMove"]) is not bool:
+            raise ValueError("Malformed Game Master Mega move flag")
         def vec(v) -> Tuple[int,int]:
-            v = v or [0,0]
-            return (int(v[0]) if len(v)>0 else 0, int(v[1]) if len(v)>1 else 0)
+            if v is None:
+                return (0, 0)
+            if (type(v) not in (tuple, list) or len(v) != 2 or
+                    any(type(x) is not int for x in v)):
+                raise ValueError("Malformed Game Master stat vector")
+            return (v[0], v[1])
         return cls(
             move_id=str(m["moveId"]), move_type=str(m.get("type") or "none"),
             power=float(m.get("power") or 0), energy_cost=int(m.get("energy") or 0),
