@@ -8,7 +8,7 @@ docs/PREDICTION_VALIDATION.md and latest PR/CI state **before making changes**.
 ## Pre-optimizer post-audit checkpoint — October 10, 2026 (latest)
 
 Merged [PR #49](https://github.com/Aeacb-1227/countercurrent/pull/49),
-main commit \`f2fd8fbdcb6090992ca1dee7437562d7672b6f3a\`.
+main commit `f2fd8fbdcb6090992ca1dee7437562d7672b6f3a`.
 Branch CI passed **335 core + 75 research = 410 tests**; check latest
 main CI before asserting the final postmerge run is green.
 
@@ -20,7 +20,7 @@ fixed **confirmed** logic faults in already completed features:
   now requires costlier Charged Attack to actually have higher power.
   The pinned source contained 630 reversed power/energy pair
   occurrences potentially subject to the false tag.
-- Obstruct \`buffTarget="both"\` legacy plus explicit vectors had made
+- Obstruct `buffTarget="both"` legacy plus explicit vectors had made
   the ordinary engine apply **+2** own Defense instead of **+1** and
   omitted the opponent Defense drop in the mechanical feature adapter.
   Source traits, adapter and simulator now agree on +1 own Defense and
