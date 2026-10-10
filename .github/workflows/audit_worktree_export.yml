@@ -1,0 +1,28 @@
+name: Audit working-tree export
+on:
+  push:
+    branches:
+      - audit/objective-chain-verified-worktree-20261010
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preserve checkout with integrity metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD > CHECKOUT_COMMIT_SHA.txt
+          git ls-files -s > CHECKOUT_GIT_INDEX.txt
+          tar -czf "$RUNNER_TEMP/countercurrent-checkout.tgz" --exclude=.git .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: countercurrent-checkout
+          path: ${{ runner.temp }}/countercurrent-checkout.tgz
+          retention-days: 1
+          if-no-files-found: error
