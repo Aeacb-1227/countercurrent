@@ -40,6 +40,26 @@ requires explicit consent and independent evidence validation.
 
 See [comparative audit and objective validation targets](docs/COMPETITOR_REVIEW_2026_10_09.md) for a feature-level review of established PvP team builders and outstanding superiority benchmarks.
 
+## Published official GBL rotation gate (partial date coverage)
+
+The independent source-discovery and battle-study pipeline should not assume
+that the current live cup is the same as an old PvPoke cup or yesterday's
+rotation. A new **fail-closed published-schedule gate** transcribes the
+unambiguous portion of Niantic's September–October 2026 Twilight Trails GBL
+schedule and handles exact timezone-aware boundaries:
+
+~~~bash
+python -m countercurrent.official_formats --at 2026-10-10T18:00:00-04:00
+~~~
+
+It distinguishes October 6–13 **Great League: Mega Edition** from October
+13–20 **ordinary Great League**, and reports other concurrently available
+formats. Published official plans are **not live in-app verification**,
+special-cup legality isn't implemented, and dates outside the reviewed
+September 8–October 27 interval are refused rather than guessed.
+
+See [source provenance, timezone and integration gates](docs/OFFICIAL_FORMAT_GATE.md).
+
 ## Play today: locally record battles without overfitting
 
 A **basic local-only battle tracker** is now available even though
