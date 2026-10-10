@@ -86,6 +86,10 @@ def type_effectiveness(attack_type: str, defender_types: Sequence[str]) -> float
         raise ValueError("Unrecognized attack type: " + str(attack_type))
     if not isinstance(defender_types, (tuple, list)):
         raise ValueError("Defender types must be an explicit ordered sequence")
+    if (not 1 <= len(defender_types) <= 2 or
+            defender_types[0] == "none" or
+            (len(defender_types) == 2 and defender_types[0] == defender_types[1])):
+        raise ValueError("Defender must have one or two distinct elemental types")
     mult = 1.0
     for dt in defender_types:
         if dt == "none":
@@ -195,7 +199,8 @@ class Combatant:
         if (type(self.species_id) is not str or not self.species_id or
                 type(self.types) is not tuple or not 1 <= len(self.types) <= 2 or
                 any(t not in _SUPER and t != "none" for t in self.types) or
-                all(t == "none" for t in self.types) or
+                self.types[0] == "none" or
+                (len(self.types) == 2 and self.types[0] == self.types[1]) or
                 type(self.attack) not in (int, float) or
                 type(self.defense) not in (int, float) or
                 not isfinite(self.attack) or not isfinite(self.defense) or
@@ -232,13 +237,19 @@ class Combatant:
         return self.defense * stage_multiplier(self.defense_stage) * (SHADOW_DEFENSE if self.shadow else 1.0)
 
     def with_hp_delta(self, delta: int) -> "Combatant":
-        return replace(self, hp=max(0, min(self.max_hp, self.hp + int(delta))))
+        if type(delta) is not int:
+            raise ValueError("HP delta must be an integer")
+        return replace(self, hp=max(0, min(self.max_hp, self.hp + delta)))
 
     def with_energy_delta(self, delta: int) -> "Combatant":
-        return replace(self, energy=max(0, min(ENERGY_CAP, self.energy + int(delta))))
+        if type(delta) is not int:
+            raise ValueError("Energy delta must be an integer")
+        return replace(self, energy=max(0, min(ENERGY_CAP, self.energy + delta)))
 
     def tick_switch_clock(self, turns: int = 1) -> "Combatant":
-        return replace(self, switch_cooldown_turns=max(0, self.switch_cooldown_turns - max(0, int(turns))))
+        if type(turns) is not int or turns < 0:
+            raise ValueError("Elapsed turns must be a nonnegative integer")
+        return replace(self, switch_cooldown_turns=max(0, self.switch_cooldown_turns - turns))
 
 
 @dataclass(frozen=True)
