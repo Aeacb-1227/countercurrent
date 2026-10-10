@@ -9,7 +9,9 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 from reviewer_reconciliation import _digest, reconcile_video_reviews
-from reviewer_adjudication import adjudicate_review_pair, _finding_digest, main as adjudication_cli
+from reviewer_adjudication import (adjudicate_review_pair, _finding_digest,
+                                   prepare_unresolved_adjudication,
+                                   main as adjudication_cli)
 from heldout_evidence_audit import audit_holdout_partition, main as partition_cli
 from test_reviewer_reconciliation import fixture
 
@@ -74,6 +76,26 @@ def partition(*rows):
 
 
 class AdjudicationTests(unittest.TestCase):
+    def test_pending_checklist_generator_never_invents_video_conclusions(self):
+        a, b = review_pair()
+        checklist = prepare_unresolved_adjudication(
+            a, b, reviewer_a="mock-reviewer-a", reviewer_b="mock-reviewer-b",
+            adjudicator_id="claimed-independent-third",
+            adjudicated_on="2026-10-10",
+        )
+        self.assertEqual(len(checklist["resolutions"]), 3)
+        self.assertTrue(all(x["decision"] == "unresolved" and
+                            x["evidence_frame_time_ms"] is None
+                            for x in checklist["resolutions"]))
+        outcome = adjudicate_review_pair(a, b, checklist)
+        self.assertFalse(outcome["all_differences_resolved_or_excluded"])
+        self.assertFalse(outcome["independently_certified_real_game_parity"])
+        with self.assertRaisesRegex(ValueError, "Adjudicator"):
+            prepare_unresolved_adjudication(
+                a, b, reviewer_a="mock-reviewer-a", reviewer_b="mock-reviewer-b",
+                adjudicator_id="mock-reviewer-a",
+                adjudicated_on="2026-10-10")
+
     def test_incomplete_conflicts_fail_closed_and_do_not_auto_merge(self):
         a, b = review_pair()
         m = adjudication(a, b)
@@ -205,6 +227,20 @@ class AdjudicationTests(unittest.TestCase):
             for file, obj in zip(paths, (a, b, m)):
                 file.write_text(json.dumps(obj), encoding="utf-8")
             before = [file.read_bytes() for file in paths]
+            template_output = io.StringIO()
+            with redirect_stdout(template_output):
+                self.assertEqual(adjudication_cli([
+                    "--review-a", str(paths[0]), "--review-b", str(paths[1]),
+                    "--prepare-unresolved-template",
+                    "--reviewer-a", "mock-reviewer-a",
+                    "--reviewer-b", "mock-reviewer-b",
+                    "--adjudicator-id", "third-claimed-adjudicator",
+                    "--adjudicated-on", "2026-10-10",
+                ]), 0)
+            template = json.loads(template_output.getvalue())
+            self.assertTrue(all(x["decision"] == "unresolved"
+                                for x in template["resolutions"]))
+            self.assertEqual(template["review_a_sha256"], _digest(a))
             output = io.StringIO()
             with redirect_stdout(output):
                 self.assertEqual(adjudication_cli([
