@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from itertools import combinations
-from math import ceil, floor, sqrt
+from math import ceil, floor, isfinite, sqrt
 import json
 import re
 from typing import Any, Dict, Iterable, Iterator, List, Mapping, MutableMapping, Optional, Sequence, Tuple
@@ -255,12 +255,20 @@ class LiveBattleDataAdapter:
         return cls(json.loads(gamemaster_json), parse_cpms(pokemon_js))
 
     def cpm(self, level: float) -> float:
-        idx = round((float(level) - 1.0) * 2.0)
+        if type(level) not in (int, float) or not isfinite(level):
+            raise ValueError("Level must be a finite numeric half-level")
+        offset = (level - 1.0) * 2.0
+        if abs(offset - round(offset)) > 1e-9:
+            raise ValueError("Level must be on a half-level boundary")
+        idx = round(offset)
         if idx < 0 or idx >= len(self.cpms):
             raise ValueError(f"Level {level} is outside CPM table")
         return self.cpms[idx]
 
     def cp(self, p: Mapping[str, Any], level: float, ivs: Tuple[int, int, int]) -> int:
+        if (type(ivs) not in (tuple, list) or len(ivs) != 3 or
+                any(type(iv) is not int or not 0 <= iv <= 15 for iv in ivs)):
+            raise ValueError("IVs must be exactly three integers in [0, 15]")
         a, d, s = ivs
         b = p["baseStats"]
         cpm = self.cpm(level)
@@ -359,7 +367,7 @@ class LiveBattleDataAdapter:
         if not spread or len(spread) != 4:
             raise ValueError(f"Missing cp1500 reference spread for {p.get('speciesId')}")
         level, ai, di, si = spread
-        cpm = self.cpm(float(level))
+        cpm = self.cpm(level)
         b = p["baseStats"]
         attack = (b["atk"] + ai) * cpm
         defense = (b["def"] + di) * cpm
@@ -369,7 +377,7 @@ class LiveBattleDataAdapter:
         effective_defense = defense * (SHADOW_DEFENSE_MULTIPLIER if is_shadow else 1.0)
         bulk = effective_defense * hp
         stat_product = attack * defense * hp
-        cp = self.cp(p, float(level), (int(ai), int(di), int(si)))
+        cp = self.cp(p, level, (ai, di, si))
         return ReferenceStats(float(level), int(ai), int(di), int(si), attack, defense, hp,
                               effective_attack, effective_defense, bulk, stat_product, cp)
 
