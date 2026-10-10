@@ -40,6 +40,31 @@ requires explicit consent and independent evidence validation.
 
 See [comparative audit and objective validation targets](docs/COMPETITOR_REVIEW_2026_10_09.md) for a feature-level review of established PvP team builders and outstanding superiority benchmarks.
 
+## Search Pokémon by objective traits, not rank cutoffs
+
+Countercurrent now offers a **roster-blind, source-only trait facet index**
+covering all pinned Pokémon/forms. It distinguishes **species/form traits**
+(defensive weaknesses, resistances and explicitly labeled reference-IV bulk)
+from **exact-moveset traits** (Fast Attack energy pacing, Charged Attack
+timing/power, coverage, stage effects, self-debuffs and source Elite flags).
+
+A Pokémon can have different trait tags with different Fast/Charged Attack
+combinations. Queries can require/exclude traits or allow a limited number
+of explicitly reported **near-misses** to find related alternatives. Searches
+are paginated over source-declared one/two Charged Attack loadouts, including
+unreleased source forms and uncommon choices; **no usage/top-100 rank cutoff**.
+
+~~~bash
+python -m countercurrent.trait_index --definitions
+python -m countercurrent.trait_index --request /your/private/trait-query.json
+~~~
+
+See [the taxonomy and exact query recipes](docs/TRAIT_TAXONOMY.md). This does
+**not** assign team-context tags such as safe switch, closer, anti-meta or
+counter-lure without independently validated full 3v3 and human-play evidence.
+It neither supplies live legality nor produces strategic rankings or build
+recommendations.
+
 ## Play today: locally record battles without overfitting
 
 A **basic local-only battle tracker** is now available even though
