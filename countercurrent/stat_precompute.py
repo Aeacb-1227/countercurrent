@@ -46,7 +46,12 @@ def partition_digest(species, cpms) -> str:
     floor, Shedinja dex rule, CPM or formula revision must rebuild it.
     """
     return sha256(_canonical({
-        "algorithm": ALGORITHM_VERSION,
+        # The original v1 formula incorrectly forced Shedinja to 10 HP at
+        # every level. Preserve all unaffected cached species partitions, but
+        # invalidate legacy Shedinja cells after restoring the usual minimum-10
+        # level/IV-dependent HP rule.
+        "algorithm": ("stat-cell-v2-shedinja-hp" if species.get("dex") == 292
+                      else ALGORITHM_VERSION),
         "species_id": species["speciesId"],
         "base_stats": species["baseStats"],
         "level_floor": species.get("levelFloor", 1),
