@@ -181,7 +181,7 @@ def decision_information_sets(replay: Replay) -> dict:
     known: list[str | None] = [None, None, None]
     moves: list[dict[str, set[str]]] = [
         {"fast": set(), "charged": set()} for _ in range(3)]
-    energy: list[tuple[int, int, str] | None] = [None, None, None]
+    energy: list[tuple[int, int, str, int, int] | None] = [None, None, None]
     own = {"own_hp": None, "own_energy": None,
            "own_shields": None, "opponent_shields": None}
     decisions = []
@@ -209,11 +209,14 @@ def decision_information_sets(replay: Replay) -> dict:
         elif event.kind == "opponent_energy_estimate":
             if known[slot] is None:
                 raise ValueError("Opponent energy estimate before reveal")
-            energy[slot] = (event.energy_min, event.energy_max, event.energy_basis)
+            energy[slot] = (event.energy_min, event.energy_max, event.energy_basis,
+                            event.turn, index)
         elif event.kind == "own_state_observation":
             for k in own:
                 if getattr(event, k) is not None:
-                    own[k] = getattr(event, k)
+                    own[k] = {"value": getattr(event, k),
+                              "reported_at_turn": event.turn,
+                              "reported_at_event_index": index}
         elif event.kind == "decision":
             decisions.append({
                 "event_index": index,
@@ -225,9 +228,12 @@ def decision_information_sets(replay: Replay) -> dict:
                     {"fast": sorted(m["fast"]), "charged": sorted(m["charged"])}
                     for m in moves],
                 "opponent_energy_estimates_not_publicly_observed": [
-                    ({"min": e[0], "max": e[1], "basis": e[2]}
+                    ({"min": e[0], "max": e[1], "basis": e[2],
+                      "estimated_at_turn": e[3],
+                      "estimated_at_event_index": e[4]}
                      if e is not None else None) for e in energy],
-                "own_and_public_shield_observations": dict(own),
+                "last_reported_own_and_shield_values_not_current_state": dict(own),
+                "unreported_state_changes_not_inferred": True,
                 "future_backline_not_backfilled": True,
                 "decision_quality_evaluated": False,
             })
@@ -249,9 +255,11 @@ def decision_information_sets(replay: Replay) -> dict:
         "currently_eligible_for_performance_ranking": False,
         "owner_roster_accessed": False,
         "future_opponent_identity_never_attached_to_prior_decision": True,
-        "note": ("Only manually observed information is included. A later-revealed "
-                 "third Pokemon is not assumed known earlier. This is a hindsight "
-                 "firewall, not a validated battle simulator or play-quality verdict."),
+        "note": ("Only manually supplied information is included. A later-revealed "
+                 "third Pokemon is not assumed known earlier. Own HP, energy, shields "
+                 "and opponent energy reports are timestamped prior observations, "
+                 "NOT guaranteed current state after unlogged turns/actions. This is "
+                 "a hindsight firewall, not a validated play-quality verdict."),
     }
 
 
