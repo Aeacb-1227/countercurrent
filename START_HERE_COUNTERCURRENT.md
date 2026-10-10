@@ -5,6 +5,46 @@ Repository: https://github.com/Aeacb-1227/countercurrent (private; owner Aeacb-1
 Read this, README.md, docs/ENGINE_DESIGN.md, docs/AUDIT_2026-10-09.md,
 docs/PREDICTION_VALIDATION.md and latest PR/CI state **before making changes**.
 
+## Video-observation parity milestone — October 10, 2026 (latest)
+
+Merged [PR #51](https://github.com/Aeacb-1227/countercurrent/pull/51),
+main commit `129e7406aa5d69c415de95de243695854edf38b0`.
+CI on PR head passed **335 core and 89 research tests = 424**.
+Check actual latest main run before asserting post-merge CI status.
+
+**Implemented `research_engine/observational_parity.py` and
+[VIDEO_OBSERVATION_PARITY](docs/VIDEO_OBSERVATION_PARITY.md):**
+- Separately annotates *video-visible* active Pokémon, public shields,
+  displayed HP **ranges**, own displayed or counted energy **ranges**
+  and revealed moves; hidden opposing energy is labeled as derived
+  from counted attacks, never falsely "directly displayed".
+- References the exact dated/format-scoped case, a local or licensed
+  footage source, explicit rights declaration, source SHA256 and
+  declared review identities. Optional local `--media-file` hashes
+  actual video bytes **without upload**, ensuring annotations point
+  to that file; this does NOT certify consent/reviewer independence.
+- Compares manual video observation points to an existing *experimental*
+  six-Pokémon phase trace. Reports wrong turn/phase/checkpoint/species,
+  shield, move, HP range and energy range with frame offsets.
+- Mechanic coverage ledger covers 15 required timing/state families.
+  Distinguishes absent cases, synthetic-only examples, and
+  **human-labeled but still unauthenticated** evidence. Synthetic and
+  fake "human" matching cases remain **INELIGIBLE** for strategic
+  ranking. Matching public video dimensions is not full internal
+  state parity.
+- Strict source, chronology, privacy and uncertainty handling,
+  regression negative controls, zero personal roster imports.
+
+**Critical incomplete requirements on issue #29:** No real, permissioned
+footage or authenticated independent annotations have been ingested.
+We still need source-backed actual 3v3 action schedules, verified
+initial-state constraints including hidden-state uncertainty, true
+video-to-phase alignment, and repeated diverse cases before claiming
+Niantic live parity. All `BattleRecord` strategic ranking gates remain
+FALSE. Issue #33 full 3v3 policy/model/optimizer remains blocked.
+
+The earlier audited checkpoint below is preserved as historical progress.
+
 ## Pre-optimizer post-audit checkpoint — October 10, 2026 (latest)
 
 Merged [PR #49](https://github.com/Aeacb-1227/countercurrent/pull/49),
