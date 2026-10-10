@@ -88,8 +88,8 @@ class RecordedActionVideoBridgeTests(unittest.TestCase):
         report = compare_video_observations(
             synthetic_fixture(self.trace), self.trace)
         ledger = mechanics_coverage_ledger([report])
-        self.assertFalse(ledger["independently_certified_real_game_parity"])
-        self.assertFalse(ledger["eligible_for_strategic_ranking"])
+        self.assertFalse(ledger["complete_independently_reviewed_2026_parity"])
+        self.assertFalse(ledger["optimizer_ranking_allowed"])
 
 
 if __name__ == "__main__":
