@@ -40,6 +40,23 @@ requires explicit consent and independent evidence validation.
 
 See [comparative audit and objective validation targets](docs/COMPETITOR_REVIEW_2026_10_09.md) for a feature-level review of established PvP team builders and outstanding superiority benchmarks.
 
+## Hindsight-free replay snapshots for decision coaching
+
+The new local-only replay foundation stores **what was actually known at a
+decision**, not the completed opponent team reconstructed afterward. If an
+opponent's third Pokémon was revealed after you shielded or switched, that
+later knowledge is **never backfilled** into the earlier choice. Opposing
+energy ranges are explicitly labeled *player estimates*, not in-game public
+energy data, and unknown backlines stay unknown.
+
+~~~bash
+python -m countercurrent.decision_timeline --input /your/private/replay.json
+~~~
+
+See [the fictional replay example and "What did I know?" app concept](docs/HINDSIGHT_FREE_COACH.md).
+This is an audited information-set organizer, **not** a validated full 3v3
+counterfactual, gameplay regret estimator, or mobile app.
+
 ## Play today: locally record battles without overfitting
 
 A **basic local-only battle tracker** is now available even though
