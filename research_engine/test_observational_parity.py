@@ -13,7 +13,7 @@ from phase_trace_parity import capture_phase
 from observational_parity import (
     KINDS, MECHANIC_CASES, compare_video_observations,
     mechanics_coverage_ledger, validate_evidence,
-    _private_read, check_local_media_sha256, main,
+    parse_action_use_manifest, _private_read, check_local_media_sha256, main,
 )
 
 
@@ -338,6 +338,32 @@ class VideoObservationalParityTests(unittest.TestCase):
                 str(Path(__file__).resolve().parent.parent / "data" / "pvpoke" / "gamemaster.json"),
                 "a" * 64)
 
+    def test_action_manifest_parser_refuses_duplicate_and_invented_events(self):
+        raw = {"schema_version": 1, "events": [{
+            "checkpoint_index": 1, "side": "a",
+            "kind": "revealed_charged_move", "move_id": "CHARGE",
+        }]}
+        self.assertEqual(parse_action_use_manifest(raw),
+                         {(1, "a", "revealed_charged_move"): "CHARGE"})
+        bad = [
+            {"schema_version": True, "events": raw["events"]},
+            {"schema_version": 1, "events": "not-an-array"},
+            {"schema_version": 1, "events": raw["events"] * 2},
+            {"schema_version": 1, "events": [{**raw["events"][0],
+                 "side": "hidden-opponent"}]},
+            {"schema_version": 1, "events": [{**raw["events"][0],
+                 "move_id": "unknown"}]},
+            {"schema_version": 1, "events": [{**raw["events"][0],
+                 "checkpoint_index": True}]},
+            {"schema_version": 1, "events": [{**raw["events"][0],
+                 "extra": "secret"}]},
+            {"schema_version": 1, "events": [{**raw["events"][0],
+                 "kind": "hidden_backline"}]},
+        ]
+        for sample in bad:
+            with self.subTest(sample=sample), self.assertRaises(ValueError):
+                parse_action_use_manifest(sample)
+
     def test_cli_only_reads_explicit_outside_repo_local_evidence(self):
         request = fixture(self.states)
         with tempfile.TemporaryDirectory() as tmp:
@@ -359,6 +385,31 @@ class VideoObservationalParityTests(unittest.TestCase):
             self.assertFalse(report["all_provided_observations_match"])
             self.assertEqual(report["discrepancies"][0]["reason"],
                              "executed_move_not_proven_at_checkpoint")
+            # The optional companion map records an actual executed attack
+            # at the precise emitted phase; the video schema is unchanged.
+            action_file = Path(tmp) / "actual-used-moves.json"
+            action_file.write_text(json.dumps({
+                "schema_version": 1,
+                "events": [{
+                    "checkpoint_index": 1, "side": "a",
+                    "kind": "revealed_charged_move",
+                    "move_id": "CHARGE",
+                }],
+            }), encoding="utf-8")
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(main([
+                    "--evidence", str(evidence_path), "--trace", str(trace_path),
+                    "--action-events", str(action_file),
+                ]), 0)
+            checked = json.loads(output.getvalue())
+            self.assertTrue(checked["all_provided_observations_match"])
+            self.assertFalse(checked["independently_certified_real_game_parity"])
+            with self.assertRaisesRegex(ValueError, "Git checkout"):
+                main(["--evidence", str(evidence_path),
+                      "--trace", str(trace_path),
+                      "--action-events", str(Path(__file__).resolve().parent.parent
+                                               / "data" / "pvpoke" / "gamemaster.json")])
         source_checkout_file = Path(__file__).resolve().parent.parent / "data" / "pvpoke" / "gamemaster.json"
         with self.assertRaisesRegex(ValueError, "Git checkout"):
             _private_read(str(source_checkout_file))
