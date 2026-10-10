@@ -139,6 +139,28 @@ class BattleStateCoreTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 Move.from_gm(bad)
 
+    def test_unverified_branch_flags_cannot_override_game_rules(self):
+        a, b = mon(energy=100), mon(shields=2)
+        guaranteed = Move("ICY_WIND_LIKE", "ice", 50, energy_cost=40,
+                          buffs=( -1, 0), buff_target="opponent",
+                          buff_apply_chance=1)
+        no_effect = Move("NORMAL_CHARGE", "normal", 50, energy_cost=40)
+        for shield in ("false", 0, 1, None):
+            with self.subTest(shield=shield), self.assertRaises(ValueError):
+                resolve_charged_move(a, b, no_effect, shield=shield)
+        for applied in ("false", 1, 0, []):
+            with self.subTest(applied=applied), self.assertRaises(ValueError):
+                resolve_charged_move(a, b, guaranteed,
+                                     effect_applies=applied)
+        with self.assertRaisesRegex(ValueError, "guaranteed"):
+            resolve_charged_move(a, b, guaranteed, effect_applies=False)
+        with self.assertRaisesRegex(ValueError, "impossible"):
+            resolve_charged_move(a, b, no_effect, effect_applies=True)
+        self.assertEqual(
+            resolve_charged_move(a, b, guaranteed).defender.attack_stage, -1)
+        with self.assertRaisesRegex(ValueError, "explicit boolean"):
+            voluntary_swap(a, post_charged_queued="false")
+
     def test_negative_damage_cannot_heal_opponent(self):
         a, b = mon(), mon()
         move = Move("CHARGE", "normal", 70, energy_cost=35)
