@@ -77,7 +77,17 @@ def iv_level_option(
     Attack, Defense and maximum HP travel together so impossible independent
     stat products cannot arise from a cartesian product of scalar ranges.
     """
-    from countercurrent.catalog import battle_stats, check_ivs
+    try:
+        from countercurrent.catalog import battle_stats, check_ivs
+    except ModuleNotFoundError as exc:
+        if exc.name != "countercurrent":
+            raise
+        # Research tests and command-line tools can run with research_engine
+        # as the working directory, without the repository root in sys.path.
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        from countercurrent.catalog import battle_stats, check_ivs
     if type(template) is not Combatant:
         raise ValueError("Exact source Combatant template required")
     check_ivs(ivs)
@@ -92,8 +102,9 @@ def iv_level_option(
     combat_types = tuple(x for x in template.types if x != "none")
     if source_types != combat_types:
         raise ValueError("Template types disagree with pinned species form")
-    if float(level) < float(source.get("levelFloor", 1)):
-        raise ValueError("Hypothesized level below source floor")
+    if (type(level) not in (int, float) or
+            float(level) < float(source.get("levelFloor", 1))):
+        raise ValueError("Hypothesized numeric level below source floor")
     stats = battle_stats(source, ivs, level, cpms)
     if stats.cp > cp_cap or hp_remaining > stats.hp:
         raise ValueError("Hypothesis violates CP cap or recorded remaining HP")
@@ -174,13 +185,14 @@ def run_initial_state_ensemble(
              "evidence_ref_unverified": opt.evidence_ref}
             for axis, opt in zip(axes, options)
         ]
-        # Fingerprint detailed starts without exposing raw hidden Pokémon
-        # stats/IVs or personal roster in the JSON result.
-        members_fingerprint = sha256(json.dumps([
-            {"a_or_b": axis.side, "slot": axis.slot, **vars(opt.combatant)}
-            for axis, opt in zip(axes, options)
-        ], sort_keys=True, default=str).encode("utf-8")).hexdigest()
         aa, bb = _candidate_start(a, b, axes, options)
+        # Hash the COMPLETE six-member state, including unchanged team slots
+        # and equipped moves. The digest is only a reproducibility key:
+        # it neither authenticates any source nor leaks raw opponent IVs.
+        initial_state = capture_phase("ready", aa, bb, 0)
+        members_fingerprint = sha256(json.dumps(
+            initial_state, sort_keys=True, separators=(",", ":"),
+        ).encode("utf-8")).hexdigest()
         trace = []
         try:
             record = run_recorded_actions(
@@ -236,7 +248,7 @@ def run_initial_state_ensemble(
         "classification": result,
         "branches": reports,
         "hypotheses_exhaust_all_real_opponent_ivs_levels_energy": False,
-        "observations_can_distinguish_real_ivs": False,
+        "actual_hidden_ivs_independently_verified": False,
         "match_fraction_is_a_win_probability": False,
         "own_collection_or_past_records_loaded": False,
         "independently_certified_real_game_parity": False,
