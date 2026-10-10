@@ -48,17 +48,20 @@ class RecordedActionsTests(unittest.TestCase):
             seen, seen, source_kind="synthetic", source_reference="recorded-fixture"
         )["independently_certified_2026_game_parity"])
 
-    def test_specific_charge_with_shield_and_undercharge(self):
+    def test_specific_charge_with_shield_and_rejected_unknown_undercharge(self):
         a = side("a", energy=100, shields=0)
         b = side("b", shields=2)
         out = run_recorded_actions(
-            a, b, (frame(0, action("charge", move_id="NUKE", undercharge=True),
+            a, b, (frame(0, action("charge", move_id="NUKE"),
                          action("fast", shield=True)),))
         self.assertTrue(any("charge:NUKE" in e for e in out.events))
         self.assertEqual(out.a.current.combatant.energy, 40)
         self.assertEqual(out.b.shields, 1)
         self.assertEqual(out.b.current.combatant.hp, 349)
         self.assertEqual(out.b.pending_fast, 1)
+        from battle_state_core import SpecialMechanicRequired
+        with self.assertRaisesRegex(SpecialMechanicRequired, "undercharge"):
+            TurnAction("charge", move_id="NUKE", undercharge=True)
 
     def test_explicit_cmp_tie_priority(self):
         a, b = side("a", energy=30), side("b", energy=30)
@@ -208,6 +211,20 @@ class RecordedActionsTests(unittest.TestCase):
         self.assertFalse(out.eligible_for_strategic_ranking)
         self.assertEqual(out.mechanics_parity_status,
                          "recorded_actions_experimental_not_game_replay_validated")
+
+    def test_exact_cmp_tie_must_be_declared_by_reviewer(self):
+        a, b = side("a", energy=30), side("b", energy=30)
+        with self.assertRaisesRegex(ValueError, "CMP tie"):
+            run_recorded_actions(a, b, (frame(
+                0, action("charge", move_id="CHARGE"),
+                action("charge", move_id="CHARGE")),))
+        # Different Attack stats determine CMP without an arbitrary tie flip.
+        a = side("a", energy=30, attack=130)
+        b = side("b", energy=30, attack=100)
+        report = run_recorded_actions(a, b, (frame(
+            0, action("charge", move_id="CHARGE"),
+            action("charge", move_id="CHARGE")),))
+        self.assertTrue(report.events[0].startswith("a:recorded_charge"))
 
     def test_zero_shields_cannot_be_spent(self):
         with self.assertRaisesRegex(ValueError, "zero shields"):
