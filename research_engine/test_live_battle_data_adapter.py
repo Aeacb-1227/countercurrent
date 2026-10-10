@@ -75,6 +75,26 @@ class AdapterTests(unittest.TestCase):
     def test_cpms_parse(self):
         self.assertEqual(parse_cpms(CPMS_JS), (0.1,0.2,0.3,0.4,0.5))
 
+    def test_cpm_rejects_non_half_levels_and_coercible_invalid_inputs(self):
+        adapter = LiveBattleDataAdapter(fixture_gm(), parse_cpms(CPMS_JS))
+        self.assertEqual(adapter.cpm(1.0), 0.1)
+        self.assertEqual(adapter.cpm(1.5), 0.2)
+        for level in (1.25, 1.75, True, "1.5", float("nan"),
+                      float("inf"), 0.5, 4.0):
+            with self.subTest(level=level), self.assertRaises(ValueError):
+                adapter.cpm(level)
+
+    def test_cp_rejects_out_of_range_and_fractional_ivs(self):
+        adapter = LiveBattleDataAdapter(fixture_gm(), parse_cpms(CPMS_JS))
+        species = fixture_gm()["pokemon"][0]
+        self.assertEqual(adapter.cp(species, 1, (0, 0, 0)), 10)
+        for ivs in ((16, 0, 0), (-1, 0, 0), (0, 0.5, 0),
+                    (True, 0, 0), (0, "15", 0), (0, 0)):
+            with self.subTest(ivs=ivs), self.assertRaises(ValueError):
+                adapter.cp(species, 1.0, ivs)
+        with self.assertRaises(ValueError):
+            adapter.cp(species, 1.25, (0, 0, 0))
+
     def test_broad_gate_removes_duplicate_and_explicit_ban(self):
         ad = LiveBattleDataAdapter(fixture_gm(), parse_cpms(CPMS_JS))
         u, audit = ad.broad_gl_universe()
