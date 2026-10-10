@@ -61,6 +61,12 @@ Opponent indexing means **first-sighting order**, not a known original
 team-array slot. Duplicate identities and reassigning an index are rejected.
 Unknown backline stays null; there is no "probably X" insertion.
 
+For own HP/energy and both players' shield counts, the output retains the
+**last reported value with its observation turn and event index**, never
+silently claims it is still the current state after unlogged actions. Opponent
+energy estimates are likewise timestamped. A decision with incomplete logs
+must remain explicitly incomplete, not receive invented intermediate state.
+
 Observed opponent moves must have been seen before being recorded and the
 ordinary schema rejects three distinct Charged Attack slots until a
 separately verified Mega-specific mechanic route exists. Exact player
