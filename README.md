@@ -129,6 +129,24 @@ action evidence is a mismatch. Local `--action-events` accepts a strict
 JSON companion file without replacing the existing video annotation schema.
 No caller-declared event is treated as authenticated footage.
 
+## Manual video adjudication and leakage-resistant heldout splits (research)
+
+`research_engine/reviewer_adjudication.py` checks a human-declared
+third-reviewer resolution log against **unchanged, SHA256-bound** independent
+annotation files and every previously reported disagreement. It never
+automatically creates a fake consensus manifest or treats a cited video
+frame as independently authenticated.
+
+`research_engine/heldout_evidence_audit.py` detects declared transitive
+recording/creator/reupload/derivative overlaps between training, validation
+and strictly later holdout cases, rejects same-day split leakage and
+holdout evidence already used in mechanics tuning, and reports limitations
+of undeclared copies and unauthenticated source claims.
+
+See [adjudication and heldout integrity](docs/ADJUDICATION_AND_HOLDOUT_GATES.md).
+These are **integrity controls only**, not live-game parity validation,
+behavior calibration, human-consent authentication or team recommendations.
+
 ## Paired reviewer video evidence reconciliation (research only)
 
 The local `research_engine/reviewer_reconciliation.py` CLI checks whether

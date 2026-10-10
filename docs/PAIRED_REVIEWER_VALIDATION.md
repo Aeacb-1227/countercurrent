@@ -104,6 +104,16 @@ No source label or apparently perfect match can ever set
 intentionally fake human-labeled metadata to ensure this cannot happen.
 They do not supply genuine licensed footage.
 
+## Manual adjudication and leakage prevention are now separate workflows
+
+The [adjudication and heldout integrity gates](ADJUDICATION_AND_HOLDOUT_GATES.md)
+add a strict third-reviewer disposition audit and a transitive recording
+family / chronological split audit. They use existing paired-review
+discrepancies, retain originals, and refuse to turn overlapping ranges or
+declared reviewer identities into authenticated video facts. There is
+still no automatically generated consensus annotation and no independent
+proof of 2026 battle-mechanics parity.
+
 ## Incomplete real-world acceptance requirements
 
 - Obtain and externally validate reviewed actual 2026 match footage,
