@@ -1,0 +1,148 @@
+"""Reviewed partial official GBL rotation gate, without claiming live in-app verification.
+
+Schedule transcription is sourced from Niantic's Twilight Trails announcement.
+It is a *published forecast*, not real-time gameplay legality; the only
+dates included are unambiguous pre-DST 2026 schedule boundaries. A missing
+date or ambiguous future season is rejected, never replaced by an assumed
+league or the latest PvPoke/default cup.
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import json
+from typing import Any
+
+OFFICIAL_SOURCE = "https://pokemongo.com/news/go-battle-league-twilight-trails"
+REVIEWED_SOURCE_DATE = "2026-10-10"
+BOUNDARY_ZONE = "PDT (UTC-07:00); ends October 27, before autumn timezone transition"
+_GMT7 = timezone.utc  # boundaries below are explicitly 20:00 UTC
+
+# Exact OFFICIAL schedule names, plus narrow format and participation metadata.
+FORMATS = {
+    "great_mega": ("Great League: Mega Edition", 1500, True),
+    "ultra_mega": ("Ultra League: Mega Edition", 2500, True),
+    "master_mega": ("Master League: Mega Edition", None, True),
+    "great": ("Great League", 1500, False),
+    "ultra": ("Ultra League", 2500, False),
+    "master": ("Master League", None, False),
+    "willpower": ("Willpower Cup: Great League Edition", 1500, False),
+    "retro": ("Retro Cup: Great League Edition", 1500, False),
+    "mega_color": ("Mega Color Cup: Great League Edition", 1500, True),
+    "little": ("Little Cup", 500, False),
+    "fantasy": ("Fantasy Cup: Great League Edition", 1500, False),
+}
+SPECIAL_CUPS = {"willpower", "retro", "mega_color", "little", "fantasy"}
+_ROTATIONS = (
+    ("2026-09-08", "2026-09-15", ("great_mega", "ultra_mega", "master_mega")),
+    ("2026-09-15", "2026-09-22", ("great", "ultra_mega", "willpower")),
+    ("2026-09-22", "2026-09-29", ("ultra", "master_mega", "retro")),
+    ("2026-09-29", "2026-10-06", ("master", "mega_color")),
+    ("2026-10-06", "2026-10-13", ("great_mega", "ultra_mega", "master_mega")),
+    ("2026-10-13", "2026-10-20", ("great", "ultra_mega", "little")),
+    ("2026-10-20", "2026-10-27", ("ultra", "master_mega", "fantasy")),
+)
+
+
+@dataclass(frozen=True)
+class Rotation:
+    start: datetime
+    end: datetime
+    format_ids: tuple[str, ...]
+
+    def __post_init__(self):
+        if (self.start.tzinfo is None or self.end.tzinfo is None or
+                not self.start < self.end or not self.format_ids or
+                any(fid not in FORMATS for fid in self.format_ids)):
+            raise ValueError("Malformed published GBL window")
+
+
+def _start(day: str) -> datetime:
+    # The official page gives 1 PM PDT (GMT-7) for Sep/Oct boundaries.
+    # All transcribed windows here end before the Nov 2026 offset change.
+    return datetime.fromisoformat(day + "T20:00:00+00:00")
+
+
+SCHEDULE = tuple(Rotation(_start(s), _start(e), ids) for s, e, ids in _ROTATIONS)
+
+
+def verify_rotation_integrity() -> dict:
+    seen = set()
+    for i, window in enumerate(SCHEDULE):
+        if i and SCHEDULE[i - 1].end != window.start:
+            raise ValueError("Published schedule has an unaccounted gap or overlap")
+        if len(window.format_ids) != len(set(window.format_ids)):
+            raise ValueError("Duplicate format in one rotation")
+        if (window.start.date().isoformat(), window.end.date().isoformat()) in seen:
+            raise ValueError("Duplicate official schedule window")
+        seen.add((window.start.date().isoformat(), window.end.date().isoformat()))
+    return {
+        "status": "reviewed_partial_official_published_schedule",
+        "reviewed_source_date": REVIEWED_SOURCE_DATE,
+        "windows": len(SCHEDULE),
+        "from_inclusive_utc": SCHEDULE[0].start.isoformat(),
+        "through_exclusive_utc": SCHEDULE[-1].end.isoformat(),
+        "historical_date_boundaries_consistent": True,
+        "outside_schedule_must_fail_closed": True,
+        "real_time_in_game_verified": False,
+    }
+
+
+def format_window(at: datetime) -> dict:
+    """Resolve an aware instant to exactly one transcribed published rotation."""
+    if type(at) is not datetime or at.tzinfo is None or at.utcoffset() is None:
+        raise ValueError("Offset-aware date-time required; local naive clock is unsafe")
+    verify_rotation_integrity()
+    instant = at.astimezone(timezone.utc)
+    for row in SCHEDULE:
+        if row.start <= instant < row.end:
+            formats = []
+            for fid in row.format_ids:
+                label, cap, mega = FORMATS[fid]
+                formats.append({
+                    "format_id": fid,
+                    "official_name": label,
+                    "cp_limit": cap,
+                    "mega_eligible_official_schedule": mega,
+                    "special_cup": fid in SPECIAL_CUPS,
+                    "special_cup_eligibility_not_implemented": fid in SPECIAL_CUPS,
+                    "live_releases_moves_and_runtime_not_verified": True,
+                })
+            return {
+                "status": "published_official_rotation_not_live_game_verification",
+                "as_of_utc": instant.isoformat(),
+                "window_start_inclusive_utc": row.start.isoformat(),
+                "window_end_exclusive_utc": row.end.isoformat(),
+                "official_source_url": OFFICIAL_SOURCE,
+                "reviewed_source_date": REVIEWED_SOURCE_DATE,
+                "published_time_basis": BOUNDARY_ZONE,
+                "formats": formats,
+                "ready_for_live_legal_team_recommendations": False,
+                "warning": ("Niantic's published 2026 schedule, not a live game query. "
+                            "Mega CP scaling, true release/move legality, exceptional "
+                            "mechanics and limited cups need separate live verification. "
+                            "If Niantic changes the schedule, review source first."),
+            }
+    raise ValueError(
+        "Unreviewed schedule interval; do not infer an active format. "
+        "Consult the official current GBL announcement: " + OFFICIAL_SOURCE
+    )
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Published GBL format gate; fails closed outside reviewed interval")
+    parser.add_argument("--at", required=True,
+                        help="Exact ISO date/time with UTC offset, e.g. 2026-10-10T20:00:00-04:00")
+    args = parser.parse_args(argv)
+    try:
+        at = datetime.fromisoformat(args.at)
+    except ValueError:
+        parser.error("A complete ISO timestamp with an offset is required")
+    print(json.dumps(format_window(at), indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
