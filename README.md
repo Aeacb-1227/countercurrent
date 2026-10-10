@@ -120,6 +120,22 @@ See [the fictional replay example and "What did I know?" app concept](docs/HINDS
 This is an audited information-set organizer, **not** a validated full 3v3
 counterfactual, gameplay regret estimator, or mobile app.
 
+## Compare two exact movesets without assuming either is better
+
+The source-only **Loadout Tradeoff Explorer** compares *one Pokémon/form
+with two explicitly selected Fast + Charged Attack sets*. It shows the
+gained, lost and unchanged tags and the numeric timing/coverage differences,
+while keeping defensive species traits fixed. Wild Charge's self-Defense
+debuff, Rock Tomb's opponent Attack debuff, and Bite-vs-Rollout charge
+cadence are examples of changeable properties.
+
+~~~bash
+python -m countercurrent.loadout_tradeoffs --request /your/local/tradeoff.json
+~~~
+
+See [the request and example](docs/LOADOUT_TRADEOFFS.md). These are
+mechanical differences, not validated matchup outcomes or build priorities.
+
 ## Play today: locally record battles without overfitting
 
 A **basic local-only battle tracker** is now available even though
