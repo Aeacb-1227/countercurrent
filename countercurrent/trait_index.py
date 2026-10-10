@@ -394,14 +394,14 @@ def _validated_query(query: dict) -> dict:
     allowed = {"mode", "species_id", "fast_move", "contains_charged_moves",
                "charged_slots", "require_species_traits", "exclude_species_traits",
                "require_loadout_traits", "exclude_loadout_traits",
-               "limit", "cursor", "expected_source_sha256",
+               "limit", "cursor", "expected_source_sha256", "expected_query_sha256",
                "max_missing_species_traits", "max_missing_loadout_traits"}
     if type(query) is not dict or set(query) - allowed:
         raise ValueError("Unknown search query fields")
     mode = query.get("mode", "loadout")
     if mode not in ("species", "loadout"):
         raise ValueError("Mode must be species or loadout")
-    for field in ("species_id", "fast_move", "cursor", "expected_source_sha256"):
+    for field in ("species_id", "fast_move", "cursor", "expected_source_sha256", "expected_query_sha256"):
         if field in query and (type(query[field]) is not str or not query[field]):
             raise ValueError("Search identifiers/cursors must be nonempty strings")
     if type(query.get("limit", 30)) is not int or not 1 <= query.get("limit", 30) <= 200:
@@ -442,11 +442,30 @@ def search_traits(catalog: Catalog, request: dict) -> dict:
     """Lexically paged factual facets; a page never claims to be exhaustive."""
     request = _validated_query(request)
     source_hash = _source_hash(catalog)
-    if "cursor" in request and not request.get("expected_source_sha256"):
-        raise ValueError("Cursor paging requires expected_source_sha256")
+    if "cursor" in request and not (request.get("expected_source_sha256")
+                                    and request.get("expected_query_sha256")):
+        raise ValueError("Cursor paging requires source and query fingerprints")
     if ("expected_source_sha256" in request and
             request["expected_source_sha256"] != source_hash):
         raise ValueError("Pinned source changed; refuse stale cursor/trait search")
+    query_key = {
+        "mode": request.get("mode", "loadout"),
+        "species_id": request.get("species_id"),
+        "fast_move": request.get("fast_move"),
+        "contains_charged_moves": sorted(request.get("contains_charged_moves", [])),
+        "charged_slots": request.get("charged_slots"),
+        "require_species_traits": sorted(request.get("require_species_traits", [])),
+        "exclude_species_traits": sorted(request.get("exclude_species_traits", [])),
+        "require_loadout_traits": sorted(request.get("require_loadout_traits", [])),
+        "exclude_loadout_traits": sorted(request.get("exclude_loadout_traits", [])),
+        "max_missing_species_traits": request.get("max_missing_species_traits", 0),
+        "max_missing_loadout_traits": request.get("max_missing_loadout_traits", 0),
+    }
+    query_hash = sha256(json.dumps(query_key, sort_keys=True,
+                        separators=(",", ":")).encode("utf-8")).hexdigest()
+    if ("expected_query_sha256" in request and
+            request["expected_query_sha256"] != query_hash):
+        raise ValueError("Trait query changed between cursor pages")
     mode = request.get("mode", "loadout")
     n = request.get("limit", 30)
     cursor = request.get("cursor")
@@ -531,6 +550,7 @@ def search_traits(catalog: Catalog, request: dict) -> dict:
         "mode": mode,
         "source_timestamp": catalog.raw.get("timestamp"),
         "canonical_source_sha256": source_hash,
+        "query_sha256": query_hash,
         "all_source_species_form_entries": len(catalog.species),
         "search_species_inspected_this_page": checked_species,
         "search_loadouts_evaluated_this_page": checked_loadouts,
