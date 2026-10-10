@@ -84,7 +84,7 @@ def battle_stats(species: dict, ivs: tuple[int, int, int], level: float,
     base = species["baseStats"]
     atk, defense, stamina = (base["atk"] + ivs[0], base["def"] + ivs[1], base["hp"] + ivs[2])
     cp = max(10, floor(atk * sqrt(defense) * sqrt(stamina) * mul * mul / 10))
-    hp = 10 if species.get("dex") == 292 else max(10, floor(stamina * mul))
+    hp = max(10, floor(stamina * mul))
     return BattleStats(species["speciesId"], float(level), ivs, cp,
                        atk * mul, defense * mul, hp)
 
