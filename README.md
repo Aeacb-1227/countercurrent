@@ -40,6 +40,24 @@ requires explicit consent and independent evidence validation.
 
 See [comparative audit and objective validation targets](docs/COMPETITOR_REVIEW_2026_10_09.md) for a feature-level review of established PvP team builders and outstanding superiority benchmarks.
 
+## Team pressure audit (mechanical, no win-rate claim)
+
+Countercurrent now has a runnable **roster-blind source-only team pressure audit**.
+Supply three explicit Pokémon/movesets, optional IVs and named threat IDs in a
+local JSON request. It reports Charged Attack energy milestones, selected
+source move effects, reference damage, CMP, typed threat coverage, and whether
+losing one member leaves the trio without any super-effective charged option.
+No source list is treated as the entire live game; no ownership, usage prior,
+unseen opposing moves, 3v3 win probability, or best-team rating is invented.
+
+```bash
+python -m countercurrent.team_pressure_audit --request /your/private/team-review.json
+```
+
+See [the request format, example and limitations](docs/TEAM_PRESSURE_AUDIT.md).
+This is **not** a substitute for the independent full-2026-game mechanics
+parity and human-policy calibration required before ranking recommendations.
+
 ## Play today: locally record battles without overfitting
 
 A **basic local-only battle tracker** is now available even though
