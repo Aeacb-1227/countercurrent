@@ -333,6 +333,9 @@ def resolve_charged_move(
 ) -> ChargedResolution:
     if not move.is_charged:
         raise ValueError("move is not charged")
+    if type(shield) is not bool or (
+            effect_applies is not None and type(effect_applies) is not bool):
+        raise ValueError("Shield and effect branch selections must be booleans")
     if attacker.energy < move.energy_cost:
         raise ValueError("insufficient energy")
     if shield and defender.shields <= 0:
@@ -349,6 +352,10 @@ def resolve_charged_move(
         defender = replace(defender, shields=defender.shields - 1)
 
     chance = effect_probability(move)
+    if effect_applies is not None and (
+            (chance == 1.0 and not effect_applies) or
+            (chance == 0.0 and effect_applies)):
+        raise ValueError("Cannot override guaranteed or impossible stat effects")
     if effect_applies is None:
         if chance in (0.0, 1.0):
             effect_applies = chance == 1.0
@@ -417,6 +424,8 @@ def resolve_charged_exchange(
 
 
 def voluntary_swap(combatant: Combatant, *, post_charged_queued: bool = False) -> Tuple[Combatant, int]:
+    if type(post_charged_queued) is not bool:
+        raise ValueError("post_charged_queued must be an explicit boolean")
     if combatant.switch_cooldown_turns > 0:
         raise ValueError("switch clock not ready")
     return replace(combatant, switch_cooldown_turns=SWITCH_CLOCK_TURNS), (0 if post_charged_queued else 1)
