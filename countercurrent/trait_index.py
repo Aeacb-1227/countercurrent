@@ -432,7 +432,8 @@ def _validated_query(query: dict) -> dict:
         raise ValueError("contains_charged_moves requires 0..2 distinct source IDs")
     if mode == "species" and any(field in query for field in
         ("fast_move", "contains_charged_moves", "charged_slots",
-         "require_loadout_traits", "exclude_loadout_traits")):
+         "require_loadout_traits", "exclude_loadout_traits",
+         "max_missing_loadout_traits")):
         raise ValueError("Cannot search loadout constraints in species mode")
     return query
 
