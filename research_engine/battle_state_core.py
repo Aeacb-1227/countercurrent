@@ -180,7 +180,8 @@ class Combatant:
     def __post_init__(self) -> None:
         if (type(self.species_id) is not str or not self.species_id or
                 type(self.types) is not tuple or not 1 <= len(self.types) <= 2 or
-                any(t not in _SUPER for t in self.types) or
+                any(t not in _SUPER and t != "none" for t in self.types) or
+                all(t == "none" for t in self.types) or
                 type(self.attack) not in (int, float) or
                 type(self.defense) not in (int, float) or
                 not isfinite(self.attack) or not isfinite(self.defense) or
