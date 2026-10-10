@@ -326,11 +326,17 @@ def loadout_traits(catalog: Catalog, p: dict, fast_id: str,
         traits.add("charge_power_ge_90")
     if any(float(x["power"]) >= 90 and float(x["energy"]) <= 45 for x in charges):
         traits.add("high_power_charge_le_45_energy")
-    if len(charges) == 2 and (
-        max(float(x["energy"]) for x in charges) -
-        min(float(x["energy"]) for x in charges) >= 10 and
-        max(float(x["power"]) for x in charges) >= 80):
-        traits.add("bait_nuke_energy_gap_10")
+    if len(charges) == 2:
+        cheaper, costlier = sorted(
+            charges, key=lambda move: (float(move["energy"]), move["moveId"]))
+        # A genuine bait/nuke geometry requires the *costlier* move to be
+        # more powerful. The old max(power)>=80 test falsely marked pairs
+        # where a cheap 100-power Wild Charge was paired with a weaker,
+        # more expensive Thunderbolt as "bait + nuke".
+        if (float(costlier["energy"]) - float(cheaper["energy"]) >= 10
+                and float(costlier["power"]) >= 80
+                and float(costlier["power"]) > float(cheaper["power"])):
+            traits.add("bait_nuke_energy_gap_10")
     own_types = set(species_row["types"])
     if fast["type"] in own_types:
         traits.add("fast_move_stab")
