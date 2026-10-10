@@ -161,6 +161,28 @@ class BattleStateCoreTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "explicit boolean"):
             voluntary_swap(a, post_charged_queued="false")
 
+    def test_every_pinned_source_move_and_defensive_type_is_valid(self):
+        import json
+        from pathlib import Path
+        source = Path(__file__).resolve().parent.parent / "data" / "pvpoke" / "gamemaster.json"
+        catalog = json.loads(source.read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(catalog["moves"]), 300)
+        self.assertGreaterEqual(len(catalog["pokemon"]), 1500)
+        for raw in catalog["moves"]:
+            with self.subTest(move=raw["moveId"]):
+                move = Move.from_gm(raw)
+                self.assertEqual(move.move_id, raw["moveId"])
+        for pokemon in catalog["pokemon"]:
+            with self.subTest(species=pokemon["speciesId"]):
+                monotypes = tuple(pokemon["types"])
+                self.assertTrue(1 <= len(monotypes) <= 2)
+                for attack_type in (
+                    "normal", "fire", "water", "electric", "grass", "ice",
+                    "fighting", "poison", "ground", "flying", "psychic",
+                    "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy"
+                ):
+                    self.assertGreater(type_effectiveness(attack_type, monotypes), 0)
+
     def test_negative_damage_cannot_heal_opponent(self):
         a, b = mon(), mon()
         move = Move("CHARGE", "normal", 70, energy_cost=35)
