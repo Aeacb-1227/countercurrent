@@ -67,6 +67,21 @@ class IVAnalysisTests(unittest.TestCase):
                 actual=best_legal_level(p,iv,self.cpms)
                 self.assertEqual(actual,expected,(name,iv))
 
+    def test_shedinja_hp_uses_level_and_stamina_iv_not_constant_ten(self):
+        # GO's 10 HP is a minimum, not a constant species-specific cap.
+        # A 15-Stamina-IV level-50 Shedinja has 13 HP according to
+        # level-50 tables and independent player-observed screenshots.
+        species = self.catalog.species["shedinja"]
+        self.assertEqual(species["dex"], 292)
+        low = battle_stats(species, (15, 15, 15), 1, self.cpms)
+        high = battle_stats(species, (15, 15, 15), 50, self.cpms)
+        self.assertEqual(low.hp, 10)
+        self.assertEqual(high.hp, 13)
+        self.assertEqual(high.hp, max(10, int((1 + 15) * self.cpms[98])))
+        # The IV optimizer consumes the same level-dependent HP.
+        best = best_legal_level(species, (15, 15, 15), self.cpms, cp_cap=1500)
+        self.assertEqual(best.hp, 13)
+
     def test_stat_product_ratio_only_within_same_species(self):
         p=self.catalog.species["cramorant"]
         a=iv_options(p,self.cpms,top_n=1)
