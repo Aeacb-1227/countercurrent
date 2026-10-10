@@ -128,8 +128,12 @@ class ReplayInitialStateEnsembleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "only one correlated"):
             run_initial_state_ensemble(a, b, recorded(), footage(), (one, one))
         with self.assertRaisesRegex(ValueError, "exceeds safety budget"):
+            independent = MemberAxis("b", 0, (
+                option(b.current.combatant, 0, "other-0"),
+                option(b.current.combatant, 10, "other-10"),
+            ))
             run_initial_state_ensemble(a, b, recorded(), footage(),
-                                       (one, one), max_branches=1)
+                                       (one, independent), max_branches=1)
         for count in (0, True, 129):
             with self.subTest(count=count), self.assertRaises(ValueError):
                 run_initial_state_ensemble(a, b, recorded(), footage(),
