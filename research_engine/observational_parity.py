@@ -377,6 +377,37 @@ def mechanics_coverage_ledger(reports: list[dict]) -> dict:
     }
 
 
+def parse_action_use_manifest(raw: dict) -> dict[tuple[int, str, str], str]:
+    """Strict local companion manifest; not a second video evidence schema.
+
+    Only an explicitly recorded action at a particular phase checkpoint can
+    establish actual use. Source identity and video consent remain unverified.
+    """
+    _object(raw, required={"schema_version", "events"})
+    if type(raw["schema_version"]) is not int or raw["schema_version"] != 1:
+        raise ValueError("Unsupported actual move-use manifest schema")
+    events = raw["events"]
+    if type(events) is not list or len(events) > CASE_MAX_OBSERVATIONS:
+        raise ValueError("Actual move-use manifest events must be a bounded array")
+    parsed = {}
+    for event in events:
+        _object(event, required={
+            "checkpoint_index", "side", "kind", "move_id",
+        })
+        index = _int(event["checkpoint_index"], "checkpoint_index", 0, 100000)
+        side, kind = event["side"], event["kind"]
+        if type(side) is not str or side not in ("a", "b") or (
+                type(kind) is not str or
+                kind not in ("revealed_fast_move", "revealed_charged_move")):
+            raise ValueError("Unrecognized trainer or actual move-use kind")
+        move_id = _name(event["move_id"], "executed move_id")
+        key = (index, side, kind)
+        if key in parsed:
+            raise ValueError("Duplicate actual move-use event for same checkpoint/side/kind")
+        parsed[key] = move_id
+    return parsed
+
+
 def _private_file(path: str) -> Path:
     root = Path(__file__).resolve().parent.parent
     specified = Path(path).expanduser()
@@ -411,6 +442,8 @@ def main(argv=None):
         description="Local evidence-to-simulator observable parity audit")
     parser.add_argument("--evidence", required=True, help="Local JSON review annotations outside repo")
     parser.add_argument("--trace", required=True, help="Local JSON engine trace outside repo")
+    parser.add_argument("--action-events",
+                        help="Optional local checkpoint-bound executed move events, outside repo")
     parser.add_argument("--media-file", help="Optional local video bytes for SHA256 verification; never uploaded")
     args = parser.parse_args(argv)
     evidence = _private_read(args.evidence)
@@ -418,8 +451,10 @@ def main(argv=None):
     checked = (check_local_media_sha256(
         args.media_file, evidence["source"]["media_sha256"])
         if args.media_file else False)
+    action_uses = (parse_action_use_manifest(_private_read(args.action_events))
+                   if args.action_events else None)
     report = compare_video_observations(
-        evidence, _private_read(args.trace),
+        evidence, _private_read(args.trace), action_uses=action_uses,
         media_digest_locally_checked=checked)
     print(json.dumps(report, indent=2, sort_keys=True))
     return 0
