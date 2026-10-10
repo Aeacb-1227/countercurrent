@@ -21,6 +21,12 @@ from math import ceil, isfinite
 from .catalog import Catalog, load_reference_cpm, representative_stats
 from research_engine.battle_state_core import type_effectiveness
 
+SPECIAL_STATE_FORMS = frozenset({
+    "aegislash", "aegislash_shield", "aegislash_blade",
+    "mimikyu", "mimikyu_busted", "cramorant", "smeargle",
+    "morpeko_full_belly", "morpeko_hangry",
+})
+
 TYPES = (
     "normal", "fire", "water", "electric", "grass", "ice", "fighting",
     "poison", "ground", "flying", "psychic", "bug", "rock", "ghost",
@@ -142,7 +148,8 @@ def _source_hash(catalog: Catalog) -> str:
 
 def _special_source(p: dict, catalog: Catalog) -> bool:
     mids = set(p["fastMoves"]) | set(p["chargedMoves"])
-    return bool(p.get("formChange") or p.get("extraChargedMoves") or
+    return bool(p["speciesId"] in SPECIAL_STATE_FORMS or
+                p.get("formChange") or p.get("extraChargedMoves") or
                 any(catalog.moves[mid].get("damageMethod") or
                     catalog.moves[mid].get("isMegaMove") for mid in mids))
 
@@ -387,7 +394,8 @@ def _validated_query(query: dict) -> dict:
     allowed = {"mode", "species_id", "fast_move", "contains_charged_moves",
                "charged_slots", "require_species_traits", "exclude_species_traits",
                "require_loadout_traits", "exclude_loadout_traits",
-               "limit", "cursor", "expected_source_sha256"}
+               "limit", "cursor", "expected_source_sha256",
+               "max_missing_species_traits", "max_missing_loadout_traits"}
     if type(query) is not dict or set(query) - allowed:
         raise ValueError("Unknown search query fields")
     mode = query.get("mode", "loadout")
@@ -401,6 +409,12 @@ def _validated_query(query: dict) -> dict:
     if "charged_slots" in query and (type(query["charged_slots"]) is not int or
                                      query["charged_slots"] not in (1, 2)):
         raise ValueError("charged_slots must be 1 or 2")
+    for field, required in (("max_missing_species_traits", "require_species_traits"),
+                            ("max_missing_loadout_traits", "require_loadout_traits")):
+        if field in query:
+            n = query[field]
+            if type(n) is not int or n < 0 or n > len(query.get(required, [])):
+                raise ValueError("Missing-trait allowance must be a number within required trait count")
     for field in ("require_species_traits", "exclude_species_traits",
                   "require_loadout_traits", "exclude_loadout_traits"):
         values = query.get(field, [])
@@ -439,6 +453,8 @@ def search_traits(catalog: Catalog, request: dict) -> dict:
     excluded_s = set(request.get("exclude_species_traits", ()))
     required_l = set(request.get("require_loadout_traits", ()))
     excluded_l = set(request.get("exclude_loadout_traits", ()))
+    max_missing_s = request.get("max_missing_species_traits", 0)
+    max_missing_l = request.get("max_missing_loadout_traits", 0)
     chosen_moves = set(request.get("contains_charged_moves", ()))
     cpms = load_reference_cpm()
     results = []
@@ -446,14 +462,14 @@ def search_traits(catalog: Catalog, request: dict) -> dict:
     checked_loadouts = 0
     more = False
     cache: dict = {}
-    def matches(tags, yes, no):
-        return yes <= tags and not (no & tags)
+    def matches(tags, yes, no, allowed_missing):
+        return len(yes - tags) <= allowed_missing and not (no & tags)
     for species_id, p in sorted(catalog.species.items()):
         if request.get("species_id") not in (None, species_id):
             continue
         checked_species += 1
         s = species_traits(catalog, p, cpms)
-        if not matches(set(s["traits"]), required_s, excluded_s):
+        if not matches(set(s["traits"]), required_s, excluded_s, max_missing_s):
             continue
         if mode == "species":
             if cursor is not None and species_id <= cursor:
@@ -461,6 +477,8 @@ def search_traits(catalog: Catalog, request: dict) -> dict:
             if len(results) == n:
                 more = True
                 break
+            s["missing_requested_species_traits"] = sorted(required_s - set(s["traits"]))
+            s["matched_requested_species_traits"] = sorted(required_s & set(s["traits"]))
             results.append(s)
             continue
         fasts = sorted(set(p["fastMoves"]))
@@ -486,7 +504,7 @@ def search_traits(catalog: Catalog, request: dict) -> dict:
                 checked_loadouts += 1
                 row = loadout_traits(catalog, p, fast, cmoves, s,
                                      coverage_cache=cache)
-                if not matches(set(row["traits"]), required_l, excluded_l):
+                if not matches(set(row["traits"]), required_l, excluded_l, max_missing_l):
                     continue
                 if len(results) == n:
                     more = True
@@ -494,6 +512,14 @@ def search_traits(catalog: Catalog, request: dict) -> dict:
                 # Explicitly link *species* facets for this precise moveset.
                 row["species_traits"] = s["traits"]
                 row["source_release_flag"] = s["source_released_flag"]
+                row["missing_requested_species_traits"] = sorted(
+                    required_s - set(s["traits"]))
+                row["matched_requested_species_traits"] = sorted(
+                    required_s & set(s["traits"]))
+                row["missing_requested_loadout_traits"] = sorted(
+                    required_l - set(row["traits"]))
+                row["matched_requested_loadout_traits"] = sorted(
+                    required_l & set(row["traits"]))
                 results.append(row)
             if more:
                 break
@@ -519,6 +545,8 @@ def search_traits(catalog: Catalog, request: dict) -> dict:
         "owned_collection_consulted": False,
         "live_legality_independently_verified": False,
         "opponent_meta_distribution_used": False,
+        "approximate_missing_trait_allowances": {
+            "species": max_missing_s, "loadout": max_missing_l},
         "warning": ("Labels are literal, thresholded source mechanics, NOT viability, "
                     "win-rate predictions or PvPoke rank cutoffs. A species can carry "
                     "different tags for different charged/fast loadouts. Unreleased "
