@@ -104,6 +104,42 @@ passed 335 core tests, then failed seven explicit malformed-type
 cases in 152 research tests. The regression covers both invalid profiles
 and the valid `"none"` secondary sentinel.
 
+### 4. Shedinja's effective HP was artificially capped at 10
+
+**Code:** `countercurrent/catalog.py::battle_stats` and
+`countercurrent/stat_precompute.py::partition_digest`.
+
+The catalog previously special-cased Pokédex #292 by returning precisely
+**10 HP at every level and Stamina IV**, contrary to the normal GO HP
+minimum `max(10, floor((base_stamina + stamina_iv) × CPM))`.
+For a level-50, 15-Stamina-IV Shedinja (base Stamina 1 and pinned CPM
+`0.840300023555755`), the correct result is `floor(16 × CPM) = 13`,
+not 10. This matches [Bulbapedia's GO level-50 10–13-HP range]
+(https://bulbapedia.bulbagarden.net/wiki/Shedinja_(GO)),
+[GO Hub's level-50 chart]
+(https://db.pokemongohub.net/pokemon/292/iv-chart), and
+[a firsthand 2025 player report of an actual 13-HP specimen]
+(https://www.reddit.com/r/pokemongo/comments/1jo4q4q).
+The common main-series 1-HP Shedinja rule is **not** GO's calculation.
+
+**Reproduction:** With pinned source `shedinja` and 15/15/15 IVs,
+`battle_stats(..., level=50)` previously returned `hp=10`, while
+`LiveBattleDataAdapter.reference_stats` returned 13. The
+`test_shedinja_hp_uses_level_and_stamina_iv_not_constant_ten`
+regression is confirmed **red** on
+[CI run 38082742563]
+(https://github.com/Aeacb-1227/countercurrent/actions/runs/38082742563):
+one failure (`10 != 13`) in 336 core tests.
+
+**Fix:** remove the obsolete species-specific constant HP override,
+retain the game-wide minimum of 10 HP, and encode a Shedinja-scoped
+stat partition algorithm fingerprint. This invalidates legacy incorrect
+Shedinja IV stat caches without needlessly invalidating millions of
+unaffected source-form IV cells. Added regression for level-1 minimum,
+level-50 13 HP, IV optimizer propagation, 4,096-IV precompute cache
+contents and a computed comparison against legacy v1 cache digests.
+No pinned source JSON, ownership, or strategic rankings changed.
+
 ### Earlier audit branch reclassified (not a demonstrated bug)
 
 The original `audit/objective-fact-chain-pass` commit
@@ -127,13 +163,9 @@ earlier document should not be used as a confirmed-bug register.
   differ in scope; [issue #41](https://github.com/Aeacb-1227/countercurrent/issues/41)
   tracks an **unreviewed** upstream Zoroark source change. No source
   promotion occurred.
-- Follow-up inspection should reconcile special HP cases across
-  `catalog.battle_stats` and `LiveBattleDataAdapter.reference_stats`.
-  The former forces dex 292 (Shedinja) to 10 HP while the latter computes
-  from raw stamina and a reference IV spread. External material presents
-  inconsistent max-HP claims. This is a **detected divergence requiring
-  mechanic-source adjudication**, not independently established here as
-  a live-game bug or license to guess a correction.
+- The earlier Shedinja HP disagreement has been resolved in the targeted
+  follow-up documented above; exhaustive multi-form/cross-level HP parity
+  against independently observed game stats remains beyond this review.
 - Other source-to-simulation and derived-feature paths have **not** been
   exhaustively independently verified in this focused pass. Issues
   #29 and #33 remain open; no 3v3 strategic ranking is certified.
