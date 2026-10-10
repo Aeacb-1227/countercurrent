@@ -5,6 +5,60 @@ Repository: https://github.com/Aeacb-1227/countercurrent (private; owner Aeacb-1
 Read this, README.md, docs/ENGINE_DESIGN.md, docs/AUDIT_2026-10-09.md,
 docs/PREDICTION_VALIDATION.md and latest PR/CI state **before making changes**.
 
+## Objective fact-chain correctness follow-up — Oct 10, 2026 (most recent)
+
+Merged [PR #63](https://github.com/Aeacb-1227/countercurrent/pull/63),
+[PR #64](https://github.com/Aeacb-1227/countercurrent/pull/64),
+[PR #65](https://github.com/Aeacb-1227/countercurrent/pull/65),
+and [PR #66](https://github.com/Aeacb-1227/countercurrent/pull/66).
+Latest checked `main` commit:
+`dc62d753eeb05a872dc464ffcb7f2dde8e81b6dd`.
+Actual merged-main [CI run 38083139419]
+(https://github.com/Aeacb-1227/countercurrent/actions/runs/38083139419)
+passed **337 core + 153 research tests = 490 passing**, with zero
+failures. This checkpoint precedes this documentation-only update;
+verify its merged-main CI separately.
+
+**Fixed, with failing-before/passing-after GitHub Actions proof:**
+
+- Source-only type relation counted immunity-style resistance as one
+  step, incorrectly asserting neutral dual-type coverage. It now counts
+  two resisted steps and cross-checks all 18×171 type matchups.
+- Secondary `LiveBattleDataAdapter` CP/CPM arithmetic accepted
+  invalid IV triples and rounded fractional or coerced levels instead
+  of rejecting them.
+- Symbolic type coverage silently considered unrecognized, empty,
+  duplicated or malformed defender types neutral instead of invalid.
+- The stat catalog hardcoded Shedinja to 10 HP at *every* level;
+  verified 15 Stamina IV at level 50 is **13 HP**. Restored the
+  ordinary minimum-10 HP formula and invalidated **only Shedinja's**
+  stale 4,096-IV cache partitions, leaving other forms' caches valid.
+- Low-level Charged/Fast/CMP transition primitives accepted a
+  combatant that was **already fainted before starting a new attack**;
+  they now reject these impossible initial states while retaining
+  simultaneous KO resolution from initially alive actors.
+
+**Evidence and exact red/green cases:** read
+[docs/AUDIT_OBJECTIVE_CHAIN_FOLLOWUP_2026-10-10.md]
+(docs/AUDIT_OBJECTIVE_CHAIN_FOLLOWUP_2026-10-10.md).
+The previous unmerged `audit/objective-fact-chain-pass` finding
+that `bool(isMegaMove)` is a **confirmed** parser bug was too strong;
+present nonboolean values are validated/rejected *before* conversion.
+Do not change code or report a confirmed bug based solely on that claim.
+
+**This is a PARTIAL mechanical correctness audit**, not full independent
+Niantic live 2026 simulator parity. Follow open [issue #67]
+(https://github.com/Aeacb-1227/countercurrent/issues/67) for remaining
+source→simulation audit obligations and [issue #29]
+(https://github.com/Aeacb-1227/countercurrent/issues/29) for gameplay
+phase-trace parity. Pinned third-party source is not automatically
+current legal game data; upstream [issue #41]
+(https://github.com/Aeacb-1227/countercurrent/issues/41) remains open.
+The optional personal roster remains EMPTY, no battle history or
+ownership is to be imported, and the experimental `BattleRecord`
+continues to prohibit strategic-ranking eligibility. Do not advance
+into meta recommendations or claim a calibrated win rate.
+
 ## Manual dispute adjudication and heldout-source leakage guards — Oct 10, 2026 (latest)
 
 Merged [PR #61](https://github.com/Aeacb-1227/countercurrent/pull/61),
