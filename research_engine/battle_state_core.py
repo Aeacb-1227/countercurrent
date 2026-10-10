@@ -128,7 +128,7 @@ class Move:
                 type(self.buff_apply_chance) not in (float, int) or
                 not isfinite(self.buff_apply_chance) or
                 not 0 <= self.buff_apply_chance <= 1 or
-                self.buff_target not in (None, "self", "opponent") or
+                self.buff_target not in (None, "self", "opponent", "both") or
                 type(self.is_mega_move) is not bool):
             raise ValueError("Malformed move mechanics")
         for vector in (self.buffs, self.buffs_self, self.buffs_opponent):
@@ -285,6 +285,14 @@ def _clamp_stage(stage: int) -> int:
 def _effect_vectors(move: Move) -> Tuple[Tuple[int,int], Tuple[int,int]]:
     self_vec = move.buffs_self
     opp_vec = move.buffs_opponent
+    # OBSTRUCT (source buffTarget="both") contains legacy "buffs" as well
+    # as the explicit buffsSelf and buffsOpponent vectors. Adding the
+    # legacy vector *again* incorrectly yields a +2 Defense boost.
+    if move.buff_target == "both":
+        if self_vec == (0, 0) and opp_vec == (0, 0) and move.buffs != (0, 0):
+            raise SpecialMechanicRequired(
+                "Both-target stage effect requires separate self/opponent vectors")
+        return self_vec, opp_vec
     if move.buffs != (0,0):
         if move.buff_target == "opponent":
             opp_vec = (opp_vec[0] + move.buffs[0], opp_vec[1] + move.buffs[1])
