@@ -77,6 +77,12 @@ opponent had either amount. One can similarly enumerate explicitly
 computed IV/level/HP/energy combinations, keeping Attack, Defense and HP
 correlated to a single legal IV and level source.
 
+Recorded selected move **execution events** now accompany every branch
+into the visible video comparator. Equipping a move does not prove that
+a given cast happened; post-CMP canceled Charged Attacks will not pass
+a direct observed cast merely because they were equipped. Action events
+still inherit the recording's unverified provenance.
+
 ## What matching means
 
 A matching branch means only that, **under one declared candidate start
