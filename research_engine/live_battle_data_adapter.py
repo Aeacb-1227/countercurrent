@@ -105,7 +105,9 @@ def type_relation(attack_type: str, defender_types: Sequence[str]) -> int:
     """Return -1 resisted overall, 0 neutral overall, +1 super-effective overall.
 
     For dual typings this combines per-type relations multiplicatively in sign-space:
-    each weakness contributes +1 exponent, resistance/deep resistance contributes -1.
+    each weakness contributes +1, resistance -1, and immunity-style
+    double resistance -2 (0.390625 = 0.625 ** 2). These must not cancel
+    a secondary weakness into a false neutral result.
     """
     exponent = 0
     for dt in defender_types:
@@ -113,7 +115,9 @@ def type_relation(attack_type: str, defender_types: Sequence[str]) -> int:
             continue
         if dt in _SUPER.get(attack_type, ()):
             exponent += 1
-        if dt in _RESIST.get(attack_type, ()) or dt in _DEEP_RESIST.get(attack_type, ()):
+        elif dt in _DEEP_RESIST.get(attack_type, ()):
+            exponent -= 2
+        elif dt in _RESIST.get(attack_type, ()):
             exponent -= 1
     return 1 if exponent > 0 else -1 if exponent < 0 else 0
 
