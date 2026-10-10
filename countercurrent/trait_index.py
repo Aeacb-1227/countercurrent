@@ -97,6 +97,7 @@ SPECS = (
     TraitSpec("elite_source_move", "loadout", "risk", "At least one selected move is source flagged Elite; access unverified"),
     TraitSpec("legacy_source_move", "loadout", "risk", "At least one selected move is source flagged legacy; access unverified"),
     TraitSpec("nonordinary_move", "loadout", "risk", "Selected move needs unverified special/mechanic treatment"),
+    TraitSpec("selected_fast_unusable", "loadout", "risk", "Pinned fast slot has no positive Fast Attack energy; no standard charge cadence"),
     TraitSpec("neutral_against_90pct_type_profiles", "loadout", "helpful",
               "At least one attack is neutral or better to >=90% of 171 hypothetical mono/dual type profiles"),
     TraitSpec("walled_by_25pct_type_profiles", "loadout", "risk",
@@ -278,13 +279,18 @@ def loadout_traits(catalog: Catalog, p: dict, fast_id: str,
     charges = [catalog.moves[mid] for mid in charged_ids]
     turns = int(fast["turns"])
     energy = float(fast.get("energyGain") or 0)
-    if turns <= 0 or energy <= 0:
-        raise ValueError("Positive fast duration and energy required")
+    if turns <= 0:
+        raise ValueError("Positive source fast duration required")
     power = float(fast.get("power") or 0)
     attack_types = tuple(sorted({fast["type"], *(x["type"] for x in charges)}))
     traits = set()
-    first_moves = [ceil(float(x["energy"]) / energy) for x in charges]
+    # Preserve source anomalies such as Transform/Struggle in a fast slot
+    # rather than silently excluding their Pokémon or crashing a broad search.
+    first_moves = [ceil(float(x["energy"]) / energy) for x in charges] if energy > 0 else []
     first_turns = [v * turns for v in first_moves]
+    if energy <= 0:
+        traits.add("selected_fast_unusable")
+        traits.add("nonordinary_move")
     if turns == 1:
         traits.add("fast_one_turn")
     if turns >= 4:
@@ -299,11 +305,11 @@ def loadout_traits(catalog: Catalog, p: dict, fast_id: str,
         traits.add("fast_dpt_ge_3")
     if power / turns < 2:
         traits.add("fast_dpt_below_2")
-    if min(first_turns) <= 8:
+    if first_turns and min(first_turns) <= 8:
         traits.add("first_charge_le_8_turns")
-    if min(first_turns) <= 10:
+    if first_turns and min(first_turns) <= 10:
         traits.add("first_charge_le_10_turns")
-    if min(first_turns) >= 16:
+    if first_turns and min(first_turns) >= 16:
         traits.add("first_charge_ge_16_turns")
     if min(float(x["energy"]) for x in charges) <= 35:
         traits.add("charge_cost_le_35")
@@ -361,9 +367,9 @@ def loadout_traits(catalog: Catalog, p: dict, fast_id: str,
             "fast_turns": turns,
             "fast_energy_per_turn": round(energy / turns, 5),
             "fast_base_damage_per_turn": round(power / turns, 5),
-            "first_charge_turns": min(first_turns),
+            "first_charge_turns": min(first_turns) if first_turns else None,
             "charged_move_first_turns": {
-                x: t for x, t in zip(charged_ids, first_turns)},
+                x: (t if first_turns else None) for x, t in zip(charged_ids, first_turns or [None] * len(charged_ids))},
             "charged_move_energy": {
                 x: catalog.moves[x]["energy"] for x in charged_ids},
             "attack_types": list(attack_types),
