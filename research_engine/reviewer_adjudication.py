@@ -145,27 +145,85 @@ def adjudicate_review_pair(left: dict, right: dict, manifest: dict) -> dict:
     }
 
 
+def prepare_unresolved_adjudication(
+    left: dict, right: dict, *, reviewer_a: str, reviewer_b: str,
+    adjudicator_id: str, adjudicated_on: str, frame_tolerance_ms: int = 250,
+) -> dict:
+    """Prepare a pending manual-review checklist, NEVER decisions or consensus.
+
+    Each issue starts 'unresolved' with an explicit pending-video-review note.
+    A reviewer may edit these local entries, cite the frame and supply their
+    own rationale; this function does not assert anything was verified.
+    """
+    pair = reconcile_video_reviews(
+        left, right, reviewer_a=reviewer_a, reviewer_b=reviewer_b,
+        frame_tolerance_ms=frame_tolerance_ms, max_findings=2500,
+    )
+    if pair["truncated_findings"]:
+        raise ValueError("Cannot prepare incomplete discrepancy checklist")
+    draft = {
+        "schema_version": 1, "case_id": left["case_id"],
+        "adjudicated_on": adjudicated_on,
+        "reviewer_a": reviewer_a, "reviewer_b": reviewer_b,
+        "adjudicator_id": adjudicator_id,
+        "frame_tolerance_ms": frame_tolerance_ms,
+        "review_a_sha256": _digest(left),
+        "review_b_sha256": _digest(right),
+        "resolutions": [{
+            "finding_sha256": _finding_digest(finding),
+            "decision": "unresolved",
+            "evidence_frame_time_ms": None,
+            "reason": "Pending independent manual review of the original recording",
+        } for finding in pair["unresolved_findings"]],
+    }
+    # Reuse the strict audit for dates, identities and exact difference coverage.
+    adjudicate_review_pair(left, right, draft)
+    return draft
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="Audit a manual resolution log against unchanged original reviews")
     parser.add_argument("--review-a", required=True)
     parser.add_argument("--review-b", required=True)
-    parser.add_argument("--adjudication", required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--adjudication", help="Existing manually edited resolution JSON")
+    mode.add_argument("--prepare-unresolved-template", action="store_true",
+                      help="Print a pending checklist to stdout, never write files")
+    parser.add_argument("--reviewer-a", help="Only when preparing a template")
+    parser.add_argument("--reviewer-b", help="Only when preparing a template")
+    parser.add_argument("--adjudicator-id", help="Only when preparing a template")
+    parser.add_argument("--adjudicated-on", help="Only when preparing a template")
+    parser.add_argument("--frame-tolerance-ms", type=int, default=250)
     parser.add_argument("--media-file",
                         help="Optional read-only local original video SHA256 check")
     args = parser.parse_args(argv)
-    paths = [_private_file(x) for x in (
-        args.review_a, args.review_b, args.adjudication)]
+    paths = [_private_file(args.review_a), _private_file(args.review_b)]
+    if args.adjudication:
+        paths.append(_private_file(args.adjudication))
     if len(set(paths)) != len(paths):
         raise ValueError("Review and adjudication files must be distinct")
-    a, b, manifest = (_private_read(str(p)) for p in paths)
-    output = adjudicate_review_pair(a, b, manifest)
-    if args.media_file:
-        check_local_media_sha256(
-            args.media_file, a["source"]["media_sha256"])
-        output["local_original_media_bytes_checked_not_authenticated"] = True
+    a, b = (_private_read(str(path)) for path in paths[:2])
+    if args.prepare_unresolved_template:
+        if any(x is None for x in (
+                args.reviewer_a, args.reviewer_b, args.adjudicator_id,
+                args.adjudicated_on)):
+            raise ValueError("Template requires both reviewers, adjudicator and date")
+        output = prepare_unresolved_adjudication(
+            a, b, reviewer_a=args.reviewer_a, reviewer_b=args.reviewer_b,
+            adjudicator_id=args.adjudicator_id,
+            adjudicated_on=args.adjudicated_on,
+            frame_tolerance_ms=args.frame_tolerance_ms)
     else:
-        output["local_original_media_bytes_checked_not_authenticated"] = False
+        if any(x is not None for x in (
+                args.reviewer_a, args.reviewer_b, args.adjudicator_id,
+                args.adjudicated_on)) or args.frame_tolerance_ms != 250:
+            raise ValueError("Adjudication uses the tolerance and identities pinned in its JSON")
+        output = adjudicate_review_pair(
+            a, b, _private_read(str(paths[2])))
+        output["local_original_media_bytes_checked_not_authenticated"] = bool(args.media_file)
+    if args.media_file:
+        check_local_media_sha256(args.media_file, a["source"]["media_sha256"])
     print(json.dumps(output, sort_keys=True, indent=2))
     return 0
 
