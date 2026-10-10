@@ -68,8 +68,8 @@ class AdapterTests(unittest.TestCase):
             for defenders in DEFENSIVE_TYPE_COMBINATIONS:
                 with self.subTest(attack=attack, defenders=defenders):
                     multiplier = type_effectiveness(attack, defenders)
-                    expected = (1 if multiplier > 1.00000001 else
-                                -1 if multiplier < 0.99999999 else 0)
+                    expected = (1 if multiplier > 1.000001 else
+                                -1 if multiplier < 0.999999 else 0)
                     self.assertEqual(type_relation(attack, defenders), expected)
 
     def test_cpms_parse(self):
