@@ -75,6 +75,24 @@ class AdapterTests(unittest.TestCase):
     def test_cpms_parse(self):
         self.assertEqual(parse_cpms(CPMS_JS), (0.1,0.2,0.3,0.4,0.5))
 
+    def test_symbolic_type_relation_rejects_impossible_type_profiles(self):
+        # Unknown type IDs, zero typings and repeated typings are not a
+        # neutral Pokémon GO matchup. The numerical damage path rejects
+        # unknown types instead of silently inventing source coverage.
+        for attack, defenses in (
+            ("stellar", ("fire",)),
+            ("water", ("stellar",)),
+            ("water", ()),
+            ("water", ("none",)),
+            ("water", ("fire", "fire")),
+            ("water", ("none", "fire")),
+            ("water", "fire"),
+        ):
+            with self.subTest(attack=attack, defenses=defenses):
+                with self.assertRaises(ValueError):
+                    type_relation(attack, defenses)
+        self.assertEqual(type_relation("water", ("fire", "none")), 1)
+
     def test_cpm_rejects_non_half_levels_and_coercible_invalid_inputs(self):
         adapter = LiveBattleDataAdapter(fixture_gm(), parse_cpms(CPMS_JS))
         self.assertEqual(adapter.cpm(1.0), 0.1)
