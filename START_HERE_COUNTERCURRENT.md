@@ -5,6 +5,44 @@ Repository: https://github.com/Aeacb-1227/countercurrent (private; owner Aeacb-1
 Read this, README.md, docs/ENGINE_DESIGN.md, docs/AUDIT_2026-10-09.md,
 docs/PREDICTION_VALIDATION.md and latest PR/CI state **before making changes**.
 
+## Two-reviewer video annotation reconciliation — October 10, 2026 (latest)
+
+Merged [PR #59](https://github.com/Aeacb-1227/countercurrent/pull/59),
+main commit `f5cfc5412dc1ab89b9640e433291e3524eb4b42c`.
+PR-head CI passed **335 core + 129 research = 464 tests**. Verify
+merged-main CI before stating its latest check result.
+
+**New implemented local workflow:**
+[PAIRED_REVIEWER_VALIDATION](docs/PAIRED_REVIEWER_VALIDATION.md) with
+`research_engine/reviewer_reconciliation.py` and its regression tests.
+Two separately prepared, claimed-human recording annotation manifests
+on the SAME video are compared without creating a false consensus.
+- Both manifests require matching case/date/format, declared recording
+  hash/reference/permission and reviewer name set, with two distinct
+  named declared reviewers. Matching strings cannot authenticate humans.
+- Report exact matches, explicitly tolerated frame offsets, compatible
+  but non-identical HP/energy ranges, direct conflicts, disjoint bounds,
+  conflicting frame alignments and unpaired observations.
+- Never select the more favorable reviewer claim, silently narrow
+  overlapping intervals, or pretend unpaired observations were negative
+  evidence. Full disagreement counts survive bounded output.
+- Optional local phase trace and actually executed action-event companion
+  are tested against EACH original reviewer manifest. Both must match
+  with no unresolved differences to receive only the narrow
+  `both_claimed_reviews_consistent_with_experimental_trace_only` flag.
+- Local CLI can verify original video bytes SHA256 and requires regular
+  paths outside checkout. Recording, owner roster and personal logs were
+  NOT copied to GitHub.
+- No independent identity, reviewer independence, license/consent,
+  video provenance or live Niantic 2026 turn mechanics has been verified.
+  All strategy-ranking and certified real-game parity fields remain false.
+
+**Still blocked:** real permissioned reviewed footage and true independent
+game-mechanics parity (issue #29), and calibrated representative human
+policy + complete 3v3 team optimization (issue #33). Next sensible work:
+introduce documented adjudication and strict held-out evidence leakage
+protections, then test on externally authenticated real 2026 clips.
+
 ## Actual executed-move observation validation — October 10, 2026
 
 Merged [PR #57](https://github.com/Aeacb-1227/countercurrent/pull/57),
