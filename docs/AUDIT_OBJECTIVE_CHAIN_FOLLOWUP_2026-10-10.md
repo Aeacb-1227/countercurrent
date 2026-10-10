@@ -80,6 +80,30 @@ ran 335 core tests successfully and reported nine failed cases and
 two errors among 151 research tests; the new tests exposed the malformed
 CP/CPM behavior.
 
+### 3. Symbolic type coverage could silently invent neutral matchups
+
+**Code:** `research_engine/live_battle_data_adapter.py::type_relation`.
+
+Even after the deep-resistance arithmetic repair, the symbolic classifier
+could return a neutral relation for an unrecognized attacking type, an
+unrecognized defending type, an empty or `("none",)` defending profile,
+a duplicated type such as `("fire","fire")`, a primary `"none"`, or
+a string supplied instead of a type sequence. No such opponent can form
+a valid Pokémon GO typed battle matchup. Numeric damage calculation and
+the catalog reject unsupported identities, but the source-only feature
+path previously turned these inputs into plausible coverage numbers.
+
+The correction rejects impossible type identities/profiles with
+`ValueError` before deriving the symbolic multiplier, while continuing
+to accept pinned one-type source forms represented as e.g.
+`("fire","none")`. The pinned source census found **zero** profiles
+with duplicate types or `"none"` in the primary slot.
+
+**Before-fix CI proof:** [red test run](https://github.com/Aeacb-1227/countercurrent/actions/runs/38082497357)
+passed 335 core tests, then failed seven explicit malformed-type
+cases in 152 research tests. The regression covers both invalid profiles
+and the valid `"none"` secondary sentinel.
+
 ### Earlier audit branch reclassified (not a demonstrated bug)
 
 The original `audit/objective-fact-chain-pass` commit
