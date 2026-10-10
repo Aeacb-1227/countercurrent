@@ -144,7 +144,7 @@ def validate_fixture(fixture: dict) -> dict:
             paths.add(path)
             _str(item["locator"], "evidence locator")
             if not _TS.fullmatch(item["locator"]):
-                raise ValueError("Evidence locator must be mm:ss or hh:mm:ss frame time")
+                raise ValueError("Evidence locator must use hh:mm:ss[.ms] frame time")
             basis = item["basis"]
             if p["source_kind"] == "reviewed_real_game_recording":
                 if basis not in REAL_BASES:
@@ -228,6 +228,17 @@ def check_fixture(fixture: dict, model_trace: list[dict]) -> dict:
         for obs in cp["observations"]:
             checks += 1
             actual = _path_value(state, obs["path"])
+            # Only the *active* Pokémon is directly on screen. Requiring
+            # an active visible species blocks hindsight/later-backline
+            # fields from masquerading as a frame observation.
+            m = PATH.fullmatch(obs["path"])
+            if (obs["basis"] == "visible" and m.group(4) == "species_id"
+                    and int(m.group(3)) != state[m.group(1)]["active"]):
+                discrepancies.append({
+                    "trace_index": i, "path": obs["path"],
+                    "reason": "species_not_visible_in_selected_active_slot",
+                    "source_locator": obs["locator"]})
+                continue
             if "expected" in obs:
                 matched = type(actual) is type(obs["expected"]) and actual == obs["expected"]
                 wanted = obs["expected"]
@@ -246,11 +257,14 @@ def check_fixture(fixture: dict, model_trace: list[dict]) -> dict:
         seen.append(i)
     payload = json.dumps(fixture, sort_keys=True, separators=(",", ":"),
                          ensure_ascii=False).encode("utf-8")
+    trace_bytes = json.dumps(model_trace, sort_keys=True, separators=(",", ":"),
+                             ensure_ascii=False).encode("utf-8")
     origin = fixture["provenance"]["source_kind"]
     return {
         "status": "partial_observation_comparison_not_independent_parity_certification",
         "fixture_id": fixture["fixture_id"],
         "fixture_sha256": sha256(payload).hexdigest(),
+        "model_trace_sha256": sha256(trace_bytes).hexdigest(),
         "source_kind_user_declared_not_authenticated": origin,
         "reference_user_declared": fixture["provenance"]["source_ref"],
         "mechanic_tags_user_declared": fixture["mechanic_tags"],
@@ -261,6 +275,7 @@ def check_fixture(fixture: dict, model_trace: list[dict]) -> dict:
         "discrepancies": discrepancies,
         "matched_all_provided_observations": not discrepancies,
         "unobserved_state_not_assumed_matching": True,
+        "phase_alignment_is_reviewer_hypothesis_not_in_game_fact": True,
         "recording_rights_independently_audited": False,
         "recording_authenticity_independently_audited": False,
         "independently_certified_2026_game_parity": False,
