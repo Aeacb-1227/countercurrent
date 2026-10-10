@@ -353,9 +353,9 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             winner = "a" if a.remaining else "b" if b.remaining else None
             return BattleRecord(winner, "faint", turns, a, b, tuple(events), oracle_assumptions)
         a, b = _forced(a), _forced(b)
-        phase("ready")
         if turns >= max_turns:
             return BattleRecord(None, "turn_cap", turns, a, b, tuple(events), oracle_assumptions)
+        phase("ready")
         if state_observer is not None:
             state_observer(a, b, turns)
         ca = _charged_choice(a, policy_a) if not a.pending_fast else None
