@@ -62,8 +62,24 @@ class DecisionTimelineTests(unittest.TestCase):
         self.assertEqual(after["opponent_energy_estimates_not_publicly_observed"],
                          [None, None, None])
         self.assertEqual(later["opponent_energy_estimates_not_publicly_observed"][1],
-                         {"min": 30, "max": 60, "basis": "player_inferred"})
+                         {"min": 30, "max": 60, "basis": "player_inferred",
+                          "estimated_at_turn": 17, "estimated_at_event_index": 6})
         self.assertIsNone(later["opponent_energy_estimates_not_publicly_observed"][2])
+
+    def test_last_reported_own_state_is_not_misrepresented_as_current(self):
+        out = decision_information_sets(sample())
+        first, _, later = out["decisions"]
+        own = first["last_reported_own_and_shield_values_not_current_state"]
+        self.assertEqual(own["own_energy"],
+                         {"value": 0, "reported_at_turn": 0,
+                          "reported_at_event_index": 1})
+        # The turn-17 decision does not claim 0 current energy merely
+        # because the last manually reported observation was at turn 0.
+        later_energy = later["last_reported_own_and_shield_values_not_current_state"]["own_energy"]
+        self.assertEqual(later_energy["reported_at_turn"], 0)
+        self.assertEqual(later_energy["value"], 0)
+        self.assertTrue(later["unreported_state_changes_not_inferred"])
+        self.assertNotIn("own_and_public_shield_observations", later)
 
     def test_unknown_third_stays_unknown_even_after_the_end(self):
         row = sample()
