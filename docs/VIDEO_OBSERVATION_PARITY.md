@@ -103,11 +103,19 @@ as described in [PHASE_TRACE_PARITY](PHASE_TRACE_PARITY.md).
 cd research_engine
 python -m observational_parity \
   --evidence /private/local-annotated-video.json \
-  --trace /private/local-engine-phase-trace.json
+  --trace /private/local-engine-phase-trace.json \
+  --media-file /private/actual-original-video.mp4
 ~~~
 
-Both inputs must be regular files outside the checkout. The CLI only
+All paths must be regular files outside the checkout. The CLI only
 **reads**, never uploads, caches or rewrites recordings and annotations.
+The optional `--media-file` checks the **local media bytes SHA256**
+against the submitted evidence digest and rejects a mismatch. The file
+is processed in a streaming hash, never sent anywhere. Omit that argument
+if the media isn't held locally; in that case the digest remains an
+unchecked claim. Even a matching digest authenticates bytes only,
+**not** player identity, reviewer independence, consent or live-game
+mechanical parity.
 The output includes matched/failed counts by visible observation kind,
 source frame times and exact mismatched values. It always contains
 \`independently_certified_real_game_parity=false\`,
