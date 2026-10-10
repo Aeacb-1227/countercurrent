@@ -5,6 +5,48 @@ Repository: https://github.com/Aeacb-1227/countercurrent (private; owner Aeacb-1
 Read this, README.md, docs/ENGINE_DESIGN.md, docs/AUDIT_2026-10-09.md,
 docs/PREDICTION_VALIDATION.md and latest PR/CI state **before making changes**.
 
+## Pre-optimizer post-audit checkpoint — October 10, 2026 (latest)
+
+Merged [PR #49](https://github.com/Aeacb-1227/countercurrent/pull/49),
+main commit `f2fd8fbdcb6090992ca1dee7437562d7672b6f3a`.
+Branch CI passed **335 core + 75 research = 410 tests**; check latest
+main CI before asserting the final postmerge run is green.
+
+The source-wide [correctness audit](docs/AUDIT_2026-10-10.md) found and
+fixed **confirmed** logic faults in already completed features:
+
+- A bait/nuke source trait could label a stronger **cheaper** move
+  paired with a weaker costlier move as a classic bait+nuke; the detector
+  now requires costlier Charged Attack to actually have higher power.
+  The pinned source contained 630 reversed power/energy pair
+  occurrences potentially subject to the false tag.
+- Obstruct `buffTarget="both"` legacy plus explicit vectors had made
+  the ordinary engine apply **+2** own Defense instead of **+1** and
+  omitted the opponent Defense drop in the mechanical feature adapter.
+  Source traits, adapter and simulator now agree on +1 own Defense and
+  -1 opponent Defense. The larger 2026 engine remains experimental.
+- Invalid type names and negative/nonfinite damage parameters previously
+  allowed false neutral multipliers, mathematically impossible damage
+  or healing. Shield/queued-swap truthy strings and manually overridden
+  guaranteed stage effects could also corrupt transitions. Input
+  validation and explicit regression tests now reject these cases.
+- Source move parser no longer silently coerces fractional move turns,
+  energy or stat vectors, nor string Mega booleans, into plausible rules.
+- Added source-wide tests for **all 352 move records** and all **18
+  attacking types against 1,751 form defensive profiles**.
+
+No account roster, previously mentioned inventory, personal battle log,
+current human usage distribution or empirical 3v3 win claim was added.
+
+**Do not declare this an independently validated complete game simulator.**
+Mechanics real-footage parity issue #29, human-policy/full-team optimizer
+issue #33 and unverified upstream source change #41 remain open.
+No valid strategic rank or "best team" may be generated from the
+experimental solver yet.
+
+The earlier October 10 integrated-feature checkpoint below is retained as
+history; this post-audit checkpoint supersedes its main SHA/test counts.
+
 ## Latest verified engineering checkpoint — October 10, 2026
 
 Main commit 4125016450acf4a522fd9e1f006d2f5200634bf4 from merged
