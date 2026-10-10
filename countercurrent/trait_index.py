@@ -395,7 +395,8 @@ def _validated_query(query: dict) -> dict:
                "charged_slots", "require_species_traits", "exclude_species_traits",
                "require_loadout_traits", "exclude_loadout_traits",
                "limit", "cursor", "expected_source_sha256", "expected_query_sha256",
-               "max_missing_species_traits", "max_missing_loadout_traits"}
+               "max_missing_species_traits", "max_missing_loadout_traits",
+               "max_evaluated_loadouts"}
     if type(query) is not dict or set(query) - allowed:
         raise ValueError("Unknown search query fields")
     mode = query.get("mode", "loadout")
@@ -409,6 +410,9 @@ def _validated_query(query: dict) -> dict:
     if "charged_slots" in query and (type(query["charged_slots"]) is not int or
                                      query["charged_slots"] not in (1, 2)):
         raise ValueError("charged_slots must be 1 or 2")
+    if (type(query.get("max_evaluated_loadouts", 10000)) is not int or
+            not 1 <= query.get("max_evaluated_loadouts", 10000) <= 100000):
+        raise ValueError("max_evaluated_loadouts must be integer 1..100000")
     for field, required in (("max_missing_species_traits", "require_species_traits"),
                             ("max_missing_loadout_traits", "require_loadout_traits")):
         if field in query:
@@ -433,7 +437,7 @@ def _validated_query(query: dict) -> dict:
     if mode == "species" and any(field in query for field in
         ("fast_move", "contains_charged_moves", "charged_slots",
          "require_loadout_traits", "exclude_loadout_traits",
-         "max_missing_loadout_traits")):
+         "max_missing_loadout_traits", "max_evaluated_loadouts")):
         raise ValueError("Cannot search loadout constraints in species mode")
     return query
 
@@ -468,6 +472,7 @@ def search_traits(catalog: Catalog, request: dict) -> dict:
         raise ValueError("Trait query changed between cursor pages")
     mode = request.get("mode", "loadout")
     n = request.get("limit", 30)
+    max_evaluated = request.get("max_evaluated_loadouts", 10000)
     cursor = request.get("cursor")
     required_s = set(request.get("require_species_traits", ()))
     excluded_s = set(request.get("exclude_species_traits", ()))
@@ -481,6 +486,8 @@ def search_traits(catalog: Catalog, request: dict) -> dict:
     checked_species = 0
     checked_loadouts = 0
     more = False
+    scan_budget_exhausted = False
+    last_evaluated_key = None
     cache: dict = {}
     def matches(tags, yes, no, allowed_missing):
         return len(yes - tags) <= allowed_missing and not (no & tags)
@@ -521,7 +528,13 @@ def search_traits(catalog: Catalog, request: dict) -> dict:
                 key = "|".join((species_id, fast, *cmoves))
                 if cursor is not None and key <= cursor:
                     continue
+                if checked_loadouts >= max_evaluated:
+                    # No claim about how many later candidates meet the trait.
+                    # The cursor advances even if none on this page matched.
+                    scan_budget_exhausted = True
+                    break
                 checked_loadouts += 1
+                last_evaluated_key = key
                 row = loadout_traits(catalog, p, fast, cmoves, s,
                                      coverage_cache=cache)
                 if not matches(set(row["traits"]), required_l, excluded_l, max_missing_l):
@@ -541,9 +554,9 @@ def search_traits(catalog: Catalog, request: dict) -> dict:
                 row["matched_requested_loadout_traits"] = sorted(
                     required_l & set(row["traits"]))
                 results.append(row)
-            if more:
+            if more or scan_budget_exhausted:
                 break
-        if more:
+        if more or scan_budget_exhausted:
             break
     return {
         "status": "unranked_factual_trait_search_only",
@@ -556,12 +569,16 @@ def search_traits(catalog: Catalog, request: dict) -> dict:
         "search_loadouts_evaluated_this_page": checked_loadouts,
         "results": results,
         "page_size": len(results),
-        "has_more_matching_results": more,
+        "has_more_matching_results": (None if scan_budget_exhausted else more),
+        "scan_budget_exhausted": scan_budget_exhausted,
+        "max_evaluated_loadouts": max_evaluated if mode == "loadout" else None,
         "next_cursor": (
-            (results[-1]["species_id"] if mode == "species" else results[-1]["key"])
-            if more and results else None),
-        "total_matches_across_all_pages": None if more or cursor is not None else len(results),
-        "query_exhausted_on_this_page": not more,
+            last_evaluated_key if scan_budget_exhausted else (
+                (results[-1]["species_id"] if mode == "species" else results[-1]["key"])
+                if more and results else None)),
+        "total_matches_across_all_pages": (
+            None if more or scan_budget_exhausted or cursor is not None else len(results)),
+        "query_exhausted_on_this_page": not more and not scan_budget_exhausted,
         "strategic_rankings": [],
         "owned_collection_consulted": False,
         "live_legality_independently_verified": False,
