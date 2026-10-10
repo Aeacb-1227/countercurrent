@@ -230,6 +230,31 @@ cannot certify competitive performance, and no generated cells assert
 live-format legality or actual owned Pokémon. No personal collection,
 movesets, or battle results are sent or stored by the stat precomputer.
 
+## Evidence-grounded video observation parity (issue #29)
+
+The experimental full-team simulator can now be checked against **partially
+observable, independently annotated real-game footage** without inventing
+an opponent's hidden bench, energy, IVs, unseen moves or exact bar HP.
+\`research_engine/observational_parity.py\` accepts separately declared
+source/media digest, use rights, reviewer identities, time/phase-aligned
+observations, visible species, shields, labeled HP/energy ranges and
+revealed moves; it checks only those annotated dimensions against the
+complete simulated phase trace.
+
+~~~bash
+cd research_engine
+python -m observational_parity --evidence /private/local-review.json --trace /private/local-trace.json
+~~~
+
+A separate 15-mechanic coverage ledger distinguishes missing cases,
+synthetic-only checks, and human-**labeled but still unauthenticated**
+video evidence. It cannot certify real-game parity from data a caller merely
+claims was reviewed. Every result keeps strategic ranking **disabled**.
+
+See [video observability, schema, positive/negative controls and the
+remaining actual footage/action-replay validation steps](docs/VIDEO_OBSERVATION_PARITY.md).
+No real owner footage or private team data is imported.
+
 ## Experimental phase-by-phase full-team trace comparison
 
 The research 3v3 engine now emits non-invasive per-phase state snapshots of
