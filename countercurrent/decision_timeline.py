@@ -15,7 +15,7 @@ from hashlib import sha256
 import json
 
 EVENT_KINDS = frozenset({
-    "opponent_reveal", "opponent_move_seen", "opponent_energy_observation",
+    "opponent_reveal", "opponent_move_seen", "opponent_energy_estimate",
     "own_state_observation", "decision", "end",
 })
 DECISIONS = frozenset({
@@ -46,6 +46,7 @@ class ReplayEvent:
     move_kind: str | None = None
     energy_min: int | None = None
     energy_max: int | None = None
+    energy_basis: str | None = None
     own_hp: int | None = None
     own_energy: int | None = None
     own_shields: int | None = None
@@ -62,6 +63,9 @@ class ReplayEvent:
                 type(self.opponent_seen_index) is not int or
                 self.opponent_seen_index not in (0, 1, 2)):
             raise ValueError("opponent sighting index must be 0, 1 or 2")
+        if self.energy_basis is not None and self.energy_basis not in {
+                "player_inferred", "reviewed_fast_turn_count"}:
+            raise ValueError("Opponent energy is inferred, never publicly displayed")
         for key in ("species_id", "move_id"):
             value = getattr(self, key)
             if value is not None:
@@ -82,8 +86,8 @@ class ReplayEvent:
         required = {
             "opponent_reveal": {"opponent_seen_index", "species_id"},
             "opponent_move_seen": {"opponent_seen_index", "move_id", "move_kind"},
-            "opponent_energy_observation":
-                {"opponent_seen_index", "energy_min", "energy_max"},
+            "opponent_energy_estimate":
+                {"opponent_seen_index", "energy_min", "energy_max", "energy_basis"},
             "own_state_observation": set(),
             "decision": {"choice"},
             "end": {"result"},
@@ -93,8 +97,8 @@ class ReplayEvent:
         allowed = {
             "opponent_reveal": {"opponent_seen_index", "species_id"},
             "opponent_move_seen": {"opponent_seen_index", "move_id", "move_kind"},
-            "opponent_energy_observation":
-                {"opponent_seen_index", "energy_min", "energy_max"},
+            "opponent_energy_estimate":
+                {"opponent_seen_index", "energy_min", "energy_max", "energy_basis"},
             "own_state_observation": {
                 "own_hp", "own_energy", "own_shields", "opponent_shields"},
             "decision": {"choice"},
@@ -175,7 +179,7 @@ def decision_information_sets(replay: Replay) -> dict:
     known: list[str | None] = [None, None, None]
     moves: list[dict[str, set[str]]] = [
         {"fast": set(), "charged": set()} for _ in range(3)]
-    energy: list[tuple[int, int] | None] = [None, None, None]
+    energy: list[tuple[int, int, str] | None] = [None, None, None]
     own = {"own_hp": None, "own_energy": None,
            "own_shields": None, "opponent_shields": None}
     decisions = []
@@ -200,10 +204,10 @@ def decision_information_sets(replay: Replay) -> dict:
             moves[slot][event.move_kind].add(event.move_id)
             if len(moves[slot]["fast"]) > 1 or len(moves[slot]["charged"]) > 2:
                 raise ValueError("Observed ordinary move slots exceed supported count")
-        elif event.kind == "opponent_energy_observation":
+        elif event.kind == "opponent_energy_estimate":
             if known[slot] is None:
-                raise ValueError("Opponent energy observation before reveal")
-            energy[slot] = (event.energy_min, event.energy_max)
+                raise ValueError("Opponent energy estimate before reveal")
+            energy[slot] = (event.energy_min, event.energy_max, event.energy_basis)
         elif event.kind == "own_state_observation":
             for k in own:
                 if getattr(event, k) is not None:
@@ -218,8 +222,9 @@ def decision_information_sets(replay: Replay) -> dict:
                 "moves_actually_seen_at_decision": [
                     {"fast": sorted(m["fast"]), "charged": sorted(m["charged"])}
                     for m in moves],
-                "opponent_energy_observations": [
-                    list(e) if e is not None else None for e in energy],
+                "opponent_energy_estimates_not_publicly_observed": [
+                    ({"min": e[0], "max": e[1], "basis": e[2]}
+                     if e is not None else None) for e in energy],
                 "own_and_public_shield_observations": dict(own),
                 "future_backline_not_backfilled": True,
                 "decision_quality_evaluated": False,
@@ -238,7 +243,7 @@ def decision_information_sets(replay: Replay) -> dict:
             separators=(",", ":")).encode("utf-8")).hexdigest(),
         "decisions": decisions,
         "reported_outcome": seen_end,
-        "complete_backline_revealed_by_end": all(known),
+        "complete_backline_revealed_by_end": all(x is not None for x in known),
         "currently_eligible_for_performance_ranking": False,
         "future_opponent_identity_never_attached_to_prior_decision": True,
         "note": ("Only manually observed information is included. A later-revealed "
