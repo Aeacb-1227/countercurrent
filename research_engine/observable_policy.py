@@ -1,6 +1,6 @@
 """Small information-limited tactical hypotheses, not a human or optimal policy.
 
-The chooser receives copied own facts and two public opponent facts. It has no
+The chooser receives copied own facts and public opponent facts. It has no
 reference to a battle, opponent member, action queue, RNG or future trajectory.
 Scores are typed move-power proxies, never damage or win probabilities.
 """
@@ -30,6 +30,7 @@ class PolicyView:
     active: int
     opponent_types: tuple[str, ...] | None
     opponent_shields: int
+    opponent_fast_type: str | None = None
 
 
 def typed_power(member: OwnMember, move: Move, types: tuple[str, ...]) -> float:
@@ -64,3 +65,34 @@ def choose_replacement(view: PolicyView) -> int | None:
         return (typed_power(member, member.fast, view.opponent_types) / member.fast.turns,
                 member.hp / member.max_hp, -i)
     return max(options, key=score)
+
+
+def matchup_score(view: PolicyView, index: int) -> float:
+    """Declared typed-power/pressure proxy, not damage, survival or utility."""
+    member = view.own[index]
+    if view.opponent_types is None:
+        return 0.0
+    incoming = (type_effectiveness(view.opponent_fast_type, member.types)
+                if view.opponent_fast_type is not None else 1.0)
+    return (typed_power(member, member.fast, view.opponent_types) / member.fast.turns
+            * member.hp / member.max_hp / incoming)
+
+
+def choose_matchup_replacement(view: PolicyView) -> int | None:
+    options = [i for i, m in enumerate(view.own) if i != view.active and m.hp > 0]
+    if not options:
+        return None
+    if view.opponent_types is None:
+        return options[0]
+    return max(options, key=lambda i: (matchup_score(view, i), -i))
+
+
+def choose_matchup_switch(view: PolicyView) -> int | None:
+    # Wait for a positively revealed Fast Attack. Do not guess its type from
+    # the species, source's first move, pending action or hidden loadout.
+    if view.opponent_fast_type is None or view.opponent_types is None:
+        return None
+    target = choose_matchup_replacement(view)
+    if target is not None and matchup_score(view, target) > 1.5 * matchup_score(view, view.active):
+        return target
+    return None

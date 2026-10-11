@@ -39,8 +39,9 @@ opponents still do not supply real-world calibration.
 energy/type facts, own active index, the current living opponent's typing and
 public shields. It receives no opponent object, original team-slot index,
 identity, move list, exact HP/stats/energy, RNG, battle observer or future trace.
-The adapter treats a fainted opposing active as no available target. It retains
-no history and therefore also omits previously revealed bench information.
+The adapter treats a fainted opposing active as no available target. The original typed-pressure choices ignore history. The revealed-matchup
+choices described below additionally receive only the positively observed Fast
+Attack type for the current opponent; they receive no bench map.
 
 The ordinary experiment adapter already rejects exceptional forms. Direct
 research calls with these policies also reject special own form states or a
@@ -79,3 +80,45 @@ the separate generic scoring interfaces into a verified strategic optimizer.
 Historical research numbers from earlier engine versions remain historical:
 the swap correction changes the engine fingerprint, so old reports cannot be
 reused for frozen-policy evaluation under the new engine.
+
+
+## Revealed Fast Attack matchup policies
+
+`revealed_matchup_protect` and `revealed_matchup_preserve` are optional fixed
+hypotheses available to the dashboard, optimizer and frozen evaluation. They
+use the existing typed-pressure charge rule and protect-all/preserve-all shield
+rules. Neither looks at the identity of the incoming Charged Attack.
+
+The scheduler keeps separate per-observer Fast Attack type memories. It records
+an observation only when that Fast Attack actually resolves against a living
+target; a merely queued move or a move suppressed by a charged KO is not revealed.
+New opponents start unknown; returning opponents retain their revealed type.
+Memories use the publicly visible species identifier. Views contain only the
+current opponent's observed type, not a hidden bench map or slot identifier.
+Direct research battles with duplicate visible species identities are rejected
+for these policies instead of distinguishing specimens through hidden slots. This assumes perfect recognition of a completed Fast Attack
+within this synthetic model. It is not a claim about human recognition accuracy.
+
+For each surviving own member, the declared matchup proxy is:
+
+`typed own fast power / fast duration × own HP fraction / effectiveness of the revealed enemy fast type against own typing`
+
+When no enemy Fast Attack has been observed, the incoming multiplier is neutral
+for forced replacement, and no voluntary matchup switch is attempted. On double
+KO, forced replacement remains the first surviving slot. Otherwise forced
+replacement chooses the highest proxy, ties going to the lower slot.
+
+An ordinary or post-charge voluntary switch occurs only if the best surviving
+reserve exceeds the active proxy by **more than 1.5 times**, the switch clock is
+ready and no Fast Attack is pending. An affordable own charge retains priority
+over an ordinary swap; a post-charge swap can follow the resolved sequence.
+Both sides' views are captured before either simultaneous replacement or
+post-charge choice is applied. Existing modeled switch clocks/stage resets apply.
+
+The 1.5 threshold is an explicit uncalibrated assumption. The proxy omits charged
+coverage, opponent energy, damage/stats/rounding, switch-lock counterplay,
+multi-turn planning, hidden backlines and the value of preserving alignment or
+stored energy. It may sacrifice a winning position. No improvement over another
+policy, realistic bait/catch prediction, human calibration or optimality is
+claimed. These policies extend contingent full-team experiments while evidence
+and richer tactical search remain open work.
