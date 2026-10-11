@@ -30,8 +30,8 @@ def build_team_scorer(
 ) -> Callable[[TeamCandidate, OpponentScenario], ScenarioResult]:
     """Create an optimizer-compatible scorer from an information-bounded policy.
 
-    The scenario object is passed as the available state. Hidden information
-    should remain excluded by the scenario implementation.
+    The policy receives a dictionary containing its submitted own team and
+    the scenario's public starting information. Hidden backlines are excluded.
     """
 
     def score(team: TeamCandidate, scenario: OpponentScenario) -> ScenarioResult:

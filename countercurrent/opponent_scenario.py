@@ -19,6 +19,12 @@ class OpponentScenario:
     possible_backlines: FrozenSet[tuple[str, str]] = frozenset()
     lead_probability: float = 1.0
     source: str = "synthetic"
+    identifier: str = "synthetic"
+
+    def observation_for(self, team) -> dict[str, object]:
+        """Expose the submitted own team and public starting information only."""
+        self.validate()
+        return {"team": team, **self.available_information()}
 
     def available_information(self) -> dict[str, object]:
         """Return information a player may use at battle start."""
@@ -29,6 +35,8 @@ class OpponentScenario:
         }
 
     def validate(self) -> None:
+        if type(self.identifier) is not str or not self.identifier.strip():
+            raise ValueError("Scenario identifier must be nonempty text")
         if len(self.opponent_team) != 3:
             raise ValueError("Opponent teams must contain exactly three Pokemon")
         if not 0.0 <= self.lead_probability <= 1.0:

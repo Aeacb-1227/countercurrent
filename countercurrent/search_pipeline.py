@@ -33,6 +33,8 @@ def improve_team(
 
     current = seed
     history: list[SearchIteration] = []
+    replacements = tuple(replacements)
+    scenarios = tuple(scenarios)
 
     for generation in range(generations):
         candidates = [current]

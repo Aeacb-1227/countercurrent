@@ -83,6 +83,7 @@ class LoggedBattle:
     rating_before: int | None = None
     notes: str = ""
     your_movesets: tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]] | None = None
+    league: str | None = None
 
     def __post_init__(self):
         if not all(type(x) is str and x.strip()
@@ -102,6 +103,8 @@ class LoggedBattle:
         if type(self.notes) is not str:
             raise ValueError("Notes must be text")
         _validate_movesets(self.your_movesets)
+        if self.league is not None and (type(self.league) is not str or not self.league.strip()):
+            raise ValueError("League must be nonempty text or unknown")
 
     def as_record(self) -> dict:
         row = asdict(self)
@@ -110,7 +113,7 @@ class LoggedBattle:
 
     @classmethod
     def from_record(cls, row: dict) -> "LoggedBattle":
-        required = set(cls.__dataclass_fields__) - {"your_movesets"}
+        required = set(cls.__dataclass_fields__) - {"your_movesets", "league"}
         if (type(row) is not dict or
                 not required.issubset(row) or
                 set(row) - set(cls.__dataclass_fields__)):
@@ -142,7 +145,8 @@ def _private_path(filename: str | Path) -> Path:
     return resolved
 
 
-def read_log(filename: str | Path) -> tuple[LoggedBattle, ...]:
+def read_log(filename: str | Path, *, diagnostics: list | None = None) -> tuple[LoggedBattle, ...]:
+    """Strict by default; meta may collect row diagnostics without editing data."""
     path = _private_path(filename)
     if not path.exists():
         return ()
@@ -154,14 +158,25 @@ def read_log(filename: str | Path) -> tuple[LoggedBattle, ...]:
             try:
                 row = LoggedBattle.from_record(json.loads(line))
             except (ValueError, TypeError, KeyError) as exc:
+                if diagnostics is not None:
+                    diagnostics.append({"line": n, "reason": "Invalid private journal row; inspect this line in a backed-up copy of the journal."})
+                    continue
                 raise ValueError(f"Bad private battle log row {n}: {exc}") from exc
             if row.battle_id in found and found[row.battle_id] != row:
+                if diagnostics is not None:
+                    diagnostics.append({"line": n, "battle_id": row.battle_id,
+                                        "reason": "Conflicting duplicate journal identifier; excluded from meta."})
+                    found[row.battle_id] = None
+                    continue
                 raise ValueError("Conflicting duplicate battle in private log")
             found[row.battle_id] = row
-    return tuple(found.values())
+    return tuple(row for row in found.values() if row is not None)
 
 
 def append_battle(filename: str | Path, row: LoggedBattle) -> None:
+    # Enforce at insertion, so older records remain readable and deletable.
+    if len({_group_name(name) for name in row.opponents_seen}) != len(row.opponents_seen):
+        raise ValueError("Opponent team cannot repeat identical Pokémon tokens")
     path = _private_path(filename)
     if row.battle_id in {r.battle_id for r in read_log(path)}:
         raise ValueError("Duplicate battle identifier")
@@ -264,6 +279,7 @@ def main(argv=None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     record = sub.add_parser("add")
     record.add_argument("--format", required=True)
+    record.add_argument("--league", help="Explicit league for opponent-meta projection; omitted means unknown")
     record.add_argument("--team", required=True,
                         help="Your lead-first triple, comma separated")
     record.add_argument("--opponents", required=True,
@@ -288,7 +304,7 @@ def main(argv=None) -> int:
             _names(args.team, minimum=3, maximum=3),
             _names(args.opponents, minimum=1, maximum=3),
             args.result, args.rating, args.notes,
-            _parse_movesets(args.moves) if args.moves else None)
+            _parse_movesets(args.moves) if args.moves else None, args.league)
         append_battle(args.file, battle)
         print(json.dumps({"status":"saved_locally", "battle":battle.as_record()},
                          indent=2))

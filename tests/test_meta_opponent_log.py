@@ -21,7 +21,7 @@ def record(bid, team=("Clodsire", "Charjabug", "Talonflame"), *, source="contrib
 
 def played(bid, team, outcome):
     return LoggedBattle(bid, date(2026, 10, 11), "great-mega",
-                        ("Talonflame", "Azumarill", "Clodsire"), team, outcome, 2050)
+                        ("Talonflame", "Azumarill", "Clodsire"), team, outcome, 2050, league="great")
 
 
 class MetaOnlyTests(unittest.TestCase):

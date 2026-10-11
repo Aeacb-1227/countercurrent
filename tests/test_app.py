@@ -190,7 +190,7 @@ class LocalAppTests(unittest.TestCase):
     def test_meta_api_keeps_only_complete_opponents_and_never_exposes_outcomes(self):
         fmt = "meta-privacy-test"
         template = {"observed_date": "2026-10-11", "format_id": fmt,
-                    "your_team": ["talonflame", "azumarill", "clodsire"]}
+                    "your_team": ["talonflame", "azumarill", "clodsire"], "league": "great"}
         self.api("/api/log", {**template, "opponents_seen": ["quagsire"], "result": "L"})
         self.api("/api/log", {**template, "opponents_seen": ["feraligatr", "charjabug"],
                               "result": "W"})

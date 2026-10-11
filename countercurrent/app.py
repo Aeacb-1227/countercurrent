@@ -180,7 +180,7 @@ class Application:
                 return import_meta_jsonl(self.data_dir / "opponents.meta.private.jsonl", records)
         if route == "/api/log":
             obj(payload, {"observed_date", "format_id", "your_team", "your_movesets", "opponents_seen",
-                          "result", "rating_before", "notes"},
+                          "result", "rating_before", "notes", "league"},
                 {"observed_date", "format_id", "your_team", "opponents_seen", "result"})
             record = {"battle_id": secrets.token_hex(12), "rating_before": None, "notes": "", **payload}
             row = LoggedBattle.from_record(record)
@@ -264,15 +264,33 @@ def make_server(app, port=8765):
                 elif route == "/api/meta-log":
                     params = parse_qs(urlsplit(self.path).query)
                     fmt = params.get("format_id", ["great-mega"])[0]
+                    league = params.get("league", [None])[0]
+                    diagnostics = []
                     with app.lock:
-                        imports = read_meta_jsonl(app.data_dir / "opponents.meta.private.jsonl")
-                        played = read_log(app.data_dir / "battles.private.jsonl")
+                        imports = read_meta_jsonl(app.data_dir / "opponents.meta.private.jsonl", diagnostics=diagnostics)
+                        played = read_log(app.data_dir / "battles.private.jsonl", diagnostics=diagnostics)
                     # Private W/L and the owner team are never copied to the meta output.
-                    completed = tuple(x for r in played if (x := project_private(r)) is not None)
-                    observations = unique_meta((*imports, *completed))
-                    visible = [row for row in observations if row.format_id == fmt]
+                    completed = []
+                    for row in played:
+                        if row.format_id != fmt:
+                            continue
+                        try:
+                            projected = project_private(row)
+                        except ValueError as exc:
+                            diagnostics.append({"battle_id": row.battle_id, "reason": str(exc)})
+                            continue
+                        if projected is not None:
+                            completed.append(projected)
+                    observations = unique_meta((*[row for row in imports if row.format_id == fmt], *completed))
+                    if league is None:
+                        leagues = {row.league for row in observations}
+                        if len(leagues) > 1:
+                            raise ValueError("Multiple leagues use this format; supply an explicit league")
+                        league = next(iter(leagues), "great")
+                    visible = [row for row in observations if row.league == league]
                     self.reply(200, {"records": [r.as_record() for r in visible],
-                                     "summary": meta_report(visible, format_id=fmt)})
+                                     "summary": meta_report(visible, format_id=fmt, league=league),
+                                     "diagnostics": diagnostics})
                 elif route == "/api/log":
                     params = parse_qs(urlsplit(self.path).query)
                     fmt = params.get("format_id", ["great-hypothesis"])[0]

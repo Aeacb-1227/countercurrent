@@ -22,8 +22,9 @@ def generate_replacements(team: tuple[str, str, str], pool: Iterable[str]) -> It
     Those remain external evidence-driven concerns.
     """
 
+    candidates = sorted(set(pool))
     for slot in range(3):
-        for candidate in sorted(set(pool)):
+        for candidate in candidates:
             if candidate not in team:
                 yield TeamMutation(slot, candidate)
 

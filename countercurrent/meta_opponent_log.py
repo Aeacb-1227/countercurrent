@@ -27,6 +27,11 @@ def known_name(value):
     return type(value) is str and bool(value.strip()) and " ".join(value.split()).casefold() not in UNKNOWN
 
 
+def canonical_token(value):
+    """Normalize cosmetic input only; unresolved aliases/forms stay distinct."""
+    return " ".join(value.split()).casefold()
+
+
 @dataclass(frozen=True)
 class MetaOpponentTeam:
     source: str
@@ -50,7 +55,7 @@ class MetaOpponentTeam:
         if (type(self.opponent_team) is not tuple or len(self.opponent_team) != 3 or
                 not all(known_name(x) for x in self.opponent_team)):
             raise ValueError("Meta evidence requires all three observed opposing Pokémon")
-        if len({x.casefold().strip() for x in self.opponent_team}) != 3:
+        if len({canonical_token(x) for x in self.opponent_team}) != 3:
             raise ValueError("Opponent team cannot repeat identical Pokémon tokens")
 
     @property
@@ -74,12 +79,19 @@ class MetaOpponentTeam:
         )
 
 
-def project_private(row: LoggedBattle, *, source="local-personal-journal", league="great"):
+def project_private(row: LoggedBattle, *, source="local-personal-journal", league=None):
     """The only projection from private outcomes to meta; never reads result/own team."""
     if not isinstance(row, LoggedBattle):
         raise ValueError("Expected a validated private battle")
     if len(row.opponents_seen) != 3 or not all(known_name(x) for x in row.opponents_seen):
         return None
+    if len({canonical_token(x) for x in row.opponents_seen}) != 3:
+        raise ValueError("Opponent team cannot repeat identical Pokémon tokens")
+    if row.league is not None and league is not None and row.league != league:
+        raise ValueError("Explicit projection league conflicts with the saved journal league")
+    league = row.league if row.league is not None else league
+    if league is None:
+        raise ValueError("Journal league is unknown; supply an explicit league before meta projection")
     return MetaOpponentTeam(source, row.battle_id, row.observed_date,
                             row.observed_date, row.format_id, league, "self_report",
                             row.opponents_seen)
@@ -112,10 +124,29 @@ def render_csv(rows):
     return stream.getvalue()
 
 
-def read_jsonl(filename):
+def read_jsonl(filename, *, diagnostics=None):
     path = _private_path(filename)
     if not path.exists():
         return ()
+    if diagnostics is not None:
+        found = {}
+        with path.open(encoding="utf-8") as stream:
+            for number, line in enumerate(stream, 1):
+                if not line.strip():
+                    continue
+                try:
+                    row = MetaOpponentTeam.from_record(json.loads(line))
+                except (ValueError, TypeError, KeyError):
+                    diagnostics.append({"store": "opponent_meta", "line": number,
+                                        "reason": "Invalid stored opponent team; inspect this line in a backed-up copy of the meta file."})
+                    continue
+                if row.identity in found and found[row.identity] != row:
+                    diagnostics.append({"store": "opponent_meta", "line": number,
+                                        "reason": "Conflicting source/battle identifier; excluded from meta."})
+                    found[row.identity] = None
+                    continue
+                found[row.identity] = row
+        return tuple(row for row in found.values() if row is not None)
     with path.open(encoding="utf-8") as stream:
         return unique(MetaOpponentTeam.from_record(json.loads(line))
                       for line in stream if line.strip())
@@ -150,9 +181,10 @@ def report(rows, *, format_id, league="great", source_kind=None):
     selected = [row for row in unique(rows)
                 if row.format_id == format_id and row.league == league and
                 (source_kind is None or row.source_kind == source_kind)]
-    teams = Counter(row.opponent_team for row in selected)
-    leads = Counter(row.opponent_team[0] for row in selected)
-    species = Counter(name for row in selected for name in set(row.opponent_team))
+    canonical = [tuple(canonical_token(name) for name in row.opponent_team) for row in selected]
+    teams = Counter(canonical)
+    leads = Counter(team[0] for team in canonical)
+    species = Counter(name for team in canonical for name in set(team))
     return {
         "format_id": format_id, "league": league, "source_kind": source_kind,
         "complete_opponent_teams": len(selected), "contributing_sources": len({x.source for x in selected}),
@@ -164,6 +196,7 @@ def report(rows, *, format_id, league="great", source_kind=None):
         "species": [{"species": t, "count": n} for t, n in
                     sorted(species.items(), key=lambda x: (-x[1], x[0]))],
         "note": "Only completely observed opposing teams; descriptive self-selected sample. "
+                "Counts normalize casing and whitespace only; aliases and forms remain unresolved tokens. "
                 "Outcomes, owner teams and ELO excluded. Contributor independence and "
                 "population representativeness not verified.",
     }
