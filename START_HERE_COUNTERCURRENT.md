@@ -1,5 +1,9 @@
 # START HERE — Countercurrent project handoff
 
+## Latest software checkpoint — October 11 repair batch
+
+[6ec02e2](https://github.com/Aeacb-1227/countercurrent/commit/6ec02e2e75b85aedce172ba75ae690ec0f3ff29f) repairs audit B1–B5: journal/meta isolation, native optimizer compatibility, cosmetic meta aggregation, reusable iterators and consistent league scope. All 629 tests passed. Read the [repair checkpoint](docs/COMPLETION_PLAN.md#repair-checkpoint--october-11-2026) for details and old-journal compatibility. Next: roster import source-conflict diagnostics, then M1's shared engine contract. Larger research/validation milestones remain open. The planning checkpoint below is historical.
+
 ## Current planning checkpoint — October 11, 2026
 
 Read [COMPLETION_PLAN](docs/COMPLETION_PLAN.md) first for the current goal,
@@ -632,9 +636,9 @@ or claim that a roster subset is the user's whole collection.
 
 ## Current priority & next implementation
 
-Follow [COMPLETION_PLAN](docs/COMPLETION_PLAN.md). The next implementation batch
-is audit B1 journal/meta isolation and B2 native optimizer interface
-repair/retirement, followed by B3–B5 and the shared headless contract. The main
+Follow [COMPLETION_PLAN](docs/COMPLETION_PLAN.md). Audit B1–B5 shipped in
+6ec02e2. The next small implementation task is roster import source-conflict
+diagnostics, followed by the shared headless contract. The main
 product gaps are verified rules/scenarios, human behavior and execution,
 measured contingent team search, collection-constrained queries, playbooks and
 durable delivery. Preserve privacy and evidence gates while delivering those

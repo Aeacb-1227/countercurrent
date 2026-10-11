@@ -1,5 +1,7 @@
 # Countercurrent delivery status
 
+**Latest repair batch (October 11, 2026):** [6ec02e2](https://github.com/Aeacb-1227/countercurrent/commit/6ec02e2e75b85aedce172ba75ae690ec0f3ff29f) fixes audit B1–B5 with 629 passing tests. Meta now isolates bad stored rows, retains raw evidence, normalizes cosmetic counts and uses consistent league scope. Native optimizer scenarios and reusable search iterators work. Journal league is explicit; old unknown-league records remain personal-only until corrected. See the [repair checkpoint](COMPLETION_PLAN.md#repair-checkpoint--october-11-2026) for compatibility and next tasks. This does not establish live competitive validity.
+
 **Current plan and review (October 11, 2026):**
 [COMPLETION_PLAN](COMPLETION_PLAN.md) defines the reusable engine, human behavior
 and execution requirements, milestones and exit gates.

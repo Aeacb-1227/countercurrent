@@ -4,7 +4,23 @@ Updated October 11, 2026. Planning baseline: main c25a07a7f776f61c3726555daf1ea5
 
 This is the current implementation roadmap. Read the [architecture and code audit](AUDIT_2026-10-11.md) for evidence, the [design contract](ENGINE_DESIGN.md) for principles, and [delivery status](DELIVERY_STATUS.md) for shipped capabilities. Older dated handoffs are history, not a substitute for inspecting current code.
 
-The owner authorized a repository review and durable planning updates in this session. This checkpoint changes documentation only. The implementation tasks below remain open; recording a plan does not implement it or authorize unrelated work.
+The original checkpoint authorized review and durable planning updates only. The owner subsequently authorized following the plan, prioritizing small fixes with high impact because usage was nearly exhausted.
+
+## Repair checkpoint — October 11, 2026
+
+Implementation commit: [6ec02e2](https://github.com/Aeacb-1227/countercurrent/commit/6ec02e2e75b85aedce172ba75ae690ec0f3ff29f), based on the exact tree at b8a6304. Audit B1–B5 are repaired; the rest of the roadmap remains open.
+
+- Journal insertion rejects repeated opponent tokens before writing, including cosmetic casing/whitespace variants. Existing duplicate-opponent records remain readable and deletable; meta skips them with diagnostics. Malformed stored journal/meta rows and conflicting stored IDs are isolated for meta reads without rewriting files. Strict reads/imports/writes still require corrupt files to be repaired first.
+- The competitive pipeline accepts the native OpponentScenario and PolicyResult. The policy receives its submitted own team and public information, with hidden-backline invariance tested. This repairs composition; it does not create a validated battle evaluator.
+- Meta counts use case-folded, whitespace-normalized tokens while records retain their original spelling. Aliases, exact source IDs and different forms remain separate unresolved identities.
+- Replacement and scenario iterables are materialized once at their reuse boundaries, so generators and lists produce equivalent multi-slot/multi-generation searches.
+- Meta records and summary share one exact format/league scope. A single observed league may be inferred; multiple leagues require an explicit query. Empty automatic queries retain the Great League starting default. Journal league is now an optional saved field; omitted/legacy values stay unknown. The dashboard records the selected league and provides a meta league selector; the journal CLI accepts `--league`.
+
+Validation: **441 core Python tests, 175 research tests and 13 frontend tests passed (629 total)**; JavaScript syntax and `git diff --check` passed. Fourteen new regressions cover the actual module/HTTP boundaries, preservation and conflict cases. The initial 11 regressions failed before repairs. No real-browser, physical-Android or independent live-battle validation was performed in this batch.
+
+Compatibility/repair: old journals remain personal evidence, but complete teams without an explicit league are excluded from meta with a visible diagnostic. Export/back up records before correction. For duplicate sightings, use Personal journal to delete the incorrect entry and save a corrected one. For missing league or malformed JSON, stop the server, back up the private JSONL file, correct only the indicated record/line using verified facts, then restart. An explicitly verified opponent-only import is also supported. Never guess a league or delete data merely to make a report load. Diagnostic `store: opponent_meta` identifies the imported meta file; other row diagnostics refer to the journal. No historical personal data were read or migrated by this batch.
+
+Next small task: improve source-conflict diagnostics in roster imports (remaining M0 item). Then start M1 with the shared request/capability contract, keeping larger human-model, mechanics-validation and optimization work separate. Further small checks should cover dashboard league selection and error rendering in a real browser. This checkpoint establishes software repairs, not empirical competitive validity.
 
 ## The product to finish
 
@@ -74,11 +90,11 @@ M2–M4 are the main trust dependencies. UI and interface improvements need not 
 
 ### M0 — close reproduced defects first
 
-- [ ] B1: validate duplicate opponent identities before journal save; handle existing malformed records with a visible diagnostic and a repair path without blocking unrelated formats. Do not delete user data to make the view succeed.
-- [ ] B2: reconcile the older competitive pipeline with the actual OpponentScenario contract, or explicitly retire it behind a documented compatibility path. Test the native classes rather than only synthetic substitutes.
-- [ ] B3: resolve/canonicalize meta identities for aggregation while preserving raw tokens and unresolved forms. Test casing, whitespace and aliases without merging distinct forms.
-- [ ] B4: materialize reusable iterable inputs once in legacy replacement/generation loops; ensure list and iterator inputs produce equivalent searches.
-- [ ] B5: apply one format/league scope to both meta record listing and summary, and stop inferring every private journal's league as Great without an explicit contract.
+- [x] B1: validate duplicate opponent identities before journal save; handle existing malformed records with a visible diagnostic and a repair path without blocking unrelated formats. Do not delete user data to make the view succeed.
+- [x] B2: reconcile the older competitive pipeline with the actual OpponentScenario contract, or explicitly retire it behind a documented compatibility path. Test the native classes rather than only synthetic substitutes.
+- [x] B3: resolve/canonicalize meta identities for aggregation while preserving raw tokens and unresolved forms. Test casing, whitespace and aliases without merging distinct forms.
+- [x] B4: materialize reusable iterable inputs once in legacy replacement/generation loops; ensure list and iterator inputs produce equivalent searches.
+- [x] B5: apply one format/league scope to both meta record listing and summary, and stop inferring every private journal's league as Great without an explicit contract.
 - [ ] Improve roster import diagnostics for unknown specimen IDs and source-incompatible moves. A schema-valid import must make source conflicts visible.
 
 ### M1 — make repository execution a supported product
@@ -177,6 +193,6 @@ Do not close these issues from documentation changes, test counts alone or simpl
 
 ## Next implementation batch
 
-After implementation work is authorized, begin with B1 journal/meta isolation and B2 native optimizer contract repair/retirement, with tests that reproduce the actual failures. Finish B3–B5, then land M1's shared request/service contract. Proceed to M2/M3's evidence-backed mechanics and scenario integration while building M4's information/decision/execution interfaces. More fixed policy names or a larger random sample alone will not complete M4/M5.
+B1–B5 shipped in the repair checkpoint above. Finish M0's roster import diagnostics, then land M1's shared request/service contract. Proceed to M2/M3's evidence-backed mechanics and scenario integration while building M4's information/decision/execution interfaces. More fixed policy names or a larger random sample alone will not complete M4/M5.
 
 At the end of each batch, record: exact commit, changed behavior, acceptance checks run, remaining defects, evidence still missing, and the next unchecked task. Save reproducible manifests rather than relying on a chat's memory. Keep each batch small enough to review and resume after a usage limit.
