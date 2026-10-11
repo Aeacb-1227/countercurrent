@@ -1,0 +1,28 @@
+name: October 11 exact-IV investment experiment
+on:
+  push:
+    branches:
+      - research/real-ivs-toxapex-clodsire-20261011
+    paths:
+      - scripts/real_ivs_toxapex_clodsire_20261011.py
+      - .github/workflows/real-ivs-investment-20261011.yml
+  workflow_dispatch:
+jobs:
+  exact-iv-comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compare six exact IV versions in Countercurrent
+        run: PYTHONPATH=. python scripts/real_ivs_toxapex_clodsire_20261011.py
+      - name: Preserve research results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owner-exact-iv-investment
+          path: research_output/*.json
+          if-no-files-found: warn
+          retention-days: 14
