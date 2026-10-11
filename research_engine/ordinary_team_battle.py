@@ -22,10 +22,10 @@ else:
     )
 if __package__:
     from .scenario_policy_battery import Policy
-    from .observable_policy import OwnMember, PolicyView, choose_charge, choose_replacement
+    from .observable_policy import OwnMember, PolicyView, choose_charge, choose_replacement, choose_matchup_replacement, choose_matchup_switch
 else:
     from scenario_policy_battery import Policy
-    from observable_policy import OwnMember, PolicyView, choose_charge, choose_replacement
+    from observable_policy import OwnMember, PolicyView, choose_charge, choose_replacement, choose_matchup_replacement, choose_matchup_switch
 if __package__:
     from .special_mechanics_state import (
         AegislashFormStats, AegislashHandler, AegislashState,
@@ -165,9 +165,9 @@ def _oracle_assumptions(policy_a: Policy, policy_b: Policy) -> tuple[str, ...]:
     return tuple(assumptions)
 
 
-def _policy_view(side: SideState, other: SideState) -> PolicyView:
-    # Only the current living opponent's typing and shared shield count cross
-    # this boundary. Exact opponent HP/IVs/energy/moves and bench never do.
+def _policy_view(side: SideState, other: SideState, revealed_fast_type: str | None = None) -> PolicyView:
+    # Only current visible typing, public shields and previously observed fast
+    # type cross this boundary. No hidden loadout, HP/IVs/energy or bench does.
     if (any(m.special_state is not None for m in side.members)
             or other.current.special_state is not None):
         raise SpecialMechanicRequired("observable policy requires ordinary form states")
@@ -176,7 +176,8 @@ def _policy_view(side: SideState, other: SideState) -> PolicyView:
                                      m.fast, m.charged) for m in side.members),
                       side.active,
                       other.current.combatant.types if other.current.combatant.hp > 0 else None,
-                      other.shields)
+                      other.shields,
+                      revealed_fast_type if other.current.combatant.hp > 0 else None)
 
 
 def _charged_choice(side: SideState, policy: Policy,
@@ -223,18 +224,23 @@ def _forced(side: SideState, policy: Policy | None = None,
     if side.current.combatant.hp > 0:
         return side
     remaining = [i for i in side.remaining if i != side.active]
-    if remaining and policy is not None and policy.replacement == "typed_pressure":
+    if remaining and policy is not None and policy.replacement in {"typed_pressure", "revealed_matchup"}:
         if view is None:
             raise ValueError("typed-pressure replacement requires an observable policy view")
-        return side.swap(choose_replacement(view), forced=True)
+        chooser = choose_matchup_replacement if policy.replacement == "revealed_matchup" else choose_replacement
+        return side.swap(chooser(view), forced=True)
     return side.swap(remaining[0], forced=True) if remaining else side
 
 
 def _voluntary_target(side: SideState, other: SideState, policy: Policy,
-                      other_policy: Policy, turns: int) -> Optional[int]:
+                      other_policy: Policy, turns: int, view: PolicyView | None = None) -> Optional[int]:
     options = [i for i in side.remaining if i != side.active]
     if not options or side.switch_clock:
         return None
+    if policy.switch == "revealed_matchup":
+        if view is None:
+            raise ValueError("revealed-matchup switch requires an observable view")
+        return choose_matchup_switch(view)
     if policy.switch == "swap_first" and turns == 0 and side.swaps_used == 0:
         return options[0]
     if policy.switch == "catch" and _charged_choice(
@@ -246,7 +252,7 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
     return None
 
 
-def _post_charged_switch(side: SideState, policy: Policy) -> tuple[SideState, int | None]:
+def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | None = None) -> tuple[SideState, int | None]:
     """Model a voluntary swap at the *end* of the charged sequence.
 
     The 2026 official rule says this special swap costs zero PvP turns.
@@ -254,13 +260,19 @@ def _post_charged_switch(side: SideState, policy: Policy) -> tuple[SideState, in
     fainted, or a Fast Attack remains pending. The latter is conservative
     until fast-leak/post-charge alignment is independently replay-verified.
     """
-    if (policy.switch != "after_charge_first" or side.switch_clock != 0
+    if (policy.switch not in {"after_charge_first", "revealed_matchup"} or side.switch_clock != 0
             or side.pending_fast or side.current.combatant.hp <= 0):
         return side, None
     eligible = [i for i in side.remaining if i != side.active]
     if not eligible:
         return side, None
     target = eligible[0]
+    if policy.switch == "revealed_matchup":
+        if view is None:
+            raise ValueError("revealed-matchup post-charge switch requires an observable view")
+        target = choose_matchup_switch(view)
+        if target is None:
+            return side, None
     return side.swap(target), target
 
 
@@ -386,6 +398,30 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     events: list[str] = []
     rng = Random(chance_seed) if chance_seed is not None else None
     turns = 0
+    # Separate per-observer memories keyed by the publicly visible species ID.
+    # Starting or queued moves are not observations. Even arbitrary initial
+    # states begin with no knowledge of the opponent's equipped Fast Attack.
+    seen_by_a, seen_by_b = {}, {}
+    if any(p.switch == "revealed_matchup" or p.replacement == "revealed_matchup" for p in (policy_a, policy_b)):
+        if any(len({m.combatant.species_id for m in side.members}) != 3 for side in (a, b)):
+            raise SpecialMechanicRequired("revealed-move identity requires distinct visible species")
+
+    def view_a():
+        return _policy_view(a, b, seen_by_a.get(b.current.combatant.species_id))
+
+    def view_b():
+        return _policy_view(b, a, seen_by_b.get(a.current.combatant.species_id))
+
+    def observe_completed_fast():
+        if a.current.combatant.hp > 0 and b.current.combatant.hp > 0:
+            if a.pending_fast == 1:
+                if seen_by_b.get(a.current.combatant.species_id) != _fast(a).move_type:
+                    events.append(f"b:observed_fast_type:{_fast(a).move_type}:turn={turns + 1}")
+                seen_by_b[a.current.combatant.species_id] = _fast(a).move_type
+            if b.pending_fast == 1:
+                if seen_by_a.get(b.current.combatant.species_id) != _fast(b).move_type:
+                    events.append(f"a:observed_fast_type:{_fast(b).move_type}:turn={turns + 1}")
+                seen_by_a[b.current.combatant.species_id] = _fast(b).move_type
 
     def phase(name: str) -> None:
         # Observational only. No replay expectation is allowed to affect a decision.
@@ -398,8 +434,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             return BattleRecord(winner, "faint", turns, a, b, tuple(events), oracle_assumptions)
         # Construct both views before either forced choice; otherwise the second
         # chooser would see an unrevealed simultaneous replacement.
-        va = _policy_view(a, b) if policy_a.replacement == "typed_pressure" else None
-        vb = _policy_view(b, a) if policy_b.replacement == "typed_pressure" else None
+        va = view_a() if policy_a.replacement in {"typed_pressure", "revealed_matchup"} else None
+        vb = view_b() if policy_b.replacement in {"typed_pressure", "revealed_matchup"} else None
         old_a, old_b = a.active, b.active
         a, b = _forced(a, policy_a, va), _forced(b, policy_b, vb)
         if a.active != old_a:
@@ -411,22 +447,22 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         phase("ready")
         if state_observer is not None:
             state_observer(a, b, turns)
-        va = _policy_view(a, b) if policy_a.charge == "typed_pressure" else None
-        vb = _policy_view(b, a) if policy_b.charge == "typed_pressure" else None
+        va = view_a() if policy_a.charge == "typed_pressure" or policy_a.switch == "revealed_matchup" else None
+        vb = view_b() if policy_b.charge == "typed_pressure" or policy_b.switch == "revealed_matchup" else None
         ca = _charged_choice(a, policy_a, va) if not a.pending_fast else None
         cb = _charged_choice(b, policy_b, vb) if not b.pending_fast else None
         caught_a = caught_b = False
         # A catch is a declared attempt at the opponent's chosen throw boundary.
         # The switch changes the target before the committed throw resolves.
         if cb and not a.pending_fast and policy_a.switch == "catch":
-            ta = _voluntary_target(a, b, policy_a, policy_b, turns)
+            ta = _voluntary_target(a, b, policy_a, policy_b, turns, va)
             if ta is not None:
                 a = a.swap(ta)
                 ca = None
                 caught_a = True
                 events.append(f"a:catch_attempt:{ta}")
         if ca and not b.pending_fast and policy_b.switch == "catch":
-            tb = _voluntary_target(b, a, policy_b, policy_a, turns)
+            tb = _voluntary_target(b, a, policy_b, policy_a, turns, vb)
             if tb is not None:
                 b = b.swap(tb)
                 cb = None
@@ -437,9 +473,9 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         # Non-oracle swaps are selected from each side's pre-resolution state,
         # independently of whether the opponent chose to throw. Own ready charge
         # still has priority over own voluntary swap under these policy rules.
-        ta = (_voluntary_target(a, b, policy_a, policy_b, turns)
+        ta = (_voluntary_target(a, b, policy_a, policy_b, turns, va)
               if ca is None and not a.pending_fast and policy_a.switch != "catch" else None)
-        tb = (_voluntary_target(b, a, policy_b, policy_a, turns)
+        tb = (_voluntary_target(b, a, policy_b, policy_a, turns, vb)
               if cb is None and not b.pending_fast and policy_b.switch != "catch" else None)
         if ta is not None:
             a = a.swap(ta)
@@ -467,6 +503,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                     b, a, event = _charge(b, a, cb, policy_b, policy_a, rng)
                     events.append("b:" + event + f":turn={turns + 1}")
             phase("after_charged")
+            observe_completed_fast()
             a, b = _fast_completions(a, b)
             phase("after_fast_resolution")
             # Charged actions occupy a PvP turn. Earlier fast actions can float
@@ -478,8 +515,11 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             # The end-of-charge UI exposes a zero-turn switch opportunity.
             # Apply it *after* charged effects, Fast Attack leak/completion
             # and elapsed-turn cooldown, without consuming another turn.
-            a, next_a = _post_charged_switch(a, policy_a)
-            b, next_b = _post_charged_switch(b, policy_b)
+            # Snapshot both views before either post-charge selection resolves.
+            va = view_a() if policy_a.switch == "revealed_matchup" else None
+            vb = view_b() if policy_b.switch == "revealed_matchup" else None
+            a, next_a = _post_charged_switch(a, policy_a, va)
+            b, next_b = _post_charged_switch(b, policy_b, vb)
             if next_a is not None:
                 events.append(f"a:post_charge_swap:{next_a}:turn={turns}")
             if next_b is not None:
@@ -492,6 +532,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             a = replace(a, pending_fast=_fast(a).turns)
         if not b.pending_fast and tb is None:
             b = replace(b, pending_fast=_fast(b).turns)
+        observe_completed_fast()
         a, b = _fast_completions(a, b)
         phase("after_fast_resolution")
         a, b = a.tick(), b.tick()

@@ -187,3 +187,29 @@ This closes the required-opponent-JSON gap, not the meta/evidence gap. Automatic
 teams are explicitly synthetic and may be competitively poor or not live-legal.
 Equal sample weights are not observed frequencies; no calibrated recommendation,
 optimality, current legality or strategic-ranking eligibility is claimed.
+
+
+## Revealed-move contingent switching (2026-10-11)
+
+Two optional revealed-matchup policies now react to positively completed Fast
+Attacks. Separate observer memories survive an opponent's switch out and return;
+unrevealed attacks, pending actions, hidden energy and backlines are excluded.
+The policies compare surviving own members using a declared HP-weighted typed
+fast-pressure proxy for ordinary swaps, zero-turn post-charge swaps and forced
+replacements. Snapshot ordering preserves simultaneous-choice blindness.
+
+The dashboard, full-team optimizer and frozen-policy evaluation expose these
+policies alongside the previous eight. They are fixed uncalibrated hypotheses,
+not learned human policies or a lookahead optimizer. The default battery is
+unchanged. See [exact rules and omissions](OBSERVABLE_POLICIES.md).
+Issues #29, #33, #41 and #67 remain open; independent 2026 trajectory parity,
+source-delta review, live legality and human calibration are not discharged.
+
+
+Eight new synthetic decision tests cover first reveal, hidden-loadout invariance,
+returning opponents, no transfer to newly revealed members, ambiguous identity
+rejection, cooldowns, forced/double KO, suppressed fast attacks and post-charge
+switches. A real-engine 16-cell fictional discovery battery and eight-cell
+frozen evaluation preserve the selected new policies. Existing engine and
+experiment checks pass; these are implementation checks, not real-game parity
+or evidence of superior strategy.
