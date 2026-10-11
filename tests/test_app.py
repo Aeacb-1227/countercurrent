@@ -142,6 +142,39 @@ class LocalAppTests(unittest.TestCase):
         self.api("/api/log-delete", {"battle_id": result["battle"]["battle_id"]})
         self.assertEqual(self.api("/api/log?format_id=journal-test")["records"], [])
 
+    def test_meta_api_keeps_only_complete_opponents_and_never_exposes_outcomes(self):
+        fmt = "meta-privacy-test"
+        template = {"observed_date": "2026-10-11", "format_id": fmt,
+                    "your_team": ["talonflame", "azumarill", "clodsire"]}
+        self.api("/api/log", {**template, "opponents_seen": ["quagsire"], "result": "L"})
+        self.api("/api/log", {**template, "opponents_seen": ["feraligatr", "charjabug"],
+                              "result": "W"})
+        saved = self.api("/api/log", {**template,
+                         "opponents_seen": ["clodsire", "feraligatr", "melmetal"],
+                         "result": "L", "rating_before": 2040})
+        visible = self.api("/api/meta-log?format_id=" + fmt)
+        self.assertEqual(len(visible["records"]), 1)
+        self.assertEqual(visible["summary"]["complete_opponent_teams"], 1)
+        self.assertEqual(visible["records"][0]["opp_lead"], "clodsire")
+        self.assertEqual(visible["records"][0]["opp_third"], "melmetal")
+        self.assertFalse(any(k in str(visible).lower() for k in
+                             ("rating_before", "result", "your_team", "elo_before", "2040")))
+        self.assertEqual(self.api("/api/log?format_id=" + fmt)["report"]["distinct_battles"], 3)
+
+        payload = {"source": "community-example", "battle_id": "first", "reported_date": "2026-10-11",
+                   "observed_date": "", "format_id": fmt, "league": "great",
+                   "source_kind": "crowdsourced", "opp_lead": "magnezone",
+                   "opp_second": "cradily", "opp_third": "kingdra"}
+        self.assertEqual(self.api("/api/meta-log-import", {"records": [payload]})["added"], 1)
+        self.assertEqual(self.api("/api/meta-log-import", {"records": [payload]})["added"], 0)
+        self.assertEqual(self.api("/api/meta-log?format_id=" + fmt)
+                         ["summary"]["complete_opponent_teams"], 2)
+        self.assertEqual(self.http("/api/meta-log-import",
+                         {"records": [{**payload, "result": "W"}]})[0], 400)
+        self.assertEqual(self.http("/api/meta-log-import",
+                         {"records": [{**payload, "battle_id": "unknown", "opp_third": "?"}]})[0], 400)
+        self.assertEqual(self.http("/api/meta-log?format_id=" + fmt, token=False)[0], 403)
+
     def test_replay_keeps_future_reveal_out_of_prior_decision(self):
         result = self.api("/api/replay", {"battle_id": "fictional", "observed_date": "2026-10-10",
                           "format_id": "great-hypothesis", "source_kind": "synthetic", "events": [

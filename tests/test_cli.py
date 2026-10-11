@@ -67,8 +67,10 @@ class CLITests(unittest.TestCase):
                      "--league","great","--source-kind","firsthand",
                      "--as-of","2026-10-09","--rating-min","2000",
                      "--rating-max","2200"])
-        self.assertEqual(out["known_leads"],1)
-        self.assertEqual(out["lead_rates"][0]["species_id"],"ninetales")
+        self.assertEqual(out["known_leads"],0)
+        self.assertEqual(out["complete_opponent_teams"],0)
+        self.assertEqual(out["excluded_incomplete_teams"],1)
+        self.assertEqual(out["lead_rates"],[])
         self.assertIn("sample",out["evidence_class"])
 
     def test_import_reviewed_log_without_inventing_backline(self):

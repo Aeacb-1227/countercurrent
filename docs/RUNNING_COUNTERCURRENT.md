@@ -152,6 +152,46 @@ rights, independent reviews and transitive derivative audits remain the existing
 private evidence/parity workflow's responsibility. Real-game calibration remains
 unverified even if two simulators agree.
 
+## Meta opponent log: complete opposing triples only
+
+**Meta evidence is only the three observed opponent Pokémon** (lead, second
+reported/revealed, third reported/revealed), plus source/battle identifier,
+format, league, and provenance/reporting dates. There is no W/L, your lineup,
+rating, shields, or personal performance in this dataset. If any opponent is
+unseen, the battle is **excluded entirely** from the meta log; its known lead
+must not contribute to meta frequencies. Do not guess unseen backlines or
+moves. The second/third slots are the reporter's observation order, not
+necessarily the opponent's intended safe swap/closer.
+
+The separate **private personal journal** may still store your own played
+team, result, rating and incomplete sightings for personal review. Those
+details do not enter meta. When viewing `GET /api/meta-log?format_id=great-mega`,
+Countercurrent projects only *complete* opponents from existing private
+journal records, together with separately imported meta-only records.
+Returns team/lead/species counts and sanitized opponent-only records, with
+no outcomes. Private `GET /api/log` remains a personal-performance API only.
+
+Optional explicit local import for other contributors:
+`POST /api/meta-log-import` with `{"records":[...]}`, where each record
+contains exactly:
+
+```json
+{"source":"volunteer-records","battle_id":"sample-0001",
+ "reported_date":"2026-10-11","observed_date":"",
+ "format_id":"great-mega","league":"great","source_kind":"crowdsourced",
+ "opp_lead":"Quagsire","opp_second":"Magnezone","opp_third":"Altaria"}
+```
+
+Unknown actual battle date is blank (not falsely treated as observation date).
+All three opponents are required, and unexpected fields such as `result`,
+`our_team`, `elo_before` and `win_rate` cause a hard rejection. Imports
+are locally deduplicated using `(source,battle_id)`, and stored under the
+private data directory `opponents.meta.private.jsonl`. No external sharing,
+network aggregation, third-party imports or automatic crowdsourced ingestion
+is implemented yet. Counts describe volunteer samples, not a population
+prior or reliable ladder frequency. Cross-uploader matching/duplicates
+and source permission must be verified before claims of independent volume.
+
 ## Other workspaces
 
 - **Trait Explorer:** source-only mechanical facets, near misses and
@@ -165,10 +205,10 @@ unverified even if two simulators agree.
   holdouts against baselines. Small samples abstain. Inputs are not persisted or
   used to silently train the experiment policies. The empty evidence example is
   an abstention demonstration, not fake human calibration.
-- **Battle journal:** save the current lab team/moves with actual W/L/T and only
-  opponents seen. Personal shares are descriptive and require sufficient support;
-  unknown thirds remain censored. Export is manual; deleting local records cannot
-  delete prior exports or backups. No owner roster is inferred from a played team.
+- **Personal battle journal:** locally retain your lineup, W/L/T, rating and partial
+  sightings only for your own review. The separate meta log projects only complete
+  opposing three-Pokémon teams, never win/loss, your team or rating. Exports and
+  backups require separate deletion. No roster is inferred from a played team.
 - **Sources:** inspect pinned counts, hashes, published schedule boundaries and
   outstanding acceptance gates. The published rotation is not a live game query.
 

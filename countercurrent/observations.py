@@ -11,6 +11,7 @@ import json
 from typing import Iterable
 
 from .evidence_schema import require_json_array
+from .meta_opponent_log import known_name
 
 KINDS = frozenset({"firsthand", "self_report", "crowdsourced", "published_footage", "tournament"})
 RESULTS = frozenset({"win", "loss", "tie", None})
@@ -101,9 +102,10 @@ def lead_distribution(observations: Iterable[Observation], *, format_id: str,
                       rating_max: int | None = None,
                       max_age_days: int = 30,
                       half_life_days: float = 7.0) -> dict:
-    """Summarize a precisely scoped observational sample.
+    """Meta lead shares from COMPLETE three-Pokémon opposing teams only.
 
-    Intervals are descriptive approximate sampling intervals *within this sample*.
+    Partial sightings can remain in private observations but never count as
+    meta evidence. Intervals describe the eligible volunteer sample only.
     They do not correct reporting or source-selection bias.
     """
     if source_kind not in KINDS:
@@ -129,6 +131,7 @@ def lead_distribution(observations: Iterable[Observation], *, format_id: str,
     accepted = []
     eligible = 0
     unseen_leads = 0
+    incomplete_teams = 0
     for row in deduped.values():
         age = (as_of - row.observed_date).days
         if row.format_id != format_id or row.league != league or row.source_kind != source_kind:
@@ -142,8 +145,10 @@ def lead_distribution(observations: Iterable[Observation], *, format_id: str,
         if rating_max is not None and row.rating > rating_max:
             continue
         eligible += 1
-        if row.opponent_lead is None:
-            unseen_leads += 1
+        if not all(known_name(x) for x in (row.opponent_lead, *row.opponent_backline)):
+            incomplete_teams += 1
+            if not known_name(row.opponent_lead):
+                unseen_leads += 1
             continue
         accepted.append((row.opponent_lead, age))
     # Relative time-decay leaves shares and effective sample size unchanged,
@@ -168,6 +173,7 @@ def lead_distribution(observations: Iterable[Observation], *, format_id: str,
         "as_of":as_of.isoformat(), "rating_min":rating_min, "rating_max":rating_max,
         "max_age_days":max_age_days, "half_life_days":half_life_days,
         "eligible_battles":eligible, "known_leads":len(accepted),
+        "complete_opponent_teams":len(accepted), "excluded_incomplete_teams":incomplete_teams,
         "unseen_leads":unseen_leads, "effective_n":ess,
         "lead_rates":rates,
         "warning":"Observational sample only; intervals do not correct selection, uploader, or reporting bias.",

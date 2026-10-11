@@ -25,6 +25,7 @@ from .experiment_cache import ExperimentCache, dependencies
 from .experiments import experiment_request, obj, text_id
 from .learning_report import behavior_report
 from .loadout_tradeoffs import compare_loadouts
+from .meta_opponent_log import MetaOpponentTeam, import_jsonl as import_meta_jsonl, project_private, read_jsonl as read_meta_jsonl, report as meta_report, unique as unique_meta
 from .official_formats import format_window
 from .source_audit import audit_source
 from .team_pressure_audit import audit_team_request
@@ -145,6 +146,13 @@ class Application:
             return decision_information_sets(replay_from_json(payload))
         if route == "/api/behavior":
             return behavior_report(self.catalog, payload)
+        if route == "/api/meta-log-import":
+            obj(payload, {"records"}, {"records"})
+            records = payload["records"]
+            if type(records) is not list:
+                raise ValueError("Meta import requires an array of complete opponent teams")
+            with self.lock:
+                return import_meta_jsonl(self.data_dir / "opponents.meta.private.jsonl", records)
         if route == "/api/log":
             obj(payload, {"observed_date", "format_id", "your_team", "your_movesets", "opponents_seen",
                           "result", "rating_before", "notes"},
@@ -228,6 +236,18 @@ def make_server(app, port=8765):
                     self.reply(200, app.status())
                 elif route.startswith("/api/jobs/"):
                     self.reply(200, app.job(route.rsplit("/", 1)[1]))
+                elif route == "/api/meta-log":
+                    params = parse_qs(urlsplit(self.path).query)
+                    fmt = params.get("format_id", ["great-mega"])[0]
+                    with app.lock:
+                        imports = read_meta_jsonl(app.data_dir / "opponents.meta.private.jsonl")
+                        played = read_log(app.data_dir / "battles.private.jsonl")
+                    # Private W/L and the owner team are never copied to the meta output.
+                    completed = tuple(x for r in played if (x := project_private(r)) is not None)
+                    observations = unique_meta((*imports, *completed))
+                    visible = [row for row in observations if row.format_id == fmt]
+                    self.reply(200, {"records": [r.as_record() for r in visible],
+                                     "summary": meta_report(visible, format_id=fmt)})
                 elif route == "/api/log":
                     params = parse_qs(urlsplit(self.path).query)
                     fmt = params.get("format_id", ["great-hypothesis"])[0]
