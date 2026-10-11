@@ -13,11 +13,22 @@ from dataclasses import dataclass, replace
 from random import Random
 from typing import Callable
 
-from battle_state_core import cmp_order, SpecialMechanicRequired
-from ordinary_team_battle import (
-    SideState, BattleRecord, _charge, _fast, _fast_completions
-)
-from scenario_policy_battery import Policy
+if __package__:
+    from .battle_state_core import cmp_order, SpecialMechanicRequired
+else:
+    from battle_state_core import cmp_order, SpecialMechanicRequired
+if __package__:
+    from .ordinary_team_battle import (
+        SideState, BattleRecord, _charge, _fast, _fast_completions
+    )
+else:
+    from ordinary_team_battle import (
+        SideState, BattleRecord, _charge, _fast, _fast_completions
+    )
+if __package__:
+    from .scenario_policy_battery import Policy
+else:
+    from scenario_policy_battery import Policy
 
 _BASE = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
 MODES = frozenset({"fast", "charge", "swap", "continue", "wait"})
@@ -299,3 +310,4 @@ def frames_from_json(raw: dict) -> tuple[TurnFrame, ...]:
     if any(frame.turn != i for i, frame in enumerate(result)):
         raise ValueError("Missing/out-of-order recorded turn frames")
     return result
+

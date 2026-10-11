@@ -16,11 +16,26 @@ from itertools import product
 import json
 from math import prod
 
-from battle_state_core import Combatant, SpecialMechanicRequired
-from ordinary_team_battle import SideState
-from recorded_action_replay import TurnFrame, run_recorded_actions
-from phase_trace_parity import capture_phase
-from observational_parity import compare_video_observations, validate_evidence
+if __package__:
+    from .battle_state_core import Combatant, SpecialMechanicRequired
+else:
+    from battle_state_core import Combatant, SpecialMechanicRequired
+if __package__:
+    from .ordinary_team_battle import SideState
+else:
+    from ordinary_team_battle import SideState
+if __package__:
+    from .recorded_action_replay import TurnFrame, run_recorded_actions
+else:
+    from recorded_action_replay import TurnFrame, run_recorded_actions
+if __package__:
+    from .phase_trace_parity import capture_phase
+else:
+    from phase_trace_parity import capture_phase
+if __package__:
+    from .observational_parity import compare_video_observations, validate_evidence
+else:
+    from observational_parity import compare_video_observations, validate_evidence
 
 
 BASES = frozenset({
@@ -264,3 +279,4 @@ def run_initial_state_ensemble(
             "or a correct 2026 battle engine."
         ),
     }
+

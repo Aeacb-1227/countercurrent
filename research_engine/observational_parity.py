@@ -19,7 +19,10 @@ import json
 from pathlib import Path
 import re
 
-from phase_trace_parity import PHASES, _validate_trace
+if __package__:
+    from .phase_trace_parity import PHASES, _validate_trace
+else:
+    from phase_trace_parity import PHASES, _validate_trace
 
 
 MECHANIC_CASES = (
@@ -462,3 +465,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

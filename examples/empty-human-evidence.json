@@ -1,0 +1,13 @@
+{
+  "kind": "shield",
+  "reviewed": true,
+  "permission_to_analyze": true,
+  "scope": {
+    "format_id": "great-hypothesis",
+    "league": "great",
+    "source_kind": "firsthand",
+    "role": "opponent",
+    "as_of": "2026-10-10"
+  },
+  "records": []
+}

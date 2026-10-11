@@ -11,11 +11,18 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from observational_parity import (
-    _private_file, _private_read, check_local_media_sha256,
-    compare_video_observations, parse_action_use_manifest, validate_evidence,
-    RANGED,
-)
+if __package__:
+    from .observational_parity import (
+        _private_file, _private_read, check_local_media_sha256,
+        compare_video_observations, parse_action_use_manifest, validate_evidence,
+        RANGED,
+    )
+else:
+    from observational_parity import (
+        _private_file, _private_read, check_local_media_sha256,
+        compare_video_observations, parse_action_use_manifest, validate_evidence,
+        RANGED,
+    )
 
 
 def _digest(value: dict) -> str:
@@ -256,3 +263,4 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

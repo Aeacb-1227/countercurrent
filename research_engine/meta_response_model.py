@@ -21,7 +21,10 @@ from datetime import date, datetime
 from itertools import combinations
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-from contextual_battle_features import OpponentScenario, ScenarioKind
+if __package__:
+    from .contextual_battle_features import OpponentScenario, ScenarioKind
+else:
+    from contextual_battle_features import OpponentScenario, ScenarioKind
 
 
 @dataclass(frozen=True)

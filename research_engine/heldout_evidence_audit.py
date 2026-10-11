@@ -9,7 +9,10 @@ from collections import Counter, defaultdict
 from datetime import date
 import json
 import re
-from observational_parity import _private_read
+if __package__:
+    from .observational_parity import _private_read
+else:
+    from observational_parity import _private_read
 
 SHA = re.compile(r"^[a-f0-9]{64}$")
 ROLES = ("training", "validation", "holdout")
@@ -177,3 +180,4 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

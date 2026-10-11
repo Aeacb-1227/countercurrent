@@ -12,8 +12,14 @@ from hashlib import sha256
 import json
 import re
 
-from observational_parity import _private_file, _private_read, check_local_media_sha256
-from reviewer_reconciliation import _digest, _review_id, reconcile_video_reviews
+if __package__:
+    from .observational_parity import _private_file, _private_read, check_local_media_sha256
+else:
+    from observational_parity import _private_file, _private_read, check_local_media_sha256
+if __package__:
+    from .reviewer_reconciliation import _digest, _review_id, reconcile_video_reviews
+else:
+    from reviewer_reconciliation import _digest, _review_id, reconcile_video_reviews
 
 
 HEX_SHA256 = re.compile(r"^[0-9a-f]{64}$")
@@ -230,3 +236,4 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

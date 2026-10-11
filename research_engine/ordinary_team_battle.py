@@ -10,16 +10,32 @@ from dataclasses import dataclass, replace
 from random import Random
 from typing import Callable, Optional
 
-from battle_state_core import (
-    Combatant, Move, SpecialMechanicRequired, cmp_order, effect_probability,
-    resolve_charged_move, resolve_simultaneous_fast_moves, ordinary_damage,
-)
-from scenario_policy_battery import Policy
-from special_mechanics_state import (
-    AegislashFormStats, AegislashHandler, AegislashState,
-    CramorantHandler, CramorantState, MimikyuHandler, MimikyuState,
-    MorpekoHandler, MorpekoState,
-)
+if __package__:
+    from .battle_state_core import (
+        Combatant, Move, SpecialMechanicRequired, cmp_order, effect_probability,
+        resolve_charged_move, resolve_simultaneous_fast_moves, ordinary_damage,
+    )
+else:
+    from battle_state_core import (
+        Combatant, Move, SpecialMechanicRequired, cmp_order, effect_probability,
+        resolve_charged_move, resolve_simultaneous_fast_moves, ordinary_damage,
+    )
+if __package__:
+    from .scenario_policy_battery import Policy
+else:
+    from scenario_policy_battery import Policy
+if __package__:
+    from .special_mechanics_state import (
+        AegislashFormStats, AegislashHandler, AegislashState,
+        CramorantHandler, CramorantState, MimikyuHandler, MimikyuState,
+        MorpekoHandler, MorpekoState,
+    )
+else:
+    from special_mechanics_state import (
+        AegislashFormStats, AegislashHandler, AegislashState,
+        CramorantHandler, CramorantState, MimikyuHandler, MimikyuState,
+        MorpekoHandler, MorpekoState,
+    )
 
 
 @dataclass(frozen=True)
