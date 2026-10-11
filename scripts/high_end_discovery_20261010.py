@@ -94,7 +94,9 @@ def case(identifier, team):
     return {"id":identifier,"basis":"adversarial","team":team}
 
 def team_key(team):
-    return json.dumps(team, sort_keys=True, separators=(",",":"))
+    # Compare canonical equipped attacks, not cosmetic charged-slot ordering.
+    normalized=[{**b,"charged_moves":sorted(b["charged_moves"])} for b in team]
+    return json.dumps(normalized, sort_keys=True, separators=(",",":"))
 
 def score_move(catalog, move_id, p):
     m=catalog.moves[move_id]
