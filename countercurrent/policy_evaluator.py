@@ -27,6 +27,18 @@ class PolicyDecision:
     confidence: float = 0.0
 
 
+@dataclass(frozen=True)
+class PolicyResult:
+    """Numeric research-policy evaluation, distinct from a battle action.
+
+    This is an injected score with caller-declared uncertainty, not a
+    validated battle probability or a game-facing policy decision.
+    """
+
+    score: float
+    uncertainty: float = 0.0
+
+
 class PolicyEvaluator:
     """Evaluate a supplied decision policy without granting oracle access."""
 
