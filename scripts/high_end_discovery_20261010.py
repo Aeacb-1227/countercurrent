@@ -44,7 +44,6 @@ Az=b("azumarill","BUBBLE","ICE_BEAM","PLAY_ROUGH")
 Cr=b("cradily","BULLET_SEED","ROCK_SLIDE","GRASS_KNOT")
 Tu=b("turtonator","EMBER","BRUTAL_SWING","DRAGON_CLAW")
 Ra=b("raikou","THUNDER_SHOCK","WILD_CHARGE","AURA_SPHERE")
-Cm=b("cramorant","PECK","FLY","SURF")
 S=b("sandaconda","MUD_SHOT","EARTH_POWER","WRAP")
 Em=b("empoleon","STEEL_WING","HYDRO_CANNON","DRILL_PECK")
 Al=b("altaria","DRAGON_BREATH","SKY_ATTACK","DRAGON_PULSE")
@@ -61,7 +60,7 @@ DISCOVERY=[
 ]
 HOLDOUT=[
     [Em,Ta,Tr],[G,W,Az],[C,Ch,Ju],[T,B,Q],
-    [F,Ra,Co],[Sk,Az,Cr],[D,Em,N],[Sn,Cm,M],
+    [F,Ra,Co],[Sk,Az,Cr],[D,Em,N],[Sn,B,M],
 ]
 
 FOCUSED_IDS=[
@@ -85,10 +84,10 @@ FOCUSED_IDS=[
     "magnezone","magnezone_shadow","greninja","greninja_shadow",
 ]
 MANUAL=[
-    [T,G,B],[T,G,Ju],[F,Co,C],[Ta,J,Az],[S,Cm,Cr],
-    [T,Cm,M],[D,Tr,Az],[Q,M,Ju],[Cr,Ra,Tu],[M,J,Ju],
+    [T,G,B],[T,G,Ju],[F,Co,C],[Ta,J,Az],[S,B,Cr],
+    [T,B,M],[D,Tr,Az],[Q,M,Ju],[Cr,Ra,Tu],[M,J,Ju],
     [C,Az,Ta],[M,G,Ju],[Co,Q,J],[F,T,B],[C,F,Ta],
-    [Az,Cr,M],[S,J,Co],[D,Cm,Ju],[Em,Tr,T],[Q,Ch,Ju],
+    [Az,Cr,M],[S,J,Co],[D,B,Ju],[Em,Tr,T],[Q,Ch,Ju],
     [Cr,C,Ra],[G,T,Co],[S,M,J],[Ta,Az,C],
 ]
 def case(identifier, team):
@@ -180,6 +179,7 @@ def main():
         "source_released_is_not_verified_game_legality":True}),flush=True)
 
     # Exact source check, including manually constructed opponents and hypotheses.
+    # Cramorant needs a form-change/state adapter and is not yet modelable.
     from countercurrent.experiments import parse_team, modeled_member
     from countercurrent.catalog import load_reference_cpm
     cpms=load_reference_cpm()
