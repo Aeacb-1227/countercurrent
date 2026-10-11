@@ -1,5 +1,11 @@
 # Countercurrent: evidence and optimization design contract
 
+For the current implementation sequence and the owner's clarified human-aware,
+repository-runnable product goal, read [COMPLETION_PLAN](COMPLETION_PLAN.md).
+The [October 11 audit](AUDIT_2026-10-11.md) maps implemented components and
+reproduced defects. This document retains the architectural principles; dated
+historical status is not the current feature checklist.
+
 ## North-star criterion
 
 A recommendation is good only when it is supported by versioned mechanics, measured or explicitly hypothetical opponent behavior, and demonstrably resilient full-team outcomes. Rarity, PvPoke rank, current ownership, and the desire for a unique team must **not** act as preselection filters.
@@ -193,10 +199,14 @@ E. Source reliability: rate limit compliance, attribution, source terms and data
 
 The production UI must tag each result as **mechanical fact**, **observed distribution**, **modeled estimate**, or **unvalidated hypothesis**.
 
-## Current status (foundation PR #1)
+## Historical status (foundation PR #1; superseded)
 
-Done: migrated selected experimental battle modules and unit tests; upstream source monitor with offline tests and a scheduled artifact check; CI definitions.
+At that checkpoint: migrated selected experimental battle modules and unit tests; upstream source monitor with offline tests and a scheduled artifact check; CI definitions.
 
-Not yet done: source baseline/version promotion; direct upstream parity revalidation; official release verification; empirical ingestion; behavior model calibration; exhaustive optimized search; stable interactive dashboard; production deploy; tests on GitHub runners.
+Subsequent work added a local dashboard, connected full-team research search,
+roster matching, guided workflows and passing GitHub CI. Current remaining work
+and validation gates are maintained in [COMPLETION_PLAN](COMPLETION_PLAN.md)
+and [DELIVERY_STATUS](DELIVERY_STATUS.md), rather than this historical list.
 
-Current repository is a *research foundation*, **not an operational automatic team optimizer**.
+The repository now runs experimental team comparisons. It still does not
+establish independently validated, human-aware competitive recommendations.

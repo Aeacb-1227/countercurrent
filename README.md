@@ -6,6 +6,12 @@ Countercurrent aims to build consistently effective teams from verified mechanic
 
 **Status:** A runnable local dashboard and full-team experimental search/review workflow are available. **Independent real-game validation, human-behavior calibration, and production-grade strategic optimization remain incomplete.** Nothing in this repository establishes a dependable ladder win-rate prediction or an automatically optimal team.
 
+**Current roadmap:** [Completion plan](docs/COMPLETION_PLAN.md) and
+[October 11 architecture/code audit](docs/AUDIT_2026-10-11.md). The target is a
+repository-runnable team-building engine and eventual app that account for human
+decisions, execution difficulty and full-team counterplay. The roadmap defines
+priorities and acceptance gates; its tasks are not claims of shipped features.
+
 ## Start the application
 
 **On Android:** follow the [phone setup guide](docs/ANDROID.md). It includes a
@@ -579,12 +585,12 @@ See [roster and move verification](docs/ROSTER_AND_BUILD_PRIORITIES.md) and
 
 ## Planned progression
 
-1. Complete automated independent source checks, source-revision gates and current rules/availability verification.
-2. Independently validate ordinary and advanced 3v3 simulation against upstream trajectories.
-3. Connect permissioned observed meta sources, with dates, rating bands, censoring and sample-bias handling.
-4. Calibrate realistic shield, charged-move and switch policies on held-out player evidence.
-5. Develop adversarial full-team optimization, lineup execution playbooks and evidence-based rotation triggers.
-6. Add the owner's actual built/specimen roster as a *separate* finalist overlay and deliver a usable interface.
+Use the [canonical completion roadmap](docs/COMPLETION_PLAN.md) for current
+milestones, dependencies and checklists: repair reproduced integration defects;
+stabilize the shared Python/CLI/API contract; verify mechanics and eligibility;
+connect complete-team evidence; model human decisions and execution; benchmark
+joint team/strategy search; finish collection search, playbooks and release
+workflows. Keep global strategic evaluation separate from ownership feasibility.
 
 GitHub scheduled workflows must be merged to the default branch before automatic schedules run. They can run late or be skipped. This is a maintained software project, not continuous processing inside a ChatGPT conversation.
 

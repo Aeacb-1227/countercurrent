@@ -1,5 +1,21 @@
 # START HERE — Countercurrent project handoff
 
+## Current planning checkpoint — October 11, 2026
+
+Read [COMPLETION_PLAN](docs/COMPLETION_PLAN.md) first for the current goal,
+implementation order and acceptance gates, then the
+[current architecture/code audit](docs/AUDIT_2026-10-11.md). The reviewed main
+baseline is c25a07a (PR #78), with 427 core Python, 175 research and 13 frontend
+tests passing. Five reproduced defects remain open in the audit; this checkpoint
+changes documentation only.
+
+The owner clarified that completion means a reusable repository-runnable team
+builder and eventual app accounting for human decisions, execution and material
+GBL conditions. It must include practical playbooks and genuine collection-team
+search alongside independent global discovery. Older "current"/"latest" blocks
+below are historical snapshots. Do not rebuild already working features or
+claim that synthetic test success establishes real-game/human validation.
+
 ## New software checkpoint: connected local research application
 
 Read [delivery status](docs/DELIVERY_STATUS.md) and [application guide](docs/RUNNING_COUNTERCURRENT.md) first.
@@ -616,21 +632,13 @@ or claim that a roster subset is the user's whole collection.
 
 ## Current priority & next implementation
 
-1. Build and validate a separately sourced **official/current cup, release,
-   move access, and CP mechanics verification stage**. Source-cup filtering
-   and source-release flags already exist, but neither proves active legality.
-2. Establish independent replay/parity fixtures for ordinary and special
-   full 3v3 battle mechanics; make unsupported trajectories fail closed.
-3. Ingest permissioned, reviewed, source-linked real-human footage/events
-   while preserving private vault consent, inherited provenance, censorship
-   and creator/cross-upload deduplication. Synthetic unit tests are not
-   behavioral calibration.
-4. Implement genuinely **roster-blind** full-team search with diverse
-   counterplay and confidence/holdout checks; benchmark independently before
-   publishing numeric objective strategic ranks.
-5. Only after those gates, optionally attach newly owner-verified specimens,
-   IVs, moves and build resources to produce marginal *team-level* build
-   priorities; never preload historical ownership or Elite TM assertions.
+Follow [COMPLETION_PLAN](docs/COMPLETION_PLAN.md). The next implementation batch
+is audit B1 journal/meta isolation and B2 native optimizer interface
+repair/retirement, followed by B3–B5 and the shared headless contract. The main
+product gaps are verified rules/scenarios, human behavior and execution,
+measured contingent team search, collection-constrained queries, playbooks and
+durable delivery. Preserve privacy and evidence gates while delivering those
+features. The review/planning session did not itself implement these tasks.
 
 ## Answers to recurring question: "What determines strategic rank? Will it be biased?"
 
@@ -648,8 +656,9 @@ recency and simulator bias: audit and disclose rather than claim zero bias.
 ## New chat handoff prompt
 
 > Continue Countercurrent at https://github.com/Aeacb-1227/countercurrent.
-> First read `START_HERE_COUNTERCURRENT.md`, `README.md`,
-> `docs/ENGINE_DESIGN.md`, and current PR/CI state. Do not assume
+> First read `docs/COMPLETION_PLAN.md`, `docs/AUDIT_2026-10-11.md`,
+> `START_HERE_COUNTERCURRENT.md`, `README.md`, `docs/ENGINE_DESIGN.md`,
+> and current PR/CI state. Do not assume
 > unfinished features exist. Verify current GO mechanics and cup first.
 > Preserve the independent optimizer → positive roster overlay separation;
 > unknown ownership is not unowned. Prioritize accurate code, regression

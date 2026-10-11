@@ -1,0 +1,182 @@
+# Countercurrent completion plan
+
+Updated October 11, 2026. Planning baseline: main c25a07a7f776f61c3726555daf1ea508c638bc26.
+
+This is the current implementation roadmap. Read the [architecture and code audit](AUDIT_2026-10-11.md) for evidence, the [design contract](ENGINE_DESIGN.md) for principles, and [delivery status](DELIVERY_STATUS.md) for shipped capabilities. Older dated handoffs are history, not a substitute for inspecting current code.
+
+The owner authorized a repository review and durable planning updates in this session. This checkpoint changes documentation only. The implementation tasks below remain open; recording a plan does not implement it or authorize unrelated work.
+
+## The product to finish
+
+Build a complete, reusable GBL team-building system that accounts for mechanics, opposing teams, hidden information, human decisions, and human execution. It must run from a repository checkout through a documented programmatic/command-line interface and support an eventual app using the same engine. The owner should not need ChatGPT to invent a different analysis procedure on every run.
+
+A useful answer contains an exact three-Pokémon team and moves, a defensible lead/pivot/closer plan, responses to adverse leads and counter-switches, shield and energy priorities, important failure paths, execution requirements, and evidence/uncertainty. When requested, compare the submitted team with changes and show teams the user can actually build.
+
+"Complete" means the material factors below are implemented and checked for the explicitly supported rulesets. It does not mean perfect knowledge of a player's thoughts, exhaustive enumeration of every possible battle, guaranteed wins, or automatic coverage of future game changes. Great League is the current starting scope; generalize format/CP contracts so other leagues can be added with their own verified data and tests. A native app is a later delivery surface, not a prerequisite for a complete repository-runnable engine.
+
+### Factors the system must represent
+
+| Factor | Required treatment |
+| --- | --- |
+| Rules and availability | Versioned legal formats, species/forms, moves/access, CP/level rules, exceptional mechanics and source freshness. |
+| Full-team interaction | Lead and backline order, recovery options, pivot/counter-pivot, alignment, sacrifices, shield sharing, stored energy, move timing and endgame plans. |
+| Opponent uncertainty | Unrevealed backlines/moves, feasible energy intervals, possible intentions and changing beliefs. Preserve the information available at the decision. |
+| Human decisions | Shield/bait calls, bait credibility, charge selection, overfarming, catching, switching, waiting, undercharging, opponent adaptation and repeated information reveals. |
+| Human execution | Counting/timing accuracy, reaction delay, missed inputs, decision complexity, familiarity and the cost of repeatedly making narrow reads. Unknown skill remains unknown. |
+| Game conditions | Relevant timer/timeout rules and observed latency/interruption conditions. Separate the nominal rules engine from an explicitly configured execution/disturbance model. |
+| Meta and evidence | Dated, format-specific complete opposing teams, explicit sample bias, move uncertainty, recency, off-meta tail and adversarial counterteams. |
+| Personal feasibility | Explicit ownership, equipped moves, specimens/IVs, CP/build readiness and resources after independent strategic evaluation. |
+| Useful output | Alternatives and tradeoffs, practical playbook, failure explanations, execution sensitivity, provenance and a reproducible run manifest. |
+
+Preserve these existing requirements:
+
+- Canonical discovery is roster-blind and species discovery is IV-blind; reference stats are explicit assumptions. Rarity, popularity and PvPoke rank cannot exclude legal candidates. Prioritize computation transparently without deleting the unconventional tail.
+- Add a separate, explicit collection-constrained query for "teams I can build". It uses the same evaluator and reports its restricted search coverage; ownership does not change the global strategic score. This must search feasible combinations, not only filter a tiny global shortlist.
+- Meta evidence contains only complete observed opposing triples. Keep the owner's lineup, W/L, win rate and Elo personal-only. Partial observations can remain in private replay/evidence tools but cannot enter complete-team meta counts.
+- Preserve unknown moves, forms and ownership. Scenario assumptions and inferred beliefs must never be relabeled as observations. Do not automatically import historical personal records.
+- Human skill and execution affect a separately disclosed practical result; ownership/cost affects feasibility. Do not collapse those quantities into an unexplained "objective" score.
+
+## Current architectural starting point
+
+The existing code is worth extending. It already has a usable Python/stdlib foundation, JSON interfaces, immutable battle states, deterministic seeds, paired comparisons, dependency-bound SQLite caching, explicit unknown-result bounds and evidence/privacy boundaries. There is no need to replace the repository wholesale.
+
+The active path is the local dashboard/API to guided search, multi-round candidate search, exact full-3v3 experiments and the research simulator. Human-evidence tools and ownership checks are adjacent tools; learned human behavior and execution costs do not currently drive those battles. The older generic optimizer modules are a separate interface family with reproduced integration defects. See the audit before choosing what to reuse.
+
+### Target component boundaries
+
+| Component | Owns | Boundary to preserve |
+| --- | --- | --- |
+| Versioned rules/catalog service | Sources, legal builds, format rules, derived combat facts, capability coverage | Source presence is not verified live legality. |
+| Battle transition engine | Legal actions and deterministic/seeded state transitions, terminal results, traces | No opponent policy, ownership or population assumptions inside mechanics. |
+| Information and belief layer | Own/public observations, revealed history, hidden-state hypotheses and updates | No access to future reveals, hidden chosen actions or an oracle's state. |
+| Policy and execution layer | Action selection, calibrated/fallback opponent behavior, optional user execution profiles and modeled mistakes | Learned evidence, hypothetical behavior and perfect execution remain distinguishable. |
+| Scenario/evidence service | Complete-team samples, scenario uncertainty, deduplication, dates and held-out partitions | Observation, hypothetical stress case and population estimate have separate identities. |
+| Team evaluator/search | Members, moves, positions, contingent plans, paired simulations, search budget and frontier | Same scenarios and declared assumptions for fair comparisons; no holdout-driven selection. |
+| Feasibility/explanation service | Owned/buildable teams, specimen checks, costs, playbooks, failure chains | Do not rewrite independent competitive evidence to match ownership/preferences. |
+| Runners and storage adapters | Python API, CLI, local web API, future app, job/run persistence | Same versioned requests/results and engine; private data stay outside Git. |
+
+## Milestones and dependencies
+
+All unchecked work below is planned. Finish small reviewable changes with a reproducer and an acceptance result; do not treat new module names or passing synthetic fixtures as completion evidence.
+
+| Milestone | Priority / dependencies | Deliverable | Exit gate |
+| --- | --- | --- | --- |
+| M0: repair integration and data defects | First; no evidence dependency | Fix audit B1–B5; retain regression cases against real module boundaries | Reproductions fail before and pass after; existing suites pass; corrupted input cannot disable unrelated records/views. |
+| M1: one reusable engine contract | First, after initial M0 repairs | Stable request/result schemas, one application service and CLI/API adapters, supported-capabilities query | A fresh checkout runs the same saved request through Python, CLI and HTTP with equivalent results and dependencies. |
+| M2: verified rules and mechanics | Critical trust gate; can progress with M1 | Reviewed legality/source manifests and independent state-by-state parity fixtures | All advertised mechanics/format cells have evidence-backed pass results; unknown/unsupported cells are explicitly unavailable. |
+| M3: useful opponent scenarios and evidence | Critical usefulness gate; depends on rules/schema | Complete-team evidence to dated scenario ensembles, uncertainty and frozen splits | Imported complete teams affect the declared scenario battery; incomplete teams and private result fields do not enter meta; no invented unseen moves. |
+| M4: human behavior and execution | Central product requirement; M1–M3 foundations | Information-limited contingent policies, empirical models, execution profiles and sensitivity reports | Hidden-state invariance passes; held-out behavior scores and execution sensitivity are measured; sparse contexts abstain or use labeled hypotheses. |
+| M5: production team search | M2–M4 for trusted results; algorithms can develop earlier | Joint members/moves/order/plan search with adaptive counterplay and explicit budgets | Exhaustive small-pool benchmarks and frozen evaluations establish recall, regret, robustness and speed/quality tradeoffs. |
+| M6: practical recommendations and collection | M1 and M5; product shell can proceed earlier | Open/core/team-review/collection modes, exact specimen checks, practical playbooks and safe local persistence | Every mode completes through the same engine; feasible-team search finds collection teams absent from the global sample. |
+| M7: release and maintenance | M0–M6 acceptance | Reproducible checkout/install, cross-platform checks, responsive app adapter, operating docs and update policy | End-to-end release checklist below passes; supported scope and evidence status are explicit. |
+
+M2–M4 are the main trust dependencies. UI and interface improvements need not wait for every research gate, but they must preserve experimental labeling until their underlying evidence is ready.
+
+### M0 — close reproduced defects first
+
+- [ ] B1: validate duplicate opponent identities before journal save; handle existing malformed records with a visible diagnostic and a repair path without blocking unrelated formats. Do not delete user data to make the view succeed.
+- [ ] B2: reconcile the older competitive pipeline with the actual OpponentScenario contract, or explicitly retire it behind a documented compatibility path. Test the native classes rather than only synthetic substitutes.
+- [ ] B3: resolve/canonicalize meta identities for aggregation while preserving raw tokens and unresolved forms. Test casing, whitespace and aliases without merging distinct forms.
+- [ ] B4: materialize reusable iterable inputs once in legacy replacement/generation loops; ensure list and iterator inputs produce equivalent searches.
+- [ ] B5: apply one format/league scope to both meta record listing and summary, and stop inferring every private journal's league as Great without an explicit contract.
+- [ ] Improve roster import diagnostics for unknown specimen IDs and source-incompatible moves. A schema-valid import must make source conflicts visible.
+
+### M1 — make repository execution a supported product
+
+- [ ] Define a versioned team-builder request, run manifest, result and error schema. Include format/ruleset, task mode, exact locks, reference-IV policy, opponent scenario/evidence version, policy/execution assumptions, budget, seeds and dependencies.
+- [ ] Choose the existing experiments/adaptive-search path as the starting implementation; connect or retire duplicate wrappers deliberately. Keep source-only fact tools available as distinct services.
+- [ ] Publish one documented Python service and CLI entry point; make the local API and eventual app call it. Preserve supported existing commands with adapters where practical.
+- [ ] Return capability/eligibility failures before a long search starts, including exceptional forms and unsupported CP limits. Free-text format labels must not masquerade as eligibility checks.
+- [ ] Persist job manifests/results, cancellation and restart state outside the repository. Existing cached battle cells are useful, but browser refresh/server restart must not lose access to the run.
+- [ ] Run portable smoke checks from a fresh checkout, without an AI session, personal files, a browser or credentials for the bundled offline examples. Document required Python/runtime versions and storage locations.
+
+### M2 — establish trustworthy mechanics and legality
+
+- [ ] Inventory the complete source-to-derived-stat-to-cache-to-battle dependency chain. Extend existing audit/monitor tools instead of rebuilding ingestion.
+- [ ] Review outstanding source deltas and maintain a dated release/move-access/cup manifest with provenance, exceptions, rollback and expiration. Keep hypothetical source exploration available separately.
+- [ ] Check CP/HP rounding, levels/IV boundaries, typing/STAB/Shadow, stages, chance effects, energy, CMP, normal/forced/post-charge switches and clock behavior using independent expected values.
+- [ ] Build full-state replay fixtures for fast/charge ordering, simultaneous KO, swaps/queued damage, shields, effects, terminal conditions and timers. Bind fixtures to game/rules dates and distinguish footage-derived observations from simulator-derived expectations.
+- [ ] Integrate and validate exceptional state routes already partially present in research modules. Establish explicit coverage for dynamic forms and Mega/extra-charge mechanics before advertising them as supported.
+- [ ] Separate stochastic mechanics from execution disturbances; reproduce each with a recorded seed and trace.
+- [ ] Close issues #29/#67 only against their remaining acceptance evidence. The post-charge switch function already exists; the old issue description is not proof that it is still missing.
+
+### M3 — connect evidence to realistic evaluation scenarios
+
+- [ ] Define a canonical complete-opponent-team import/projection with exact identities, provenance, observation dates, format, source family and deduplication. Preserve the existing opponent-only/private-result boundary.
+- [ ] Turn complete-team evidence into scenario ensembles. Where moves or IVs are unknown, enumerate/sample explicit plausible hypotheses with sensitivity analysis instead of filling in the first source move.
+- [ ] Maintain three distinguishable batteries: evidence-supported opponent structures, broad discovery/off-meta probes, and adversarial stress teams. The broad random sample must not be the sole default basis for practical recommendations.
+- [ ] Track source/reveal/selection bias, stale data, missing coverage and sample support. Preserve the requirement that incomplete teams do not contribute to meta counts.
+- [ ] Freeze discovery, tuning and test partitions before selecting teams or policies. Keep whole battles and related recording/source families together; do not repeatedly tune on the same held-out result.
+- [ ] Use the existing creator/source queue only as leads. Collect authorized material and reviewed events without inventing observations, reviewer identity or permissions. Store private media outside Git.
+
+### M4 — model the player, the opponent and execution
+
+- [ ] Expand the current PolicyView into a versioned observation/history contract: own state, public HP information with its precision, shields, observed move identity/counts, switch history/timer information and uncertainty about opposing energy and backline.
+- [ ] Implement belief updates and action lookahead over legal decisions. Hide the simulator's true opponent moves, energy, bench and selected actions from the policy. Adversarial oracle tests remain separately labeled.
+- [ ] Model context-dependent shield/bait/charge/switch/catch/farm decisions, adaptations after reveals, sacrifices and endgames. Avoid replacing one fixed script with another unvalidated script called "human".
+- [ ] Connect existing shield/action/cast evidence models through the policy interface; add chronological and source-family-held-out evaluation against simple declared baselines. Report Brier/log loss, calibration, support and out-of-distribution behavior.
+- [ ] Add an independent own-player execution model: timing/counting errors, reaction delay, missed switches/throws, move-choice errors and decision complexity. Use configurable hypothetical profiles first; learn personal settings only from explicit, sufficient evidence.
+- [ ] Compare ideal versus practical execution under paired scenarios. Return how much a plan depends on precise catches, narrow timing, correct shield reads or repeated difficult decisions. Do not invent measured error rates or a precise difficulty score from arbitrary weights.
+- [ ] Include nominal versus disturbed/timer-sensitive trajectories where supported. An execution model changes actions/timing under a stated assumption; it must not silently change the canonical game rules.
+- [ ] Demonstrate a controlled case where a less fragile team/plan becomes preferable under a declared execution profile, and where hidden information changes policy behavior without leaking the true state.
+
+### M5 — optimize complete teams and contingent plans
+
+- [ ] Search species/forms, fast/charged moves, leads/order and policy parameters jointly. Support exact anchors and submitted-team preservation; explore single edits and interacting multi-edit changes.
+- [ ] Replace reliance on a handful of random starts with measured coverage, diverse candidate retention, restarts and uncertainty-aware allocation of battle budget. Preserve off-meta eligibility.
+- [ ] Add adaptive opponent countersearch and branch analysis. Test bad lead to pivot to counter-pivot to endgame, not just aggregate terminal wins.
+- [ ] Return a frontier of expected utility under declared scenarios, downside robustness, policy sensitivity and execution fragility. Expose tradeoffs before offering a user-selected practical ordering.
+- [ ] Compare with exhaustive optima on tractable pools; record candidate/strategy recall and regret. Compare with simple strong baselines and relevant external team-building/training baselines under matched assumptions.
+- [ ] Benchmark uncached/cached runtime and memory on declared hardware at several budgets. Set a product latency target from those measurements; do not invent completion-time promises.
+- [ ] Reevaluate finalists on frozen later scenarios and independent evidence. Separate solver uncertainty, finite-sample uncertainty, source uncertainty and human-model uncertainty; current utility bounds are not confidence intervals.
+
+### M6 — finish usable team-building workflows
+
+- [ ] Deliver clear Open discovery, Build around a Pokémon/core, Review my team, and Find teams I can build flows.
+- [ ] Implement genuine collection-constrained generation/evaluation alongside global discovery. Report feasible alternatives and the cost/performance tradeoff of missing global candidates without modifying global scores.
+- [ ] Recheck finalist specimens, exact moves/IVs/CP/build state and relevant resources. Keep reference builds and real specimens distinct.
+- [ ] Produce an executable playbook: lead responses, safe/panic pivots, sacrifice rules, shields/energy, likely counterplay, closer setup and recovery after common errors. Attach each important claim to supporting scenarios/traces.
+- [ ] Make the output usable without JSON knowledge: names/forms/moves, why each member is present, weaknesses, difficulty, meaningful alternatives and a clear evidence state. Keep detailed research controls available under Advanced.
+- [ ] Save roster, run history and selected teams locally with explicit import/export/delete flows. Preserve personal/meta separation and eliminate refresh loss.
+- [ ] When evidence is insufficient, return useful facts and labeled hypotheses plus the specific missing evidence; never fabricate confidence to fill the screen.
+
+### M7 — release, check and maintain
+
+- [ ] Clean-checkout engine/API/CLI examples pass on supported Python/platform combinations. Package metadata and installation instructions match the supported launch route.
+- [ ] Exercise full workflows in a real browser at mobile and desktop sizes, including species selection, anchored search, collection import, report selection, cancellation, refresh/restart, errors and export/import.
+- [ ] Verify the actual Android launch/usage path separately from emulation. A future native or hosted app is an adapter/delivery decision; it does not replace engine validation.
+- [ ] Ensure source promotion invalidates affected runs/caches and can roll back. Expired rules/data cannot silently appear current.
+- [ ] Freeze a release benchmark/evidence manifest, supported-feature matrix and known limitations. Review independent evidence and prospective results before promoting competitive claims.
+- [ ] Update this roadmap and delivery status on each shipped milestone with commit, validation result and unresolved acceptance work.
+
+## Acceptance: when to call it complete
+
+| Gate | Must be demonstrated |
+| --- | --- |
+| Functional | All four user workflows return full-team results and useful plans through the shared engine, without manually constructing opponent JSON for ordinary use. |
+| Portable | A documented fresh checkout can reproduce a saved analysis without an app or ChatGPT; app/API/CLI agree. |
+| Mechanical | Every advertised ruleset/mechanic is covered by reviewed independent evidence and boundary tests; unsupported scope is explicit. |
+| Human | Decisions use only available information; behavior and execution assumptions visibly affect outputs; measured models pass held-out checks or abstain. |
+| Strategic | Search quality is measured against small-pool exhaustive results and declared baselines; counterplay and later holdouts are included. |
+| Practical | Recommendations include build feasibility when requested, failure/recovery plans, execution requirements and clear alternatives. |
+| Durable | Jobs, rosters, reports and data versions survive ordinary restarts; updates, migration and rollback are tested. |
+| Honest | No unvalidated trajectory is sold as an actual win probability, no guaranteed ladder win rate, and no global completion claim when an advertised gate is still open. |
+
+Software completeness and empirical competitive validity have separate evidence. Coding can finish the missing implementation; current real-game observations and human data are needed to establish accuracy. Synthetic tests cannot manufacture that evidence. Progress on independently useful software should continue while those datasets are assembled.
+
+## Existing issue mapping
+
+| Issue | Roadmap home | What remains |
+| --- | --- | --- |
+| [#29](https://github.com/Aeacb-1227/countercurrent/issues/29) | M2 | Independent mechanics/replay parity and exceptional routes; some original scheduler implementation gaps have since been fixed. |
+| [#67](https://github.com/Aeacb-1227/countercurrent/issues/67) | M2 | Complete source-to-simulation dependency audit and independent boundary evidence. |
+| [#41](https://github.com/Aeacb-1227/countercurrent/issues/41) | M2 | Review/promote the outstanding source change with provenance and relevant regressions. |
+| [#33](https://github.com/Aeacb-1227/countercurrent/issues/33) | M3–M6 | Joint strategy/moves/team optimization, real evidence, human calibration and measured advantage over baselines. |
+
+Do not close these issues from documentation changes, test counts alone or simply enabling the strategic-ranking flag.
+
+## Next implementation batch
+
+After implementation work is authorized, begin with B1 journal/meta isolation and B2 native optimizer contract repair/retirement, with tests that reproduce the actual failures. Finish B3–B5, then land M1's shared request/service contract. Proceed to M2/M3's evidence-backed mechanics and scenario integration while building M4's information/decision/execution interfaces. More fixed policy names or a larger random sample alone will not complete M4/M5.
+
+At the end of each batch, record: exact commit, changed behavior, acceptance checks run, remaining defects, evidence still missing, and the next unchecked task. Save reproducible manifests rather than relying on a chat's memory. Keep each batch small enough to review and resume after a usage limit.

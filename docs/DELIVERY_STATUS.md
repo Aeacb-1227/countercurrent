@@ -1,5 +1,13 @@
 # Countercurrent delivery status
 
+**Current plan and review (October 11, 2026):**
+[COMPLETION_PLAN](COMPLETION_PLAN.md) defines the reusable engine, human behavior
+and execution requirements, milestones and exit gates.
+[AUDIT_2026-10-11](AUDIT_2026-10-11.md) records the architecture, five reproduced
+defects and verification at main c25a07a. These are documentation updates, not
+implementation fixes. Historical increments below remain useful evidence of
+what shipped at their stated checkpoints.
+
 ## Implemented software
 
 This delivery turns the separate research tools into a runnable local application
