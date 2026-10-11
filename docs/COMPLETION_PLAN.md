@@ -8,6 +8,8 @@ The original checkpoint authorized review and durable planning updates only. The
 
 ## Repair checkpoint — October 11, 2026
 
+**Later usability increment:** [672310a](https://github.com/Aeacb-1227/countercurrent/commit/672310a032d92d142e4f82d057bca138d99bc4f5) adds `python -m countercurrent.run_search`, an existing-engine Python adapter, exact saved requests/reports, compact summaries, versioned partial/completed manifests and optional frozen holdout evaluation. Read [CHATGPT_RUNBOOK](CHATGPT_RUNBOOK.md) for repeatable agent execution and the explicit six-scenario Talonflame example. Eight real-engine runner regressions pass; 449 core tests pass. Actual standalone request/holdout, default anchored and explicit anchored-battery runs completed. M1's unified versioned request contract, API integration and capability gates remain open. Saved run artifacts improve durability but do not implement resumable search generations or persistent HTTP jobs. The owner asked to continue useful work rather than stop to conserve usage.
+
 Implementation commit: [6ec02e2](https://github.com/Aeacb-1227/countercurrent/commit/6ec02e2e75b85aedce172ba75ae690ec0f3ff29f), based on the exact tree at b8a6304. Audit B1–B5 are repaired; the rest of the roadmap remains open.
 
 - Journal insertion rejects repeated opponent tokens before writing, including cosmetic casing/whitespace variants. Existing duplicate-opponent records remain readable and deletable; meta skips them with diagnostics. Malformed stored journal/meta rows and conflicting stored IDs are isolated for meta reads without rewriting files. Strict reads/imports/writes still require corrupt files to be repaired first.
@@ -98,6 +100,8 @@ M2–M4 are the main trust dependencies. UI and interface improvements need not 
 - [ ] Improve roster import diagnostics for unknown specimen IDs and source-incompatible moves. A schema-valid import must make source conflicts visible.
 
 ### M1 — make repository execution a supported product
+
+- [x] Add a headless saved-run adapter and agent runbook using the existing engine, retaining exact inputs, full outputs, concise summaries, dependency hashes and frozen evaluation (672310a). This is an initial usability increment, not completion of the gates below.
 
 - [ ] Define a versioned team-builder request, run manifest, result and error schema. Include format/ruleset, task mode, exact locks, reference-IV policy, opponent scenario/evidence version, policy/execution assumptions, budget, seeds and dependencies.
 - [ ] Choose the existing experiments/adaptive-search path as the starting implementation; connect or retire duplicate wrappers deliberately. Keep source-only fact tools available as distinct services.

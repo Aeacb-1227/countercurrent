@@ -1,5 +1,9 @@
 # START HERE — Countercurrent project handoff
 
+## Latest usability checkpoint — saved headless searches
+
+[672310a](https://github.com/Aeacb-1227/countercurrent/commit/672310a032d92d142e4f82d057bca138d99bc4f5) adds `python -m countercurrent.run_search`. Read [CHATGPT_RUNBOOK](docs/CHATGPT_RUNBOOK.md) before running team searches through an assistant. It supports existing request files, quick anchors, optional frozen holdouts and private saved reports/summaries/manifests. Eight real-engine regressions and all 449 core tests passed; three actual CLI workflows completed. The shared request/API contract and larger validation/search milestones remain open. Next small work remains roster-import source-conflict diagnostics and collection feasibility integration.
+
 ## Latest software checkpoint — October 11 repair batch
 
 [6ec02e2](https://github.com/Aeacb-1227/countercurrent/commit/6ec02e2e75b85aedce172ba75ae690ec0f3ff29f) repairs audit B1–B5: journal/meta isolation, native optimizer compatibility, cosmetic meta aggregation, reusable iterators and consistent league scope. All 629 tests passed. Read the [repair checkpoint](docs/COMPLETION_PLAN.md#repair-checkpoint--october-11-2026) for details and old-journal compatibility. Next: roster import source-conflict diagnostics, then M1's shared engine contract. Larger research/validation milestones remain open. The planning checkpoint below is historical.

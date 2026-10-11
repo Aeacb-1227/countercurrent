@@ -1,5 +1,7 @@
 # Countercurrent delivery status
 
+**Headless usability increment:** [672310a](https://github.com/Aeacb-1227/countercurrent/commit/672310a032d92d142e4f82d057bca138d99bc4f5) adds a saved-search CLI/Python adapter with concise summaries, original requests, full reports, dependency manifests and optional frozen holdouts. Existing examples and quick anchored runs use the existing engine without a browser/server. See [CHATGPT_RUNBOOK](CHATGPT_RUNBOOK.md). All 449 core tests passed, including eight new runner tests; actual default-anchor, explicit six-scenario anchor and request/holdout CLI runs completed. Automatic opponents remain synthetic and this does not establish live team strength.
+
 **Latest repair batch (October 11, 2026):** [6ec02e2](https://github.com/Aeacb-1227/countercurrent/commit/6ec02e2e75b85aedce172ba75ae690ec0f3ff29f) fixes audit B1–B5 with 629 passing tests. Meta now isolates bad stored rows, retains raw evidence, normalizes cosmetic counts and uses consistent league scope. Native optimizer scenarios and reusable search iterators work. Journal league is explicit; old unknown-league records remain personal-only until corrected. See the [repair checkpoint](COMPLETION_PLAN.md#repair-checkpoint--october-11-2026) for compatibility and next tasks. This does not establish live competitive validity.
 
 **Current plan and review (October 11, 2026):**
