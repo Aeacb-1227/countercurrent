@@ -4,7 +4,7 @@ from datetime import date
 from countercurrent.observations import Observation, read_jsonl, lead_distribution
 
 def row(battle, lead, *, source="personal-video", when="2026-10-08", kind="firsthand",
-        fmt="great-league-mega", rating=2050, backline=(None,None)):
+        fmt="great-league-mega", rating=2050, backline=("quagsire","altaria")):
     return {"source":source,"battle_id":battle,"observed_date":when,
             "source_kind":kind,"format_id":fmt,"league":"great",
             "opponent_lead":lead,"opponent_backline":list(backline),
@@ -20,6 +20,20 @@ class ObservationTests(unittest.TestCase):
     def test_unseen_backline_preserved_and_never_guessed(self):
         x=read_jsonl([json.dumps(row("1","ninetales",backline=("quagsire",None)))])[0]
         self.assertEqual(x.opponent_backline, ("quagsire",None))
+
+    def test_incomplete_backlines_never_contribute_to_meta_rates(self):
+        entries = read_jsonl(json.dumps(x) for x in [
+            row("1", "ninetales", backline=("charjabug", None)),
+            row("2", "ninetales", backline=(None, None)),
+            row("3", "cramorant", backline=("clodsire", "feraligatr")),
+        ])
+        data = self.scope(entries)
+        self.assertEqual(data["eligible_battles"], 3)
+        self.assertEqual(data["excluded_incomplete_teams"], 2)
+        self.assertEqual(data["complete_opponent_teams"], 1)
+        self.assertEqual(data["known_leads"], 1)
+        self.assertEqual(data["lead_rates"][0]["species_id"], "cramorant")
+        self.assertEqual(data["lead_rates"][0]["weighted_share"], 1)
 
     def test_duplicate_identity_is_idempotent(self):
         raw=json.dumps(row("1","cramorant"))
