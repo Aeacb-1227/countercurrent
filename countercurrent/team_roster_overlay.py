@@ -14,6 +14,19 @@ def validate_roster(catalog, data):
     return roster
 
 
+def roster_diagnostics(catalog, data):
+    """Keep submitted facts intact while making catalog conflicts inspectable."""
+    roster = validate_roster(catalog, data)
+    checks = verify_specimen_moves(roster, catalog)
+    conflicts = [row for row in checks if row["status"] in
+                 {"moveset_source_conflict", "form_not_in_pinned_source"}]
+    return {"status": "source_conflicts" if conflicts else "schema_validated",
+            "source_compatible": not conflicts, "specimen_checks": list(checks),
+            "conflicts": conflicts, "flag_count": len(roster.flags),
+            "specimen_count": len(roster.specimens), "roster_saved": False,
+            "note": "Source compatibility alone does not verify ownership evidence, equipped moves, CP, build readiness or current eligibility."}
+
+
 def overlay_request(catalog, payload):
     obj(payload, {"format_id", "teams", "roster"}, {"format_id", "teams", "roster"})
     format_id = text_id(payload["format_id"])
@@ -48,6 +61,7 @@ def overlay_request(catalog, payload):
                        "all_forms_owned": all(m["ownership_state"] == "owned_confirmed" for m in members),
                        "all_moves_and_requested_ivs_confirmed": all(m["moves_and_requested_ivs_confirmed"] for m in members)})
     return {"status": "post_discovery_ownership_overlay", "teams_in_input_order": output,
+            "roster_diagnostics": roster_diagnostics(catalog, payload["roster"]),
             "eligible_for_strategic_ranking": False, "discovery_modified": False,
             "roster_saved": False, "limits": [
                 "Only supplied candidates are checked; missing owned teams were not searched by this overlay.",

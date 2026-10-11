@@ -77,6 +77,15 @@ class LocalAppTests(unittest.TestCase):
         self.assertEqual(len(result["species"]), 1751)
         self.assertEqual(len(result["moves"]), 352)
 
+    def test_roster_validation_reports_specimen_source_conflicts(self):
+        result=self.api("/api/roster-validate", {"roster":{"flags":[],"specimens":[
+            {"specimen_id":"unknown","species_id":"not-a-source-form"},
+            {"specimen_id":"wrong-moves","species_id":"melmetal","fast_move":"PECK"}]}})
+        self.assertEqual(result["status"],"source_conflicts")
+        self.assertFalse(result["source_compatible"])
+        self.assertEqual({r["specimen_id"] for r in result["conflicts"]},{"unknown","wrong-moves"})
+        self.assertFalse(result["roster_saved"])
+
     def test_private_routes_require_session_token_and_same_origin(self):
         for route in ("/api/catalog", "/api/log", "/api/status"):
             self.assertEqual(self.http(route, token=False)[0], 403)

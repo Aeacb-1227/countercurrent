@@ -75,6 +75,21 @@ class RosterTests(unittest.TestCase):
         self.assertEqual(report["status"],"moveset_source_conflict")
         self.assertEqual(report["unmatched_moves"],["PECK"])
 
+    def test_fast_move_in_charged_slot_is_explicitly_reported(self):
+        specimen=Specimen("wrong-slot","melmetal","THUNDER_SHOCK",("THUNDER_SHOCK",),
+                          move_evidence="user_confirmed")
+        report=verify_specimen_moves(Roster(specimens=(specimen,)),self.catalog)[0]
+        self.assertEqual(report["status"],"moveset_source_conflict")
+        self.assertEqual(report["unmatched_moves"],["THUNDER_SHOCK"])
+        self.assertIn("ROCK_SLIDE",report["allowed_charged_moves"])
+        self.assertEqual(report["species_id"],"melmetal")
+
+    def test_roster_collections_require_arrays_of_objects(self):
+        for data in ({"flags":{},"specimens":[]}, {"flags":[],"specimens":"bad"},
+                     {"flags":["bad"],"specimens":[]}):
+            with self.subTest(data=data), self.assertRaisesRegex(ValueError,"array of objects"):
+                load_roster_json(json.dumps(data))
+
     def test_conflicting_owned_and_not_owned_rejected(self):
         with self.assertRaisesRegex(ValueError,"conflicts"):
             Roster((RosterFlag("melmetal","not_owned_confirmed"),),

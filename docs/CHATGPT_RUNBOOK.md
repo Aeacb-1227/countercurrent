@@ -48,6 +48,24 @@ python -m countercurrent.run_search --request examples/optimize.json --holdout e
 
 The holdout must have the same format label, different scenario identities and different exact opponent teams. Existing evidence/date/identity checks still apply. Policies stay frozen and the summary preserves discovery ordering; holdout outcomes cannot choose a new policy or reorder finalists. If holdout validation fails, completed discovery files remain usable.
 
+## Check a supplied collection or search its confirmed-owned forms
+
+Add `--roster /path/to/roster.json` to any run to check every finalist against your explicitly supplied collection. It saves `roster.json` and `roster-overlay.json` privately, prints ownership/move/IV checks beside the shortlist, and reports unknown exact forms or source-incompatible moves. It does not alter experimental scores or search scope. Unknown ownership is never treated as absence.
+
+For a separate search restricted to forms you confirm owning, add **both** flags:
+
+```bash
+python -m countercurrent.run_search --request examples/agent-core.json --roster /path/to/roster.json --owned-forms-only --output-dir /tmp/countercurrent-owned-001
+```
+
+This genuinely generates/evaluates combinations from the restricted pool; it does not merely filter a global shortlist. Use search mode, not submitted-team review. Anchors must have confirmed exact-form ownership. If the request already declares a candidate pool, the search uses its intersection with confirmed-owned forms. Exact recorded specimens count as ownership even when their equipped moves need correction; those conflicts remain visible and never confirm readiness.
+
+The global query remains independent. Run it separately without `--owned-forms-only` to compare coverage and alternatives. Automatic opponents remain sampled independently of ownership. The restricted run retains `input-request.json` as submitted, `request.json` as actually evaluated, and an explicit `collection_scope` in the report/manifest. A small roster may not contain three distinct modelable species; this yields an explicit engine error rather than a fabricated team.
+
+The roster JSON format is `{"flags": [...], "specimens": [...]}`. Flags have `species_id` and `ownership_state` (`owned_confirmed`, `not_owned_confirmed`, `ownership_unknown`, or `owned_form_unresolved`). Specimens require `specimen_id` and exact `species_id`; include moves/IVs/CP/readiness only if actually known. Existing roster exports can be reused. Never fill missing details from source recommendations or old conversation memory.
+
+Owning a form does not prove the selected moves, IVs, CP, resources or current cup eligibility. This query is a usable initial collection mode, **not** completion of specimen/build-cost-constrained optimization. Check the separate feasibility output before treating a finalist as ready to play.
+
 ## What to read and retain
 
 | File | Purpose |
@@ -57,7 +75,9 @@ The holdout must have the same format label, different scenario identities and d
 | `summary.md` | Compact shortlist for ChatGPT to read: named moves, IDs, utility bounds, weakest tested scenarios and the original submitted team. Defaults to five candidates; full results remain in `report.json`. |
 | `manifest.json` | Versioned artifact index, completion state, run ID and dependencies. `prepared` means discovery has not finished; `discovery_complete` means a subsequent step did not finish; `complete` means all requested steps finished. |
 | `holdout-request.json`, `holdout.json` | Optional exact frozen-evaluation input and full result. |
+| `roster.json`, `roster-overlay.json` | Optional explicit collection and separate source/ownership/readiness checks. |
+| `input-request.json` | Original unrestricted input when `--owned-forms-only` constructs a restricted effective request. |
 
 An output directory must be new and outside Git. Existing runs are never overwritten. Files use private permissions and atomic replacement. The default dependency-bound SQLite battle cache is reused across runs; select a separate `--db` if needed. To rerun after interruption, use the saved request with a new output directory and the same cache. This restarts orchestration and reuses valid completed battle cells; it does not resume a half-finished search generation.
 
-The assistant should report exact source/engine dependencies, declared search scope and evidence limitations with the shortlist. Utility bounds are logical bounds for unresolved simulations, not confidence intervals or predicted ladder win rates. The summary identifies the selected fixed policy and observed failure cases; it does not invent a complete contingent human playbook. Reference builds are not owned specimens. Complete collection-constrained search remains unfinished.
+The assistant should report exact source/engine dependencies, declared search scope and evidence limitations with the shortlist. Utility bounds are logical bounds for unresolved simulations, not confidence intervals or predicted ladder win rates. The summary identifies the selected fixed policy and observed failure cases; it does not invent a complete contingent human playbook. Reference builds are not owned specimens. Complete specimen/build-cost-constrained search remains unfinished.

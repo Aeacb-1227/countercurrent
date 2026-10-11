@@ -2,7 +2,7 @@ from copy import deepcopy
 import unittest
 
 from countercurrent.catalog import Catalog
-from countercurrent.team_roster_overlay import overlay_request
+from countercurrent.team_roster_overlay import overlay_request, roster_diagnostics
 
 TEAM = [
     {"species_id": "talonflame", "fast_move": "INCINERATE", "charged_moves": ["FLAME_CHARGE", "FLY"]},
@@ -60,3 +60,24 @@ class TeamRosterTests(unittest.TestCase):
         request["roster"]["flags"] = [{"species_id": "talonflam", "ownership_state": "owned_confirmed"}]
         with self.assertRaisesRegex(ValueError, "Unknown exact roster form"):
             overlay_request(self.catalog, request)
+
+    def test_unknown_specimen_form_is_visible_without_rewriting_input(self):
+        roster={"flags":[], "specimens":[{"specimen_id":"typo","species_id":"talonflam"}]}
+        before=deepcopy(roster)
+        diagnostic=roster_diagnostics(self.catalog,roster)
+        self.assertEqual(roster,before)
+        self.assertEqual(diagnostic["status"],"source_conflicts")
+        self.assertFalse(diagnostic["source_compatible"])
+        self.assertEqual(diagnostic["conflicts"][0]["species_id"],"talonflam")
+        self.assertEqual(diagnostic["conflicts"][0]["specimen_id"],"typo")
+        self.assertIn("exact form ID",diagnostic["conflicts"][0]["action"])
+
+    def test_overlay_reports_conflicting_moves_in_addition_to_excluding_them(self):
+        request=self.request()
+        request["roster"]["specimens"]=[{**TEAM[0],"specimen_id":"bird",
+                                         "charged_moves":["HYDRO_CANNON"],"move_evidence":"user_confirmed"}]
+        result=overlay_request(self.catalog,request)
+        diagnostic=result["roster_diagnostics"]
+        self.assertFalse(diagnostic["source_compatible"])
+        self.assertEqual(diagnostic["conflicts"][0]["unmatched_moves"],["HYDRO_CANNON"])
+        self.assertEqual(result["teams_in_input_order"][0]["members"][0]["matching_specimen_ids"],[])

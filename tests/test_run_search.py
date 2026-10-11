@@ -11,7 +11,7 @@ from unittest.mock import patch
 from countercurrent.adaptive_search import optimize_request
 from countercurrent.catalog import Catalog
 from countercurrent.experiments import experiment_request, source_pool
-from countercurrent.run_search import main, run_request, summarize
+from countercurrent.run_search import main, owned_forms_request, run_request, summarize
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -108,9 +108,86 @@ class SavedSearchTests(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertEqual(marker.read_text(), "saved earlier")
 
+    def test_roster_attachment_preserves_independent_results_and_reports_conflicts(self):
+        raw=request()
+        independent=run_request(self.catalog,raw)
+        roster={"flags":[{"species_id":m["species_id"],"ownership_state":"owned_confirmed"}
+                          for m in raw["team"]],"specimens":[{"specimen_id":"bad-moves",
+                          "species_id":"quagsire","fast_move":"PECK","move_evidence":"user_confirmed"}]}
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"request.json"
+            path.write_text(json.dumps(raw))
+            roster_path=Path(temp)/"roster.json"
+            roster_path.write_text(json.dumps(roster))
+            output=Path(temp)/"run"
+            with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+                code=main(["--request",str(path),"--roster",str(roster_path),
+                           "--output-dir",str(output),"--db",str(Path(temp)/"cache.sqlite3")])
+            self.assertEqual(code,0)
+            report=json.loads((output/"report.json").read_text())
+            self.assertEqual(report["results"],independent["results"])
+            self.assertEqual(report["run_id"],independent["run_id"])
+            self.assertEqual(json.loads((output/"roster.json").read_text()),roster)
+            overlay=json.loads((output/"roster-overlay.json").read_text())
+            self.assertEqual(overlay["roster_diagnostics"]["conflicts"][0]["specimen_id"],"bad-moves")
+            self.assertIn("all forms owned=True",(output/"summary.md").read_text())
+            self.assertIn("Roster conflict",(output/"summary.md").read_text())
+            self.assertEqual(json.loads((output/"manifest.json").read_text())["roster_overlay_file"],"roster-overlay.json")
+
     def test_output_inside_repository_is_rejected_before_writing(self):
         path = ROOT / "forbidden-run-test"
         with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
             code = main(["--request", str(ROOT / "examples/review.json"), "--output-dir", str(path)])
         self.assertEqual(code, 1)
         self.assertFalse(path.exists())
+
+    def test_owned_form_query_searches_pool_and_preserves_original_request(self):
+        raw=request()
+        raw.pop("team")
+        raw.update(mode="search",max_candidates=3)
+        roster={"flags":[{"species_id":sid,"ownership_state":"owned_confirmed"}
+                         for sid in ["quagsire","melmetal","altaria"]],"specimens":[]}
+        before=deepcopy(raw)
+        effective,scope=owned_forms_request(self.catalog,raw,roster)
+        self.assertEqual(raw,before)
+        self.assertEqual(effective["candidate_species"],["altaria","melmetal","quagsire"])
+        report=run_request(self.catalog,effective)
+        self.assertEqual(len(report["results"]),3)
+        self.assertTrue(all({m["species_id"] for m in row["team"]}==set(effective["candidate_species"])
+                            for row in report["results"]))
+        self.assertFalse(scope["global_search"])
+        self.assertFalse(scope["moves_and_build_readiness_constrained"])
+
+    def test_owned_query_intersects_declared_pool_and_keeps_unknown_ownership_unknown(self):
+        raw={"mode":"search","candidate_species":["quagsire","melmetal","dunsparce"]}
+        roster={"flags":[{"species_id":"quagsire","ownership_state":"owned_confirmed"},
+                         {"species_id":"melmetal","ownership_state":"ownership_unknown"}],
+                "specimens":[{"specimen_id":"bird","species_id":"altaria"}]}
+        effective,_=owned_forms_request(self.catalog,raw,roster)
+        self.assertEqual(effective["candidate_species"],["quagsire"])
+        with self.assertRaisesRegex(ValueError,"ownership is not confirmed"):
+            owned_forms_request(self.catalog,{"mode":"search","anchors":[{"species_id":"melmetal"}]},roster)
+        with self.assertRaisesRegex(ValueError,"requires search mode"):
+            owned_forms_request(self.catalog,request(),roster)
+
+    def test_saved_owned_query_retains_input_effective_request_and_scope(self):
+        raw=request()
+        raw.pop("team")
+        raw.update(mode="search",max_candidates=2)
+        roster={"flags":[{"species_id":sid,"ownership_state":"owned_confirmed"}
+                         for sid in ["quagsire","melmetal","altaria"]],"specimens":[]}
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"input.json"
+            path.write_text(json.dumps(raw))
+            roster_path=Path(temp)/"roster.json"
+            roster_path.write_text(json.dumps(roster))
+            output=Path(temp)/"run"
+            with redirect_stdout(StringIO()),redirect_stderr(StringIO()):
+                code=main(["--request",str(path),"--roster",str(roster_path),"--owned-forms-only",
+                           "--output-dir",str(output),"--db",str(Path(temp)/"cache.sqlite3")])
+            self.assertEqual(code,0)
+            self.assertEqual(json.loads((output/"input-request.json").read_text()),raw)
+            self.assertEqual(json.loads((output/"request.json").read_text())["candidate_species"],
+                             ["altaria","melmetal","quagsire"])
+            self.assertFalse(json.loads((output/"report.json").read_text())["collection_scope"]["global_search"])
+            self.assertIn("Separate bounded query",(output/"summary.md").read_text())

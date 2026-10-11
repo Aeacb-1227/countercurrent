@@ -153,7 +153,9 @@ def verify_specimen_moves(roster: Roster, catalog) -> tuple[dict,...]:
     for s in roster.specimens:
         p=catalog.species.get(s.species_id)
         if p is None:
-            report.append({"specimen_id":s.specimen_id,"status":"form_not_in_pinned_source"})
+            report.append({"specimen_id":s.specimen_id,"species_id":s.species_id,
+                           "status":"form_not_in_pinned_source",
+                           "action":"Check the exact form ID against the pinned catalog; no form or moves were inferred."})
             continue
         known=[s.fast_move] if s.fast_move else []
         known+=list(s.charged_moves)
@@ -161,8 +163,12 @@ def verify_specimen_moves(roster: Roster, catalog) -> tuple[dict,...]:
         charged_valid=all(x in p["chargedMoves"] for x in s.charged_moves)
         if not fast_valid or not charged_valid:
             report.append({"specimen_id":s.specimen_id,"status":"moveset_source_conflict",
-                           "unmatched_moves":[x for x in known if x not in
-                             (p["fastMoves"] if x==s.fast_move else p["chargedMoves"])]})
+                           "species_id":s.species_id,
+                           "unmatched_moves":([s.fast_move] if not fast_valid else []) +
+                                             [x for x in s.charged_moves if x not in p["chargedMoves"]],
+                           "allowed_fast_moves":sorted(set(p["fastMoves"])),
+                           "allowed_charged_moves":sorted(set(p["chargedMoves"])),
+                           "action":"Verify the recorded form and move slots. Source compatibility does not establish current move access or TM requirements."})
             continue
         elite=[x for x in known if x in p.get("eliteMoves",())]
         legacy=[x for x in known if x in p.get("legacyMoves",())]
@@ -184,6 +190,9 @@ def load_roster_json(text: str) -> Roster:
     data=json.loads(text)
     if type(data) is not dict or set(data)!={"flags","specimens"}:
         raise ValueError("Unrecognized roster version")
+    for field in ("flags", "specimens"):
+        if type(data[field]) is not list or any(type(row) is not dict for row in data[field]):
+            raise ValueError("Roster " + field + " must be an array of objects")
     return Roster(flags=tuple(RosterFlag(**f) for f in data["flags"]),
                   specimens=tuple(Specimen(**{
                       **s,"charged_moves":tuple(s.get("charged_moves",())),

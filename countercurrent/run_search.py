@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 from datetime import datetime, timezone
 import json
 import os
@@ -15,6 +16,7 @@ from .experiment_cache import ExperimentCache
 from .experiments import count, experiment_request, obj
 from .guided_search import guided_request
 from .today_log import _private_path
+from .team_roster_overlay import overlay_request, roster_diagnostics, validate_roster
 from .validation import evaluate_frozen
 
 
@@ -40,16 +42,48 @@ def run_request(catalog, request, *, cache=None, progress=None, cancelled=None):
     return optimize_request(catalog, request, **options)
 
 
-def summarize(catalog, report, *, top=5, holdout=None):
+def owned_forms_request(catalog, request, roster_data):
+    """Make an explicit restricted query; never change an independent result."""
+    roster = validate_roster(catalog, roster_data)
+    if type(request) is not dict:
+        raise ValueError("Team-search request must be an object")
+    effective = deepcopy(request)
+    experiment = effective.get("experiment", effective)
+    if type(experiment) is not dict or experiment.get("mode") != "search":
+        raise ValueError("--owned-forms-only requires search mode, not submitted-team review")
+    confirmed = sorted(sid for sid in catalog.species if roster.ownership(sid) == "owned_confirmed")
+    if not confirmed:
+        raise ValueError("No exact source forms have confirmed ownership; unknown is not unowned")
+    for anchor in experiment.get("anchors", []):
+        if type(anchor) is not dict or anchor.get("species_id") not in confirmed:
+            raise ValueError("An anchor's exact form ownership is not confirmed")
+    declared = experiment.get("candidate_species")
+    if declared is not None:
+        if type(declared) is not list or not declared or any(type(sid) is not str or sid not in catalog.species for sid in declared) or len(set(declared)) != len(declared):
+            raise ValueError("candidate_species must contain distinct exact source forms")
+        confirmed = sorted(set(confirmed) & set(declared))
+    if not confirmed:
+        raise ValueError("The declared candidate pool has no confirmed-owned exact source forms")
+    experiment["candidate_species"] = confirmed
+    return effective, {"mode": "explicit_confirmed_owned_forms", "candidate_species": confirmed,
+                       "global_search": False, "moves_and_build_readiness_constrained": False,
+                       "note": "Separate bounded query over confirmed-owned forms, not a global ranking or proof every selected loadout is currently buildable. Unknown ownership remains unknown."}
+
+
+def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
     """Compact evidence-linked output; preserve discovery ordering on holdout."""
     count(top, 1, 200, "top")
     held = {r["team_id"]: r for r in holdout["results_in_frozen_discovery_order_not_test_ranked"]} if holdout else {}
+    owned = {r["team_id"]: r for r in roster_overlay["teams_in_input_order"]} if roster_overlay else {}
     lines = ["# Countercurrent saved search", "", f"Format label: {report['format_id']}",
              f"Run: {report['run_id']}",
              "Experimental shortlist within this tested battery; not verified live GBL rankings or win probabilities.",
              "Reference IVs are assumptions unless an exact IV spread is recorded. Ownership is not established.", ""]
     if report.get("opponent_generation"):
         lines += ["Opponents: automatic synthetic source sample, not observed live meta.", ""]
+    if report.get("collection_scope"):
+        scope = report["collection_scope"]
+        lines += [scope["note"], f"Restricted candidate forms: {', '.join(scope['candidate_species'])}", ""]
     selected = list(report["results"][:top])
     original = next((r for r in report["results"] if r["team_id"] == report.get("original_team_id")), None)
     if original is not None and original not in selected:
@@ -74,10 +108,19 @@ def summarize(catalog, report, *, top=5, holdout=None):
             lines.append(f"Paired change vs original under the same policies: {row['paired_delta_bounds_vs_original_same_policy']}")
         if row["team_id"] in held:
             lines.append(f"Frozen-policy holdout utility bounds: {held[row['team_id']]['battery_utility_bounds']} (no policy reselection or test reranking)")
+        if row["team_id"] in owned:
+            feasibility = owned[row["team_id"]]
+            lines.append(f"Collection check: all forms owned={feasibility['all_forms_owned']}; moves/requested IVs confirmed={feasibility['all_moves_and_requested_ivs_confirmed']}")
+            for member in feasibility["members"]:
+                lines.append(f"Slot {member['slot'] + 1}: {member['ownership_state']}; {member['readiness_state']}; matching specimens: {member['matching_specimen_ids']}")
         lines.append("")
     lines += ["## Scope and limitations", *[f"- {limit}" for limit in report["limits"]]]
     if holdout:
         lines.append("- " + holdout["note"])
+    if roster_overlay:
+        lines.extend("- " + limit for limit in roster_overlay["limits"])
+        for conflict in roster_overlay["roster_diagnostics"]["conflicts"]:
+            lines.append("- Roster conflict: " + json.dumps(conflict, sort_keys=True))
     lines += ["", "Full teams, coverage, policies, scenarios, traces and dependency hashes are in report.json."]
     return "\n".join(lines) + "\n"
 
@@ -108,10 +151,14 @@ def main(argv=None):
     parser.add_argument("--output-dir", required=True, help="NEW private directory outside Git; never overwrite a saved run")
     parser.add_argument("--db", default=str(Path.home() / ".cache/countercurrent/experiments.sqlite3"))
     parser.add_argument("--holdout", help="Optional explicit frozen-evaluation request on separate opponents")
+    parser.add_argument("--roster", help="Optional explicit roster JSON; check finalists separately without restricting global search")
+    parser.add_argument("--owned-forms-only", action="store_true", help="Separate search restricted to confirmed-owned forms; requires --roster; moves/readiness remain separate")
     parser.add_argument("--top", type=int, default=5)
     args = parser.parse_args(argv)
     if args.request and args.format_id is not None:
         parser.error("--format-id applies only to --anchor; edit a saved request's format_id explicitly")
+    if args.owned_forms_only and not args.roster:
+        parser.error("--owned-forms-only requires an explicitly supplied --roster")
     try:
         count(args.top, 1, 200, "top")
         request = _read(args.request) if args.request else {
@@ -120,31 +167,51 @@ def main(argv=None):
                            "max_candidates": 12, "search_seed": 0},
             "rounds": 3, "beam_width": 3, "scenario_count": 4, "scenario_seed": 1701}
         holdout_request = _read(args.holdout) if args.holdout else None
+        roster = _read(args.roster) if args.roster else None
+        catalog = Catalog.pinned()
+        if roster is not None:
+            roster_diagnostics(catalog, roster)
+        original_request = deepcopy(request)
+        collection_scope = None
+        if args.owned_forms_only:
+            request, collection_scope = owned_forms_request(catalog, request, roster)
         output = _private_path(Path(args.output_dir) / "request.json").parent
         output.mkdir(mode=0o700, parents=True, exist_ok=False)
         render = lambda value: json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n"
         _save(output, "request.json", render(request))
+        if collection_scope is not None:
+            _save(output, "input-request.json", render(original_request))
         manifest = {"schema_version": 1, "state": "prepared", "request_file": "request.json",
                     "eligible_for_strategic_ranking": False}
         _save(output, "manifest.json", render(manifest))
         if holdout_request is not None:
             _save(output, "holdout-request.json", render(holdout_request))
-        catalog = Catalog.pinned()
+        if roster is not None:
+            _save(output, "roster.json", render(roster))
         print("Running declared experimental battery; results will be saved to " + str(output), file=sys.stderr)
         with ExperimentCache(args.db) as cache:
             report = run_request(catalog, request, cache=cache)
+            if collection_scope is not None:
+                report["collection_scope"] = collection_scope
             _save(output, "report.json", render(report))
+            overlay = overlay_request(catalog, {"format_id": report["format_id"],
+                "teams": [{"team_id": row["team_id"], "team": row["team"]} for row in report["results"]],
+                "roster": roster}) if roster is not None else None
+            if overlay is not None:
+                _save(output, "roster-overlay.json", render(overlay))
             # Persist discovery before holdout; a rejected holdout must not lose it.
-            _save(output, "summary.md", summarize(catalog, report, top=args.top))
+            _save(output, "summary.md", summarize(catalog, report, top=args.top, roster_overlay=overlay))
             manifest.update(state="discovery_complete", run_id=report["run_id"],
                             dependencies=report["dependencies"], report_file="report.json", summary_file="summary.md")
             _save(output, "manifest.json", render(manifest))
             if holdout_request is not None:
                 held = evaluate_frozen(catalog, report, holdout_request, cache=cache)
                 _save(output, "holdout.json", render(held))
-                _save(output, "summary.md", summarize(catalog, report, top=args.top, holdout=held))
+                _save(output, "summary.md", summarize(catalog, report, top=args.top, holdout=held, roster_overlay=overlay))
         manifest.update(state="complete", completed_at=datetime.now(timezone.utc).isoformat(),
-                        holdout_file="holdout.json" if holdout_request is not None else None)
+                        holdout_file="holdout.json" if holdout_request is not None else None,
+                        roster_overlay_file="roster-overlay.json" if roster is not None else None,
+                        collection_scope=collection_scope)
         _save(output, "manifest.json", render(manifest))
         print((output / "summary.md").read_text(encoding="utf-8"))
         print("Saved run: " + str(output))
