@@ -57,8 +57,9 @@ P={
 }
 
 def team(names): return [P[n] for n in names.split()]
-# All candidates are source forms confirmed present on owner's historical
-# form-only roster; no claim they have these moves, CP or IVs equipped.
+# Candidate species below were checked against the historical owner form-only
+# roster; dunsparce/carbink are allowed only as hypothetical opponents.
+# No claim the owner's species have these moves, CP or IVs equipped.
 CANDIDATES=[
  "T Az C",       # Prior favored lineup; reference comparator
  "Ma Gl Mrock",  # Prior runner-up, stress-tested
@@ -68,7 +69,6 @@ CANDIDATES=[
  "Tk G T",
  "Cor C Cr",
  "G Cr Mrock",
- "D J Cor",
  "Az Cr M",
  "T Cr Mrock",
  "M C Cr",
@@ -80,8 +80,6 @@ CANDIDATES=[
  "C F Cor",
  "M Cr Go",
  "He Az Cor",
- "Cr D T",
- "T J Ca",
  "Cor G Tk",
  "M Az Cr",
  "C Cr F",
