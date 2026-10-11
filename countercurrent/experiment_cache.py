@@ -6,6 +6,8 @@ import json
 import sqlite3
 from pathlib import Path
 
+from .today_log import _private_path
+
 
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
@@ -18,8 +20,9 @@ def digest(value):
 def engine_fingerprint():
     root = Path(__file__).resolve().parent.parent
     paths = sorted((root / "research_engine").glob("*.py"))
-    paths += [root / "countercurrent" / name for name in
-              ("catalog.py", "experiments.py", "experiment_cache.py", "validation.py")]
+    # Eligibility and source-team validation also affect the result. Hash every
+    # Python module rather than maintaining an incomplete dependency allowlist.
+    paths += sorted((root / "countercurrent").glob("*.py"))
     return digest({str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
                    for p in paths if not p.name.startswith("test_")})
 
@@ -33,8 +36,8 @@ def dependencies(catalog):
 
 class ExperimentCache:
     def __init__(self, path):
-        path = Path(path).expanduser()
-        path.parent.mkdir(parents=True, exist_ok=True)
+        path = _private_path(path)
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.connection = sqlite3.connect(path)
         path.chmod(0o600)
         self.connection.execute("CREATE TABLE IF NOT EXISTS experiments "

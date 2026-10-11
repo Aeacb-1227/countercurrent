@@ -7,12 +7,16 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import secrets
+import shutil
+import subprocess
+import tempfile
 import threading
+import webbrowser
 from urllib.parse import parse_qs, urlsplit
 
 from .catalog import Catalog
@@ -158,8 +162,12 @@ class Application:
                 rows = read_log(path)
                 if bid not in {r.battle_id for r in rows}:
                     raise ValueError("Battle ID not found")
-                temp = path.with_suffix(".tmp")
-                temp.touch(mode=0o600, exist_ok=False)
+                # A crashed deletion must not leave a fixed .tmp filename that
+                # prevents every later deletion. mkstemp also creates mode 0600.
+                import os
+                fd, filename = tempfile.mkstemp(prefix="battle-delete-", suffix=".tmp", dir=path.parent)
+                os.close(fd)
+                temp = Path(filename)
                 try:
                     temp.write_text("".join(json.dumps(r.as_record()) + "\n" for r in rows if r.battle_id != bid))
                     temp.replace(path)
@@ -198,7 +206,7 @@ def make_server(app, port=8765):
             if origin is not None and origin not in {"http://" + h for h in allowed}:
                 self.reply(403, {"error": "Same-origin request required"})
                 return False
-            if api and not secrets.compare_digest(self.headers.get("X-Countercurrent-Token", ""), app.token):
+            if api and not secrets.compare_digest(self.headers.get("X-Countercurrent-Token", "").encode(), app.token.encode()):
                 self.reply(403, {"error": "Session token required"})
                 return False
             return True
@@ -254,16 +262,37 @@ def make_server(app, port=8765):
     return server
 
 
+def open_dashboard(url):
+    """Open the user's own local dashboard, including in a Termux browser."""
+    opener = shutil.which("termux-open-url")
+    if opener:
+        subprocess.run([opener, url], check=True, timeout=10)
+        return True
+    return webbrowser.open(url)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Start the local Countercurrent dashboard")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--data-dir", default=str(Path.home() / ".local/share/countercurrent"))
+    parser.add_argument("--data-dir", default=str(Path.home().resolve() / ".local/share/countercurrent"))
+    parser.add_argument("--open-browser", action="store_true", help="Open the dashboard in this device's browser")
     args = parser.parse_args(argv)
     if not 1 <= args.port <= 65535:
         parser.error("port must be in 1..65535")
     app = Application(args.data_dir)
-    server = make_server(app, args.port)
-    print(f"Countercurrent: http://127.0.0.1:{server.server_port} — Ctrl+C to stop", flush=True)
+    try:
+        server = make_server(app, args.port)
+    except OSError as exc:
+        app.close()
+        parser.exit(1, f"Cannot start dashboard: {exc}. Close the previous instance or choose --port 8766.\n")
+    url = f"http://127.0.0.1:{server.server_port}"
+    print(f"Countercurrent: {url} — Ctrl+C to stop", flush=True)
+    if args.open_browser:
+        try:
+            if not open_dashboard(url):
+                print(f"Open {url} in your browser.", flush=True)
+        except (OSError, subprocess.SubprocessError) as exc:
+            print(f"Could not open the browser: {exc}. Open {url} manually.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

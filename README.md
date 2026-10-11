@@ -8,6 +8,9 @@ Countercurrent aims to build consistently effective teams from verified mechanic
 
 ## Start the application
 
+**On Android:** follow the [phone setup guide](docs/ANDROID.md). It includes a
+launcher that opens the dashboard in your browser; no computer is required.
+
 With Python 3.12+, from this repository:
 
 ```bash

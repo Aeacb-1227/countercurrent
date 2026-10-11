@@ -18,4 +18,6 @@ jobs:
         run: python -m unittest discover -p 'test_*.py' -v
       - name: Check dashboard JavaScript syntax
         run: node --check countercurrent/web/app.js
+      - name: Check dashboard job controls
+        run: node --test tests/dashboard.test.cjs
 

@@ -2,6 +2,9 @@
 
 ## Start
 
+For Android phones, use the [step-by-step Termux guide](ANDROID.md) and Android
+launcher. A server running in a development workspace is not running on your phone.
+
 Requirements: Python 3.12+ and a local checkout of this repository. The app uses
 the standard library and bundled data; it needs no network connection.
 
@@ -124,7 +127,7 @@ checks, not signatures authenticating the source or an independent reviewer.
 ## Frozen-policy holdout
 
 Export a discovery report, change the opponent scenarios to genuinely new cases
-with distinct scenario IDs, then select **Evaluate frozen policies on new
+with distinct scenario IDs and distinct exact ordered opponent builds, then select **Evaluate frozen policies on new
 scenarios**. Each team retains its discovery-selected policy. Test results remain
 in discovery order; the holdout does not choose a new policy or reorder teams.
 
@@ -141,7 +144,7 @@ For actual evidence, attach this declaration to each scenario:
              "duplicate_group_ids":["known-reupload-family"]}}
 ```
 
-The checker refuses declared battle/recording/creator/duplicate-family overlaps
+The checker refuses renamed copies of exact discovery opponents and declared battle/recording/creator/duplicate-family overlaps
 and requires test dates strictly later than all declared discovery dates. Missing
 declarations remain reported missing, not authenticated by inference. New
 hypothetical scenarios are sensitivity benchmarks only. Actual media hashes,
@@ -175,10 +178,12 @@ unverified even if two simulators agree.
 python -m unittest discover -s tests -v
 (cd research_engine && python -m unittest discover -p 'test_*.py' -v)
 node --check countercurrent/web/app.js
+node --test tests/dashboard.test.cjs
 ```
 
 Core tests exercise the actual loopback HTTP API, async jobs, private journal,
 CSRF/Host gates, facts/tradeoffs/replay routes, cache invalidation, bounded search,
 exhaustive small pools and frozen-policy leakage controls. Browser UI access remained
 blocked by a saved permission setting during development; visual rendering and click-through behavior remain
-unchecked. JavaScript has passed syntax and static structure checks.
+unchecked. JavaScript has passed syntax, static structure and automated job-state
+checks. Physical Pixel/LineageOS testing has not been performed.

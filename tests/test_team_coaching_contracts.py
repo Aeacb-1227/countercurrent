@@ -120,7 +120,13 @@ class TeamCoachingContractsTests(unittest.TestCase):
         intent=TeamIntent("team_review","great-mega",current_team=team)
         edits=list(review_source_edits(self.catalog,intent))
         species_changes=[x for x in edits if x.kind=="species"]
-        self.assertEqual(len(species_changes),3*(len(self.catalog.species)-3))
+        expected = sum(sum(p.get("dex", sid) not in {
+            self.catalog.species[m.species_id].get("dex", m.species_id)
+            for j, m in enumerate(team) if i != j} and sid != team[i].species_id
+            for sid, p in self.catalog.species.items()) for i in range(3))
+        self.assertEqual(len(species_changes), expected)
+        self.assertTrue(all(len({self.catalog.species[m.species_id]["dex"] for m in e.after}) == 3
+                            for e in species_changes))
         self.assertTrue(all(e.after[e.changed_slot].fast_move is None and
                             not e.after[e.changed_slot].charged_moves
                             for e in species_changes))
@@ -142,6 +148,16 @@ class TeamCoachingContractsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             TeamIntent("open_discovery","great",anchors=(
                 TeamAnchor(TeamMember("melmetal")),))
+
+    def test_alternate_forms_cannot_occupy_multiple_team_or_core_slots(self):
+        intent = TeamIntent("team_review", "great", current_team=(
+            TeamMember("quagsire"), TeamMember("quagsire_shadow"), TeamMember("altaria")))
+        with self.assertRaisesRegex(ValueError, "Pokedex"):
+            list(review_source_edits(self.catalog, intent))
+        core = TeamIntent("locked_core", "great", anchors=(
+            TeamAnchor(TeamMember("quagsire")), TeamAnchor(TeamMember("quagsire_shadow"))))
+        with self.assertRaisesRegex(ValueError, "Pokedex"):
+            list(anchored_source_move_sets(self.catalog, core))
 
     def test_exhaustive_source_plan_is_unfiltered_and_auditable(self):
         plan=exhaustive_source_plan(self.catalog)
@@ -171,3 +187,4 @@ class TeamCoachingContractsTests(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+

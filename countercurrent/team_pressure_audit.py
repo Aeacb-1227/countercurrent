@@ -16,16 +16,19 @@ import json
 from math import ceil
 
 from .catalog import Catalog, best_legal_level, load_reference_cpm, representative_stats
-from .team_coaching_contracts import TeamMember, validate_source_team_member
+from .team_coaching_contracts import TeamMember, validate_source_team_member, validate_distinct_source_species
+from .trait_index import SPECIAL_STATE_FORMS
 from research_engine.battle_state_core import (
     Combatant, Move, SpecialMechanicRequired, ordinary_damage, type_effectiveness,
 )
 
-_DYNAMIC = frozenset({
-    "aegislash", "aegislash_shield", "cramorant", "mimikyu",
-    "morpeko_full_belly", "morpeko_hangry", "smeargle",
-})
 _MAX_THREATS = 100
+
+
+def _dynamic(p):
+    return bool(p["speciesId"] in SPECIAL_STATE_FORMS or p.get("formChange") or
+                p.get("extraChargedMoves") or p.get("nativeStatBuffs") or
+                "mega" in p.get("tags", ()))
 
 
 def _object(value, allowed: set[str], *, required: set[str]) -> dict:
@@ -67,7 +70,7 @@ def _member(raw: dict, catalog: Catalog, cpms):
         stats_origin = "explicit_ivs_max_cp_level"
     else:
         stats = representative_stats(p, cpms)
-        if stats.cp > 1500 or stats.level < p.get("levelFloor", 1):
+        if stats.cp > 1500 or stats.level > 50 or stats.level < p.get("levelFloor", 1):
             raise ValueError("Published reference is not valid at the given CP cap")
         stats_origin = "pvpoke_published_reference_not_owner_ivs"
     fast_move = Move.from_gm(catalog.moves[fast])
@@ -76,8 +79,7 @@ def _member(raw: dict, catalog: Catalog, cpms):
     charged_moves = tuple(Move.from_gm(catalog.moves[c]) for c in charges)
     if any(not m.is_charged for m in charged_moves):
         raise ValueError("A selected charged move has no energy cost")
-    dynamic = species_id in _DYNAMIC or bool(
-        p.get("formChange") or p.get("extraChargedMoves"))
+    dynamic = _dynamic(p)
     return member, stats, stats_origin, fast_move, charged_moves, dynamic
 
 
@@ -137,9 +139,7 @@ def audit_team_request(catalog: Catalog, payload: dict) -> dict:
             raise ValueError("Unknown pinned opponent form: " + source_id)
     cpms = load_reference_cpm()
     team = tuple(_member(raw, catalog, cpms) for raw in raw_team)
-    ids = tuple(entry[0].species_id for entry in team)
-    if len(set(ids)) != 3:
-        raise ValueError("Duplicate species/form in a team")
+    validate_distinct_source_species(catalog, tuple(entry[0] for entry in team))
     fighter_team = tuple(
         _fighter(catalog.species[member.species_id], stats)
         for member, stats, _, _, _, _ in team
@@ -180,11 +180,10 @@ def audit_team_request(catalog: Catalog, payload: dict) -> dict:
     for opponent_id in raw_threats:
         p = catalog.species[opponent_id]
         opp_stats = representative_stats(p, cpms)
-        if opp_stats.cp > 1500:
+        if opp_stats.cp > 1500 or opp_stats.level > 50 or opp_stats.level < p.get("levelFloor", 1):
             raise ValueError("Invalid published opponent reference: " + opponent_id)
         opp = _fighter(p, opp_stats)
-        dynamic_opponent = opponent_id in _DYNAMIC or bool(
-            p.get("formChange") or p.get("extraChargedMoves"))
+        dynamic_opponent = _dynamic(p)
         potential = [
             Move.from_gm(catalog.moves[m])
             for m in p["fastMoves"] + p["chargedMoves"]
@@ -219,6 +218,7 @@ def audit_team_request(catalog: Catalog, payload: dict) -> dict:
                     round(worst_potential, 6) if worst_potential is not None
                     else None),
                 "cmp_vs_published_opponent_reference": (
+                    None if dynamic or dynamic_opponent else
                     "wins" if fighter.attack > opp.attack else
                     "loses" if fighter.attack < opp.attack else "ties"),
             })
@@ -286,3 +286,4 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

@@ -48,6 +48,24 @@ class FrozenValidationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 evaluate_frozen(self.catalog, discovery, request)
 
+    def test_renaming_training_team_cannot_make_it_a_holdout(self):
+        discovery = self.discovery()
+        request = self.heldout()
+        copy_team = copy.deepcopy(TEAM)
+        # Charged slot order is not a distinct modeled scenario.
+        copy_team[0]["charged_moves"].reverse()
+        request["scenarios"][0]["team"] = copy_team
+        request["scenarios"][0]["weight"] = 5
+        with self.assertRaisesRegex(ValueError, "renaming"):
+            evaluate_frozen(self.catalog, discovery, request)
+
+    def test_progress_counts_battery_cells_across_frozen_teams(self):
+        calls = []
+        report = evaluate_frozen(self.catalog, self.discovery(), self.heldout(),
+                                 progress=lambda done, total: calls.append((done, total)))
+        expected = len(report["results_in_frozen_discovery_order_not_test_ranked"]) * 2
+        self.assertEqual(calls, [(i, expected) for i in range(1, expected + 1)])
+
     def test_stale_source_refused(self):
         discovery = self.discovery()
         discovery["dependencies"]["engine_sha256"] = "stale"

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .catalog import Catalog
 from .experiment_cache import ExperimentCache, dependencies, digest
-from .experiments import count, experiment_request, obj, parse_scenarios, parse_team, policy_names, text_id
+from .experiments import count, experiment_request, obj, parse_scenarios, parse_team, policy_names, team_json, text_id
 
 
 def freeze_discovery(catalog, discovery):
@@ -82,10 +82,14 @@ def evaluate_frozen(catalog, discovery, request, *, cache=None, progress=None, c
     frozen = freeze_discovery(catalog, discovery)
     if request["format_id"] != frozen["format_id"]:
         raise ValueError("Holdout format must match discovery format")
-    parse_scenarios(catalog, request["scenarios"])
+    training = parse_scenarios(catalog, frozen["training_scenarios"])
+    testing = parse_scenarios(catalog, request["scenarios"])
     train_ids = {s["id"] for s in frozen["training_scenarios"]}
     if train_ids & {s["id"] for s in request["scenarios"]}:
         raise ValueError("Holdout scenario IDs overlap discovery")
+    training_teams = {digest(team_json(team)) for _, team, *_ in training}
+    if training_teams & {digest(team_json(team)) for _, team, *_ in testing}:
+        raise ValueError("Holdout repeats an exact discovery opponent team; renaming a scenario is not a new case")
     split = _evidence_split(frozen["training_scenarios"], request["scenarios"])
     policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
     seeds = request.get("seeds", [0, 1])
@@ -105,10 +109,10 @@ def evaluate_frozen(catalog, discovery, request, *, cache=None, progress=None, c
             raise InterruptedError("Holdout cancelled")
         result = experiment_request(catalog, {**request, "mode": "review", "team": row["team"],
                                     "alternatives": [], "max_candidates": 1, "own_policies": [row["policy"]]},
-                                    cache=cache, cancelled=cancelled)
+                                    cache=cache, cancelled=cancelled,
+                                    progress=(lambda done, total, index=index:
+                                              progress(index * total + done, planned)) if progress else None)
         results.append(result["results"][0])
-        if progress is not None:
-            progress(index + 1, len(frozen["teams"]))
     return {"status": "frozen_policy_out_of_battery_evaluation", "frozen_discovery": frozen,
             "holdout_request": request, "declared_evidence_split": split,
             "results_in_frozen_discovery_order_not_test_ranked": results,
