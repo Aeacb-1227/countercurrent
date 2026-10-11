@@ -51,6 +51,27 @@ class ExperimentTests(unittest.TestCase):
         variant = next(x for x in r["results"] if x["team_id"] != r["original_team_id"])
         self.assertEqual(variant["paired_delta_bounds_vs_original_same_policy"], [-1, 1])
 
+    def test_observable_policies_use_cache_and_freeze_without_reselection(self):
+        from countercurrent.validation import evaluate_frozen
+        raw = request()
+        raw["own_policies"] = ["typed_pressure_protect", "typed_pressure_preserve"]
+        raw["opponent_policies"] = ["typed_pressure_protect"]
+        with tempfile.TemporaryDirectory() as d, ExperimentCache(Path(d) / "adaptive.sqlite") as cache:
+            result = experiment_request(self.catalog, raw, cache=cache)
+            self.assertEqual(result["battery_cells"], 8)
+            with patch("countercurrent.experiments.battle_cell", side_effect=AssertionError("recomputed")):
+                reused = experiment_request(self.catalog, raw, cache=cache)
+            self.assertEqual(result["results"], reused["results"])
+            later = copy.deepcopy(raw["scenarios"])
+            later[0]["id"] = "new-fictional-order"
+            later[0]["team"] = list(reversed(later[0]["team"]))
+            held = evaluate_frozen(self.catalog, result, {"format_id": raw["format_id"],
+                "scenarios": later, "opponent_policies": ["typed_pressure_preserve"], "seeds": [0]}, cache=cache)
+            frozen = held["results_in_frozen_discovery_order_not_test_ranked"]
+            self.assertEqual([(r["team_id"], r["best_tested_policy"]) for r in frozen],
+                             [(r["team_id"], r["best_tested_policy"]) for r in result["results"]])
+            self.assertFalse(held["eligible_for_strategic_ranking"])
+
     def test_special_form_explicitly_unresolved_not_excluded_opponent(self):
         raw = request()
         raw["scenarios"][0]["team"][0] = {
@@ -97,7 +118,7 @@ class ExperimentTests(unittest.TestCase):
     def test_eligibility_and_contract_modules_invalidate_engine_cache(self):
         original = dependencies(self.catalog)["engine_sha256"]
         read = Path.read_bytes
-        for filename in ("trait_index.py", "team_coaching_contracts.py"):
+        for filename in ("trait_index.py", "team_coaching_contracts.py", "observable_policy.py"):
             with self.subTest(filename=filename):
                 def changed(path):
                     return read(path) + (b"\n#change" if path.name == filename else b"")

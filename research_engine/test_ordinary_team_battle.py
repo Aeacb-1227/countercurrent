@@ -62,6 +62,42 @@ class TeamBattleTests(unittest.TestCase):
         self.assertEqual(r.oracle_assumptions,
                          ("a:catch_knows_opponent_throw_intent",))
 
+    def test_nonoracle_swap_is_not_suppressed_by_opponents_charge(self):
+        # Official swap-before-damage rule: the same declared first pivot is
+        # chosen whether or not an unseen opposing throw is ready.
+        pivot = replace(STAY, switch="swap_first")
+        for swapping_side in ("a", "b"):
+            with self.subTest(side=swapping_side):
+                waiting, throwing = side("p", hp=500), side("t", hp=500, energy=60)
+                if swapping_side == "a":
+                    r = run_battle(waiting, throwing, pivot, STAY, max_turns=1)
+                    swapped = r.a
+                else:
+                    r = run_battle(throwing, waiting, STAY, pivot, max_turns=1)
+                    swapped = r.b
+                self.assertEqual(swapped.active, 1)
+                self.assertEqual(swapped.members[0].combatant.hp, 500)
+                self.assertLess(swapped.members[1].combatant.hp, 500)
+                self.assertEqual(swapped.members[1].combatant.energy, 0)
+                self.assertEqual((swapped.switch_clock, swapped.pending_fast, r.turns), (89, 0, 1))
+                self.assertEqual(r.oracle_assumptions, ())
+
+    def test_charge_selection_does_not_anticipate_opposing_pivot(self):
+        # At selection the visible lead is Grass, then a simultaneous pivot
+        # reveals Water. Choose Fire against the lead, not the hidden arrival.
+        fire = Move("FIRE", "fire", 80, energy_cost=40)
+        water = Move("WATER", "water", 90, energy_cost=50)
+        a = side("a", hp=500, energy=100, charged=(fire, water))
+        b = side("b", hp=500, shields=0)
+        members = list(b.members)
+        members[0] = replace(members[0], combatant=replace(members[0].combatant, types=("grass",)))
+        members[1] = replace(members[1], combatant=replace(members[1].combatant, types=("water",)))
+        b = replace(b, members=tuple(members))
+        r = run_battle(a, b, replace(STAY, charge="typed_pressure"),
+                       replace(STAY, switch="swap_first"), max_turns=1)
+        self.assertEqual(r.b.active, 1)
+        self.assertTrue(any(e.startswith("a:charge:FIRE:") for e in r.events))
+
     def test_oracle_policies_require_explicit_opt_in_and_are_labeled(self):
         # A shield chooser cannot know which incoming charged attack will be
         # fired. Nor can a catcher see the opposing player's future intent.

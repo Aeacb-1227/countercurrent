@@ -92,3 +92,45 @@ test('all literal UI references exist exactly once in the actual HTML', () => {
     assert.ok(ids.includes(match[1]), 'missing element ' + match[1]);
   }
 });
+
+function ivCard(values = ['', '', '']) {
+  const inputs = {
+    '.species': {value: 'quagsire'}, '.fast': {value: 'MUD_SHOT'},
+    '.c1': {value: 'AQUA_TAIL'}, '.c2': {value: 'STONE_EDGE'},
+    '.anchor': {checked: true}, '.lock-moves': {checked: true},
+    '.lock-position': {checked: true},
+  };
+  ['attack', 'defense', 'hp'].forEach((name, i) => {inputs['.iv-' + name] = {value: values[i]};});
+  return {querySelector: selector => inputs[selector], inputs};
+}
+
+test('optional IV fields distinguish reference, explicit zeros and invalid partial input', () => {
+  const h = harness(async () => {});
+  h.run('species = new Map([["quagsire", {}]])');
+  h.context.card = ivCard();
+  assert.equal(h.run('readMember(card).ivs'), undefined);
+  h.context.card = ivCard(['0', '15', '14']);
+  assert.equal(h.run('JSON.stringify(readMember(card).ivs)'), '[0,15,14]');
+  for (const bad of [['0', '', '14'], ['-1', '2', '3'], ['16', '2', '3'], ['1.5', '2', '3']]) {
+    h.context.card = ivCard(bad);
+    assert.throws(() => h.run('readMember(card)'), /all three IVs/);
+  }
+});
+
+test('core requests retain explicit IVs only with the required exact moves lock', () => {
+  const h = harness(async () => {});
+  h.context.card = ivCard(['0', '15', '14']);
+  h.element('mode').value = 'core';
+  h.run('species = new Map([["quagsire", {}]]); cards = () => [card]');
+  assert.equal(h.run('JSON.stringify(request().anchors[0].ivs)'), '[0,15,14]');
+  assert.equal(h.run('request().anchors[0].slot'), 0);
+  h.context.card.inputs['.lock-moves'].checked = false;
+  assert.throws(() => h.run('request()'), /Lock moves/);
+});
+
+test('loading a reference example clears prior explicit IV inputs', () => {
+  const h = harness(async () => {});
+  h.context.card = ivCard(['1', '2', '3']);
+  h.run('cards = () => [card]; fillMoves = () => {}; fillTeam([{species_id:"quagsire"}])');
+  assert.equal(h.run('readIVs(card)'), undefined);
+});

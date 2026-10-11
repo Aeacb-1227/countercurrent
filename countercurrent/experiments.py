@@ -31,6 +31,8 @@ POLICIES = {
     "pivot_first": Policy("protect", "cheap", "throw_ready", "swap_first", False, "a"),
     "post_charge_pivot": Policy("protect", "cheap", "throw_ready", "after_charge_first", False, "a"),
     "sacrifice": Policy("preserve", "cheap", "throw_ready", "sacrifice", False, "a"),
+    "typed_pressure_protect": Policy("protect", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "typed_pressure_preserve": Policy("preserve", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
 }
 _LOADED_ENGINE_SHA256 = engine_fingerprint()
 
@@ -538,6 +540,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                    "Utility is win=1, tie=0.5, loss=0; unresolved cells span 0..1. Bounds are not confidence intervals.",
                    "Own policy is selected on this battery; an independent later holdout is required.",
                    "Named policies are sensitivity hypotheses, not calibrated human frequencies.",
+                   "Typed-pressure policies adapt charges and forced replacements using visible typing and shields only; no lookahead or hidden-state inference.",
                    "Reference IVs and selected scenario moves are explicit assumptions; hidden teams are not inferred.",
                    "Search is bounded; coverage and unsupported forms are reported. No optimality claim.",
                    "2026 real-game trajectory parity and current release/move legality remain unverified."],

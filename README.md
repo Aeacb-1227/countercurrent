@@ -40,6 +40,11 @@ Data remain outside the repository. Browser rendering has not been visually
 verified in the development environment; HTTP integration and static JavaScript
 checks cover the connected software workflow.
 
+The Team Lab also offers two optional [visible-information policies](docs/OBSERVABLE_POLICIES.md)
+that adapt charged-move and forced-replacement choices to visible typing and
+public shields. These are simple declared heuristics, not learned human policies
+or a production optimizer. Optional IV fields are available on each team member.
+
 ## What works today
 
 - Complete imported PvPoke source snapshot dated October 4, 2026: 1,751 Pokémon/form records and 352 moves, including released and unreleased source entries.

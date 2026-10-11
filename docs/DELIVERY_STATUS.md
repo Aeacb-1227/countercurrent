@@ -53,6 +53,34 @@ overlay must follow independent strategic evaluation and remain separate.
    A native phone application, hosted deployment, automated
    media extraction and independent source-promotion process are not delivered.
 
+## Visible-information policy increment (2026-10-11 UTC)
+
+Two optional reactive policies now choose charged attacks and forced replacements
+from an explicit own/public-information view. The original six policies retain
+their first-surviving-slot rule. Simultaneous forced replacements are selected
+without revealing either new member first. Full-team comparisons, cache reuse
+and frozen-policy evaluation accept the new named policies. See
+[decision rules, information boundary and omissions](OBSERVABLE_POLICIES.md).
+This is a limited tactical experiment, not the outstanding production optimizer.
+
+A reproduced scheduler defect suppressed ordinary voluntary swaps on an
+opponent's charged turn. Selection now occurs independently of that hidden
+intent and swapping precedes damage, consistent with the rechecked official
+published rule. Live trajectory acceptance remains pending.
+
+Team cards now accept optional Attack/Defense/HP IV fields, preserve explicit
+zeros and require complete 0–15 inputs. Core IVs require exact move locks.
+Loading a reference example clears prior IV entries. Frontend state tests cover
+these paths; browser rendering and physical Android compatibility remain untested.
+The current browser API provides no supported control to clear the previously
+reported saved access block. No alternate address or control surface was used.
+
+After integrating main `5feec073`, local validation passed 408 core Python tests, 167 research
+tests and seven frontend-state tests, plus JavaScript/shell syntax and whitespace
+checks. An expanded fictional example exercised all eight policies on both sides
+across 256 complete 3v3 cells; eight additional frozen-policy cells completed on
+the bundled new opponent scenario. These are software/sensitivity checks only.
+
 ## Follow-up code review
 
 The October 11 review corrected species-clause checks in the older source-team
