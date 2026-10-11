@@ -1,0 +1,28 @@
+name: October 11 public meta Countercurrent battery
+on:
+  push:
+    branches:
+      - 'research/today-great-mega-20261011'
+    paths:
+      - 'scripts/public_meta_gl_20261011.py'
+      - '.github/workflows/public-meta-gl-20261011.yml'
+  workflow_dispatch:
+jobs:
+  run-countercurrent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run public-meta-informed 3v3 search and frozen holdout
+        run: PYTHONPATH=. python scripts/public_meta_gl_20261011.py
+      - name: Save reproducible experimental outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: october11-public-meta-countercurrent
+          path: research_output/*.json
+          if-no-files-found: warn
+          retention-days: 14
