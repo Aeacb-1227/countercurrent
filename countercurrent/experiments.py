@@ -185,11 +185,12 @@ def _elementary(weights, degree):
     return values[degree]
 
 
-def search_candidates(catalog, request, *, cancelled=None):
+def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None):
     """Exhaust small spaces; reproducibly explore larger ones without rank pruning."""
     limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
     seed = count(request.get("search_seed", 0), 0, 2**31 - 1, "search_seed")
-    groups, census = source_pool(catalog, request.get("candidate_species"), cancelled=cancelled)
+    groups, census = (prepared_pool if prepared_pool is not None else
+                      source_pool(catalog, request.get("candidate_species"), cancelled=cancelled))
     anchors = request.get("anchors", [])
     if type(anchors) is not list or len(anchors) > 3:
         raise ValueError("anchors must be an array with at most three members")
@@ -288,7 +289,7 @@ def search_candidates(catalog, request, *, cancelled=None):
     }
 
 
-def review_candidates(catalog, request, *, cancelled=None):
+def review_candidates(catalog, request, *, cancelled=None, replacement_groups=None):
     check_cancelled(cancelled)
     team = parse_team(catalog, request["team"])
     limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
@@ -325,7 +326,8 @@ def review_candidates(catalog, request, *, cancelled=None):
                     new[slot] = Build(b.species_id, b.fast_move, tuple(sorted((*b.charged_moves, move))), b.ivs)
                     proposals.append((tuple(new), "charged_slot_add"))
         if "candidate_species" in request:
-            groups, _ = source_pool(catalog, request["candidate_species"], cancelled=cancelled)
+            groups = (replacement_groups if replacement_groups is not None else
+                      source_pool(catalog, request["candidate_species"], cancelled=cancelled)[0])
             for slot in range(3):
                 for choices in groups.values():
                     for build in choices:

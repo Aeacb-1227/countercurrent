@@ -1,0 +1,81 @@
+{
+  "experiment": {
+    "mode": "review",
+    "format_id": "great-hypothesis",
+    "team": [
+      {
+        "species_id": "quagsire",
+        "fast_move": "MUD_SHOT",
+        "charged_moves": [
+          "AQUA_TAIL",
+          "STONE_EDGE"
+        ]
+      },
+      {
+        "species_id": "melmetal",
+        "fast_move": "THUNDER_SHOCK",
+        "charged_moves": [
+          "ROCK_SLIDE",
+          "SUPER_POWER"
+        ]
+      },
+      {
+        "species_id": "altaria",
+        "fast_move": "DRAGON_BREATH",
+        "charged_moves": [
+          "SKY_ATTACK",
+          "DRAGON_PULSE"
+        ]
+      }
+    ],
+    "max_candidates": 18,
+    "search_seed": 0,
+    "scenarios": [
+      {
+        "id": "fictional-mirror",
+        "basis": "hypothesis",
+        "team": [
+          {
+            "species_id": "quagsire",
+            "fast_move": "MUD_SHOT",
+            "charged_moves": [
+              "AQUA_TAIL",
+              "STONE_EDGE"
+            ]
+          },
+          {
+            "species_id": "melmetal",
+            "fast_move": "THUNDER_SHOCK",
+            "charged_moves": [
+              "ROCK_SLIDE",
+              "SUPER_POWER"
+            ]
+          },
+          {
+            "species_id": "altaria",
+            "fast_move": "DRAGON_BREATH",
+            "charged_moves": [
+              "SKY_ATTACK",
+              "DRAGON_PULSE"
+            ]
+          }
+        ]
+      }
+    ],
+    "own_policies": [
+      "protect_cheap",
+      "typed_pressure_protect",
+      "bank_then_throw"
+    ],
+    "opponent_policies": [
+      "protect_cheap",
+      "preserve_expensive",
+      "typed_pressure_protect"
+    ],
+    "seeds": [
+      0
+    ]
+  },
+  "rounds": 3,
+  "beam_width": 3
+}

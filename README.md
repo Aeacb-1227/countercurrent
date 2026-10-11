@@ -47,6 +47,11 @@ or a production optimizer. Optional IV fields are available on each team member.
 
 ## What works today
 
+- [Multi-round full-team optimization](docs/ADAPTIVE_SEARCH.md) in the dashboard:
+  use discovery results to refine moves, species and team order while preserving
+  locks; mix in fresh source candidates, reuse battle cells and freeze policies
+  before later evaluation. Bounded experimental search, not certified strategy.
+
 - Complete imported PvPoke source snapshot dated October 4, 2026: 1,751 Pokémon/form records and 352 moves, including released and unreleased source entries.
 - Fast, fail-closed source validation, provenance audit, signed-off review boundary for updates, versioned diff reports. The scheduled checker also detects changes to PvPoke's `Pokemon.js` implementation supplying the separately pinned CPM table; this is a **review signal only**, not a confirmed CPM or live Niantic change.
 - Move-pool enumeration preserving source Elite, legacy, form-change, and special-extra-move distinctions.
