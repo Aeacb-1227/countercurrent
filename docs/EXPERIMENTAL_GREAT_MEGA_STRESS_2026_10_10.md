@@ -40,3 +40,31 @@ These are eight author-selected complete hypothetical opponents in each battery,
 Because the exploratory holdout scores were inspected to choose Talonflame / Azumarill / Clodsire, a *third untouched battery* is necessary to validate that choice out of sample. The long-term test requires human-reviewed, dated complete GBL observations and independent mechanics parity.
 
 The scripted reproducible test and exact opponent scenarios are in [scripts/high_end_discovery_20261010.py](../scripts/high_end_discovery_20261010.py). Prior smaller comparison: [example fixture](../examples/high-end-gl-mega-20261010.json).
+
+## Third posthoc adversarial sensitivity battery
+
+After inspecting the earlier holdout, five finalists were checked against eight **new**
+hypothetical opponent combinations under a single fixed own policy
+(protect_cheap), three opposing policies (pivot-first, post-charge pivot,
+and sacrifice), two new seeds and both CMP tie branches. This was
+**480 additional completed simulated cells**, 96 per team, with no
+unresolved trajectories. Exact repeatable inputs:
+[tests/test_third_adversarial_battery.py](../tests/test_third_adversarial_battery.py).
+[GitHub Actions run and logged output](https://github.com/Aeacb-1227/countercurrent/actions/runs/38104946014)
+passed.
+
+| Lead / switch / closer | Third modeled utility | Worst tested opposing-policy lower bound |
+| --- | ---: | ---: |
+| Talonflame / Azumarill / Clodsire | **91.667%** | 75.000% |
+| Magcargo / Gligar / Melmetal | 87.500% | **81.250%** |
+| Feraligatr / Corviknight / Clodsire | 75.000% | 37.500% |
+| Sableye / Empoleon / Typhlosion | 70.833% | 50.000% |
+| Clodsire / Jellicent / Melmetal | 66.667% | 37.500% |
+
+Talonflame / Azumarill / Clodsire led aggregate synthetic utility in the
+second and third batteries. Magcargo / Gligar / Melmetal offered stronger
+worst-tested-policy utility in the third battery and is a distinct test
+candidate. Neither is an independently proven optimal team: the third
+opponents were authored *after* seeing earlier results, and all three
+batteries rely on the same uncalibrated research simulator.
+
