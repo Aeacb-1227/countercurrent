@@ -79,7 +79,7 @@ def mutate(catalog, parent, groups, rng):
     return tuple(team), kind
 
 
-def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=None):
+def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=None, prepared_pool=None):
     obj(payload, {"experiment", "rounds", "beam_width"}, {"experiment"})
     request = deepcopy(payload["experiment"])
     if type(request) is not dict:
@@ -124,7 +124,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         raise ValueError(f"Optimization plans at most {planned} cell visits, exceeding max_battles={budget}")
     deps = dependencies(catalog)
     cache = cache if cache is not None else MemoryCells()
-    pool = (source_pool(catalog, request.get("candidate_species"), cancelled=cancelled)
+    pool = ((prepared_pool if prepared_pool is not None else source_pool(catalog, request.get("candidate_species"), cancelled=cancelled))
             if mode == "search" or "candidate_species" in request else ({}, []))
     initial = {**request, "max_candidates": targets[0]}
     if mode == "search":

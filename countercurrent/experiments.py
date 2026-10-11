@@ -423,7 +423,7 @@ def _bounds(cells):
                 for c in cells) / total for edge in (0, 1)]
 
 
-def experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None):
+def experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None, prepared_pool=None):
     """Run an auditable finite experimental comparison. No roster or human prior."""
     if engine_fingerprint() != _LOADED_ENGINE_SHA256:
         raise ValueError("Engine files changed after import; restart Python before running experiments")
@@ -451,7 +451,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         count(seed, 0, 2**31 - 1, "chance seed")
     cap = count(request.get("max_turns", 900), 1, 1800, "max_turns")
     budget = count(request.get("max_battles", 5000), 1, 100000, "max_battles")
-    candidates, coverage = (search_candidates(catalog, request, cancelled=cancelled) if request["mode"] == "search"
+    candidates, coverage = (search_candidates(catalog, request, cancelled=cancelled, prepared_pool=prepared_pool) if request["mode"] == "search"
                             else review_candidates(catalog, request, cancelled=cancelled))
     estimated = len(candidates) * len(scenarios) * len(own_policies) * len(opponent_policies) * len(seeds) * 2
     if estimated > budget:

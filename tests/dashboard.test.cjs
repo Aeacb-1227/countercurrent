@@ -164,3 +164,45 @@ test('roster comparison requires a completed discovery report', () => {
   const h = harness(async () => {});
   assert.throws(() => h.run('rosterOverlayPayload()'), /Complete a Team Lab/);
 });
+
+test('guided core requests do not require opponent JSON and preserve selected moves', () => {
+  const h=harness(async()=>{});
+  h.element('scenarios').value='';
+  h.element('mode').value='core';
+  h.context.card=ivCard();
+  h.run('species=new Map([["quagsire",{}]]);cards=()=>[card]');
+  const request=JSON.parse(h.run('JSON.stringify(request({generated:true}))'));
+  assert.equal(request.scenarios,undefined);
+  assert.equal(request.anchors[0].species_id,'quagsire');
+  assert.equal(request.anchors[0].lock_moves,true);
+});
+
+test('automatic opponent mode submits a guided job with explicit sample settings', async () => {
+  let submitted;
+  const h=harness(async(url,args)=>{
+    if(url==='/api/guided-search'){submitted=JSON.parse(args.body);return {ok:true,json:async()=>({job_id:'guided'})};}
+    return {ok:true,json:async()=>({status:'running',done:0,total:4})};
+  });
+  h.element('scenario-source').value='generated';
+  h.element('scenario-count').value='4';h.element('scenario-seed').value='1701';
+  h.element('search-process').value='adaptive';h.element('optimization-rounds').value='3';
+  h.run('request=({generated})=>({mode:"search",generated})');
+  await h.run('run()');
+  assert.equal(submitted.scenario_count,4);assert.equal(submitted.scenario_seed,1701);
+  assert.equal(submitted.rounds,3);assert.equal(submitted.experiment.generated,true);
+  assert.equal(h.run('currentJob'),'guided');
+});
+
+test('automatic frozen evaluation chooses a new fixed opponent seed without opponent JSON', async () => {
+  let submitted;
+  const h=harness(async(url,args)=>{
+    if(url==='/api/guided-holdout'){submitted=JSON.parse(args.body);return {ok:true,json:async()=>({job_id:'new-battery'})};}
+    return {ok:true,json:async()=>({status:'running',done:0,total:4})};
+  });
+  h.element('scenario-source').value='generated';h.element('scenario-count').value='4';
+  h.element('scenarios').value='';
+  h.run('currentReport={format_id:"great-hypothesis",opponent_generation:{seed:1701}}');
+  await h.run('runHoldout()');
+  assert.equal(submitted.request.scenario_seed,1702);
+  assert.equal(submitted.request.scenarios,undefined);
+});

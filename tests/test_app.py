@@ -128,6 +128,24 @@ class LocalAppTests(unittest.TestCase):
         self.assertEqual(job["result"]["results"][0]["battery_utility_bounds"], [.5, .5])
         self.assertFalse(job["result"]["eligible_for_strategic_ranking"])
 
+    def test_guided_search_uses_async_route(self):
+        from countercurrent.experiments import source_pool
+        pool = source_pool(self.app.catalog, [b['species_id'] for b in TEAM])
+        with patch('countercurrent.guided_search.source_pool', return_value=pool):
+            submitted = self.api('/api/guided-search', {'experiment': {
+                'mode':'search', 'format_id':'great-hypothesis', 'anchors':[{'species_id':'quagsire'}],
+                'max_candidates':2, 'max_turns':1, 'own_policies':['protect_cheap'],
+                'opponent_policies':['protect_cheap'], 'seeds':[0]}, 'scenario_count':1, 'rounds':1})
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline:
+                job = self.api('/api/jobs/' + submitted['job_id'])
+                if job['status'] in {'complete','failed'}:
+                    break
+                time.sleep(.02)
+        self.assertEqual(job['status'], 'complete', job)
+        self.assertFalse(job['result']['opponent_generation']['population_representative'])
+        self.assertEqual(len(job['result']['results']), 2)
+
     def test_bad_job_is_reported_without_crashing_server(self):
         result = self.api("/api/experiment", {"mode": "bogus"})
         deadline = time.monotonic() + 10

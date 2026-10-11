@@ -21,6 +21,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .catalog import Catalog
 from .adaptive_search import optimize_request
+from .guided_search import guided_request, guided_evaluation
 from .decision_timeline import decision_information_sets, replay_from_json
 from .experiment_cache import ExperimentCache, dependencies
 from .experiments import experiment_request, obj, text_id
@@ -73,7 +74,7 @@ class Application:
                 "software": "local_research_dashboard", "strategic_ranking_enabled": False,
                 "independent_2026_parity_verified": False, "human_population_calibration_verified": False}
 
-    def submit(self, request, *, discovery=None, optimize=False):
+    def submit(self, request, *, discovery=None, optimize=False, guided=False):
         # Validate the outer schema now; deeper validation happens in the worker.
         if type(request) is not dict:
             raise ValueError("An experiment request object is required")
@@ -99,7 +100,13 @@ class Application:
                 if job["cancel"].is_set():
                     raise InterruptedError("Experiment cancelled")
                 with ExperimentCache(self.data_dir / "experiments.sqlite3") as cache:
-                    if optimize:
+                    if guided and discovery is not None:
+                        report = guided_evaluation(self.catalog, discovery, request, cache=cache,
+                                                   progress=progress, cancelled=job["cancel"].is_set)
+                    elif guided:
+                        report = guided_request(self.catalog, request, cache=cache,
+                                                progress=progress, cancelled=job["cancel"].is_set)
+                    elif optimize:
                         report = optimize_request(self.catalog, request, cache=cache,
                                                   progress=progress, cancelled=job["cancel"].is_set)
                     elif discovery is None:
@@ -131,6 +138,11 @@ class Application:
             return {k: v for k, v in self.jobs[jid].items() if k != "cancel"}
 
     def call(self, route, payload):
+        if route == "/api/guided-holdout":
+            obj(payload, {"discovery", "request"}, {"discovery", "request"})
+            return self.submit(payload["request"], discovery=payload["discovery"], guided=True)
+        if route == "/api/guided-search":
+            return self.submit(payload, guided=True)
         if route == "/api/optimize":
             return self.submit(payload, optimize=True)
         if route == "/api/experiment":

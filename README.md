@@ -590,3 +590,8 @@ GitHub scheduled workflows must be merged to the default branch before automatic
 
 Source data and reference material from [PvPoke](https://github.com/pvpoke/pvpoke), copyright its contributors under the MIT license. See `third_party/PVPOKE_LICENSE.txt`.
 
+
+
+The phone dashboard now offers a guided **Build around a Pokémon** flow with
+optional JSON: automatic opponent teams are explicit source-sampled hypotheses,
+not a live meta estimate. [Guided use and assumptions](docs/RUNNING_COUNTERCURRENT.md#build-around-a-pokémon-without-json).

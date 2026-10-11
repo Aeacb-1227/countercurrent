@@ -159,3 +159,31 @@ scenario construction remain unfinished; the research form is not final UX.
 Focused verification: four ownership-projection tests, the HTTP application
 suite (19 tests) and frontend-state suite (10 tests), plus syntax/whitespace
 checks. No new browser permission attempt or visual-rendering claim is made.
+
+
+## Guided team building and explicit automatic opponents (2026-10-11)
+
+Team Lab now begins with Build around a Pokémon, Discover teams, and Review my
+team choices. Core mode initially shows one included, move-locked Pokémon;
+remaining slots are searched. Research controls are under Advanced, and errors
+scroll into view. Opponent JSON is optional: a guided job constructs a seeded,
+source-wide species-balanced hypothetical opponent battery independently of
+anchors, candidate pool, roster and search feedback. Every exact scenario,
+reference assumption and census remains in the exported report.
+
+The same workflow supports frozen-policy evaluation using the next opponent
+seed, without policy reselection or test-score ordering. Existing holdout checks
+reject overlapping discovery teams. Preparation is cancellable; source pools
+are reused within a job when the declared candidate universe is identical.
+
+A real all-source Talonflame check retained Incinerate/Flame Charge/Fly and ran
+three rounds, six candidates and four generated opponents (192 distinct cells).
+Five guided-workflow tests, six optimizer tests, 20 HTTP application tests and
+13 frontend-state checks passed. HTML nesting and JavaScript syntax were checked.
+No browser-rendering or physical Pixel test of the new layout was performed;
+the previously saved browser permission block remains unresolved.
+
+This closes the required-opponent-JSON gap, not the meta/evidence gap. Automatic
+teams are explicitly synthetic and may be competitively poor or not live-legal.
+Equal sample weights are not observed frequencies; no calibrated recommendation,
+optimality, current legality or strategic-ranking eligibility is claimed.

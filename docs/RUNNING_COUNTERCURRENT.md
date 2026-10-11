@@ -1,5 +1,36 @@
 # Running Countercurrent
 
+## Build around a Pokémon without JSON
+
+In **Team lab**, choose **Build around a Pokémon** (the default), enter
+`talonflame` or select another exact form, choose its attacks, then tap
+**Find teammates**. The first card is included in the core and its selected moves
+are locked by default. Position remains free unless you lock it. Use **Add another
+core Pokémon** when you want to retain two or three members.
+
+**Discover teams** starts without an anchor. **Review my team** requires all
+three members and retains the original in the comparison. Collection entry is
+under **My roster**, applied after the independent search.
+
+The default **Automatic hypothetical sample** supplies four complete opponent
+teams with exact source moves; you do not need to enter JSON. These are
+reproducible, species-balanced samples of modelable source builds, **not the
+current GBL meta**. They can contain poor competitive choices or forms with
+unverified release/cup eligibility. Their value is a transparent starting
+sensitivity test, not evidence of likely opponents or proven team strength.
+
+Open **Advanced** to change search size, seeds, policies or use your own explicit
+opponent scenarios. The report exposes every generated team/move, seed and
+coverage census. Changing an anchor, collection or candidate pool does not
+change the generated opponent sample at the same opponent seed.
+
+After discovery, **Evaluate frozen policies on new scenarios** automatically
+uses the next opponent seed while automatic mode is selected. Exact repeated
+discovery teams are rejected even if renamed. Repeated clicks reproduce the
+same evaluation; they do not search for a favorable test. No policy is selected
+again or reordered by test outcomes. This remains synthetic sensitivity testing,
+not independent human calibration.
+
 ## Start
 
 For Android phones, use the [step-by-step Termux guide](ANDROID.md) and Android
