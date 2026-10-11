@@ -1,0 +1,28 @@
+name: Toxapex Sludge Wave versus Gunk Shot
+on:
+  push:
+    branches:
+      - research/toxapex-wave-v-gunk-20261011
+    paths:
+      - scripts/toxapex_sludge_vs_gunk_20261011.py
+      - .github/workflows/toxapex-sludge-gunk-20261011.yml
+  workflow_dispatch:
+jobs:
+  charge-comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Paired exact-IV Poison move comparison
+        run: PYTHONPATH=. python scripts/toxapex_sludge_vs_gunk_20261011.py
+      - name: Upload complete paired experiment
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: toxapex-sludge-wave-vs-gunk-shot
+          path: research_output/toxapex_sludge_wave_vs_gunk.json
+          if-no-files-found: warn
+          retention-days: 14
