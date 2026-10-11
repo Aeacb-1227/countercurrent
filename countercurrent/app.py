@@ -30,6 +30,7 @@ from .meta_opponent_log import MetaOpponentTeam, import_jsonl as import_meta_jso
 from .official_formats import format_window
 from .source_audit import audit_source
 from .team_pressure_audit import audit_team_request
+from .team_roster_overlay import overlay_request, validate_roster
 from .today_log import LoggedBattle, _private_path, append_battle, personal_report, read_log
 from .trait_index import search_traits, trait_definitions
 from .validation import evaluate_frozen
@@ -142,6 +143,12 @@ class Application:
             with self.lock:
                 self.jobs[text_id(payload["job_id"])]["cancel"].set()
             return {"status": "cancellation_requested"}
+        if route == "/api/roster-validate":
+            obj(payload, {"roster"}, {"roster"})
+            validate_roster(self.catalog, payload["roster"])
+            return {"status": "schema_validated", "roster_saved": False}
+        if route == "/api/roster-overlay":
+            return overlay_request(self.catalog, payload)
         if route == "/api/audit":
             return audit_team_request(self.catalog, payload)
         if route == "/api/traits":

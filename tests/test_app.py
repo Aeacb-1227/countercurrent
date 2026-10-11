@@ -56,6 +56,17 @@ class LocalAppTests(unittest.TestCase):
         self.assertEqual(status, 200, body)
         return json.loads(body)
 
+    def test_post_discovery_roster_overlay_is_session_only(self):
+        request = {"format_id": "great-hypothesis", "teams": [{"team_id": "one", "team": TEAM}],
+                   "roster": {"flags": [{"species_id": "quagsire", "ownership_state": "owned_confirmed"}], "specimens": []}}
+        self.assertFalse(self.api("/api/roster-validate", {"roster": request["roster"]})["roster_saved"])
+        report = self.api("/api/roster-overlay", request)
+        self.assertFalse(report["roster_saved"])
+        self.assertEqual(report["teams_in_input_order"][0]["members"][0]["ownership_state"], "owned_confirmed")
+        self.assertFalse(report["teams_in_input_order"][0]["all_forms_owned"])
+        status, _, _ = self.http("/api/roster-overlay", request, token=False)
+        self.assertEqual(status, 403)
+
     def test_dashboard_assets_and_complete_catalog(self):
         for route in ("/", "/app.css", "/app.js"):
             status, headers, body = self.http(route, token=False)
