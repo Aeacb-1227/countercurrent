@@ -8,6 +8,8 @@ The original checkpoint authorized review and durable planning updates only. The
 
 ## Repair checkpoint — October 11, 2026
 
+**Later collection increment:** [9a254c5](https://github.com/Aeacb-1227/countercurrent/commit/9a254c533da3419fa71a1958a3f5e9c0546839b9) completes the remaining M0 roster diagnostics and adds `--roster` plus `--owned-forms-only` to saved searches. Validation: 458 core, 175 research and 13 frontend tests passed (646 total), including nine new regressions; a real six-scenario owned-form CLI search completed. Unknown specimen forms, incompatible moves and a fast attack accidentally recorded in a charged slot now have actionable source diagnostics. Roster overlays retain independent scores/order. Restricted search generates combinations from confirmed-owned exact forms, preserves original/effective requests and discloses its scope. It is initial collection functionality: exact specimen/loadout/build-cost constraints and current eligibility are still open. No historical private collection was imported; smoke runs used fictional rosters.
+
 **Later usability increment:** [672310a](https://github.com/Aeacb-1227/countercurrent/commit/672310a032d92d142e4f82d057bca138d99bc4f5) adds `python -m countercurrent.run_search`, an existing-engine Python adapter, exact saved requests/reports, compact summaries, versioned partial/completed manifests and optional frozen holdout evaluation. Read [CHATGPT_RUNBOOK](CHATGPT_RUNBOOK.md) for repeatable agent execution and the explicit six-scenario Talonflame example. Eight real-engine runner regressions pass; 449 core tests pass. Actual standalone request/holdout, default anchored and explicit anchored-battery runs completed. M1's unified versioned request contract, API integration and capability gates remain open. Saved run artifacts improve durability but do not implement resumable search generations or persistent HTTP jobs. The owner asked to continue useful work rather than stop to conserve usage.
 
 Implementation commit: [6ec02e2](https://github.com/Aeacb-1227/countercurrent/commit/6ec02e2e75b85aedce172ba75ae690ec0f3ff29f), based on the exact tree at b8a6304. Audit B1–B5 are repaired; the rest of the roadmap remains open.
@@ -97,7 +99,7 @@ M2–M4 are the main trust dependencies. UI and interface improvements need not 
 - [x] B3: resolve/canonicalize meta identities for aggregation while preserving raw tokens and unresolved forms. Test casing, whitespace and aliases without merging distinct forms.
 - [x] B4: materialize reusable iterable inputs once in legacy replacement/generation loops; ensure list and iterator inputs produce equivalent searches.
 - [x] B5: apply one format/league scope to both meta record listing and summary, and stop inferring every private journal's league as Great without an explicit contract.
-- [ ] Improve roster import diagnostics for unknown specimen IDs and source-incompatible moves. A schema-valid import must make source conflicts visible.
+- [x] Improve roster import diagnostics for unknown specimen IDs and source-incompatible moves. A schema-valid import must make source conflicts visible (9a254c5: API, saved overlays and summaries).
 
 ### M1 — make repository execution a supported product
 
@@ -152,6 +154,8 @@ M2–M4 are the main trust dependencies. UI and interface improvements need not 
 
 ### M6 — finish usable team-building workflows
 
+- [x] Initial explicit confirmed-owned-form search and headless roster overlays (9a254c5). This searches restricted combinations rather than filtering a global shortlist; remaining specimen/move/resource/eligibility gates below still apply.
+
 - [ ] Deliver clear Open discovery, Build around a Pokémon/core, Review my team, and Find teams I can build flows.
 - [ ] Implement genuine collection-constrained generation/evaluation alongside global discovery. Report feasible alternatives and the cost/performance tradeoff of missing global candidates without modifying global scores.
 - [ ] Recheck finalist specimens, exact moves/IVs/CP/build state and relevant resources. Keep reference builds and real specimens distinct.
@@ -197,6 +201,6 @@ Do not close these issues from documentation changes, test counts alone or simpl
 
 ## Next implementation batch
 
-B1–B5 shipped in the repair checkpoint above. Finish M0's roster import diagnostics, then land M1's shared request/service contract. Proceed to M2/M3's evidence-backed mechanics and scenario integration while building M4's information/decision/execution interfaces. More fixed policy names or a larger random sample alone will not complete M4/M5.
+B1–B5 and M0's roster import diagnostics shipped in the checkpoints above. Land M1's shared request/service contract next. Headless runs and initial owned-form search are available, with remaining specimen/build-cost constraints explicit. Proceed to M2/M3's evidence-backed mechanics and scenario integration while building M4's information/decision/execution interfaces. More fixed policy names or a larger random sample alone will not complete M4/M5.
 
 At the end of each batch, record: exact commit, changed behavior, acceptance checks run, remaining defects, evidence still missing, and the next unchecked task. Save reproducible manifests rather than relying on a chat's memory. Keep each batch small enough to review and resume after a usage limit.

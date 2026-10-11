@@ -1,5 +1,9 @@
 # START HERE — Countercurrent project handoff
 
+## Latest collection checkpoint
+
+[9a254c5](https://github.com/Aeacb-1227/countercurrent/commit/9a254c533da3419fa71a1958a3f5e9c0546839b9) adds saved-run `--roster` overlays and `--owned-forms-only` restricted generation/evaluation. Roster source conflicts are actionable in API/overlay/summary output; unknown data stay unknown. All 646 tests passed, and a real fictional-roster CLI search completed. Read [CHATGPT_RUNBOOK](docs/CHATGPT_RUNBOOK.md). M0's listed repairs are shipped; M1's unified request/API contract is next. Complete specimen/build-cost search, current eligibility, human execution and empirical validation remain open.
+
 ## Latest usability checkpoint — saved headless searches
 
 [672310a](https://github.com/Aeacb-1227/countercurrent/commit/672310a032d92d142e4f82d057bca138d99bc4f5) adds `python -m countercurrent.run_search`. Read [CHATGPT_RUNBOOK](docs/CHATGPT_RUNBOOK.md) before running team searches through an assistant. It supports existing request files, quick anchors, optional frozen holdouts and private saved reports/summaries/manifests. Eight real-engine regressions and all 449 core tests passed; three actual CLI workflows completed. The shared request/API contract and larger validation/search milestones remain open. Next small work remains roster-import source-conflict diagnostics and collection feasibility integration.
