@@ -242,3 +242,24 @@ exhaustive small pools and frozen-policy leakage controls. Browser UI access rem
 blocked by a saved permission setting during development; visual rendering and click-through behavior remain
 unchecked. JavaScript has passed syntax, static structure and automated job-state
 checks. Physical Pixel/LineageOS testing has not been performed.
+
+
+## Check your collection after discovery
+
+In the phone browser, open **My roster**. Pick an exact form from the Pokémon
+field and tap **Add owned form** for each Pokémon you own. If you already have
+an exported Countercurrent roster, tap **Import saved roster** instead. Existing
+files with exact specimen moves and IVs are supported; form-only entries do not
+claim those details are known.
+
+Complete a Team Lab comparison, then return to **My roster** and tap **Check
+latest team results against my roster**. Teams stay in discovery order. Each
+shows ownership and move gaps; exact requested IVs are matched only when your
+specimen record supplies them. Matching moves/IVs does not certify level, CP,
+cup legality, investment value, or the simulated reference build.
+
+Tap **Export roster** before closing or refreshing the page, then import that
+private file next time. The roster is currently session-only, not automatically
+saved. **Remove** deletes a form and its specimen records from this session;
+**Clear roster** clears the session. Previously exported files remain yours to
+keep or delete. No roster information affects independent candidate generation.

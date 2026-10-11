@@ -27,8 +27,8 @@ just additional code or synthetic unit tests.
 | Explicit private played-team/result records | Descriptive personal journal | No automatic model training; manual export/deletion | Observational outcomes, not proof of an unplayed counterfactual |
 
 The new experimental ordering has no inputs for ownership, inventory, rarity,
-favorites, Elite TM supply or acquisition costs. Any future feasibility/investment
-overlay must follow independent strategic evaluation and remain separate.
+favorites, Elite TM supply or acquisition costs. The optional ownership overlay follows experimental discovery and does not
+change its ordering or policies. Validated investment priorities remain pending.
 
 ## Remaining mission blockers
 
@@ -128,3 +128,34 @@ They do not establish visual rendering or physical phone compatibility.
 No fake human records, forged independent reviews, silent snapshot promotion,
 or switch that simply changes ranking eligibility to true can discharge these
 requirements. The software reports the missing evidence explicitly.
+
+
+## Collection overlay and phone feedback (2026-10-11)
+
+The dashboard now connects an explicitly entered/imported roster to completed
+Team Lab results. It preserves discovery order and reports exact-form ownership,
+move readiness and explicit-IV specimen matches separately. It neither filters
+candidate generation nor recommends investment. Unlisted Pokémon remain unknown.
+This covers only tested teams; it does not search every team in the collection.
+
+My roster supports adding/removing owned forms, importing existing exact-specimen
+roster JSON, and exporting a private roster file from the phone browser. Data
+stays in page memory and the local request; export is required before refresh or
+closing. No automatic saving, historical roster import or account access occurs.
+
+The owner supplied a screen recording of the dashboard on their phone. Inspected
+frames show working species/move selectors and navigation, and a partial team in
+submitted-team review mode with an empty scenario field. The specific reported
+error text was not readable in the inspected frames. This is user-provided UI
+evidence, not independent end-to-end physical device validation. The recording
+and extracted frames remain outside Git.
+
+Product direction: offer obvious Build around a Pokémon, Find teams I can build,
+and Review my team entry points; hide research settings under Advanced. The
+owner prefers a modern team-building experience in the spirit of PogoTeams.
+A comprehensive interaction/visual redesign and automatic trustworthy opponent
+scenario construction remain unfinished; the research form is not final UX.
+
+Focused verification: four ownership-projection tests, the HTTP application
+suite (19 tests) and frontend-state suite (10 tests), plus syntax/whitespace
+checks. No new browser permission attempt or visual-rendering claim is made.
