@@ -1,0 +1,202 @@
+import copy
+from dataclasses import replace
+import json
+from pathlib import Path
+import sqlite3
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from countercurrent.catalog import Catalog, load_reference_cpm
+from countercurrent.experiment_cache import ExperimentCache, dependencies, digest
+from countercurrent.experiments import (
+    Build, experiment_request, parse_team, review_candidates, search_candidates, source_pool,
+)
+
+
+def team():
+    return [
+        {"species_id": "quagsire", "fast_move": "MUD_SHOT", "charged_moves": ["AQUA_TAIL", "STONE_EDGE"]},
+        {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["ROCK_SLIDE", "SUPER_POWER"]},
+        {"species_id": "altaria", "fast_move": "DRAGON_BREATH", "charged_moves": ["SKY_ATTACK", "DRAGON_PULSE"]},
+    ]
+
+
+def request():
+    return {"mode": "review", "format_id": "great-hypothesis", "team": team(), "max_candidates": 2,
+            "scenarios": [{"id": "fictional-mirror", "team": team(), "basis": "hypothesis"}],
+            "own_policies": ["protect_cheap"], "opponent_policies": ["protect_cheap"], "seeds": [0]}
+
+
+class ExperimentTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = Catalog.pinned()
+
+    def test_paired_mirror_has_no_preselected_cmp_advantage(self):
+        r = experiment_request(self.catalog, request())
+        original = next(x for x in r["results"] if x["team_id"] == r["original_team_id"])
+        self.assertEqual(original["battery_utility_bounds"], [.5, .5])
+        self.assertEqual(original["paired_delta_bounds_vs_original_same_policy"], [0, 0])
+        self.assertFalse(r["human_behavior_model_used"])
+        self.assertFalse(r["eligible_for_strategic_ranking"])
+        self.assertEqual(r["battery_cells"], 4)
+
+    def test_unfinished_is_unknown_not_tie_or_loss(self):
+        raw = request()
+        raw["max_turns"] = 1
+        r = experiment_request(self.catalog, raw)
+        for row in r["results"]:
+            self.assertEqual(row["resolved_cells"], 0)
+            self.assertEqual(row["battery_utility_bounds"], [0, 1])
+        variant = next(x for x in r["results"] if x["team_id"] != r["original_team_id"])
+        self.assertEqual(variant["paired_delta_bounds_vs_original_same_policy"], [-1, 1])
+
+    def test_special_form_explicitly_unresolved_not_excluded_opponent(self):
+        raw = request()
+        raw["scenarios"][0]["team"][0] = {
+            "species_id": "cramorant", "fast_move": "PECK", "charged_moves": ["FLY", "SURF"]}
+        r = experiment_request(self.catalog, raw)
+        self.assertEqual(r["battery_cells"], 4)
+        self.assertTrue(all(x["resolved_cells"] == 0 for x in r["results"]))
+        self.assertTrue(all(x["unresolved_reasons"] for x in r["results"]))
+
+    def test_same_dex_forms_cannot_be_team_members(self):
+        raw = team()
+        raw[1] = {"species_id": "quagsire_shadow", "fast_move": "MUD_SHOT", "charged_moves": ["AQUA_TAIL"]}
+        with self.assertRaisesRegex(ValueError, "Pokedex"):
+            parse_team(self.catalog, raw)
+
+    def test_cache_reuses_cells_and_changed_moves_do_not_reuse(self):
+        with tempfile.TemporaryDirectory() as d, ExperimentCache(Path(d) / "cache.sqlite") as cache:
+            first = experiment_request(self.catalog, request(), cache=cache)
+            with patch("countercurrent.experiments.battle_cell", side_effect=AssertionError("recomputed")):
+                second = experiment_request(self.catalog, request(), cache=cache)
+            self.assertEqual(first["results"], second["results"])
+            self.assertEqual(second["cache"]["hits"], 4)
+            original_hash = dependencies(self.catalog)
+            changed = copy.deepcopy(self.catalog.raw)
+            next(x for x in changed["moves"] if x["moveId"] == "MUD_SHOT")["power"] += 1
+            self.assertNotEqual(original_hash, dependencies(Catalog(changed)))
+
+    def test_cache_corruption_refuses_reuse(self):
+        with tempfile.TemporaryDirectory() as d, ExperimentCache(Path(d) / "cache.sqlite") as cache:
+            cache.put("a", {"utility": 1})
+            cache.connection.execute("UPDATE experiments SET payload='{}' WHERE key='a'")
+            cache.connection.commit()
+            with self.assertRaisesRegex(ValueError, "Corrupted"):
+                cache.get("a")
+
+    def test_cache_key_changes_when_engine_dependency_changes(self):
+        original = dependencies(self.catalog)
+        read = Path.read_bytes
+        def changed(path):
+            return read(path) + (b"\n#change" if path.name == "ordinary_team_battle.py" else b"")
+        with patch.object(Path, "read_bytes", changed):
+            self.assertNotEqual(dependencies(self.catalog)["engine_sha256"], original["engine_sha256"])
+
+    def test_edited_files_cannot_label_loaded_old_engine_with_new_hash(self):
+        with patch("countercurrent.experiments.engine_fingerprint", return_value="changed"):
+            with self.assertRaisesRegex(ValueError, "restart"):
+                experiment_request(self.catalog, request())
+
+    def test_exact_one_charged_slot_anchor_is_not_silently_upgraded(self):
+        raw = {"candidate_species": ["quagsire", "melmetal", "altaria"], "max_candidates": 3,
+               "anchors": [{"species_id": "quagsire", "fast_move": "MUD_SHOT",
+                            "charged_moves": ["AQUA_TAIL"], "lock_moves": True}]}
+        candidates, _ = search_candidates(self.catalog, raw)
+        for candidate in candidates:
+            anchored = next(b for b in candidate if b.species_id == "quagsire")
+            self.assertEqual(anchored.charged_moves, ("AQUA_TAIL",))
+
+    def test_search_exhausts_small_source_pool_exactly(self):
+        # Known one-fast/one-charge toy source derived from real source values:
+        # exactly 3 distinct species × one loadout, giving six team orders.
+        base = self.catalog
+        species = {}
+        for b in team():
+            p = copy.deepcopy(base.species[b["species_id"]])
+            p["fastMoves"] = [b["fast_move"]]
+            p["chargedMoves"] = [b["charged_moves"][0]]
+            species[b["species_id"]] = p
+        tiny = SimpleNamespace(species=species, moves=base.moves)
+        teams, coverage = search_candidates(tiny, {"max_candidates": 6})
+        self.assertEqual(len(teams), 6)
+        self.assertEqual(len(set(teams)), 6)
+        self.assertEqual(coverage["modelable_ordered_team_hypotheses"], 6)
+        self.assertTrue(coverage["exhaustive_in_declared_modelable_pool"])
+
+    def test_anchored_exact_moves_and_position_survive_search(self):
+        raw = {"candidate_species": ["quagsire", "melmetal", "altaria", "dunsparce"],
+               "max_candidates": 8, "search_seed": 3,
+               "anchors": [{**team()[0], "slot": 1}]}
+        a, ca = search_candidates(self.catalog, raw)
+        b, cb = search_candidates(self.catalog, raw)
+        self.assertEqual(a, b)
+        self.assertFalse(ca["exhaustive_in_declared_modelable_pool"])
+        for candidate in a:
+            self.assertEqual(candidate[1].species_id, "quagsire")
+            self.assertEqual(candidate[1].fast_move, "MUD_SHOT")
+            self.assertEqual(set(candidate[1].charged_moves), {"AQUA_TAIL", "STONE_EDGE"})
+
+    def test_source_unreleased_is_counted_never_treated_owned(self):
+        groups, census = source_pool(self.catalog, ["mewtwo", "cramorant", "quagsire"])
+        self.assertEqual(sum(x["source_loadouts"] for x in census),
+                         sum(len(self.catalog.move_sets(s, include_one_charge_variants=True))
+                             for s in ["mewtwo", "cramorant", "quagsire"]))
+        cramorant = next(x for x in census if x["species_id"] == "cramorant")
+        self.assertEqual(cramorant["modelable_loadouts"], 0)
+        self.assertTrue(cramorant["exceptions"])
+
+    def test_submitted_team_locked_exact_slot_is_unchanged(self):
+        raw = request()
+        raw["max_candidates"] = 12
+        raw["locked_slots"] = [0]
+        candidates, report = review_candidates(self.catalog, raw)
+        original = parse_team(self.catalog, raw["team"])
+        self.assertEqual(candidates[0], original)
+        self.assertTrue(all(t[0] == original[0] for t in candidates))
+        self.assertTrue(report["original_team_preserved"])
+
+    def test_no_partial_battery_after_budget_error(self):
+        raw = request()
+        raw["max_battles"] = 1
+        with patch("countercurrent.experiments.battle_cell", side_effect=AssertionError("ran")):
+            with self.assertRaisesRegex(ValueError, "exceeding"):
+                experiment_request(self.catalog, raw)
+
+    def test_cancellation_retains_completed_cache_cells(self):
+        with tempfile.TemporaryDirectory() as d, ExperimentCache(Path(d) / "cache.sqlite") as cache:
+            calls = [0]
+            def cancelled():
+                calls[0] += 1
+                return calls[0] > 2
+            with self.assertRaises(InterruptedError):
+                experiment_request(self.catalog, request(), cache=cache, cancelled=cancelled)
+            self.assertEqual(cache.connection.execute("SELECT COUNT(*) FROM experiments").fetchone()[0], 2)
+
+    def test_truthy_flags_unknown_fields_or_oracles_are_rejected(self):
+        for key, value in [("max_candidates", True), ("seeds", [False]), ("cp_cap", 2500),
+                           ("own_policies", ["lethal"]), ("ownership", ["quagsire"]),
+                           ("opponent_policies", ["protect_cheap", "protect_cheap"])]:
+            with self.subTest(key=key):
+                raw = request()
+                raw[key] = value
+                with self.assertRaises(ValueError):
+                    experiment_request(self.catalog, raw)
+
+    def test_negative_nan_or_missing_source_scenario_weight_fails(self):
+        for weight in (-1, float("nan"), True, 0):
+            raw = request()
+            raw["scenarios"][0]["weight"] = weight
+            with self.assertRaises(ValueError):
+                experiment_request(self.catalog, raw)
+        raw = request()
+        raw["scenarios"][0]["basis"] = "observed_complete_team"
+        with self.assertRaises(ValueError):
+            experiment_request(self.catalog, raw)
+
+
+if __name__ == "__main__":
+    unittest.main()

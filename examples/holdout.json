@@ -1,0 +1,43 @@
+{
+  "format_id": "great-hypothesis",
+  "scenarios": [
+    {
+      "id": "fictional-new-order",
+      "basis": "hypothesis",
+      "team": [
+        {
+          "species_id": "altaria",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "SKY_ATTACK",
+            "DRAGON_PULSE"
+          ]
+        },
+        {
+          "species_id": "melmetal",
+          "fast_move": "THUNDER_SHOCK",
+          "charged_moves": [
+            "ROCK_SLIDE",
+            "SUPER_POWER"
+          ]
+        },
+        {
+          "species_id": "quagsire",
+          "fast_move": "MUD_SHOT",
+          "charged_moves": [
+            "AQUA_TAIL",
+            "STONE_EDGE"
+          ]
+        }
+      ]
+    }
+  ],
+  "opponent_policies": [
+    "pivot_first",
+    "post_charge_pivot"
+  ],
+  "seeds": [
+    2,
+    3
+  ]
+}

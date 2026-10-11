@@ -1,0 +1,184 @@
+# Running Countercurrent
+
+## Start
+
+Requirements: Python 3.12+ and a local checkout of this repository. The app uses
+the standard library and bundled data; it needs no network connection.
+
+```bash
+python -m countercurrent
+```
+
+Visit `http://127.0.0.1:8765` on the same computer. Choose another port or
+private data directory if needed:
+
+```bash
+python -m countercurrent --port 8766 --data-dir /your/private/countercurrent
+```
+
+The default private directory is `~/.local/share/countercurrent`. Battle records
+and experimental cache cells stay there, outside Git. The server accepts only
+loopback Host values and same-origin requests; API calls require its random
+session token. There are no remote scripts, analytics, cloud uploads or automatic
+training. Close the terminal with Ctrl+C to stop it. This is a local responsive
+dashboard, not a native Android/iOS application or hosted service.
+
+## Team Lab
+
+Enter three exact source species/forms and their Fast and Charged Attacks.
+Selected defaults are hypothetical source choices, never automatically verified
+equipped moves, legal current builds, or owned Pokémon. `Load fictional example`
+fills a labeled software demonstration; it is not a recommended team.
+
+Modes:
+
+- **Review a submitted team:** retain the original, test one-move/second-slot
+  changes and position edits. An explicit replacement pool also supplies full
+  movesets for single-species replacements. `Keep exact slot` excludes all
+  changes to that slot.
+- **Build around a core:** anchor up to three species. Optionally lock their
+  exact movesets and positions. Partially specified JSON moves are minimum
+  requirements unless `lock_moves: true` explicitly locks the equipped slots.
+- **Open discovery:** search a declared pool or every pinned source form, using
+  no usage ranks, favorites, costs or personal roster inputs.
+
+Opponent scenarios require complete explicit teams and exact moves. Label them
+`hypothesis`, `adversarial` or `observed_complete_team`; the last requires a source
+reference. A personal journal that reveals only one or two opponents does not
+qualify as a complete observed scenario. Caller-selected weights are sensitivity
+weights, not GBL population frequencies. Unknown moves never get filled from
+PvPoke recommendations.
+
+Named policies test shield preservation/protection, cheap/expensive throwing,
+energy banking, first pivots, post-charge pivots and sacrifices. They are fixed
+experimental hypotheses, not measured human action probabilities. The incoming
+charge identity and opponent's selected throw intent are not made available to
+shield/catch oracles. No oracle policy is accepted by this workflow.
+
+Every candidate uses the same scenarios, policy matrix, seeds and both CMP tie
+branches. Seed matching provides reproducibility; differing action histories can
+consume random draws differently. A policy applies to the whole trajectory.
+Forced replacements currently follow the research engine's first surviving slot.
+That policy and the finite battery do not span all meaningful human counterplay.
+
+Results show per-policy and per-scenario utility bounds. A terminal experimental
+win has utility 1, loss 0 and tie 0.5. Unsupported mechanics, event caps and turn
+caps retain utility in [0,1]. They are never silently discarded, counted as ties,
+or normalized out. These logical bounds are not statistical confidence intervals.
+
+The display orders teams by the best tested own policy's worst tested opposing
+policy lower bound, then its aggregate lower bound. This selects a policy on the
+discovery battery; it is an optimistic selection step, not validated strength.
+Paired edit deltas compare the original and modified team using **the same own
+policy**, opponent, seed and CMP branch, averaging across the entire battery.
+They are distinct from differences between separately selected best policies.
+
+All results keep `eligible_for_strategic_ranking: false` until independent
+mechanics, legality and human-calibration gates pass.
+
+## Search coverage
+
+The October 4 source census includes 1,751 forms and 1,012,531 unique ordinary
+one/two-charge loadouts. The new ordinary adapter can construct 54,404 reference
+loadouts across 1,015 Pokedex species. It records 81 forms with no modelable
+reference loadout, with reasons; some other forms have partial loadout exclusions.
+No source `released` flag is used as an independently verified release exclusion.
+
+Special state routes, Mega routes, extra charge slots, native stat-stage source
+routes, invalid reference levels, and move-specific unsupported mechanics remain
+explicit exceptions. Search does not pretend these are all weak or unobtainable.
+The ordinary adapter uses published reference IVs at <=1500 CP and <=level 50;
+exact IV anchors may be supplied. It does not search all IV spreads or substitute
+the owner's specimens. Alternate forms of the same Pokedex species cannot occupy
+multiple team slots.
+
+If the full declared modeled team space fits the candidate budget, every moveset
+and allowed order is enumerated. Larger spaces use a deterministic seeded sample:
+uniform distinct Pokedex species draws, followed by uniform modelable source
+loadouts inside each selected species group. This preserves eligibility for
+unpopular species and does not call a bounded sample exhaustive or optimal.
+The complete declared source/form/loadout census accompanies each search.
+
+Review budgets use a seeded round-robin across edit kinds so positions alone do
+not consume the budget. Explicit alternative teams can also be supplied. No
+proposed edit modifies the submitted team or the private journal automatically.
+
+## Reproducible CLI
+
+Bundled examples are fictional; none contains owner data or empirical frequencies.
+
+```bash
+python -m countercurrent.experiments --request examples/review.json \
+  --output /your/private/discovery.json
+python -m countercurrent.experiments --request examples/core-search.json \
+  --output /your/private/core-search.json
+```
+
+The default CLI cache is `~/.cache/countercurrent/experiments.sqlite3`.
+Use `--db` to choose another cache. Completed cells commit independently, so an
+interrupted run can reuse them. Each cache key includes source data, CPM data,
+engine dependencies, exact builds/IVs, both policies, seed, CMP branch and turn
+cap. Payload checksums reject accidental cache corruption. Checksums are integrity
+checks, not signatures authenticating the source or an independent reviewer.
+
+## Frozen-policy holdout
+
+Export a discovery report, change the opponent scenarios to genuinely new cases
+with distinct scenario IDs, then select **Evaluate frozen policies on new
+scenarios**. Each team retains its discovery-selected policy. Test results remain
+in discovery order; the holdout does not choose a new policy or reorder teams.
+
+```bash
+python -m countercurrent.validation --discovery /your/private/discovery.json \
+  --request examples/holdout.json > /your/private/holdout.json
+```
+
+For actual evidence, attach this declaration to each scenario:
+
+```json
+{"evidence":{"date":"2026-10-10","battle_id":"unique-battle",
+             "recording_id":"unique-recording","creator_id":"creator-id",
+             "duplicate_group_ids":["known-reupload-family"]}}
+```
+
+The checker refuses declared battle/recording/creator/duplicate-family overlaps
+and requires test dates strictly later than all declared discovery dates. Missing
+declarations remain reported missing, not authenticated by inference. New
+hypothetical scenarios are sensitivity benchmarks only. Actual media hashes,
+rights, independent reviews and transitive derivative audits remain the existing
+private evidence/parity workflow's responsibility. Real-game calibration remains
+unverified even if two simulators agree.
+
+## Other workspaces
+
+- **Trait Explorer:** source-only mechanical facets, near misses and
+  fingerprint-bound paging. Moveset comparison preserves shared species traits.
+- **Decision replay:** import the existing timeline JSON. Each decision shows
+  only preceding reveals and timestamped state/energy estimates. It does not
+  grade a decision using the final hidden team.
+- **Human evidence:** import an evaluation request containing reviewed records,
+  explicit permission, format/league/date/rating/source/role scope and `kind`.
+  Existing shield, action and cast models evaluate strictly later complete-battle
+  holdouts against baselines. Small samples abstain. Inputs are not persisted or
+  used to silently train the experiment policies. The empty evidence example is
+  an abstention demonstration, not fake human calibration.
+- **Battle journal:** save the current lab team/moves with actual W/L/T and only
+  opponents seen. Personal shares are descriptive and require sufficient support;
+  unknown thirds remain censored. Export is manual; deleting local records cannot
+  delete prior exports or backups. No owner roster is inferred from a played team.
+- **Sources:** inspect pinned counts, hashes, published schedule boundaries and
+  outstanding acceptance gates. The published rotation is not a live game query.
+
+## Checks
+
+```bash
+python -m unittest discover -s tests -v
+(cd research_engine && python -m unittest discover -p 'test_*.py' -v)
+node --check countercurrent/web/app.js
+```
+
+Core tests exercise the actual loopback HTTP API, async jobs, private journal,
+CSRF/Host gates, facts/tradeoffs/replay routes, cache invalidation, bounded search,
+exhaustive small pools and frozen-policy leakage controls. Browser UI access remained
+blocked by a saved permission setting during development; visual rendering and click-through behavior remain
+unchecked. JavaScript has passed syntax and static structure checks.

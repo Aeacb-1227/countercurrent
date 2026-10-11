@@ -1,0 +1,552 @@
+"""Runnable roster-blind full-3v3 experiments, never certified GBL rankings.
+
+Finite small pools are exhausted; large pools are sampled with an explicit seed
+and coverage ledger. Every candidate uses the SAME scenario/policy/seed battery.
+Unfinished or unsupported trajectories contribute uncertainty, never a win.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter, defaultdict
+from dataclasses import asdict, dataclass
+from itertools import combinations, permutations, product
+import json
+from math import factorial, isfinite
+from pathlib import Path
+from random import Random
+
+from .catalog import Catalog, best_legal_level, load_reference_cpm, representative_stats
+from .experiment_cache import ExperimentCache, dependencies, digest, engine_fingerprint
+from .team_coaching_contracts import TeamMember, validate_source_team_member
+from .trait_index import SPECIAL_STATE_FORMS
+from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
+from research_engine.ordinary_team_battle import Member, SideState, run_battle
+from research_engine.scenario_policy_battery import Policy
+
+
+POLICIES = {
+    "protect_cheap": Policy("protect", "cheap", "throw_ready", "stay", False, "a"),
+    "preserve_expensive": Policy("preserve", "expensive", "throw_ready", "stay", False, "a"),
+    "bank_then_throw": Policy("protect", "expensive", "overfarm_one", "stay", False, "a"),
+    "pivot_first": Policy("protect", "cheap", "throw_ready", "swap_first", False, "a"),
+    "post_charge_pivot": Policy("protect", "cheap", "throw_ready", "after_charge_first", False, "a"),
+    "sacrifice": Policy("preserve", "cheap", "throw_ready", "sacrifice", False, "a"),
+}
+_LOADED_ENGINE_SHA256 = engine_fingerprint()
+
+
+def obj(value, allowed, required=()):
+    if type(value) is not dict or set(value) - set(allowed) or not set(required) <= set(value):
+        raise ValueError("Unknown or missing request fields: " + ", ".join(sorted(set(required))))
+    return value
+
+
+def text_id(value):
+    if type(value) is not str or not value.strip():
+        raise ValueError("Nonempty exact identifier required")
+    return value
+
+
+def count(value, lo, hi, name):
+    if type(value) is not int or not lo <= value <= hi:
+        raise ValueError(f"{name} must be an integer in {lo}..{hi}")
+    return value
+
+
+@dataclass(frozen=True)
+class Build:
+    species_id: str
+    fast_move: str
+    charged_moves: tuple[str, ...]
+    ivs: tuple[int, int, int] | None = None
+
+    def json(self):
+        out = {"species_id": self.species_id, "fast_move": self.fast_move,
+               "charged_moves": list(self.charged_moves)}
+        if self.ivs is not None:
+            out["ivs"] = list(self.ivs)
+        return out
+
+
+def parse_build(catalog, raw):
+    obj(raw, {"species_id", "fast_move", "charged_moves", "ivs"},
+        {"species_id", "fast_move", "charged_moves"})
+    charges = raw["charged_moves"]
+    if type(charges) is not list or not 1 <= len(charges) <= 2:
+        raise ValueError("One or two exact source charged moves required")
+    member = TeamMember(text_id(raw["species_id"]), text_id(raw["fast_move"]),
+                        tuple(text_id(x) for x in charges))
+    validate_source_team_member(catalog, member)
+    spread = raw.get("ivs")
+    if "ivs" in raw and (type(spread) is not list or len(spread) != 3 or
+                        any(type(n) is not int or not 0 <= n <= 15 for n in spread)):
+        raise ValueError("Explicit IVs must be three integers in 0..15")
+    return Build(member.species_id, member.fast_move, tuple(sorted(member.charged_moves)),
+                 tuple(spread) if spread is not None else None)
+
+
+def species_key(catalog, build):
+    p = catalog.species[build.species_id]
+    return p.get("dex", build.species_id)
+
+
+def parse_team(catalog, raw):
+    if type(raw) is not list or len(raw) != 3:
+        raise ValueError("Three explicit lead-first team builds required")
+    team = tuple(parse_build(catalog, row) for row in raw)
+    if len({species_key(catalog, b) for b in team}) != 3:
+        raise ValueError("Duplicate Pokedex species, including alternate/shadow forms")
+    return team
+
+
+def team_json(team):
+    return [b.json() for b in team]
+
+
+def modeled_member(catalog, build, cpms):
+    p = catalog.species[build.species_id]
+    if (build.species_id in SPECIAL_STATE_FORMS or p.get("formChange") or
+            p.get("extraChargedMoves") or "mega" in p.get("tags", ()) or
+            p.get("nativeStatBuffs")):
+        raise SpecialMechanicRequired("Special form requires independently verified state adapter")
+    stats = (best_legal_level(p, build.ivs, cpms) if build.ivs is not None
+             else representative_stats(p, cpms))
+    if (stats is None or stats.cp > 1500 or stats.level > 50 or
+            stats.level < p.get("levelFloor", 1)):
+        raise SpecialMechanicRequired("No valid <=1500 CP, <=level-50 reference build")
+    fighter = Combatant(build.species_id, tuple(p["types"]), stats.attack,
+                        stats.defense, stats.hp, stats.hp,
+                        shadow="shadow" in p.get("tags", ()))
+    return Member(fighter, Move.from_gm(catalog.moves[build.fast_move]),
+                  tuple(Move.from_gm(catalog.moves[m]) for m in build.charged_moves))
+
+
+def make_side(catalog, team, cpms):
+    return SideState(tuple(modeled_member(catalog, b, cpms) for b in team))
+
+
+def source_pool(catalog, species=None):
+    """Count every source loadout, reporting explicit model exclusions separately."""
+    ids = sorted(catalog.species) if species is None else species
+    if (type(ids) is not list or not ids or len(set(ids)) != len(ids) or
+            any(type(s) is not str or s not in catalog.species for s in ids)):
+        raise ValueError("candidate_species must contain distinct exact source forms")
+    cpms = load_reference_cpm()
+    groups = defaultdict(list)
+    census = []
+    for sid in ids:
+        p = catalog.species[sid]
+        ncharges = len(set(p["chargedMoves"]))
+        total = len(set(p["fastMoves"])) * (ncharges + ncharges * (ncharges - 1) // 2)
+        supported = []
+        errors = Counter()
+        # Avoid materializing Smeargle's enormous pool simply to reject its route.
+        if (sid in SPECIAL_STATE_FORMS or p.get("formChange") or
+                p.get("extraChargedMoves") or "mega" in p.get("tags", ()) or p.get("nativeStatBuffs")):
+            errors["special_state_adapter_unverified"] = total
+        else:
+            for fast in sorted(set(p["fastMoves"])):
+                charges = sorted(set(p["chargedMoves"]))
+                for pair in (*((m,) for m in charges), *combinations(charges, 2)):
+                    build = Build(sid, fast, pair)
+                    try:
+                        modeled_member(catalog, build, cpms)
+                    except (ValueError, SpecialMechanicRequired) as exc:
+                        errors[str(exc)] += 1
+                    else:
+                        supported.append(build)
+        groups[p.get("dex", sid)].extend(supported)
+        census.append({"species_id": sid, "source_loadouts": total,
+                       "modelable_loadouts": len(supported), "exceptions": dict(errors),
+                       "source_released_flag": p.get("released")})
+    return dict((k, v) for k, v in groups.items() if v), census
+
+
+def _elementary(weights, degree):
+    values = [1] + [0] * degree
+    for weight in weights:
+        for k in range(degree, 0, -1):
+            values[k] += values[k - 1] * weight
+    return values[degree]
+
+
+def search_candidates(catalog, request):
+    """Exhaust small spaces; reproducibly explore larger ones without rank pruning."""
+    limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
+    seed = count(request.get("search_seed", 0), 0, 2**31 - 1, "search_seed")
+    groups, census = source_pool(catalog, request.get("candidate_species"))
+    anchors = request.get("anchors", [])
+    if type(anchors) is not list or len(anchors) > 3:
+        raise ValueError("anchors must be an array with at most three members")
+    fixed, movable = {}, []
+    anchor_choices = []
+    anchor_dex = []
+    cpms = load_reference_cpm()
+    for row in anchors:
+        obj(row, {"species_id", "fast_move", "charged_moves", "ivs", "slot", "lock_moves"}, {"species_id"})
+        if type(row.get("lock_moves", False)) is not bool:
+            raise ValueError("lock_moves must be an explicit boolean")
+        sid = text_id(row["species_id"])
+        if sid not in catalog.species:
+            raise ValueError("Unknown anchored species: " + sid)
+        dex = catalog.species[sid].get("dex", sid)
+        if dex in anchor_dex:
+            raise ValueError("Duplicate anchored Pokedex species")
+        anchor_dex.append(dex)
+        if sid not in {c["species_id"] for c in census}:
+            raise ValueError("An anchor is outside candidate_species")
+        if "ivs" in row or row.get("lock_moves") is True:
+            if not {"fast_move", "charged_moves"} <= set(row):
+                raise ValueError("IV anchors require an exact moveset")
+            build = parse_build(catalog, {k: v for k, v in row.items() if k not in {"slot", "lock_moves"}})
+            modeled_member(catalog, build, cpms)
+            options = [build]
+        else:
+            charges = row.get("charged_moves", [])
+            if (type(charges) is not list or len(charges) > 2 or
+                    any(type(x) is not str for x in charges) or len(set(charges)) != len(charges)):
+                raise ValueError("Anchored charged moves must be an array of up to two distinct IDs")
+            options = [b for b in groups.get(dex, ()) if b.species_id == sid and
+                       (row.get("fast_move") is None or b.fast_move == row["fast_move"]) and
+                       set(charges) <= set(b.charged_moves)]
+        if not options:
+            raise ValueError("Anchor has no modeled source loadout: " + sid)
+        index = len(anchor_choices)
+        anchor_choices.append(options)
+        if "slot" in row:
+            slot = count(row["slot"], 0, 2, "anchor slot")
+            if slot in fixed:
+                raise ValueError("Duplicate fixed anchor position")
+            fixed[slot] = index
+        else:
+            movable.append(index)
+    others = {k: v for k, v in groups.items() if k not in anchor_dex}
+    missing = 3 - len(anchor_choices)
+    space = (_elementary([len(v) for v in others.values()], missing) *
+             factorial(3 - len(fixed)))
+    for options in anchor_choices:
+        space *= len(options)
+    if not space:
+        raise ValueError("At least three distinct modeled species are needed")
+    def order_teams(chosen):
+        free = [i for i in range(3) if i not in fixed]
+        for perm in permutations([chosen[i] for i in range(len(chosen)) if i not in fixed.values()]):
+            team = [None] * 3
+            for slot, idx in fixed.items():
+                team[slot] = chosen[idx]
+            for slot, member in zip(free, perm):
+                team[slot] = member
+            yield tuple(team)
+    candidates = []
+    if space <= limit:
+        for chosen_anchors in product(*anchor_choices):
+            for dexes in combinations(others, missing):
+                for extra in product(*(others[k] for k in dexes)):
+                    candidates.extend(order_teams((*chosen_anchors, *extra)))
+        method = "exhaustive_within_declared_modelable_pool"
+    else:
+        rng, seen = Random(seed), set()
+        # Species-balanced sampling keeps rare/off-meta species eligible without
+        # million-moveset Smeargle pools dominating the draw. It is not a meta prior.
+        for _ in range(limit * 100):
+            chosen = tuple(rng.choice(v) for v in anchor_choices)
+            dexes = rng.sample(list(others), missing)
+            chosen += tuple(rng.choice(others[k]) for k in dexes)
+            ordered = list(order_teams(chosen))
+            team = rng.choice(ordered)
+            if team not in seen:
+                seen.add(team)
+                candidates.append(team)
+            if len(candidates) == limit:
+                break
+        method = "seeded_species_balanced_sample_no_popularity_or_roster_filter"
+    return candidates, {
+        "method": method, "search_seed": seed,
+        "declared_source_forms": len(census), "all_pinned_source_forms": len(catalog.species),
+        "source_loadouts_in_declared_pool": sum(r["source_loadouts"] for r in census),
+        "modelable_ordered_team_hypotheses": space,
+        "evaluated_candidate_teams": len(candidates),
+        "exhaustive_in_declared_modelable_pool": len(candidates) == space,
+        "exhaustive_in_all_source_forms": False,
+        "census": census,
+        "iv_assumption": "published_source_reference_except_explicit_IV_anchors",
+        "no_claim_of_all_IV_or_special_form_search": True,
+    }
+
+
+def review_candidates(catalog, request):
+    team = parse_team(catalog, request["team"])
+    limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
+    locks = request.get("locked_slots", [])
+    if type(locks) is not list or len(set(locks)) != len(locks):
+        raise ValueError("locked_slots must be an array of distinct positions")
+    for slot in locks:
+        count(slot, 0, 2, "locked slot")
+    candidates, edits = [team], {digest(team_json(team)): {"kind": "original"}}
+    alternatives = request.get("alternatives")
+    if alternatives is not None:
+        if type(alternatives) is not list or len(alternatives) > 199:
+            raise ValueError("alternatives must be an array of at most 199 exact teams")
+        proposals = [(parse_team(catalog, x), "explicit_alternative") for x in alternatives]
+    else:
+        proposals = [(p, "team_order") for p in permutations(team) if p != team]
+        for slot, b in enumerate(team):
+            p = catalog.species[b.species_id]
+            for fast in sorted(set(p["fastMoves"])):
+                if fast != b.fast_move:
+                    new = list(team)
+                    new[slot] = Build(b.species_id, fast, b.charged_moves, b.ivs)
+                    proposals.append((tuple(new), "fast_move"))
+            for index in range(len(b.charged_moves)):
+                for move in sorted(set(p["chargedMoves"]) - set(b.charged_moves)):
+                    charges = list(b.charged_moves)
+                    charges[index] = move
+                    new = list(team)
+                    new[slot] = Build(b.species_id, b.fast_move, tuple(sorted(charges)), b.ivs)
+                    proposals.append((tuple(new), "charged_move"))
+            if len(b.charged_moves) == 1:
+                for move in sorted(set(p["chargedMoves"]) - set(b.charged_moves)):
+                    new = list(team)
+                    new[slot] = Build(b.species_id, b.fast_move, tuple(sorted((*b.charged_moves, move))), b.ivs)
+                    proposals.append((tuple(new), "charged_slot_add"))
+        if "candidate_species" in request:
+            groups, _ = source_pool(catalog, request["candidate_species"])
+            for slot in range(3):
+                for choices in groups.values():
+                    for build in choices:
+                        if species_key(catalog, build) in {species_key(catalog, b) for b in team}:
+                            continue
+                        new = list(team)
+                        new[slot] = build
+                        proposals.append((tuple(new), "species_replacement"))
+    available = []
+    seen = {team}
+    for candidate, kind in proposals:
+        if candidate in seen or any(candidate[s] != team[s] for s in locks):
+            continue
+        seen.add(candidate)
+        available.append((candidate, kind))
+    # Round-robin edit kinds prevents the budget being consumed by positions alone.
+    groups = defaultdict(list)
+    for candidate, kind in available:
+        groups[kind].append(candidate)
+    rng = Random(count(request.get("search_seed", 0), 0, 2**31 - 1, "search_seed"))
+    for values in groups.values():
+        rng.shuffle(values)
+    while len(candidates) < limit and any(groups.values()):
+        for kind in sorted(groups):
+            if groups[kind] and len(candidates) < limit:
+                candidate = groups[kind].pop()
+                candidates.append(candidate)
+                edits[digest(team_json(candidate))] = {"kind": kind}
+    return candidates, {"method": "paired_submitted_team_review",
+                        "original_team_preserved": True,
+                        "declared_edit_hypotheses": len(available),
+                        "evaluated_candidate_teams": len(candidates),
+                        "exhaustive_in_declared_edit_pool": len(candidates) == len(available) + 1,
+                        "edits": edits}
+
+
+def parse_scenarios(catalog, raw):
+    if type(raw) is not list or not 1 <= len(raw) <= 30:
+        raise ValueError("Provide 1..30 complete explicit opponent scenarios")
+    scenarios, ids = [], set()
+    for row in raw:
+        obj(row, {"id", "team", "weight", "basis", "source_ref", "evidence"}, {"id", "team", "basis"})
+        sid = text_id(row["id"])
+        if sid in ids:
+            raise ValueError("Duplicate scenario ID")
+        ids.add(sid)
+        if row["basis"] not in {"hypothesis", "adversarial", "observed_complete_team"}:
+            raise ValueError("Scenario basis must be explicit")
+        if row["basis"] == "observed_complete_team":
+            text_id(row.get("source_ref"))
+        weight = row.get("weight", 1)
+        if type(weight) not in (int, float) or not isfinite(weight) or not 0 < weight <= 1e6:
+            raise ValueError("Positive finite scenario weight required")
+        if "source_ref" in row:
+            text_id(row["source_ref"])
+        scenarios.append((sid, parse_team(catalog, row["team"]), weight, row["basis"]))
+    return scenarios
+
+
+def policy_names(value):
+    if (type(value) is not list or not 1 <= len(value) <= len(POLICIES) or
+            any(type(x) is not str or x not in POLICIES for x in value) or len(set(value)) != len(value)):
+        raise ValueError("Choose distinct named non-oracle research policies")
+    return value
+
+
+def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms):
+    from dataclasses import replace
+    try:
+        a, b = make_side(catalog, own, cpms), make_side(catalog, opponent, cpms)
+        trace = run_battle(a, b, replace(POLICIES[pa], cmp_tie=tie), POLICIES[pb],
+                           chance_seed=seed, max_turns=cap)
+    except SpecialMechanicRequired as exc:
+        return {"status": "unsupported", "reason": str(exc), "utility": None,
+                "events": [], "eligible_for_strategic_ranking": False}
+    utility = (1 if trace.winner == "a" else 0 if trace.winner == "b"
+               else .5 if trace.reason == "faint" else None)
+    return {"status": "resolved" if utility is not None else "incomplete",
+            "reason": trace.reason, "winner": trace.winner, "utility": utility,
+            "turns": trace.turns, "events": list(trace.events),
+            "remaining_hp": {"a": [m.combatant.hp for m in trace.a.members],
+                             "b": [m.combatant.hp for m in trace.b.members]},
+            "eligible_for_strategic_ranking": trace.eligible_for_strategic_ranking}
+
+
+def _bounds(cells):
+    total = sum(c["weight"] for c in cells)
+    return [sum(c["weight"] * (c["result"]["utility"] if c["result"]["utility"] is not None else edge)
+                for c in cells) / total for edge in (0, 1)]
+
+
+def experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None):
+    """Run an auditable finite experimental comparison. No roster or human prior."""
+    if engine_fingerprint() != _LOADED_ENGINE_SHA256:
+        raise ValueError("Engine files changed after import; restart Python before running experiments")
+    obj(request, {"mode", "format_id", "cp_cap", "team", "alternatives", "anchors", "locked_slots",
+                  "candidate_species", "max_candidates", "search_seed", "scenarios", "own_policies",
+                  "opponent_policies", "seeds", "max_turns", "max_battles"},
+        {"mode", "format_id", "scenarios"})
+    text_id(request["format_id"])
+    if request.get("cp_cap", 1500) != 1500 or type(request.get("cp_cap", 1500)) is not int:
+        raise ValueError("Only the explicit 1500-CP research adapter is supported")
+    if request["mode"] not in {"search", "review"}:
+        raise ValueError("mode must be search or review")
+    if request["mode"] == "search" and any(k in request for k in ("team", "alternatives", "locked_slots")):
+        raise ValueError("Open/anchored search cannot take a submitted team")
+    if request["mode"] == "review" and ("team" not in request or "anchors" in request):
+        raise ValueError("Review requires a team; use locked_slots to preserve exact members")
+    scenarios = parse_scenarios(catalog, request["scenarios"])
+    own_policies = policy_names(request.get("own_policies", ["protect_cheap", "bank_then_throw"]))
+    opponent_policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
+    seeds = request.get("seeds", [0, 1])
+    if type(seeds) is not list or not 1 <= len(seeds) <= 20 or len(set(seeds)) != len(seeds):
+        raise ValueError("seeds must be an array of 1..20 distinct integers")
+    for seed in seeds:
+        count(seed, 0, 2**31 - 1, "chance seed")
+    cap = count(request.get("max_turns", 900), 1, 1800, "max_turns")
+    budget = count(request.get("max_battles", 5000), 1, 100000, "max_battles")
+    candidates, coverage = (search_candidates(catalog, request) if request["mode"] == "search"
+                            else review_candidates(catalog, request))
+    estimated = len(candidates) * len(scenarios) * len(own_policies) * len(opponent_policies) * len(seeds) * 2
+    if estimated > budget:
+        raise ValueError(f"Battery requires {estimated} cells, exceeding max_battles={budget}; reduce the declared battery")
+    deps = dependencies(catalog)
+    cpms = load_reference_cpm()
+    scenario_total = sum(s[2] for s in scenarios)
+    cells_per_scenario = len(own_policies) * len(opponent_policies) * len(seeds) * 2
+    all_cells, rows = [], []
+    done = 0
+    for team in candidates:
+        cells = []
+        for (sid, opponent, weight, basis), pa, pb, seed, tie in product(
+                scenarios, own_policies, opponent_policies, seeds, ("a", "b")):
+            if cancelled is not None and cancelled():
+                raise InterruptedError("Experiment cancelled; completed cells remain reusable")
+            key = digest({"dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
+                          "pa": pa, "pb": pb, "seed": seed, "tie": tie, "cap": cap})
+            result = cache.get(key) if cache is not None else None
+            if result is None:
+                result = battle_cell(catalog, team, opponent, pa, pb, seed, tie, cap, cpms)
+                if cache is not None:
+                    cache.put(key, result)
+            cells.append({"scenario_id": sid, "own_policy": pa, "opponent_policy": pb,
+                          "seed": seed, "cmp_tie": tie, "weight": weight / scenario_total / cells_per_scenario,
+                          "result": result})
+            done += 1
+            if progress is not None:
+                progress(done, estimated)
+        policies = {}
+        for pa in own_policies:
+            chosen = [c for c in cells if c["own_policy"] == pa]
+            adversarial = {pb: _bounds([c for c in chosen if c["opponent_policy"] == pb])
+                           for pb in opponent_policies}
+            policies[pa] = {"battery_utility_bounds": _bounds(chosen),
+                            "opponent_policy_bounds": adversarial,
+                            "worst_opponent_policy_lower_bound": min(b[0] for b in adversarial.values())}
+        best = max(own_policies, key=lambda p: (policies[p]["worst_opponent_policy_lower_bound"],
+                                               policies[p]["battery_utility_bounds"][0], p))
+        best_cells = [c for c in cells if c["own_policy"] == best]
+        bounds = _bounds(best_cells)
+        failures = [c for c in best_cells if c["result"]["utility"] == 0]
+        identifier = digest(team_json(team))
+        rows.append({"team_id": identifier, "team": team_json(team),
+                     "best_tested_policy": best, "policy_results": policies,
+                     "battery_utility_bounds": bounds,
+                     "robust_tested_policy_lower_bound": policies[best]["worst_opponent_policy_lower_bound"],
+                     "resolved_cells": sum(c["result"]["status"] == "resolved" for c in cells),
+                     "total_cells": len(cells),
+                     "unresolved_reasons": dict(Counter(c["result"]["reason"] for c in cells
+                                                        if c["result"]["status"] != "resolved")),
+                     "scenario_bounds": {sid: _bounds([c for c in best_cells if c["scenario_id"] == sid])
+                                         for sid, *_ in scenarios},
+                     "playbook": {"policy": asdict(POLICIES[best]), "status": "research_policy_description",
+                                  "human_execution_quality_verified": False},
+                     "failure_examples": failures[:2],
+                     "eligible_for_strategic_ranking": False})
+        all_cells.append(cells)
+    if request["mode"] == "review":
+        baseline = all_cells[0]
+        for row, cells in zip(rows, all_cells):
+            total = sum(c["weight"] for c in cells)
+            paired = []
+            for a, b in zip(baseline, cells):
+                ua, ub = a["result"]["utility"], b["result"]["utility"]
+                paired.append((a["weight"], (ub if ub is not None else 0) - (ua if ua is not None else 1),
+                               (ub if ub is not None else 1) - (ua if ua is not None else 0)))
+            row["paired_delta_bounds_vs_original_same_policy"] = (
+                [0, 0] if row is rows[0] else
+                [sum(p[0] * p[i] for p in paired) / total for i in (1, 2)])
+            row["edit"] = coverage["edits"][row["team_id"]]
+        original_id = rows[0]["team_id"]
+    else:
+        original_id = None
+    rows.sort(key=lambda r: (-r["robust_tested_policy_lower_bound"],
+                            -r["battery_utility_bounds"][0], r["team_id"]))
+    if dependencies(catalog) != deps:
+        raise ValueError("Dependencies changed during the experiment; refusing a mixed-version report")
+    return {
+        "status": "experimental_full_team_comparison", "format_id": request["format_id"],
+        "run_id": digest({"request": request, "dependencies": deps}),
+        "dependencies": deps, "request": request, "coverage": coverage,
+        "original_team_id": original_id, "results": rows,
+        "battery_cells": done, "cache": {"hits": cache.hits, "misses": cache.misses} if cache else None,
+        "scenario_weight_basis": "caller_declared_sensitivity_weights_not_GBL_population_probabilities",
+        "human_behavior_model_used": False, "ownership_overlay_loaded": False,
+        "live_format_legality_verified": False, "eligible_for_strategic_ranking": False,
+        "limits": ["Ordered only by performance in the declared experimental battery, not live GBL strength.",
+                   "Utility is win=1, tie=0.5, loss=0; unresolved cells span 0..1. Bounds are not confidence intervals.",
+                   "Own policy is selected on this battery; an independent later holdout is required.",
+                   "Named policies are sensitivity hypotheses, not calibrated human frequencies.",
+                   "Reference IVs and selected scenario moves are explicit assumptions; hidden teams are not inferred.",
+                   "Search is bounded; coverage and unsupported forms are reported. No optimality claim.",
+                   "2026 real-game trajectory parity and current release/move legality remain unverified."],
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Reproducible full-team research experiments")
+    parser.add_argument("--request", required=True)
+    parser.add_argument("--db", default=str(Path.home() / ".cache/countercurrent/experiments.sqlite3"))
+    parser.add_argument("--output")
+    args = parser.parse_args(argv)
+    request = json.loads(Path(args.request).read_text())
+    with ExperimentCache(args.db) as cache:
+        result = experiment_request(Catalog.pinned(), request, cache=cache)
+    rendered = json.dumps(result, indent=2, allow_nan=False)
+    if args.output:
+        from .today_log import _private_path
+        path = _private_path(args.output)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(rendered + "\n", encoding="utf-8")
+        path.chmod(0o600)
+    else:
+        print(rendered)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

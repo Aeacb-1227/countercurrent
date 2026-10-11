@@ -1,0 +1,186 @@
+from datetime import date
+import http.client
+import json
+from pathlib import Path
+import tempfile
+import threading
+import time
+import unittest
+
+from countercurrent.app import Application, make_server
+from countercurrent.catalog import Catalog
+from countercurrent.learning_report import behavior_report
+
+
+TEAM = [
+    {"species_id": "quagsire", "fast_move": "MUD_SHOT", "charged_moves": ["AQUA_TAIL", "STONE_EDGE"]},
+    {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["ROCK_SLIDE", "SUPER_POWER"]},
+    {"species_id": "altaria", "fast_move": "DRAGON_BREATH", "charged_moves": ["SKY_ATTACK", "DRAGON_PULSE"]},
+]
+
+
+class LocalAppTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.app = Application(cls.temp.name)
+        cls.server = make_server(cls.app, 0)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.app.close()
+        cls.temp.cleanup()
+
+    def http(self, path, payload=None, *, token=True, headers=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=10)
+        hs = {"X-Countercurrent-Token": self.app.token} if token else {}
+        if payload is not None:
+            hs["Content-Type"] = "application/json"
+        hs.update(headers or {})
+        conn.request("GET" if payload is None else "POST", path,
+                     body=json.dumps(payload) if payload is not None else None, headers=hs)
+        response = conn.getresponse()
+        body = response.read()
+        info = dict(response.getheaders())
+        code = response.status
+        conn.close()
+        return code, info, body
+
+    def api(self, path, payload=None):
+        status, _, body = self.http(path, payload)
+        self.assertEqual(status, 200, body)
+        return json.loads(body)
+
+    def test_dashboard_assets_and_complete_catalog(self):
+        for route in ("/", "/app.css", "/app.js"):
+            status, headers, body = self.http(route, token=False)
+            self.assertEqual(status, 200)
+            self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
+            self.assertNotIn(b"__SESSION_TOKEN__", body)
+        result = self.api("/api/catalog")
+        self.assertEqual(len(result["species"]), 1751)
+        self.assertEqual(len(result["moves"]), 352)
+
+    def test_private_routes_require_session_token_and_same_origin(self):
+        for route in ("/api/catalog", "/api/log", "/api/status"):
+            self.assertEqual(self.http(route, token=False)[0], 403)
+        self.assertEqual(self.http("/api/status", headers={"Host": "attacker.example"})[0], 403)
+        self.assertEqual(self.http("/api/status", headers={"Origin": "https://attacker.example"})[0], 403)
+
+    def test_no_arbitrary_file_read_or_unknown_write(self):
+        self.assertEqual(self.http("/../../README.md")[0], 404)
+        self.assertEqual(self.http("/api/unknown", {"filename": "/etc/passwd"})[0], 400)
+
+    def test_pressure_audit_tradeoffs_and_traits_connected(self):
+        audit = self.api("/api/audit", {"format_id": "great-hypothesis", "team": TEAM, "threats": ["quagsire"]})
+        self.assertFalse(audit["eligible_for_strategic_ranking"])
+        trade = self.api("/api/tradeoff", {"species_id": "dunsparce",
+                         "left": {"fast_move": "BITE", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]},
+                         "right": {"fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]}})
+        self.assertIn("fast_one_turn", trade["lost_move_specific_traits_with_right"])
+        self.assertEqual(trade["metric_deltas_descriptive_only"]["first_charge_turns"]["left"], 10)
+        self.assertEqual(trade["metric_deltas_descriptive_only"]["first_charge_turns"]["right"], 12)
+        traits = self.api("/api/traits", {"mode": "species", "species_id": "quagsire"})
+        self.assertEqual(traits["results"][0]["species_id"], "quagsire")
+
+    def test_async_experiment_end_to_end(self):
+        result = self.api("/api/experiment", {"mode": "review", "format_id": "great-hypothesis",
+                          "team": TEAM, "alternatives": [], "max_candidates": 1,
+                          "scenarios": [{"id": "mirror", "team": TEAM, "basis": "hypothesis"}],
+                          "own_policies": ["protect_cheap"], "opponent_policies": ["protect_cheap"], "seeds": [0]})
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            job = self.api("/api/jobs/" + result["job_id"])
+            if job["status"] in {"complete", "failed"}:
+                break
+            time.sleep(.02)
+        self.assertEqual(job["status"], "complete", job)
+        self.assertEqual(job["result"]["results"][0]["battery_utility_bounds"], [.5, .5])
+        self.assertFalse(job["result"]["eligible_for_strategic_ranking"])
+
+    def test_bad_job_is_reported_without_crashing_server(self):
+        result = self.api("/api/experiment", {"mode": "bogus"})
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            job = self.api("/api/jobs/" + result["job_id"])
+            if job["status"] == "failed":
+                break
+            time.sleep(.02)
+        self.assertEqual(job["status"], "failed")
+        self.assertTrue(job["error"])
+        self.assertEqual(self.http("/api/status")[0], 200)
+
+    def test_journal_saves_only_seen_opponents_and_exact_moves(self):
+        result = self.api("/api/log", {"observed_date": "2026-10-10", "format_id": "journal-test",
+                          "your_team": [b["species_id"] for b in TEAM],
+                          "your_movesets": [[b["fast_move"], *b["charged_moves"]] for b in TEAM],
+                          "opponents_seen": ["quagsire"], "result": "L"})
+        report = self.api("/api/log?format_id=journal-test")
+        self.assertEqual(report["records"][0]["opponents_seen"], ["quagsire"])
+        self.assertEqual(report["report"]["distinct_battles"], 1)
+        self.assertIsNone(report["report"]["observed_team_win_share"])
+        self.assertEqual((Path(self.temp.name) / "battles.private.jsonl").stat().st_mode & 0o777, 0o600)
+        self.api("/api/log-delete", {"battle_id": result["battle"]["battle_id"]})
+        self.assertEqual(self.api("/api/log?format_id=journal-test")["records"], [])
+
+    def test_replay_keeps_future_reveal_out_of_prior_decision(self):
+        result = self.api("/api/replay", {"battle_id": "fictional", "observed_date": "2026-10-10",
+                          "format_id": "great-hypothesis", "source_kind": "synthetic", "events": [
+                              {"turn": 0, "kind": "opponent_reveal", "opponent_seen_index": 0, "species_id": "quagsire"},
+                              {"turn": 4, "kind": "decision", "choice": "shield"},
+                              {"turn": 5, "kind": "opponent_reveal", "opponent_seen_index": 1, "species_id": "melmetal"}]})
+        self.assertEqual(result["decisions"][0]["known_opponent_by_first_sighting"], ["quagsire", None, None])
+
+
+class LearningIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = Catalog.pinned()
+
+    def request(self):
+        return {"kind": "shield", "records": [], "reviewed": True, "permission_to_analyze": True,
+                "scope": {"format_id": "great-hypothesis", "league": "great", "source_kind": "firsthand",
+                          "role": "opponent", "as_of": "2026-10-10"}}
+
+    def test_empty_evidence_abstains(self):
+        result = behavior_report(self.catalog, self.request())
+        self.assertEqual(result["evaluation"]["status"], "insufficient_evidence")
+        self.assertFalse(result["automatic_training_enabled"])
+
+    def test_training_permission_cannot_be_a_truthy_string(self):
+        raw = self.request()
+        raw["permission_to_analyze"] = "true"
+        with self.assertRaises(ValueError):
+            behavior_report(self.catalog, raw)
+
+    def test_reviewed_real_events_score_later_battles_not_future_labels(self):
+        raw = self.request()
+        raw["scope"]["as_of"] = "2026-12-01"
+        raw["scope"]["max_age_days"] = 365
+        from datetime import timedelta
+        for i in range(50):
+            raw["records"].append({"source": "explicit-test-fixture", "battle_id": str(i), "event_id": "1",
+                "date": (date(2026, 10, 1) + timedelta(days=i)).isoformat(), "format_id": "great-hypothesis",
+                "league": "great", "source_kind": "firsthand", "role": "opponent", "defender": "quagsire",
+                "attacker": "melmetal", "shields_available": 2, "action": "shield" if i % 2 else "no_shield"})
+        result = behavior_report(self.catalog, raw)
+        self.assertEqual(result["selected_events"], 50)
+        self.assertEqual(result["evaluation"]["status"], "evaluated_on_held_out_sample")
+        self.assertFalse(result["population_calibration_verified"])
+
+    def test_mixed_scope_is_filtered_before_scoring(self):
+        raw = self.request()
+        raw["records"] = [{"source": "fixture", "battle_id": "1", "event_id": "1", "date": "2026-10-09",
+                "format_id": "another-format", "league": "great", "source_kind": "firsthand", "role": "opponent",
+                "defender": "quagsire", "attacker": "melmetal", "shields_available": 2, "action": "shield"}]
+        result = behavior_report(self.catalog, raw)
+        self.assertEqual(result["input_events"], 1)
+        self.assertEqual(result["selected_events"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

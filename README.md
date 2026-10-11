@@ -4,7 +4,38 @@
 
 Countercurrent aims to build consistently effective teams from verified mechanics, observed player decisions, full 3v3 simulations, and the owner's Pokémon collection. Popularity and PvPoke rank are **not** species exclusion rules. Novelty is not a goal in itself: uncommon moves and Pokémon must demonstrate value against realistic counterplay.
 
-**Status:** Research and data infrastructure is functional; **human-behavior calibration and production-grade team optimization are not completed**. Nothing in the current repository establishes a dependable ladder win-rate prediction or an automatically optimal team.
+**Status:** A runnable local dashboard and full-team experimental search/review workflow are available. **Independent real-game validation, human-behavior calibration, and production-grade strategic optimization remain incomplete.** Nothing in this repository establishes a dependable ladder win-rate prediction or an automatically optimal team.
+
+## Start the application
+
+With Python 3.12+, from this repository:
+
+```bash
+python -m countercurrent
+```
+
+Open **http://127.0.0.1:8765** on the same device. No package installation,
+API key or external service is required. The dashboard connects team review,
+open/anchored discovery, mechanical pressure audits, trait searches, moveset
+tradeoffs, hindsight-free replay, reviewed human-evidence evaluation and a
+private battle journal. Nothing is inferred about the owner's collection.
+
+The Team Lab runs actual full 3v3 experimental trajectories across exact
+opponents, diverse named policies, chance seeds and both CMP tie branches.
+It retains the submitted team, compares edits using the same battery, records
+unsupported/incomplete trajectories as uncertainty, and provides a resumable,
+dependency-hashed cell cache. Large searches explicitly disclose their budget;
+small declared modelable pools can be exhausted. The ordered results describe
+**performance only inside the declared experimental battery**, not verified
+GBL strength, optimality or human win probabilities.
+
+See [application guide and reproducible CLI examples](docs/RUNNING_COUNTERCURRENT.md)
+and [delivery status and outstanding evidence gates](docs/DELIVERY_STATUS.md).
+
+The dashboard is loopback-only; it is not a deployed site or native mobile app.
+Data remain outside the repository. Browser rendering has not been visually
+verified in the development environment; HTTP integration and static JavaScript
+checks cover the connected software workflow.
 
 ## What works today
 
@@ -545,3 +576,4 @@ See [roster and move verification](docs/ROSTER_AND_BUILD_PRIORITIES.md) and
 GitHub scheduled workflows must be merged to the default branch before automatic schedules run. They can run late or be skipped. This is a maintained software project, not continuous processing inside a ChatGPT conversation.
 
 Source data and reference material from [PvPoke](https://github.com/pvpoke/pvpoke), copyright its contributors under the MIT license. See `third_party/PVPOKE_LICENSE.txt`.
+

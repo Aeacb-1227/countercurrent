@@ -1,5 +1,28 @@
 # START HERE — Countercurrent project handoff
 
+## New software checkpoint: connected local research application
+
+Read [delivery status](docs/DELIVERY_STATUS.md) and [application guide](docs/RUNNING_COUNTERCURRENT.md) first.
+Run `python -m countercurrent` to start the dependency-free local dashboard.
+A runnable full-3v3 experiment engine now supports source-based open/anchored
+search, exact submitted-team edit comparisons, diverse non-oracle policies,
+explicit finite budgets/coverage, reusable dependency-hashed cache cells,
+and frozen-policy new-scenario evaluation without reselecting policies on tests.
+The dashboard also connects source traits/loadout tradeoffs, decision replay,
+scoped human-evidence heldout baselines and a private personal battle journal.
+
+This is a **research software implementation**, not a certified strategic
+optimizer or proof of the project's complete competitive-intelligence mission.
+The ranking eligibility guard remains false. Source/CPM truth, current legality,
+2026 live-game parity, human calibration, exceptional routes, investment
+priorities and native mobile deployment retain their separate acceptance gates.
+No user roster or account history is imported. Browser access remained blocked by a saved permission setting;
+visual UI validation remains unchecked. Core HTTP integration and static JS
+checks are available in CI. Existing unresolved issues must not be closed merely
+because this implementation ships.
+
+Historical engineering checkpoints below are retained; refresh live main and CI.
+
 **Updated: October 10, 2026.** This is the durable cross-chat project memory.
 Repository: https://github.com/Aeacb-1227/countercurrent (private; owner Aeacb-1227).
 Read this, README.md, docs/ENGINE_DESIGN.md, docs/AUDIT_2026-10-09.md,
@@ -633,3 +656,4 @@ recency and simulator bias: audit and disclose rather than claim zero bias.
 > tests, traceable empirical data, privacy and reviewable pull requests.
 > Continue the earliest unfinished high-value milestone; report test results
 > and limits without inventing competitive accuracy.
+

@@ -16,3 +16,6 @@ jobs:
       - name: Run migrated mechanical tests
         working-directory: research_engine
         run: python -m unittest discover -p 'test_*.py' -v
+      - name: Check dashboard JavaScript syntax
+        run: node --check countercurrent/web/app.js
+

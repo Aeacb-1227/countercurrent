@@ -11,8 +11,14 @@ from itertools import product
 from math import isfinite
 from typing import Iterable, Mapping, Optional, Sequence
 
-from contextual_battle_features import OpponentScenario
-from meta_response_model import MetaResponseModel, OpponentTeamScenario
+if __package__:
+    from .contextual_battle_features import OpponentScenario
+else:
+    from contextual_battle_features import OpponentScenario
+if __package__:
+    from .meta_response_model import MetaResponseModel, OpponentTeamScenario
+else:
+    from meta_response_model import MetaResponseModel, OpponentTeamScenario
 
 
 @dataclass(frozen=True)
