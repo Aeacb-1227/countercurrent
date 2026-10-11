@@ -22,8 +22,10 @@ else:
     )
 if __package__:
     from .scenario_policy_battery import Policy
+    from .observable_policy import OwnMember, PolicyView, choose_charge, choose_replacement
 else:
     from scenario_policy_battery import Policy
+    from observable_policy import OwnMember, PolicyView, choose_charge, choose_replacement
 if __package__:
     from .special_mechanics_state import (
         AegislashFormStats, AegislashHandler, AegislashState,
@@ -163,7 +165,22 @@ def _oracle_assumptions(policy_a: Policy, policy_b: Policy) -> tuple[str, ...]:
     return tuple(assumptions)
 
 
-def _charged_choice(side: SideState, policy: Policy) -> Optional[Move]:
+def _policy_view(side: SideState, other: SideState) -> PolicyView:
+    # Only the current living opponent's typing and shared shield count cross
+    # this boundary. Exact opponent HP/IVs/energy/moves and bench never do.
+    if (any(m.special_state is not None for m in side.members)
+            or other.current.special_state is not None):
+        raise SpecialMechanicRequired("observable policy requires ordinary form states")
+    return PolicyView(tuple(OwnMember(m.combatant.types, m.combatant.hp,
+                                     m.combatant.max_hp, m.combatant.energy,
+                                     m.fast, m.charged) for m in side.members),
+                      side.active,
+                      other.current.combatant.types if other.current.combatant.hp > 0 else None,
+                      other.shields)
+
+
+def _charged_choice(side: SideState, policy: Policy,
+                    view: PolicyView | None = None) -> Optional[Move]:
     ready = sorted((m for m in side.current.charged
                     if side.current.combatant.energy >= m.energy_cost),
                    key=lambda m: (m.energy_cost, m.move_id))
@@ -175,6 +192,10 @@ def _charged_choice(side: SideState, policy: Policy) -> Optional[Move]:
         # Aegislash Blade and Shield forms can have different energy gains.
         if side.current.combatant.energy < max(m.energy_cost for m in side.current.charged) + fast_gain:
             return None
+    if policy.charge == "typed_pressure":
+        if view is None:
+            raise ValueError("typed-pressure charge requires an observable policy view")
+        return choose_charge(view)
     return ready[0] if policy.charge == "cheap" else ready[-1]
 
 
@@ -197,10 +218,15 @@ def _shield(side: SideState, policy: Policy, incoming: Move, target: Combatant, 
     raise ValueError("unknown shield policy")
 
 
-def _forced(side: SideState) -> SideState:
+def _forced(side: SideState, policy: Policy | None = None,
+            view: PolicyView | None = None) -> SideState:
     if side.current.combatant.hp > 0:
         return side
     remaining = [i for i in side.remaining if i != side.active]
+    if remaining and policy is not None and policy.replacement == "typed_pressure":
+        if view is None:
+            raise ValueError("typed-pressure replacement requires an observable policy view")
+        return side.swap(choose_replacement(view), forced=True)
     return side.swap(remaining[0], forced=True) if remaining else side
 
 
@@ -211,7 +237,9 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
         return None
     if policy.switch == "swap_first" and turns == 0 and side.swaps_used == 0:
         return options[0]
-    if policy.switch == "catch" and _charged_choice(other, other_policy) is not None:
+    if policy.switch == "catch" and _charged_choice(
+            other, other_policy,
+            _policy_view(other, side) if other_policy.charge == "typed_pressure" else None) is not None:
         return options[0]
     if policy.switch == "sacrifice" and side.shields == 0:
         return min(options, key=lambda i: side.members[i].combatant.hp)
@@ -368,14 +396,25 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         if not a.remaining or not b.remaining:
             winner = "a" if a.remaining else "b" if b.remaining else None
             return BattleRecord(winner, "faint", turns, a, b, tuple(events), oracle_assumptions)
-        a, b = _forced(a), _forced(b)
+        # Construct both views before either forced choice; otherwise the second
+        # chooser would see an unrevealed simultaneous replacement.
+        va = _policy_view(a, b) if policy_a.replacement == "typed_pressure" else None
+        vb = _policy_view(b, a) if policy_b.replacement == "typed_pressure" else None
+        old_a, old_b = a.active, b.active
+        a, b = _forced(a, policy_a, va), _forced(b, policy_b, vb)
+        if a.active != old_a:
+            events.append(f"a:forced_swap:{a.active}:turn={turns}")
+        if b.active != old_b:
+            events.append(f"b:forced_swap:{b.active}:turn={turns}")
         if turns >= max_turns:
             return BattleRecord(None, "turn_cap", turns, a, b, tuple(events), oracle_assumptions)
         phase("ready")
         if state_observer is not None:
             state_observer(a, b, turns)
-        ca = _charged_choice(a, policy_a) if not a.pending_fast else None
-        cb = _charged_choice(b, policy_b) if not b.pending_fast else None
+        va = _policy_view(a, b) if policy_a.charge == "typed_pressure" else None
+        vb = _policy_view(b, a) if policy_b.charge == "typed_pressure" else None
+        ca = _charged_choice(a, policy_a, va) if not a.pending_fast else None
+        cb = _charged_choice(b, policy_b, vb) if not b.pending_fast else None
         caught_a = caught_b = False
         # A catch is a declared attempt at the opponent's chosen throw boundary.
         # The switch changes the target before the committed throw resolves.
@@ -395,12 +434,27 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 events.append(f"b:catch_attempt:{tb}")
         if caught_a or caught_b:
             phase("after_catch")
+        # Non-oracle swaps are selected from each side's pre-resolution state,
+        # independently of whether the opponent chose to throw. Own ready charge
+        # still has priority over own voluntary swap under these policy rules.
+        ta = (_voluntary_target(a, b, policy_a, policy_b, turns)
+              if ca is None and not a.pending_fast and policy_a.switch != "catch" else None)
+        tb = (_voluntary_target(b, a, policy_b, policy_a, turns)
+              if cb is None and not b.pending_fast and policy_b.switch != "catch" else None)
+        if ta is not None:
+            a = a.swap(ta)
+            events.append(f"a:swap:{ta}")
+        if tb is not None:
+            b = b.swap(tb)
+            events.append(f"b:swap:{tb}")
+        if ta is not None or tb is not None:
+            phase("after_voluntary_swaps")
         if ca or cb:
             # Both sides select an action at the turn boundary. A non-throwing side
             # can begin a fast attack on the opponent's charged turn.
-            if ca and not cb and not b.pending_fast and not caught_b:
+            if ca and not cb and not b.pending_fast and not caught_b and tb is None:
                 b = replace(b, pending_fast=_fast(b).turns)
-            if cb and not ca and not a.pending_fast and not caught_a:
+            if cb and not ca and not a.pending_fast and not caught_a and ta is None:
                 a = replace(a, pending_fast=_fast(a).turns)
             order = ("a", "b") if ca and not cb else ("b", "a") if cb and not ca else cmp_order(
                 a.current.combatant, b.current.combatant, tie_breaker=policy_a.cmp_tie
@@ -432,15 +486,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 events.append(f"b:post_charge_swap:{next_b}:turn={turns}")
             phase("after_post_charge_swap")
             continue
-        ta = _voluntary_target(a, b, policy_a, policy_b, turns) if not a.pending_fast else None
-        tb = _voluntary_target(b, a, policy_b, policy_a, turns) if not b.pending_fast else None
-        if ta is not None:
-            a = a.swap(ta)
-            events.append(f"a:swap:{ta}")
-        if tb is not None:
-            b = b.swap(tb)
-            events.append(f"b:swap:{tb}")
-        phase("after_voluntary_swaps")
+        if ta is None and tb is None:
+            phase("after_voluntary_swaps")
         if not a.pending_fast and ta is None:
             a = replace(a, pending_fast=_fast(a).turns)
         if not b.pending_fast and tb is None:

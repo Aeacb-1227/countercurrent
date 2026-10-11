@@ -43,6 +43,21 @@ APK, and this launch path has not been tested on a physical Pixel.
    Keep Termux running while using the dashboard. In Team Lab, **Load fictional
    example** gives you a labeled software demonstration; it is not team advice.
 
+## Try a small experiment
+
+After **Load fictional example**, keep **Review a submitted team** and set
+**Candidate budget** to **2** for a small first run. In **Counterplay battery**,
+you can select **Visible typing · protect shields** or **Visible typing ·
+preserve shields** for either side. Selecting more policies increases the work.
+Tap **Run full-team comparison**; completed cells
+remain cached if you cancel. These fictional cases are software demonstrations,
+not recommended teams or estimated ladder win rates.
+
+For your own hypothetical builds, expand **Optional IVs** under each member.
+Enter all three values, or leave all three blank for source reference IVs.
+Core members with explicit IVs also require **Lock moves**. There is no need to
+edit JSON for your own team's IVs; opponent scenarios still use explicit JSON.
+
 ## Open it again
 
 Open Termux and paste:

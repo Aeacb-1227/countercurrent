@@ -29,15 +29,17 @@ class Policy:
     switch: str
     undercharge: bool
     cmp_tie: str
+    replacement: str = "first"
 
     def __post_init__(self):
         allowed = {
             "shield": {"preserve", "lethal", "protect"},
-            "charge": {"cheap", "expensive"},
+            "charge": {"cheap", "expensive", "typed_pressure"},
             "farm": {"throw_ready", "overfarm_one"},
             "switch": {"stay", "swap_first", "catch", "sacrifice",
                        "after_charge_first"},
             "cmp_tie": {"a", "b"},
+            "replacement": {"first", "typed_pressure"},
         }
         for field, options in allowed.items():
             if getattr(self, field) not in options:

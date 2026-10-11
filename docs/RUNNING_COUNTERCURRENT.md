@@ -29,6 +29,10 @@ dashboard, not a native Android/iOS application or hosted service.
 ## Team Lab
 
 Enter three exact source species/forms and their Fast and Charged Attacks.
+Expand **Optional IVs** on a member to enter Attack, Defense and HP (0–15).
+Leave all three blank to use the pinned source reference. Explicit IVs use the
+highest allowed level at <=1500 CP / <=level 50, not an entered specimen level.
+For a core member with IVs, also select **Lock moves**.
 Selected defaults are hypothetical source choices, never automatically verified
 equipped moves, legal current builds, or owned Pokémon. `Load fictional example`
 fills a labeled software demonstration; it is not a recommended team.
@@ -61,8 +65,13 @@ shield/catch oracles. No oracle policy is accepted by this workflow.
 Every candidate uses the same scenarios, policy matrix, seeds and both CMP tie
 branches. Seed matching provides reproducibility; differing action histories can
 consume random draws differently. A policy applies to the whole trajectory.
-Forced replacements currently follow the research engine's first surviving slot.
-That policy and the finite battery do not span all meaningful human counterplay.
+The six original policies retain first-surviving-slot forced replacements.
+Two optional **Visible typing** policies instead choose a surviving member by
+Fast Attack typed power per turn and choose charged moves using public shield
+count and visible typing. They are deterministic reactive hypotheses, not a
+lookahead optimizer. Both choices at a double KO are made before either new
+member is revealed. See [exact rules and omissions](OBSERVABLE_POLICIES.md).
+The finite battery does not span all meaningful human counterplay.
 
 Results show per-policy and per-scenario utility bounds. A terminal experimental
 win has utility 1, loss 0 and tie 0.5. Unsupported mechanics, event caps and turn
