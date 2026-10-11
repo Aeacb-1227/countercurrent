@@ -84,6 +84,23 @@ test('failed submission releases controls', async () => {
   assert.equal(h.element('cancel').hidden, true);
 });
 
+test('multi-round selection submits the optimizer request through the existing job flow', async () => {
+  let submitted;
+  const h = harness(async (url, args) => {
+    if (url === '/api/optimize') {
+      submitted = JSON.parse(args.body);
+      return {ok: true, json: async () => ({job_id: 'optimizer'})};
+    }
+    return {ok: true, json: async () => ({status: 'running', done: 1, total: 20})};
+  });
+  h.element('search-process').value = 'adaptive';
+  h.element('optimization-rounds').value = '3';
+  h.run('request=()=>({mode:"review",max_candidates:12})');
+  await h.run('run()');
+  assert.deepEqual(submitted, {experiment:{mode:'review',max_candidates:12},rounds:3,beam_width:3});
+  assert.equal(h.run('currentJob'), 'optimizer');
+});
+
 test('all literal UI references exist exactly once in the actual HTML', () => {
   const html = fs.readFileSync(path.join(root, 'countercurrent/web/index.html'), 'utf8');
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);

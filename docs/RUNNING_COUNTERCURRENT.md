@@ -90,6 +90,12 @@ mechanics, legality and human-calibration gates pass.
 
 ## Search coverage
 
+For feedback-driven search, select **Optimize across multiple rounds** under
+**Search process**. It works with review, open discovery and locked cores.
+The candidate budget covers all rounds together; previous cells are cached.
+The report includes search history and remains eligible for frozen-policy
+evaluation on new scenarios. See [algorithm, budgets and limits](ADAPTIVE_SEARCH.md).
+
 The October 4 source census includes 1,751 forms and 1,012,531 unique ordinary
 one/two-charge loadouts. The new ordinary adapter can construct 54,404 reference
 loadouts across 1,015 Pokedex species. It records 81 forms with no modelable

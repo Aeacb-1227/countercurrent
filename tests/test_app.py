@@ -129,6 +129,22 @@ class LocalAppTests(unittest.TestCase):
         self.assertTrue(job["error"])
         self.assertEqual(self.http("/api/status")[0], 200)
 
+    def test_multiround_optimizer_uses_real_async_route(self):
+        submitted = self.api("/api/optimize", {"rounds": 2, "beam_width": 1,
+            "experiment": {"mode": "review", "format_id": "great-hypothesis", "team": TEAM,
+                "max_candidates": 2, "locked_slots": [0],
+                "scenarios": [{"id": "optimizer-fiction", "team": TEAM, "basis": "hypothesis"}],
+                "own_policies": ["typed_pressure_protect"], "opponent_policies": ["protect_cheap"], "seeds": [0]}})
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            job = self.api("/api/jobs/" + submitted["job_id"])
+            if job["status"] in {"complete", "failed"}:
+                break
+            time.sleep(.02)
+        self.assertEqual(job["status"], "complete", job)
+        self.assertEqual(job["result"]["optimization"]["rounds_completed"], 2)
+        self.assertFalse(job["result"]["eligible_for_strategic_ranking"])
+
     def test_journal_saves_only_seen_opponents_and_exact_moves(self):
         result = self.api("/api/log", {"observed_date": "2026-10-10", "format_id": "journal-test",
                           "your_team": [b["species_id"] for b in TEAM],

@@ -53,6 +53,27 @@ overlay must follow independent strategic evaluation and remain separate.
    A native phone application, hosted deployment, automated
    media extraction and independent source-promotion process are not delivered.
 
+## Connected multi-round optimizer (2026-10-11 UTC)
+
+The dashboard now has a [multi-round full-team optimizer](ADAPTIVE_SEARCH.md)
+that uses discovery results to propose subsequent moveset, member and order
+changes. Open/core searches also restart from the declared source pool. Original
+teams, exact locks and anchors survive later rounds; cumulative candidates are
+evaluated under the same full battery and cached cells are reused. Reports retain
+parent/round provenance and support the existing independent frozen-policy route.
+
+This closes the gap between one-pass candidate generation and feedback-driven
+full-team search. It does not close production optimization or evidence gates:
+the policy family is finite, search is budgeted, unknown trajectories retain
+uncertainty, and real-game parity/legality/human calibration are still unverified.
+No new personal evidence is loaded and no strategic-ranking switch is enabled.
+The bundled fictional optimizer example completed three rounds (6, 12, 18
+teams), 324 distinct battery cells and 648 cell visits including cache reuse.
+Focused optimizer, experiment, HTTP-job and frontend-state checks passed.
+These checks do not validate gameplay predictions. The owner's suggested
+[human study sources](HUMAN_STUDY_SOURCES.md) are preserved as an evidence queue;
+no footage ingestion or human calibration is claimed.
+
 ## Visible-information policy increment (2026-10-11 UTC)
 
 Two optional reactive policies now choose charged attacks and forced replacements
