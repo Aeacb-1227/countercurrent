@@ -1,0 +1,63 @@
+# Run team searches through ChatGPT or another repository-capable system
+
+Countercurrent can now run a saved search without a browser, HTTP server, or ChatGPT-specific analysis procedure. Python 3.12+ and the bundled repository are sufficient. Run commands from the checkout root. The assistant executes them in its environment; a phone user does not need to launch a server just to receive a report.
+
+## Give the assistant this direction
+
+> Use current Countercurrent main and docs/CHATGPT_RUNBOOK.md. Run the existing engine to find a useful experimental shortlist for [format and date], [anchor/core or submitted team]. Preserve my exact moves/IVs only where I explicitly specify them. Use a declared opponent battery and save the request, complete results and concise summary outside Git. Show the strongest tested alternatives, their weakest tested matchups, unresolved results and the assumptions that matter. If I supply my collection, apply its feasibility separately without changing global scores. Do not infer my ownership or equipped moves from old conversations. Do not present synthetic sample performance as validated ladder strength.
+
+This is an instruction template, not a promise that the current engine finds the global optimum. For ordinary runs, the assistant should use the commands below rather than write a new optimizer or manually simulate battles.
+
+## One-command anchored search
+
+```bash
+python -m countercurrent.run_search --anchor talonflame --output-dir /tmp/countercurrent-talonflame-001
+```
+
+Repeat `--anchor` to retain a two- or three-member core. These are exact pinned source form IDs. Moves and order remain free; no equipped moves or IVs are inferred. The default is 12 candidates, three rounds, beam width three, four automatic opponents, search seed zero and opponent seed 1701. The format label defaults to `great-hypothesis`; `--format-id` changes that label only. The battle adapter currently supports 1500 CP; a new label does not enable Ultra/Master League or prove cup legality.
+
+Automatic opponents are reproducible hypothetical source samples and can be poor competitive choices. For useful competitive interpretation, prefer an explicitly reviewed, dated opponent battery with complete teams and exact moves. Broader current source/eligibility and human-model validation are still roadmap work.
+
+## Run a prepared, explicit battery
+
+```bash
+python -m countercurrent.run_search --request examples/agent-core.json --output-dir /tmp/countercurrent-explicit-001
+```
+
+`agent-core.json` is a Talonflame example with Incinerate/Brave Bird/Fly locked, free position, global source candidate discovery and six dated hypothetical/adversarial opponents reused from the October 10 research example. It is software input, not a current meta recommendation, a personal roster or a validated legal cup. Candidate count is a bounded search budget, not exhaustive coverage. The assistant should review/change the opponent assumptions for the actual question rather than silently call these teams today's meta.
+
+Requests support the existing formats without conversion:
+
+| Input shape | Engine path |
+| --- | --- |
+| Plain `mode`, `format_id`, `scenarios`, etc. | Single existing experiment; useful for `examples/review.json` and direct comparison batteries. |
+| `experiment` plus `rounds`/`beam_width`, with explicit `experiment.scenarios` | Existing multi-round optimizer; see `examples/optimize.json`. |
+| `experiment` plus automatic `scenario_count`/`scenario_seed`, without `experiment.scenarios` | Existing guided search; automatic opponents are synthetic. |
+
+Use `mode: search` without anchors for open discovery. Add `anchors` to build around a core. Use `mode: review` with an exact three-member `team` to preserve and compare a submitted lineup. `lock_moves: true` on an anchor locks its specified attacks; `slot: 0/1/2` locks position. Reference IVs remain declared assumptions; explicit `ivs: [attack, defense, hp]` must follow the engine's existing exact-moves constraints. A supplied `candidate_species` list restricts search and must be disclosed; do not insert favorites or ownership into global discovery.
+
+To change budgets, seeds, locks or policies, edit a saved request and retain it with the output. Never silently simplify the battle battery merely to make a favored team win. Scenario weights are declared sensitivity weights; observed sightings without exact moves are not ready-made exact battle scenarios.
+
+## Save discovery and frozen evaluation together
+
+The existing fictional examples demonstrate the complete workflow:
+
+```bash
+python -m countercurrent.run_search --request examples/optimize.json --holdout examples/holdout.json --output-dir /tmp/countercurrent-with-holdout-001 --top 3
+```
+
+The holdout must have the same format label, different scenario identities and different exact opponent teams. Existing evidence/date/identity checks still apply. Policies stay frozen and the summary preserves discovery ordering; holdout outcomes cannot choose a new policy or reorder finalists. If holdout validation fails, completed discovery files remain usable.
+
+## What to read and retain
+
+| File | Purpose |
+| --- | --- |
+| `request.json` | Exact original request; rerun this rather than recreating choices from chat memory. |
+| `report.json` | Complete existing engine output: every finalist, exact moves/order, policies, coverage, scenarios, dependency hashes, failures and limitations. |
+| `summary.md` | Compact shortlist for ChatGPT to read: named moves, IDs, utility bounds, weakest tested scenarios and the original submitted team. Defaults to five candidates; full results remain in `report.json`. |
+| `manifest.json` | Versioned artifact index, completion state, run ID and dependencies. `prepared` means discovery has not finished; `discovery_complete` means a subsequent step did not finish; `complete` means all requested steps finished. |
+| `holdout-request.json`, `holdout.json` | Optional exact frozen-evaluation input and full result. |
+
+An output directory must be new and outside Git. Existing runs are never overwritten. Files use private permissions and atomic replacement. The default dependency-bound SQLite battle cache is reused across runs; select a separate `--db` if needed. To rerun after interruption, use the saved request with a new output directory and the same cache. This restarts orchestration and reuses valid completed battle cells; it does not resume a half-finished search generation.
+
+The assistant should report exact source/engine dependencies, declared search scope and evidence limitations with the shortlist. Utility bounds are logical bounds for unresolved simulations, not confidence intervals or predicted ladder win rates. The summary identifies the selected fixed policy and observed failure cases; it does not invent a complete contingent human playbook. Reference builds are not owned specimens. Complete collection-constrained search remains unfinished.

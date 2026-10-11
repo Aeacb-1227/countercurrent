@@ -14,6 +14,12 @@ priorities and acceptance gates; its tasks are not claims of shipped features.
 
 ## Start the application
 
+**Using ChatGPT to run searches:** read the [headless runbook](docs/CHATGPT_RUNBOOK.md).
+`python -m countercurrent.run_search --anchor talonflame --output-dir /tmp/countercurrent-run-001`
+runs the existing engine without a web server and saves the exact request,
+complete report and concise summary. Automatic opponents are hypothetical;
+the runbook also covers explicit batteries, team review and frozen holdouts.
+
 **On Android:** follow the [phone setup guide](docs/ANDROID.md). It includes a
 launcher that opens the dashboard in your browser; no computer is required.
 
