@@ -112,6 +112,18 @@ def validate_source_team_member(catalog, member: TeamMember) -> None:
         raise ValueError("Unknown source charged attack for " + member.species_id)
 
 
+def source_species_key(catalog, species_id):
+    """The species clause includes regional, shadow and alternate forms."""
+    return catalog.species[species_id].get("dex", species_id)
+
+
+def validate_distinct_source_species(catalog, members):
+    for member in members:
+        validate_source_team_member(catalog, member)
+    if len({source_species_key(catalog, m.species_id) for m in members}) != len(members):
+        raise ValueError("Duplicate Pokedex species, including alternate/shadow forms")
+
+
 def _anchor_locks_slot(intent: TeamIntent, index: int, *, changing_moves: bool) -> bool:
     member = intent.current_team[index]
     return any(a.member.species_id == member.species_id and
@@ -131,14 +143,13 @@ def review_source_edits(catalog, intent: TeamIntent, *, include_species=True):
     if type(include_species) is not bool:
         raise ValueError("include_species must be boolean")
     team = intent.current_team
-    for member in team:
-        validate_source_team_member(catalog, member)
+    validate_distinct_source_species(catalog, team)
     emitted = set()
     def emit(kind, index, variant):
         after = list(team)
         after[index] = variant
         candidate = tuple(after)
-        if len({m.species_id for m in candidate}) != 3 or candidate == team:
+        if len({source_species_key(catalog, m.species_id) for m in candidate}) != 3 or candidate == team:
             return None
         key = (kind, candidate)
         if key in emitted:
@@ -212,6 +223,7 @@ def anchored_source_move_sets(catalog, intent: TeamIntent):
     """
     if intent.mode != "locked_core":
         raise ValueError("Source move sets require a locked_core intent")
+    validate_distinct_source_species(catalog, tuple(a.member for a in intent.anchors))
     for anchor in intent.anchors:
         validate_source_team_member(catalog, anchor.member)
         if anchor.lock_moves:
@@ -228,3 +240,4 @@ def anchored_source_move_sets(catalog, intent: TeamIntent):
                  x.fast_move == anchor.member.fast_move) and
                 set(anchor.member.charged_moves).issubset(x.charged_moves))
             yield anchor.member.species_id, members
+

@@ -1,14 +1,12 @@
 import copy
-from dataclasses import replace
 import json
 from pathlib import Path
-import sqlite3
 import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from countercurrent.catalog import Catalog, load_reference_cpm
+from countercurrent.catalog import Catalog
 from countercurrent.experiment_cache import ExperimentCache, dependencies, digest
 from countercurrent.experiments import (
     Build, experiment_request, parse_team, review_candidates, search_candidates, source_pool,
@@ -96,6 +94,52 @@ class ExperimentTests(unittest.TestCase):
         with patch.object(Path, "read_bytes", changed):
             self.assertNotEqual(dependencies(self.catalog)["engine_sha256"], original["engine_sha256"])
 
+    def test_eligibility_and_contract_modules_invalidate_engine_cache(self):
+        original = dependencies(self.catalog)["engine_sha256"]
+        read = Path.read_bytes
+        for filename in ("trait_index.py", "team_coaching_contracts.py"):
+            with self.subTest(filename=filename):
+                def changed(path):
+                    return read(path) + (b"\n#change" if path.name == filename else b"")
+                with patch.object(Path, "read_bytes", changed):
+                    self.assertNotEqual(dependencies(self.catalog)["engine_sha256"], original)
+
+    def test_cache_cannot_write_private_inputs_into_repo_or_through_symlink(self):
+        root = Path(__file__).resolve().parents[1]
+        path = root / "forbidden-cache.sqlite3"
+        with self.assertRaisesRegex(ValueError, "outside"):
+            ExperimentCache(path)
+        self.assertFalse(path.exists())
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            (folder / "link").symlink_to(folder / "real")
+            with self.assertRaisesRegex(ValueError, "Symlink"):
+                ExperimentCache(folder / "link" / "cache.sqlite3")
+
+    def test_valid_source_slot_without_ordinary_energy_remains_unknown(self):
+        changed = copy.deepcopy(self.catalog.raw)
+        next(m for m in changed["moves"] if m["moveId"] == "MUD_SHOT")["energyGain"] = 0
+        raw = request()
+        raw["max_candidates"] = 1
+        report = experiment_request(Catalog(changed), raw)
+        row = report["results"][0]
+        self.assertEqual(row["battery_utility_bounds"], [0, 1])
+        self.assertEqual(row["resolved_cells"], 0)
+
+    def test_review_can_replace_a_form_without_duplicating_species(self):
+        raw = request()
+        raw["candidate_species"] = ["quagsire_shadow"]
+        raw["max_candidates"] = 200
+        candidates, _ = review_candidates(self.catalog, raw)
+        self.assertTrue(any(t[0].species_id == "quagsire_shadow" for t in candidates))
+        self.assertTrue(all(len({self.catalog.species[b.species_id]["dex"] for b in t}) == 3
+                            for t in candidates))
+
+    def test_cancellation_works_during_candidate_preparation(self):
+        with patch("countercurrent.experiments.modeled_member", side_effect=AssertionError("prepared")):
+            with self.assertRaises(InterruptedError):
+                source_pool(self.catalog, cancelled=lambda: True)
+
     def test_edited_files_cannot_label_loaded_old_engine_with_new_hash(self):
         with patch("countercurrent.experiments.engine_fingerprint", return_value="changed"):
             with self.assertRaisesRegex(ValueError, "restart"):
@@ -168,12 +212,12 @@ class ExperimentTests(unittest.TestCase):
 
     def test_cancellation_retains_completed_cache_cells(self):
         with tempfile.TemporaryDirectory() as d, ExperimentCache(Path(d) / "cache.sqlite") as cache:
-            calls = [0]
-            def cancelled():
-                calls[0] += 1
-                return calls[0] > 2
+            completed = [0]
+            def progress(done, total):
+                completed[0] = done
             with self.assertRaises(InterruptedError):
-                experiment_request(self.catalog, request(), cache=cache, cancelled=cancelled)
+                experiment_request(self.catalog, request(), cache=cache, progress=progress,
+                                   cancelled=lambda: completed[0] >= 2)
             self.assertEqual(cache.connection.execute("SELECT COUNT(*) FROM experiments").fetchone()[0], 2)
 
     def test_truthy_flags_unknown_fields_or_oracles_are_rejected(self):

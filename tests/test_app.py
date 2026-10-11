@@ -6,6 +6,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 from countercurrent.app import Application, make_server
 from countercurrent.catalog import Catalog
@@ -71,6 +72,20 @@ class LocalAppTests(unittest.TestCase):
         self.assertEqual(self.http("/api/status", headers={"Host": "attacker.example"})[0], 403)
         self.assertEqual(self.http("/api/status", headers={"Origin": "https://attacker.example"})[0], 403)
 
+    def test_nonascii_invalid_token_returns_forbidden_without_disconnect(self):
+        self.assertEqual(self.http("/api/status", headers={"X-Countercurrent-Token": "invalid-é"})[0], 403)
+
+    def test_stale_delete_temporary_file_does_not_block_future_deletion(self):
+        stale = Path(self.temp.name) / "battles.private.tmp"
+        stale.write_text("interrupted old deletion")
+        saved = self.api("/api/log", {"observed_date": "2026-10-10", "format_id": "deletion-test",
+                        "your_team": [b["species_id"] for b in TEAM],
+                        "opponents_seen": ["quagsire"], "result": "W"})
+        self.api("/api/log-delete", {"battle_id": saved["battle"]["battle_id"]})
+        self.assertEqual(self.api("/api/log?format_id=deletion-test")["records"], [])
+        self.assertFalse(list(Path(self.temp.name).glob("battle-delete-*.tmp")))
+        stale.unlink()
+
     def test_no_arbitrary_file_read_or_unknown_write(self):
         self.assertEqual(self.http("/../../README.md")[0], 404)
         self.assertEqual(self.http("/api/unknown", {"filename": "/etc/passwd"})[0], 400)
@@ -134,6 +149,25 @@ class LocalAppTests(unittest.TestCase):
                               {"turn": 4, "kind": "decision", "choice": "shield"},
                               {"turn": 5, "kind": "opponent_reveal", "opponent_seen_index": 1, "species_id": "melmetal"}]})
         self.assertEqual(result["decisions"][0]["known_opponent_by_first_sighting"], ["quagsire", None, None])
+
+
+class LauncherTests(unittest.TestCase):
+    def test_android_launcher_finds_package_from_another_directory(self):
+        import subprocess
+        script = Path(__file__).resolve().parents[1] / "scripts/start-android.sh"
+        with tempfile.TemporaryDirectory() as cwd:
+            result = subprocess.run(["sh", str(script), "--help"], cwd=cwd,
+                                    capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--open-browser", result.stdout)
+
+    def test_android_opener_passes_url_as_an_argument(self):
+        from countercurrent.app import open_dashboard
+        with patch("countercurrent.app.shutil.which", return_value="/termux/termux-open-url"), \
+             patch("countercurrent.app.subprocess.run") as run:
+            self.assertTrue(open_dashboard("http://127.0.0.1:8765"))
+            run.assert_called_once_with(["/termux/termux-open-url", "http://127.0.0.1:8765"],
+                                        check=True, timeout=10)
 
 
 class LearningIntegrationTests(unittest.TestCase):

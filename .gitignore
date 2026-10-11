@@ -31,6 +31,13 @@ evidence_private/
 .env
 .env.*
 
+# Experimental cells can contain submitted private team information.
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+
 # Additional private vault/roster safety patterns
 *.heic
 *.mp3
@@ -43,3 +50,4 @@ evidence_private/
 /.countercurrent-private/
 **/registry.json
 **/*-private-roster.json
+

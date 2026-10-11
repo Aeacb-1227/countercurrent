@@ -48,8 +48,33 @@ overlay must follow independent strategic evaluation and remain separate.
    strategic evaluations plus freshly verified private specimens/resources.
    The current overlay intentionally remains empty and unranked.
 5. **Product validation/deployment:** visually test the dashboard when browser
-   access is authorized. A native phone application, hosted deployment, automated
+   access is authorized. An [Android Termux launch guide](ANDROID.md) and browser
+   launcher are available, but physical Android testing remains pending.
+   A native phone application, hosted deployment, automated
    media extraction and independent source-promotion process are not delivered.
+
+## Follow-up code review
+
+The October 11 review corrected species-clause checks in the older source-team
+and pressure-audit tools, enabled normal-to-shadow form replacements without
+duplicate team species, suppressed ordinary damage/CMP for exceptional or native
+stage routes, and rejected invalid opponent reference levels. Source slots with
+no ordinary energy route retain unknown experimental utility.
+
+Holdout evaluation now rejects renamed exact discovery opponents and reports
+progress across individual cells. Cache keys cover all core Python files,
+including eligibility and team contracts; cache paths cannot be inside the
+repository or traverse symlinks. Candidate preparation can be cancelled.
+
+The dashboard prevents duplicate submissions and preserves an active job across
+polling interruptions. Local record deletion uses a unique temporary file, so
+an old interrupted deletion does not block future deletion. Invalid non-ASCII
+session tokens are rejected without disconnecting the client. Dead imports and
+unused state were removed; source provenance, research tools and historical
+audits were retained because they document the remaining truth/validation gates.
+
+Automated UI state checks exercise actual frontend functions without a browser.
+They do not establish visual rendering or physical phone compatibility.
 
 No fake human records, forged independent reviews, silent snapshot promotion,
 or switch that simply changes ranking eligibility to true can discharge these

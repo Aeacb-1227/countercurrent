@@ -1,4 +1,5 @@
 import unittest
+import copy
 
 from countercurrent.catalog import Catalog
 from countercurrent.team_pressure_audit import audit_team_request
@@ -108,6 +109,28 @@ class StaticTeamPressureAuditTests(unittest.TestCase):
         self.assertEqual(row["opponent_moves_equipped"], "unknown")
         self.assertEqual(row["opponent_ivs_origin"],
                          "pvpoke_published_reference")
+        self.assertIsNone(row["members"][0]["cmp_vs_published_opponent_reference"])
+
+    def test_audit_cannot_accept_normal_and_shadow_same_species(self):
+        team = fast_team()
+        team[1] = {"species_id": "feraligatr_shadow", "fast_move": "SHADOW_CLAW",
+                   "charged_moves": ["HYDRO_CANNON", "ICE_BEAM"]}
+        with self.assertRaisesRegex(ValueError, "Pokedex"):
+            self.audit(team=team, threats=["quagsire"])
+
+    def test_threat_reference_below_source_floor_is_not_accepted(self):
+        raw = copy.deepcopy(self.catalog.raw)
+        next(p for p in raw["pokemon"] if p["speciesId"] == "quagsire")["levelFloor"] = 50
+        with self.assertRaisesRegex(ValueError, "opponent reference"):
+            audit_team_request(Catalog(raw), request(threats=["quagsire"]))
+
+    def test_native_stages_do_not_produce_ordinary_damage_or_cmp_claims(self):
+        raw = copy.deepcopy(self.catalog.raw)
+        next(p for p in raw["pokemon"] if p["speciesId"] == "quagsire")["nativeStatBuffs"] = [0, -1]
+        row = audit_team_request(Catalog(raw), request(threats=["quagsire"]))["threats"][0]
+        self.assertTrue(row["dynamic_mechanics_unverified"])
+        self.assertIsNone(row["members"][0]["charged"][0]["reference_neutral_stage_unshielded_damage"])
+        self.assertIsNone(row["members"][0]["cmp_vs_published_opponent_reference"])
 
     def test_rejects_malformed_and_unverified_input(self):
         invalid = [
@@ -141,3 +164,4 @@ class StaticTeamPressureAuditTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

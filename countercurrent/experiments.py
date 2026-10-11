@@ -17,7 +17,7 @@ from random import Random
 
 from .catalog import Catalog, best_legal_level, load_reference_cpm, representative_stats
 from .experiment_cache import ExperimentCache, dependencies, digest, engine_fingerprint
-from .team_coaching_contracts import TeamMember, validate_source_team_member
+from .team_coaching_contracts import TeamMember, source_species_key, validate_source_team_member
 from .trait_index import SPECIAL_STATE_FORMS
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
 from research_engine.ordinary_team_battle import Member, SideState, run_battle
@@ -36,9 +36,18 @@ _LOADED_ENGINE_SHA256 = engine_fingerprint()
 
 
 def obj(value, allowed, required=()):
-    if type(value) is not dict or set(value) - set(allowed) or not set(required) <= set(value):
-        raise ValueError("Unknown or missing request fields: " + ", ".join(sorted(set(required))))
+    if type(value) is not dict:
+        raise ValueError("A request object is required")
+    unknown, missing = set(value) - set(allowed), set(required) - set(value)
+    if unknown or missing:
+        raise ValueError("Unknown fields: " + ", ".join(sorted(unknown)) +
+                         "; missing fields: " + ", ".join(sorted(missing)))
     return value
+
+
+def check_cancelled(cancelled):
+    if cancelled is not None and cancelled():
+        raise InterruptedError("Experiment cancelled; completed cells remain reusable")
 
 
 def text_id(value):
@@ -86,8 +95,7 @@ def parse_build(catalog, raw):
 
 
 def species_key(catalog, build):
-    p = catalog.species[build.species_id]
-    return p.get("dex", build.species_id)
+    return source_species_key(catalog, build.species_id)
 
 
 def parse_team(catalog, raw):
@@ -117,24 +125,28 @@ def modeled_member(catalog, build, cpms):
     fighter = Combatant(build.species_id, tuple(p["types"]), stats.attack,
                         stats.defense, stats.hp, stats.hp,
                         shadow="shadow" in p.get("tags", ()))
-    return Member(fighter, Move.from_gm(catalog.moves[build.fast_move]),
-                  tuple(Move.from_gm(catalog.moves[m]) for m in build.charged_moves))
+    fast = Move.from_gm(catalog.moves[build.fast_move])
+    charged = tuple(Move.from_gm(catalog.moves[m]) for m in build.charged_moves)
+    if not fast.is_fast or any(not m.is_charged for m in charged):
+        raise SpecialMechanicRequired("Selected source slots have no ordinary fast/charged energy route")
+    return Member(fighter, fast, charged)
 
 
 def make_side(catalog, team, cpms):
     return SideState(tuple(modeled_member(catalog, b, cpms) for b in team))
 
 
-def source_pool(catalog, species=None):
+def source_pool(catalog, species=None, *, cancelled=None):
     """Count every source loadout, reporting explicit model exclusions separately."""
     ids = sorted(catalog.species) if species is None else species
-    if (type(ids) is not list or not ids or len(set(ids)) != len(ids) or
-            any(type(s) is not str or s not in catalog.species for s in ids)):
+    if (type(ids) is not list or not ids or
+            any(type(s) is not str or s not in catalog.species for s in ids) or len(set(ids)) != len(ids)):
         raise ValueError("candidate_species must contain distinct exact source forms")
     cpms = load_reference_cpm()
     groups = defaultdict(list)
     census = []
     for sid in ids:
+        check_cancelled(cancelled)
         p = catalog.species[sid]
         ncharges = len(set(p["chargedMoves"]))
         total = len(set(p["fastMoves"])) * (ncharges + ncharges * (ncharges - 1) // 2)
@@ -148,6 +160,7 @@ def source_pool(catalog, species=None):
             for fast in sorted(set(p["fastMoves"])):
                 charges = sorted(set(p["chargedMoves"]))
                 for pair in (*((m,) for m in charges), *combinations(charges, 2)):
+                    check_cancelled(cancelled)
                     build = Build(sid, fast, pair)
                     try:
                         modeled_member(catalog, build, cpms)
@@ -170,15 +183,15 @@ def _elementary(weights, degree):
     return values[degree]
 
 
-def search_candidates(catalog, request):
+def search_candidates(catalog, request, *, cancelled=None):
     """Exhaust small spaces; reproducibly explore larger ones without rank pruning."""
     limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
     seed = count(request.get("search_seed", 0), 0, 2**31 - 1, "search_seed")
-    groups, census = source_pool(catalog, request.get("candidate_species"))
+    groups, census = source_pool(catalog, request.get("candidate_species"), cancelled=cancelled)
     anchors = request.get("anchors", [])
     if type(anchors) is not list or len(anchors) > 3:
         raise ValueError("anchors must be an array with at most three members")
-    fixed, movable = {}, []
+    fixed = {}
     anchor_choices = []
     anchor_dex = []
     cpms = load_reference_cpm()
@@ -218,8 +231,6 @@ def search_candidates(catalog, request):
             if slot in fixed:
                 raise ValueError("Duplicate fixed anchor position")
             fixed[slot] = index
-        else:
-            movable.append(index)
     others = {k: v for k, v in groups.items() if k not in anchor_dex}
     missing = 3 - len(anchor_choices)
     space = (_elementary([len(v) for v in others.values()], missing) *
@@ -249,6 +260,7 @@ def search_candidates(catalog, request):
         # Species-balanced sampling keeps rare/off-meta species eligible without
         # million-moveset Smeargle pools dominating the draw. It is not a meta prior.
         for _ in range(limit * 100):
+            check_cancelled(cancelled)
             chosen = tuple(rng.choice(v) for v in anchor_choices)
             dexes = rng.sample(list(others), missing)
             chosen += tuple(rng.choice(others[k]) for k in dexes)
@@ -274,11 +286,12 @@ def search_candidates(catalog, request):
     }
 
 
-def review_candidates(catalog, request):
+def review_candidates(catalog, request, *, cancelled=None):
+    check_cancelled(cancelled)
     team = parse_team(catalog, request["team"])
     limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
     locks = request.get("locked_slots", [])
-    if type(locks) is not list or len(set(locks)) != len(locks):
+    if type(locks) is not list or any(type(s) is not int for s in locks) or len(set(locks)) != len(locks):
         raise ValueError("locked_slots must be an array of distinct positions")
     for slot in locks:
         count(slot, 0, 2, "locked slot")
@@ -310,11 +323,14 @@ def review_candidates(catalog, request):
                     new[slot] = Build(b.species_id, b.fast_move, tuple(sorted((*b.charged_moves, move))), b.ivs)
                     proposals.append((tuple(new), "charged_slot_add"))
         if "candidate_species" in request:
-            groups, _ = source_pool(catalog, request["candidate_species"])
+            groups, _ = source_pool(catalog, request["candidate_species"], cancelled=cancelled)
             for slot in range(3):
                 for choices in groups.values():
                     for build in choices:
-                        if species_key(catalog, build) in {species_key(catalog, b) for b in team}:
+                        check_cancelled(cancelled)
+                        if build.species_id == team[slot].species_id:
+                            continue
+                        if species_key(catalog, build) in {species_key(catalog, b) for i, b in enumerate(team) if i != slot}:
                             continue
                         new = list(team)
                         new[slot] = build
@@ -322,6 +338,7 @@ def review_candidates(catalog, request):
     available = []
     seen = {team}
     for candidate, kind in proposals:
+        check_cancelled(cancelled)
         if candidate in seen or any(candidate[s] != team[s] for s in locks):
             continue
         seen.add(candidate)
@@ -423,14 +440,15 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     own_policies = policy_names(request.get("own_policies", ["protect_cheap", "bank_then_throw"]))
     opponent_policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
     seeds = request.get("seeds", [0, 1])
-    if type(seeds) is not list or not 1 <= len(seeds) <= 20 or len(set(seeds)) != len(seeds):
+    if (type(seeds) is not list or not 1 <= len(seeds) <= 20 or
+            any(type(s) is not int for s in seeds) or len(set(seeds)) != len(seeds)):
         raise ValueError("seeds must be an array of 1..20 distinct integers")
     for seed in seeds:
         count(seed, 0, 2**31 - 1, "chance seed")
     cap = count(request.get("max_turns", 900), 1, 1800, "max_turns")
     budget = count(request.get("max_battles", 5000), 1, 100000, "max_battles")
-    candidates, coverage = (search_candidates(catalog, request) if request["mode"] == "search"
-                            else review_candidates(catalog, request))
+    candidates, coverage = (search_candidates(catalog, request, cancelled=cancelled) if request["mode"] == "search"
+                            else review_candidates(catalog, request, cancelled=cancelled))
     estimated = len(candidates) * len(scenarios) * len(own_policies) * len(opponent_policies) * len(seeds) * 2
     if estimated > budget:
         raise ValueError(f"Battery requires {estimated} cells, exceeding max_battles={budget}; reduce the declared battery")
@@ -444,8 +462,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         cells = []
         for (sid, opponent, weight, basis), pa, pb, seed, tie in product(
                 scenarios, own_policies, opponent_policies, seeds, ("a", "b")):
-            if cancelled is not None and cancelled():
-                raise InterruptedError("Experiment cancelled; completed cells remain reusable")
+            check_cancelled(cancelled)
             key = digest({"dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
                           "pa": pa, "pb": pb, "seed": seed, "tie": tie, "cap": cap})
             result = cache.get(key) if cache is not None else None
