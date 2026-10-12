@@ -22,3 +22,5 @@ orphaning, mutable queued inputs, in-memory history expiry and queued cancellati
 lifecycle. Those changes advance M1/M6 durability but do not discharge any of the
 unrelated human/mechanics/source acceptance issues above. No private account
 records were imported and no issue is closed merely to reduce the open count.
+
+Verified follow-up: [PR #85](https://github.com/Aeacb-1227/countercurrent/pull/85) passed all 829 tests and seven offline workflows, then merged. Cell semantics and captured run-input/source repairs advance the fact-chain audit; #67 remains open for its broader independent acceptance work. GitHub currently has seven open issues (#29, #33, #67, #79, #81, #82, #83). #79/#83 now contain concrete implementation checkpoint notes. #80 and #41 are closed only against their verified specific repairs/review.

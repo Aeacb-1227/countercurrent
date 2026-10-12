@@ -59,6 +59,8 @@ selected-team persistence, cross-version migration and broader recovery gates
 remain. [GitHub issue triage](ISSUE_STATUS_2026-10-12.md) distinguishes reproduced
 bugs from unresolved implementation and empirical acceptance work.
 
+The [integrity checkpoint](BATTLE_RESULT_INTEGRITY.md) now validates cached/fresh cell semantics and isolates scoring source/input/frozen-profile snapshots. CI confirmed all 829 tests and seven offline workflows after recovery and merge. This prevents malformed scores and caller-alias cache/provenance corruption, while the independent empirical gates remain open.
+
 ## Remaining core gates
 
 | Planned capability | Software still to finish | Evidence still to establish |

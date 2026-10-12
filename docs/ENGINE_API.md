@@ -146,3 +146,9 @@ explicitly supplied ready roster and retains the original facts, specimen IDs,
 current CP checks and diagnostics. Its scoring replays through Python, saved
 CLI and authenticated `/api/team-builder` using version 1 `kind: experiment`.
 The specimen preparation is currently a separate CLI/Python workflow.
+
+## Captured inputs and battle-result protocol
+
+Scoring entries capture validated private source/input snapshots, including frozen parents and execution profiles. Caller changes require a new run; they cannot change active scoring or its captured request provenance. Catalog indexes derive from copied authoritative raw source. Loaded/disk code drift requires a Python restart.
+
+Every cached/fresh cell validates 0/0.5/1 utility, terminal reason/winner/HP consistency, integer turn/HP bounds, event arrays and current false strategic eligibility. Unknown/unsupported outcomes remain unscored; malformed/nonfinite/scalar JSON and bad row types fail without record deletion. Preserve a rejected cache and choose a new private --db/output directory. See [BATTLE_RESULT_INTEGRITY](BATTLE_RESULT_INTEGRITY.md). This is an inner-cell contract, not completion of all planned nested result/error schemas or empirical gates.
