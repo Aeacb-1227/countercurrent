@@ -242,3 +242,14 @@ test('corrupt stored roster cannot become an editable empty replacement', async 
   await assert.rejects(h.run('saveWorkspace("roster",{flags:[],specimens:[]})'),/Reload/);
   assert.equal(h.run('workspaceRevisions.roster'),null);
 });
+
+test('pending workspace reload blocks edits until its snapshot is installed', async () => {
+  let finish,requests=0;
+  const h=harness(async()=>{requests++;return new Promise(resolve=>{finish=()=>resolve({ok:true,json:async()=>({sections:{roster:{status:'available',revision:3,value:{flags:[],specimens:[]}},teams:{status:'available',revision:0,value:[]}}})});});});
+  h.run('renderRoster=()=>{};renderSavedTeams=()=>{};workspaceRevisions.roster=2');
+  const pending=h.run('restoreWorkspace()');
+  await assert.rejects(h.run('saveWorkspace("roster",{flags:[],specimens:[]})'),/already in progress/);
+  assert.equal(requests,1);finish();await pending;
+  assert.equal(h.run('workspaceRevisions.roster'),3);
+  assert.equal(h.run('workspaceBusy'),false);
+});
