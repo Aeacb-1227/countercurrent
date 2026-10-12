@@ -204,6 +204,8 @@ M2–M4 are the main trust dependencies. UI and interface improvements need not 
 
 ### M7 — release, check and maintain
 
+- [x] Initial clean-checkout offline acceptance on Python 3.12/Linux: a fresh Git archive passed capabilities, source overlap, opponent preparation, saved review/frozen holdout and paired execution sensitivity with no browser, credentials, external network or personal files. `python scripts/offline_smoke.py` reproduces the bundled workflow; supported-platform matrix and Android/browser delivery below remain open.
+
 - [ ] Clean-checkout engine/API/CLI examples pass on supported Python/platform combinations. Package metadata and installation instructions match the supported launch route.
 - [ ] Exercise full workflows in a real browser at mobile and desktop sizes, including species selection, anchored search, collection import, report selection, cancellation, refresh/restart, errors and export/import.
 - [ ] Verify the actual Android launch/usage path separately from emulation. A future native or hosted app is an adapter/delivery decision; it does not replace engine validation.

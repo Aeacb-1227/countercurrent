@@ -189,3 +189,11 @@ and a fixed throw delay alter actions through the existing scheduler. Hypothetic
 rates remain assumptions. Read the compact summary, paired bounds, actual error
 event counts and loss examples; do not invent a measured difficulty/skill score.
 Saved CLI/Python/asynchronous API share the same battle-cell implementation.
+
+## Offline checkout smoke check
+
+Run `python scripts/offline_smoke.py` from the repository. It executes bundled
+capability, source-overlap, scenario preparation, saved review/frozen holdout
+and paired execution workflows using temporary fictional outputs and a temporary
+cache. No browser, network, credentials or historical personal files are used.
+This validates the current runtime; separate platform/Android checks remain.

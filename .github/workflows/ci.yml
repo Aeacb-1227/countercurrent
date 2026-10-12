@@ -20,4 +20,6 @@ jobs:
         run: node --check countercurrent/web/app.js
       - name: Check dashboard job controls
         run: node --test tests/dashboard.test.cjs
+      - name: Run bundled offline workflows
+        run: python scripts/offline_smoke.py
 

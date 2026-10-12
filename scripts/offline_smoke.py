@@ -1,0 +1,40 @@
+"""Reproduce bundled repository workflows with stdlib Python, no browser or account."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+
+def main():
+    checkout = Path(__file__).resolve().parents[1]
+    with tempfile.TemporaryDirectory(prefix='countercurrent-offline-smoke-') as directory:
+        root = Path(directory)
+        commands = [
+            ['countercurrent.run_search', '--capabilities'],
+            ['countercurrent.source_distinctiveness', '--species', 'ledian', '--fast', 'ROLLOUT',
+             '--charged', 'ACROBATICS', '--charged', 'DYNAMIC_PUNCH'],
+            ['countercurrent.scenario_ensemble', '--request', 'examples/opponent-evidence-hypothesis.json'],
+            ['countercurrent.run_search', '--request', 'examples/review.json', '--holdout', 'examples/holdout.json',
+             '--output-dir', str(root / 'saved'), '--db', str(root / 'cache.sqlite3')],
+            ['countercurrent.execution_sensitivity', '--discovery', str(root / 'saved/report.json'),
+             '--request', 'examples/execution-hypothesis.json', '--output-dir', str(root / 'execution'),
+             '--db', str(root / 'cache.sqlite3')],
+        ]
+        for args in commands:
+            result = subprocess.run([sys.executable, '-m', *args], cwd=checkout,
+                                    capture_output=True, text=True, timeout=120)
+            if result.returncode:
+                print('Failed ' + args[0] + ': ' + result.stderr, file=sys.stderr)
+                return 1
+            print('Passed ' + args[0])
+        for name in ('saved', 'execution'):
+            manifest = json.loads((root / name / 'manifest.json').read_text())
+            if manifest['state'] != 'complete':
+                raise ValueError(name + ' did not reach complete state')
+        print('All offline workflows completed; temporary fictional outputs removed on exit.')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

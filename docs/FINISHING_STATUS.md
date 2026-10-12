@@ -28,6 +28,13 @@ hypotheses and an optional frozen later source-family-separated holdout. Broad
 probes and adversarial teams remain separate declared battery roles. The bundled
 fixtures are fictional; no representative current-meta dataset is delivered.
 
+A fresh Git archive passed offline capability/source queries, scenario
+preparation, saved review plus frozen holdout, and paired execution sensitivity
+on this Python 3.12 Linux environment. `python scripts/offline_smoke.py`
+reproduces the bundled workflows with temporary fictional outputs and no
+browser, external network, credentials or personal data. This is initial
+portability evidence, not a multi-platform or physical Android release claim.
+
 ## Remaining core gates
 
 | Planned capability | Software still to finish | Evidence still to establish |
