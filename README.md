@@ -133,6 +133,11 @@ ideal inputs versus hypothetical missed throws/shields/switches and delayed thro
 The comparison preserves every team and complete paired traces. Rates remain
 explicit assumptions; personal skill and human error rates are not inferred.
 
+The [October 12 source review](docs/SOURCE_REVIEW_2026-10-12.md) records the
+Zoroark/Sucker Punch update, exact snapshot hashes, event-specific access
+provenance and rollback. Current move possession and TM access remain separate
+from source-declared options.
+
 For equipment comparisons, [charged-move strategy analysis](docs/CHARGE_STRATEGIES.md)
 tests all nonempty per-member move-use subsets under the declared policies.
 It preserves the option of ignoring an added move and reports fixed-policy

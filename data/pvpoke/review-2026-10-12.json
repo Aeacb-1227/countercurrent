@@ -1,0 +1,74 @@
+{
+  "announcement_scope": {
+    "current_regular_tm_or_elite_tm_access_verified": false,
+    "event_date": "2026-10-10",
+    "evolution_window_local": "14:00 through 21:00",
+    "fast_move": "SUCKER_PUNCH",
+    "individual_ownership_or_equipment_verified": false,
+    "species_id": "zoroark"
+  },
+  "changed_fields": {
+    "zoroark": {
+      "eliteMoves": {
+        "after": [
+          "SUCKER_PUNCH"
+        ],
+        "before": null
+      },
+      "fastMoves": {
+        "after": [
+          "SHADOW_CLAW",
+          "SNARL",
+          "SUCKER_PUNCH"
+        ],
+        "before": [
+          "SHADOW_CLAW",
+          "SNARL"
+        ]
+      },
+      "searchPriority": {
+        "after": 4,
+        "before": null
+      }
+    }
+  },
+  "decision": "promote_exact_reviewed_pvpoke_snapshot_for_experimental_research",
+  "diff": {
+    "moves": {
+      "added": [],
+      "modified": [],
+      "removed": []
+    },
+    "pokemon": {
+      "added": [],
+      "modified": [
+        "zoroark"
+      ],
+      "removed": []
+    },
+    "sections": {
+      "added": [],
+      "modified": [],
+      "removed": []
+    }
+  },
+  "eligible_for_strategic_ranking": false,
+  "form_stats_or_release_flags_changed": false,
+  "independent_access_announcement": "https://pokemongo.com/news/communityday-october-2026-zorua",
+  "independent_game_parity_verified": false,
+  "issue_number": 41,
+  "live_format_legality_verified": false,
+  "mechanical_move_parameters_changed": false,
+  "previous_catalog_dependency_sha256": "fdfca5c8abf5223ee8aaae7200075c67ce24d54cdc9825078f8af347b6284dd7",
+  "previous_sha256": "127a90fe24549c8632164a798cf3bc523061c3ea7ca19b378c9737209a95f6e7",
+  "promoted_catalog_dependency_sha256": "d2b3fa840a422070892be82085c9649ae21671c4a0ab620a40d9e40e90261fe1",
+  "promoted_sha256": "b0d532faaba5e81f449ff5af4943ffb419bcaa119e7f75ddaa16334ccb326f55",
+  "reviewed_at": "2026-10-12",
+  "rollback": "Restore data/pvpoke/gamemaster.json from the preceding commit and verify previous_sha256; rerun integrity/tests. Dependency-bound reports remain historical.",
+  "schema_version": 1,
+  "search_priority_used_for_candidate_exclusion": false,
+  "source_timestamp": "2026-10-10 00:17:18",
+  "upstream_commit": "c15fb6f7e8613169740d904d6f96baa1824de480",
+  "upstream_commit_url": "https://github.com/pvpoke/pvpoke/commit/c15fb6f7e8613169740d904d6f96baa1824de480",
+  "upstream_file": "https://raw.githubusercontent.com/pvpoke/pvpoke/c15fb6f7e8613169740d904d6f96baa1824de480/src/data/gamemaster.min.json"
+}
