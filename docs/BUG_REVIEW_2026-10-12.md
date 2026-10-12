@@ -40,7 +40,9 @@ Implementation: [803dc64](https://github.com/Aeacb-1227/countercurrent/commit/80
 These are generic composition/integrity probes, not mechanics validation or
 evidence that a team with duplicate Pokédex species is legal.
 
-## Reproduced next input-boundary probes
+## Stat/trait input integrity repairs
+
+Implementation: [25fab19](https://github.com/Aeacb-1227/countercurrent/commit/25fab1973991b4d6d02f12da47d5f40192599a3d). All 521 core, 175 research and 13 frontend tests pass (709 total), including five boundary/immutability regressions.
 
 - Trait queries with `require_species_traits: null` and a missing-trait
   allowance call `len(None)` before validating the selector array. An integer
@@ -49,8 +51,20 @@ evidence that a team with duplicate Pokédex species is legal.
   half-level index. Nonfinite levels should fail with a clear ValueError before
   arithmetic/index conversion; malformed IV containers need the same boundary.
 
-These probes are queued for repair. They do not establish any error in valid
-finite game-stat calculations.
+These probes are repaired: validate array/container shapes first and reject
+nonfinite or invalid parameters before level-index arithmetic. Frozen stats
+also convert list IVs to a tuple, avoiding external mutation of recorded IVs
+after stats have been computed. Valid finite stat values are unchanged.
+
+## Reproduced stat-cache validation gaps queued next
+
+A complete 4,096-cell partition with one eligible row edited to have a 20.25
+level, NaN Attack or infinite Defense passes `_validate_cells`. Checksums detect
+byte changes but do not establish numeric validity when payload/hash match.
+The next repair should reject nonfinite numeric values and enforce half-level
+and declared level bounds before cached stats can be consumed. This is a local
+cache contract probe, not evidence that valid computed cells contain these
+values or a change to game formulas.
 
 ## Review coverage and remaining work
 

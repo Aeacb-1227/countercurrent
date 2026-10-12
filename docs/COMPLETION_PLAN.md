@@ -1,5 +1,7 @@
 # Countercurrent completion plan
 
+**Stat/trait input integrity increment:** [25fab19](https://github.com/Aeacb-1227/countercurrent/commit/25fab1973991b4d6d02f12da47d5f40192599a3d) validates trait-selector arrays before counting missing traits, rejects malformed IV containers and nonfinite/invalid level or CP-cap inputs with clear ValueErrors, and stores supplied list IVs as an immutable tuple in frozen BattleStats. The prior list alias allowed caller mutation to change recorded IVs while leaving calculated stats unchanged. Valid finite calculations and source eligibility remain unchanged. All 521 core, 175 research and 13 frontend tests passed (709 total), including five new boundary/immutability checks; whitespace passed. Source-overlap query and unusual-loadout example remain available. Continue the broader review; reproduced stat-cache shape validation accepts nonfinite Attack/Defense and off-grid levels and is queued next.
+
 Updated October 11, 2026. Planning baseline: main c25a07a7f776f61c3726555daf1ea508c638bc26.
 
 This is the current implementation roadmap. Read the [architecture and code audit](AUDIT_2026-10-11.md) for evidence, the [design contract](ENGINE_DESIGN.md) for principles, and [delivery status](DELIVERY_STATUS.md) for shipped capabilities. Older dated handoffs are history, not a substitute for inspecting current code.
