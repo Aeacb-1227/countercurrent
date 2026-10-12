@@ -65,3 +65,14 @@ Benchmark batteries and seeds are development data. Preserve independent later
 scenarios for frozen-policy evaluation; do not tune on a holdout and continue
 calling it independent. Next validation should add diverse tractable pools and
 measure partner/move/order recall, not infer real-world accuracy from test counts.
+
+## Initial measured case
+
+The twelve-trial example run resolved all 4,608 exhaustive reference cells and
+used 41,760 cell visits including cached reevaluation. Across seeds 0/1/2,
+budgets 4 and 12 recovered the best lower-bound objective in 0/3 trials, budget
+24 in 2/3, and budget 48 in 3/3. Some four-team trials lost 1/6 robustness;
+twelve-team trials matched the best robustness but lost 1/12 aggregate utility.
+The full 48-team allowance exhausts the declared pool in one round. These
+numbers are an initial development diagnostic under hypothetical opponents,
+not evidence of ladder advantage or universal recall at a given budget.

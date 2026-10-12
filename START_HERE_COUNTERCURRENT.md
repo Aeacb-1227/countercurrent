@@ -1,6 +1,10 @@
 # START HERE — Countercurrent project handoff
 
-## Latest continuation and full modelable-form sweep
+## Latest measured search-quality checkpoint
+
+[126375c](https://github.com/Aeacb-1227/countercurrent/commit/126375c2669257b962da833ccd77c4e805772255) fixes affordable small-pool optimization: evaluate the whole declared ordered-loadout space once when it fits the total candidate allowance. A six-team case now needs its actual 12 cells rather than a 36-cell multiround estimate. The new [SEARCH_QUALITY](docs/SEARCH_QUALITY.md) CLI compares bounded trials against exhaustive results with full saved requests and lower-bound recall/regret. All 674 tests passed. In a real 48-loadout six-scenario benchmark, budgets 4/12/24/48 recovered the best objective in 0/3, 0/3, 2/3 and 3/3 seeds respectively; all 4,608 reference cells resolved. This measures discovery-battery search quality, not live-game accuracy. Next: more diverse tractable fixtures and improved partner/move/order proposals, plus independent mechanics/meta/human evidence.
+
+## Earlier continuation and full modelable-form sweep
 
 [3287b06](https://github.com/Aeacb-1227/countercurrent/commit/3287b0687a5bf9adb8308dde4ebf2772a32e7aa7) adds saved-report continuation: prioritize missing forms, retain strong earlier finalists, and reevaluate a cumulative shortlist under the identical full battery. All 667 tests passed. An actual five-batch six-scenario sweep evaluated 1,000 distinct teams containing all 1,670 modelable forms, retained 200 finalists and resolved their 19,200 final cells. Completed parents survive interrupted cache storage and can continue with a fresh cache. Follow [AGENTS.md](AGENTS.md) and [CHATGPT_RUNBOOK](docs/CHATGPT_RUNBOOK.md); full form representation is separate from exhaustive partners/moves/order/IVs/policies and empirical accuracy. Next: small-pool search-quality benchmarks and stronger overlooked-form exploration. Earlier checkpoints below describe their historical scope.
 
@@ -664,9 +668,8 @@ Follow [COMPLETION_PLAN](docs/COMPLETION_PLAN.md) and the latest checkpoints at
 the top of this handoff. Audit fixes, roster diagnostics, the shared versioned
 headless contract and measured coverage discovery are now shipped. The owner
 prioritizes everyday-ChatGPT execution and broad species/form consideration,
-including off-meta candidates; interface redesign is secondary. Next measure
-search quality on exhaustive tractable pools and improve partner/move/order
-exploration. Verified rules/scenarios, human decisions and execution, complete
+including off-meta candidates; interface redesign is secondary. Next expand the exhaustive tractable-pool benchmarks and improve
+partner/move/order exploration. Verified rules/scenarios, human decisions and execution, complete
 specimen constraints, playbooks and durable HTTP delivery remain open. Preserve
 privacy and evidence gates while implementing those features.
 
