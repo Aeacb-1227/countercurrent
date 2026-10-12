@@ -18,6 +18,7 @@ from .experiments import (check_cancelled, count, experiment_request, obj,
                           search_candidates, source_pool, species_key, team_json)
 from research_engine.battle_state_core import SpecialMechanicRequired
 from .search_proposals import neighborhoods, proposal_strategy, recombine, select_parents
+from .rulesets import filter_pool, require_released, ruleset_preflight
 
 
 class MemoryCells:
@@ -95,8 +96,9 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         raise ValueError("experiment must be an ordinary search or review request")
     obj(request, {"mode", "format_id", "cp_cap", "team", "anchors", "locked_slots",
                   "candidate_species", "max_candidates", "search_seed", "scenarios",
-                  "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms"},
+                  "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode"},
         {"mode", "format_id", "scenarios"})
+    ruleset = ruleset_preflight(request)
     mode = request["mode"]
     if type(mode) is not str or mode not in {"review", "search"}:
         raise ValueError("Optimization requires search or review mode")
@@ -118,6 +120,9 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     # evaluator still performs its complete validation at execution.
     from .experiments import parse_scenarios
     scenarios = parse_scenarios(catalog, request["scenarios"])
+    require_released(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset["eligibility_mode"], context="Opponent scenarios")
+    if mode == "review":
+        require_released(catalog, [b.species_id for b in parse_team(catalog, request["team"])], ruleset["eligibility_mode"], context="Submitted team")
     own = policy_names(request.get("own_policies", ["protect_cheap", "bank_then_throw"]))
     opposing = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
     seeds = request.get("seeds", [0, 1])
@@ -132,8 +137,9 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     targets = sorted({max(1, (limit * i + rounds - 1) // rounds) for i in range(1, rounds + 1)})
     deps = dependencies(catalog)
     cache = cache if cache is not None else MemoryCells()
-    pool = ((prepared_pool if prepared_pool is not None else source_pool(catalog, request.get("candidate_species"), cancelled=cancelled))
+    pool = ((prepared_pool if prepared_pool is not None else source_pool(catalog, request.get("candidate_species"), cancelled=cancelled, eligibility=ruleset["eligibility_mode"]))
             if mode == "search" or "candidate_species" in request else ({}, []))
+    pool = filter_pool(catalog, pool, ruleset["eligibility_mode"])
     seeds_teams = []
     initial = {**request, "max_candidates": targets[0]}
     if mode == "search":

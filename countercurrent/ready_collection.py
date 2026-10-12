@@ -78,7 +78,7 @@ def ready_specimen_pool(catalog, roster_data, *, cancelled=None):
 
 
 def _pool_constraints(catalog, experiment, groups):
-    allowed_fields = {'mode', 'format_id', 'cp_cap', 'anchors', 'candidate_species',
+    allowed_fields = {'mode', 'format_id', 'cp_cap', 'ruleset_id', 'eligibility_mode', 'anchors', 'candidate_species',
                       'max_candidates', 'search_seed', 'scenarios', 'own_policies',
                       'opponent_policies', 'seeds', 'max_turns', 'max_battles', 'sampling'}
     obj(experiment, allowed_fields, {'mode', 'format_id', 'scenarios'})
@@ -147,6 +147,8 @@ def search_ready_collection(catalog, request, roster_data, *, cache=None, progre
     obj(request, {'schema_version', 'experiment'}, {'schema_version', 'experiment'})
     if type(request['schema_version']) is not int or request['schema_version'] != 1:
         raise ValueError('Ready-collection request schema_version must be 1')
+    from .rulesets import ruleset_preflight
+    ruleset_preflight(request['experiment'])
     groups, matching, checks = ready_specimen_pool(catalog, roster_data, cancelled=cancelled)
     effective, pool = _pool_constraints(catalog, request['experiment'], groups)
     report = experiment_request(catalog, effective, cache=cache, progress=progress, cancelled=cancelled)

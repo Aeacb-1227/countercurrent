@@ -99,6 +99,10 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
              f"Run: {report['run_id']}",
              "Experimental shortlist within this tested battery; not verified live GBL rankings or win probabilities.",
              "Reference IVs are assumptions unless an exact IV spread is recorded. Ownership is not established.", ""]
+    if report.get("ruleset"):
+        rules = report["ruleset"]
+        lines += [f"Applied ruleset: {rules['ruleset_id']} ({rules['cp_cap']} CP); eligibility: {rules['eligibility_mode']}.",
+                  "Source-release flags and move pools do not certify live availability or current cup legality.", ""]
     if report.get("opponent_generation"):
         lines += ["Opponents: automatic synthetic source sample, not observed live meta.", ""]
     if report.get("opponent_evidence"):

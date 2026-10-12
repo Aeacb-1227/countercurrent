@@ -9,6 +9,7 @@ from .adaptive_search import MemoryCells, optimize_request
 from .catalog import Catalog
 from .engine_contract import normalize_request
 from .search_proposals import proposal_strategy
+from .rulesets import ruleset_preflight
 from .experiments import (check_cancelled, count, experiment_request, obj, parse_scenarios,
                           policy_names, search_candidates, source_pool)
 
@@ -23,7 +24,7 @@ def compare_reference(reference, trial):
         raise ValueError("Reference must exhaust its declared modelable pool")
     if reference["dependencies"] != trial["dependencies"] or any(
             reference["request"].get(field) != trial["request"].get(field)
-            for field in ("format_id", "cp_cap", "scenarios", "own_policies", "opponent_policies", "seeds", "max_turns")):
+            for field in ("format_id", "cp_cap", "ruleset_id", "eligibility_mode", "scenarios", "own_policies", "opponent_policies", "seeds", "max_turns")):
         raise ValueError("Reference and search must use identical dependencies and battle assumptions")
     reference_ids = {row["team_id"] for row in reference["results"]}
     trial_ids = {row["team_id"] for row in trial["results"]}
@@ -70,6 +71,7 @@ def benchmark_request(catalog, request, *, candidate_budgets=None, search_seeds=
         raise ValueError("Search-quality benchmarks require open/core search mode")
     if "scenarios" not in experiment or "format_id" not in experiment:
         raise ValueError("Search-quality benchmarks require an explicit format and opponent battery")
+    ruleset = ruleset_preflight(experiment)
     budgets = _controls([4, 12, 24] if candidate_budgets is None else candidate_budgets, "candidate_budgets", 1, 200)
     seeds = _controls([0, 1, 2] if search_seeds is None else search_seeds, "search_seeds", 0, 2**31 - 1)
     if len(budgets) * len(seeds) > 30:
@@ -78,7 +80,7 @@ def benchmark_request(catalog, request, *, candidate_budgets=None, search_seeds=
     rounds = count(native.get("rounds", 3), 1, 10, "rounds")
     beam = count(native.get("beam_width", 3), 1, 20, "beam_width")
     check_cancelled(cancelled)
-    pool = source_pool(catalog, experiment.get("candidate_species"), cancelled=cancelled)
+    pool = source_pool(catalog, experiment.get("candidate_species"), cancelled=cancelled, eligibility=ruleset["eligibility_mode"])
     exhaustive = {**experiment, "max_candidates": 200}
     teams, coverage = search_candidates(catalog, exhaustive, prepared_pool=pool, cancelled=cancelled)
     if not coverage["exhaustive_in_declared_modelable_pool"]:

@@ -55,7 +55,7 @@ class ThirdAdversarialBattery(unittest.TestCase):
             [Cr,J,Ra], [Sk,C,W], [Nsh,Esh,Gf], [S,F,Ju],
         ]
         request = {
-            "mode":"review","format_id":"great-mega",
+            "mode":"review","format_id":"great-hypothesis",
             "team":baseline,"alternatives":contenders,"max_candidates":5,
             "scenarios":[{"id":"third_posthoc_"+str(i),"basis":"adversarial","team":team}
                          for i,team in enumerate(adversaries)],

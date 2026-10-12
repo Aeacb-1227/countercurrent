@@ -21,6 +21,7 @@ from .experiment_cache import (ExperimentCache, cached_battle_result, dependenci
                                engine_fingerprint, validate_battle_result)
 from .team_coaching_contracts import TeamMember, source_species_key, validate_source_team_member
 from .trait_index import SPECIAL_STATE_FORMS
+from .rulesets import eligibility_mode, filter_pool, require_released, ruleset_preflight
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
 from research_engine.ordinary_team_battle import Member, SideState, run_battle
 from research_engine.scenario_policy_battery import Policy
@@ -155,8 +156,9 @@ def make_side(catalog, team, cpms):
     return SideState(tuple(modeled_member(catalog, b, cpms) for b in team))
 
 
-def source_pool(catalog, species=None, *, cancelled=None):
+def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_all"):
     """Count every source loadout, reporting explicit model exclusions separately."""
+    eligibility_mode({"eligibility_mode": eligibility})
     ids = sorted(catalog.species) if species is None else species
     if (type(ids) is not list or not ids or
             any(type(s) is not str or s not in catalog.species for s in ids) or len(set(ids)) != len(ids)):
@@ -172,7 +174,9 @@ def source_pool(catalog, species=None, *, cancelled=None):
         supported = []
         errors = Counter()
         # Avoid materializing Smeargle's enormous pool simply to reject its route.
-        if (sid in SPECIAL_STATE_FORMS or p.get("formChange") or
+        if eligibility == "source_released" and p.get("released") is not True:
+            errors["source_unreleased_under_selected_eligibility"] = total
+        elif (sid in SPECIAL_STATE_FORMS or p.get("formChange") or
                 p.get("extraChargedMoves") or "mega" in p.get("tags", ()) or p.get("nativeStatBuffs")):
             errors["special_state_adapter_unverified"] = total
         else:
@@ -269,12 +273,18 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
             or len(set(prior)) != len(prior)):
         raise ValueError("prior_forms must contain distinct exact source form IDs")
     previous_forms = (*prior, *previous_forms)
-    groups, census = (exact_build_pool(catalog, request["candidate_builds"], request.get("candidate_species"), cancelled=cancelled)
-                      if "candidate_builds" in request else prepared_pool if prepared_pool is not None else
-                      source_pool(catalog, request.get("candidate_species"), cancelled=cancelled))
+    release_mode = eligibility_mode(request)
     anchors = request.get("anchors", [])
     if type(anchors) is not list or len(anchors) > 3:
         raise ValueError("anchors must be an array with at most three members")
+    for anchor in anchors:
+        if type(anchor) is not dict or type(anchor.get("species_id")) is not str or anchor["species_id"] not in catalog.species:
+            raise ValueError("Anchor requires an exact source species/form")
+    require_released(catalog, [a["species_id"] for a in anchors], release_mode, context="Anchor")
+    groups, census = (exact_build_pool(catalog, request["candidate_builds"], request.get("candidate_species"), cancelled=cancelled)
+                      if "candidate_builds" in request else prepared_pool if prepared_pool is not None else
+                      source_pool(catalog, request.get("candidate_species"), cancelled=cancelled, eligibility=release_mode))
+    groups, census = filter_pool(catalog, (groups, census), release_mode)
     fixed = {}
     anchor_choices = []
     anchor_dex = []
@@ -284,6 +294,8 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
         if type(row.get("lock_moves", False)) is not bool:
             raise ValueError("lock_moves must be an explicit boolean")
         sid = text_id(row["species_id"])
+        if sid in catalog.species:
+            require_released(catalog, [sid], release_mode, context="Anchor")
         if sid not in catalog.species:
             raise ValueError("Unknown anchored species: " + sid)
         dex = catalog.species[sid].get("dex", sid)
@@ -379,7 +391,7 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
         method = ("seeded_least_represented_form_sample_no_popularity_filter" if sampling == "balanced"
                   else "seeded_species_balanced_sample_no_popularity_or_roster_filter")
     return candidates, {
-        "method": method, "search_seed": seed,
+        "method": method, "search_seed": seed, "eligibility_mode": release_mode,
         "candidate_pool_basis": "declared_exact_stat_and_equipment_profiles" if "candidate_builds" in request else "source_loadouts",
         "declared_source_forms": len(census), "all_pinned_source_forms": len(catalog.species),
         "source_loadouts_in_declared_pool": sum(r["source_loadouts"] for r in census),
@@ -397,6 +409,8 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
 def review_candidates(catalog, request, *, cancelled=None, replacement_groups=None):
     check_cancelled(cancelled)
     team = parse_team(catalog, request["team"])
+    release_mode = eligibility_mode(request)
+    require_released(catalog, [b.species_id for b in team], release_mode, context="Submitted team")
     limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
     locks = request.get("locked_slots", [])
     if type(locks) is not list or any(type(s) is not int for s in locks) or len(set(locks)) != len(locks):
@@ -409,6 +423,7 @@ def review_candidates(catalog, request, *, cancelled=None, replacement_groups=No
         if type(alternatives) is not list or len(alternatives) > 199:
             raise ValueError("alternatives must be an array of at most 199 exact teams")
         proposals = [(parse_team(catalog, x), "explicit_alternative") for x in alternatives]
+        require_released(catalog, [b.species_id for t, _ in proposals for b in t], release_mode, context="Alternatives")
     else:
         proposals = [(p, "team_order") for p in permutations(team) if p != team]
         for slot, b in enumerate(team):
@@ -432,7 +447,8 @@ def review_candidates(catalog, request, *, cancelled=None, replacement_groups=No
                     proposals.append((tuple(new), "charged_slot_add"))
         if "candidate_species" in request:
             groups = (replacement_groups if replacement_groups is not None else
-                      source_pool(catalog, request["candidate_species"], cancelled=cancelled)[0])
+                      source_pool(catalog, request["candidate_species"], cancelled=cancelled, eligibility=release_mode)[0])
+            groups = filter_pool(catalog, (groups, []), release_mode)[0]
             for slot in range(3):
                 for choices in groups.values():
                     for build in choices:
@@ -538,9 +554,9 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     request = deepcopy(request)
     obj(request, {"mode", "format_id", "cp_cap", "team", "alternatives", "anchors", "locked_slots",
                   "candidate_species", "candidate_builds", "max_candidates", "search_seed", "scenarios", "own_policies",
-                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms"},
+                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode"},
         {"mode", "format_id", "scenarios"})
-    text_id(request["format_id"])
+    ruleset = ruleset_preflight(request)
     if request.get("cp_cap", 1500) != 1500 or type(request.get("cp_cap", 1500)) is not int:
         raise ValueError("Only the explicit 1500-CP research adapter is supported")
     if type(request["mode"]) is not str or request["mode"] not in {"search", "review"}:
@@ -554,6 +570,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     if request["mode"] != "search" and "candidate_builds" in request:
         raise ValueError("candidate_builds applies only to single-pass experiment search mode")
     scenarios = parse_scenarios(catalog, request["scenarios"])
+    require_released(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset["eligibility_mode"], context="Opponent scenarios")
     own_policies = policy_names(request.get("own_policies", ["protect_cheap", "bank_then_throw"]))
     opponent_policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
     seeds = request.get("seeds", [0, 1])
@@ -610,6 +627,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         identifier = digest(team_json(team))
         rows.append({"team_id": identifier, "team": team_json(team),
                      "best_tested_policy": best, "policy_results": policies,
+                     "cells": cells,
                      "battery_utility_bounds": bounds,
                      "robust_tested_policy_lower_bound": policies[best]["worst_opponent_policy_lower_bound"],
                      "resolved_cells": sum(c["result"]["status"] == "resolved" for c in cells),
@@ -644,7 +662,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     if dependencies(catalog) != deps:
         raise ValueError("Dependencies changed during the experiment; refusing a mixed-version report")
     return {
-        "status": "experimental_full_team_comparison", "format_id": request["format_id"],
+        "status": "experimental_full_team_comparison", "format_id": request["format_id"], "ruleset": ruleset,
         "run_id": digest({"request": request, "dependencies": deps}),
         "dependencies": deps, "request": request, "coverage": coverage,
         "original_team_id": original_id, "results": rows,

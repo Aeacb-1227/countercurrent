@@ -12,6 +12,7 @@ from .experiment_cache import (ExperimentCache, cached_battle_result, dependenci
 from .experiments import (POLICIES, _LOADED_ENGINE_SHA256, _bounds, battle_cell,
                           check_cancelled, count, modeled_member, obj,
                           parse_scenarios, parse_team, policy_names, team_json, text_id)
+from .rulesets import require_released, ruleset_preflight
 
 
 def _subsets(moves):
@@ -20,13 +21,13 @@ def _subsets(moves):
 
 
 def _prepare(catalog, request):
-    obj(request, {'schema_version', 'format_id', 'cp_cap', 'team',
+    obj(request, {'schema_version', 'format_id', 'cp_cap', 'ruleset_id', 'eligibility_mode', 'team',
                   'restricted_charged_moves', 'scenarios', 'own_policies',
                   'opponent_policies', 'seeds', 'max_turns', 'max_cells'},
         {'schema_version', 'format_id', 'team', 'restricted_charged_moves', 'scenarios'})
     if type(request['schema_version']) is not int or request['schema_version'] != 1:
         raise ValueError('Charge-strategy request schema_version must be 1')
-    text_id(request['format_id'])
+    ruleset = ruleset_preflight(request)
     if type(request.get('cp_cap', 1500)) is not int or request.get('cp_cap', 1500) != 1500:
         raise ValueError('Only the 1500-CP research adapter is supported')
     team = parse_team(catalog, request['team'])
@@ -41,6 +42,7 @@ def _prepare(catalog, request):
         if not set(allowed) <= set(build.charged_moves):
             raise ValueError('Restricted moves must be equipped in their corresponding member slot')
     scenarios = parse_scenarios(catalog, request['scenarios'])
+    require_released(catalog, [b.species_id for b in (*team, *(b for _, t, *_ in scenarios for b in t))], ruleset['eligibility_mode'], context='Charge-strategy battery')
     own_policies = policy_names(request.get('own_policies', ['protect_cheap', 'bank_then_throw']))
     opponent_policies = policy_names(request.get('opponent_policies', ['protect_cheap', 'preserve_expensive']))
     seeds = request.get('seeds', [0, 1])

@@ -1,6 +1,7 @@
 """Versioned public request boundary around existing experimental engines."""
 from .experiment_cache import dependencies
 from .experiments import POLICIES, obj
+from .rulesets import ELIGIBILITY_MODES, RULESET_ID
 
 SCHEMA_VERSION = 1
 KINDS = ("experiment", "optimize", "guided")
@@ -62,6 +63,8 @@ def capabilities(catalog):
             "adaptive_proposal_strategies": ["random", "mixed"], "default_adaptive_proposal_strategy": "random",
             "saved_finalist_refinement_cli": True,
             "supported_cp_caps": [1500], "maximum_reference_level": 50,
+            "supported_ruleset_ids": [RULESET_ID], "eligibility_modes": list(ELIGIBILITY_MODES),
+            "default_eligibility_mode": "source_released", "format_ruleset_preflight": True,
             "policy_ids": sorted(POLICIES), "dependencies": dependencies(catalog),
             "catalog": {"species_forms": len(catalog.species), "moves": len(catalog.moves),
                         "presence_proves_model_support_or_live_legality": False},
@@ -76,7 +79,8 @@ def capabilities(catalog):
                                "human_population_calibration_verified": False,
                                "human_execution_model_verified": False,
                                "eligible_for_strategic_ranking": False},
-            "notes": ["Format labels do not establish cup eligibility or add CP-cap support.",
+            "notes": ["Unsupported league, Mega and cup labels are rejected; ordinary research labels do not establish live eligibility.",
+                      "Default eligibility excludes source-unreleased forms; source_all is explicit unrestricted research. Source flags do not prove live legality.",
                       "Automatic opponent teams are hypothetical source samples, not live meta.",
                       "Utility bounds are not confidence intervals or ladder win probabilities.",
                       "Legacy native request files remain accepted; version 1 wraps their strict engine schemas."]}

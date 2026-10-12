@@ -61,6 +61,12 @@ that adapt charged-move and forced-replacement choices to visible typing and
 public shields. These are simple declared heuristics, not learned human policies
 or a production optimizer. Optional IV fields are available on each team member.
 
+The [ruleset preflight](docs/RULESET_PREFLIGHT.md) identifies the actual ordinary
+1500-CP adapter and rejects contradictory league/Mega/cup labels. Scored
+requests default to source-released forms; explicit `source_all` research
+retains source-wide eligibility. Source flags do not certify live move or form
+access.
+
 ## What works today
 
 - [Multi-round full-team optimization](docs/ADAPTIVE_SEARCH.md) in the dashboard:
