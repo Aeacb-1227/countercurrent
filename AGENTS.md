@@ -58,6 +58,15 @@ throw delays. Profile rates are hypothetical; do not infer personal skill or
 measured difficulty. Every parent candidate remains saved, and no policy is
 reselected on disturbed results. Read [docs/EXECUTION_SENSITIVITY.md](docs/EXECUTION_SENSITIVITY.md).
 
+When comparing one-charge and two-charge equipment, use the separate saved
+`python -m countercurrent.charge_strategy --request <file> --output-dir <new private directory>`
+analysis. [docs/CHARGE_STRATEGIES.md](docs/CHARGE_STRATEGIES.md) documents the
+full equipped team, restricted move-use comparator, exhaustive nonempty masks
+and fixed-policy paired changes. Every strategy is retained; one commitment
+is selected across the complete battery. A fixed-policy loss after adding a
+move does not prove weaker optimal equipment. Normal search does not yet
+optimize these masks, and finite-policy exactness is not optimal human play.
+
 Saved API jobs survive restart. Read/list/export them with
 `python -m countercurrent.job_history --data-dir <private directory>`; see
 [docs/DURABLE_JOBS.md](docs/DURABLE_JOBS.md). Explicit resume creates a linked

@@ -133,6 +133,11 @@ ideal inputs versus hypothetical missed throws/shields/switches and delayed thro
 The comparison preserves every team and complete paired traces. Rates remain
 explicit assumptions; personal skill and human error rates are not inferred.
 
+For equipment comparisons, [charged-move strategy analysis](docs/CHARGE_STRATEGIES.md)
+tests all nonempty per-member move-use subsets under the declared policies.
+It preserves the option of ignoring an added move and reports fixed-policy
+regressions separately. This is finite experimental strategy search.
+
 Local API runs now have [durable job history](docs/DURABLE_JOBS.md): completed
 results survive restart, interrupted attempts can resume under matching
 versions, and history can be read/exported through Python/CLI without a browser.

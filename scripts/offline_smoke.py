@@ -20,6 +20,8 @@ def main():
             ['countercurrent.execution_sensitivity', '--discovery', str(root / 'saved/report.json'),
              '--request', 'examples/execution-hypothesis.json', '--output-dir', str(root / 'execution'),
              '--db', str(root / 'cache.sqlite3')],
+            ['countercurrent.charge_strategy', '--request', 'examples/charge-strategy-hypothesis.json',
+             '--output-dir', str(root / 'charge-strategy'), '--db', str(root / 'cache.sqlite3')],
         ]
         for args in commands:
             result = subprocess.run([sys.executable, '-m', *args], cwd=checkout,
@@ -28,7 +30,7 @@ def main():
                 print('Failed ' + args[0] + ': ' + result.stderr, file=sys.stderr)
                 return 1
             print('Passed ' + args[0])
-        for name in ('saved', 'execution'):
+        for name in ('saved', 'execution', 'charge-strategy'):
             manifest = json.loads((root / name / 'manifest.json').read_text())
             if manifest['state'] != 'complete':
                 raise ValueError(name + ' did not reach complete state')

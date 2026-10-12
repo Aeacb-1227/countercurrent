@@ -1,0 +1,219 @@
+"""Separate equipped charged moves from a bounded, non-oracle move-use search."""
+from __future__ import annotations
+
+from copy import deepcopy
+from itertools import combinations, product
+import json
+from pathlib import Path
+
+from .catalog import Catalog, load_reference_cpm
+from .experiment_cache import ExperimentCache, dependencies, digest, engine_fingerprint
+from .experiments import (POLICIES, _LOADED_ENGINE_SHA256, _bounds, battle_cell,
+                          check_cancelled, count, modeled_member, obj,
+                          parse_scenarios, parse_team, policy_names, team_json, text_id)
+
+
+def _subsets(moves):
+    return tuple(subset for size in range(1, len(moves) + 1)
+                 for subset in combinations(moves, size))
+
+
+def _prepare(catalog, request):
+    obj(request, {'schema_version', 'format_id', 'cp_cap', 'team',
+                  'restricted_charged_moves', 'scenarios', 'own_policies',
+                  'opponent_policies', 'seeds', 'max_turns', 'max_cells'},
+        {'schema_version', 'format_id', 'team', 'restricted_charged_moves', 'scenarios'})
+    if type(request['schema_version']) is not int or request['schema_version'] != 1:
+        raise ValueError('Charge-strategy request schema_version must be 1')
+    text_id(request['format_id'])
+    if type(request.get('cp_cap', 1500)) is not int or request.get('cp_cap', 1500) != 1500:
+        raise ValueError('Only the 1500-CP research adapter is supported')
+    team = parse_team(catalog, request['team'])
+    restricted = request['restricted_charged_moves']
+    if (type(restricted) is not list or len(restricted) != 3 or
+            any(type(row) is not list or not row or
+                any(type(mid) is not str for mid in row) or len(set(row)) != len(row)
+                for row in restricted)):
+        raise ValueError('restricted_charged_moves must contain three nonempty arrays of distinct exact move IDs')
+    restricted = tuple(tuple(sorted(row)) for row in restricted)
+    for build, allowed in zip(team, restricted):
+        if not set(allowed) <= set(build.charged_moves):
+            raise ValueError('Restricted moves must be equipped in their corresponding member slot')
+    scenarios = parse_scenarios(catalog, request['scenarios'])
+    own_policies = policy_names(request.get('own_policies', ['protect_cheap', 'bank_then_throw']))
+    opponent_policies = policy_names(request.get('opponent_policies', ['protect_cheap', 'preserve_expensive']))
+    seeds = request.get('seeds', [0, 1])
+    if (type(seeds) is not list or not 1 <= len(seeds) <= 20 or
+            any(type(seed) is not int for seed in seeds) or len(set(seeds)) != len(seeds)):
+        raise ValueError('seeds must contain 1..20 distinct integer chance seeds')
+    for seed in seeds:
+        count(seed, 0, 2**31 - 1, 'chance seed')
+    cap = count(request.get('max_turns', 900), 1, 1800, 'max_turns')
+    budget = count(request.get('max_cells', 20000), 1, 100000, 'max_cells')
+    masks = tuple(product(*(_subsets(build.charged_moves) for build in team)))
+    planned = len(masks) * len(own_policies) * len(scenarios) * len(opponent_policies) * len(seeds) * 2
+    if planned > budget:
+        raise ValueError(f'Complete charge-strategy battery requires {planned} cells, exceeding max_cells={budget}')
+    cpms = load_reference_cpm()
+    # Refuse unsupported equipment before any scored cell. This does not certify
+    # release/cup legality; exceptional adapters remain unavailable.
+    for build in (*team, *(build for _, opposing, *_ in scenarios for build in opposing)):
+        modeled_member(catalog, build, cpms)
+    return team, restricted, masks, scenarios, own_policies, opponent_policies, seeds, cap, planned, cpms
+
+
+def _objective(row):
+    return row['robust_tested_strategy_lower_bound'], row['battery_utility_bounds'][0]
+
+
+def compare_charge_strategies(catalog, request, *, cache=None, progress=None, cancelled=None):
+    """Exhaust nonempty per-member move subsets × explicitly named policies.
+
+    Select one strategy against the entire discovery battery, never the best
+    move subset per opponent/scenario/seed. Retain every strategy and trajectory.
+    This is an exact finite search, not an optimal contingent or human policy.
+    """
+    if engine_fingerprint() != _LOADED_ENGINE_SHA256:
+        raise ValueError('Engine files changed after import; restart Python before running charge strategies')
+    request = deepcopy(request)
+    check_cancelled(cancelled)
+    team, restricted, masks, scenarios, policies, opposing_policies, seeds, cap, planned, cpms = _prepare(catalog, request)
+    deps = dependencies(catalog)
+    full = tuple(build.charged_moves for build in team)
+    total_weight = sum(s[2] for s in scenarios)
+    cells_per_scenario = len(opposing_policies) * len(seeds) * 2
+    rows, done = [], 0
+    for allowed, policy in product(masks, policies):
+        cells = []
+        for (sid, opponent, weight, basis), opponent_policy, seed, tie in product(
+                scenarios, opposing_policies, seeds, ('a', 'b')):
+            check_cancelled(cancelled)
+            key = {'dependencies': deps, 'own': team_json(team), 'opponent': team_json(opponent),
+                   'pa': policy, 'pb': opponent_policy, 'seed': seed, 'tie': tie, 'cap': cap}
+            if allowed != full:
+                key['charge_allowlists'] = allowed
+            identity = digest(key)
+            result = cache.get(identity) if cache is not None else None
+            if result is None:
+                result = battle_cell(catalog, team, opponent, policy, opponent_policy, seed, tie, cap, cpms,
+                                     charge_allowlists=allowed if allowed != full else None)
+                if cache is not None:
+                    cache.put(identity, result)
+            cells.append({'scenario_id': sid, 'opponent_policy': opponent_policy,
+                          'seed': seed, 'cmp_tie': tie, 'weight': weight / total_weight / cells_per_scenario,
+                          'result': result})
+            done += 1
+            if progress is not None:
+                progress(done, planned)
+        bounds_by_policy = {pb: _bounds([c for c in cells if c['opponent_policy'] == pb])
+                            for pb in opposing_policies}
+        row = {'strategy_id': digest({'policy': policy, 'charge_allowlists': allowed}),
+               'policy': policy, 'allowed_charged_moves': [list(row) for row in allowed],
+               'restricted_comparator_strategy': all(set(row) <= set(old) for row, old in zip(allowed, restricted)),
+               'all_equipped_moves_available_to_policy': allowed == full,
+               'battery_utility_bounds': _bounds(cells), 'opponent_policy_bounds': bounds_by_policy,
+               'robust_tested_strategy_lower_bound': min(b[0] for b in bounds_by_policy.values()),
+               'resolved_cells': sum(c['result']['utility'] is not None for c in cells),
+               'total_cells': len(cells), 'cells': cells}
+        rows.append(row)
+    def best(selected):
+        return max(selected, key=lambda row: (*_objective(row), row['strategy_id']))
+    restricted_best = best([r for r in rows if r['restricted_comparator_strategy']])
+    full_best = best([r for r in rows if r['all_equipped_moves_available_to_policy']])
+    expanded_best = best(rows)
+    fixed_pairs = []
+    for policy in policies:
+        old = next(r for r in rows if r['policy'] == policy and r['allowed_charged_moves'] == [list(row) for row in restricted])
+        new = next(r for r in rows if r['policy'] == policy and r['all_equipped_moves_available_to_policy'])
+        paired = [[0.0, 0.0] if old['strategy_id'] == new['strategy_id'] else
+                  [b['weight'] * ((b['result']['utility'] if b['result']['utility'] is not None else edge)
+                   - (a['result']['utility'] if a['result']['utility'] is not None else 1 - edge)) for edge in (0, 1)]
+                  for a, b in zip(old['cells'], new['cells'])]
+        fixed_pairs.append({'policy': policy, 'restricted_strategy_id': old['strategy_id'],
+                            'all_equipped_strategy_id': new['strategy_id'],
+                            'paired_delta_bounds_same_policy': [sum(row[i] for row in paired) for i in (0, 1)]})
+    if dependencies(catalog) != deps:
+        raise ValueError('Dependencies changed during charge-strategy comparison')
+    return {'status': 'experimental_charge_strategy_comparison', 'schema_version': 1,
+            'run_id': digest({'request': request, 'dependencies': deps}),
+            'dependencies': deps, 'request': request, 'team': team_json(team),
+            'restricted_charged_moves': [list(row) for row in restricted],
+            'equipped_move_subsets': len(masks), 'evaluated_strategies': len(rows),
+            'cell_visits_including_cache_reuse': done, 'strategy_results': rows,
+            'restricted_best_strategy_id': restricted_best['strategy_id'],
+            'all_equipped_best_policy_strategy_id': full_best['strategy_id'],
+            'expanded_best_strategy_id': expanded_best['strategy_id'],
+            'expanded_objective_not_worse_than_restricted': _objective(expanded_best) >= _objective(restricted_best),
+            'fixed_policy_comparisons': fixed_pairs,
+            'objective': ['worst_opponent_policy_utility_lower_bound', 'battery_utility_lower_bound'],
+            'strategy_frozen_across_battery': True, 'finite_declared_strategy_space_exhausted': True,
+            'contingent_strategy_space_exhausted': False, 'build_costs_modeled': False,
+            'human_behavior_calibrated': False, 'live_format_legality_verified': False,
+            'eligible_for_strategic_ranking': False,
+            'limits': ['One static move-use commitment and named policy is selected across the entire discovery battery, not per opponent.',
+                       'All nonempty equipped-move subsets are tested, including ignoring each additional move; equipped stats and slots are retained.',
+                       'The best lower-bound objective cannot worsen when its restricted strategy set remains feasible; raw fixed-policy losses are retained.',
+                       'Exactness applies only to this finite declared strategy space; lookahead, contingent baiting/banking and optimal human play remain unimplemented.',
+                       'Inputs and weights are declared hypotheses unless independent evidence is supplied; utilities are not ladder win rates.',
+                       'No cost, move acquisition, live eligibility or independent mechanics parity is established.']}
+
+
+def summarize_comparison(catalog, result):
+    by_id = {row['strategy_id']: row for row in result['strategy_results']}
+    lines = ['# Countercurrent charged-move strategy comparison', '',
+             'Experimental finite strategy search; no optimal-human or live win-rate claim.',
+             f"Evaluated {result['evaluated_strategies']} strategies / {result['cell_visits_including_cache_reuse']} cell visits.", '',
+             'Equipped team (unchanged across strategies):']
+    for slot, member in enumerate(result['team'], 1):
+        lines.append(f"{slot}. {member['species_id']}: {member['fast_move']} / {' / '.join(member['charged_moves'])}; IVs: {member.get('ivs', 'source reference')}")
+    for label, key in [('Restricted best', 'restricted_best_strategy_id'),
+                       ('All equipped moves available: best named policy', 'all_equipped_best_policy_strategy_id'),
+                       ('Expanded best, including ignore-move commitments', 'expanded_best_strategy_id')]:
+        row = by_id[result[key]]
+        lines.extend(['', label + ': ' + row['strategy_id'], 'Policy: ' + row['policy'],
+                      'Allowed charged moves by slot: ' + json.dumps(row['allowed_charged_moves']),
+                      f"Robust lower bound: {row['robust_tested_strategy_lower_bound']}; battery bounds: {row['battery_utility_bounds']}; resolved: {row['resolved_cells']}/{row['total_cells']}"])
+    lines.extend(['', 'Fixed-policy paired changes when all equipped moves become available:'])
+    lines.extend(f"- {row['policy']}: {row['paired_delta_bounds_same_policy']}" for row in result['fixed_policy_comparisons'])
+    lines.extend(['', 'Every strategy and cell is retained in report.json.', '', *['- ' + limit for limit in result['limits']]])
+    return '\n'.join(lines) + '\n'
+
+
+def main(argv=None):
+    import argparse
+    import sqlite3
+    import sys
+    from .run_search import _read, _save
+    from .today_log import _private_path
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--request', required=True)
+    parser.add_argument('--output-dir', required=True)
+    parser.add_argument('--db', default=str(Path.home() / '.cache/countercurrent/experiments.sqlite3'))
+    args = parser.parse_args(argv)
+    try:
+        catalog = Catalog.pinned(); request = _read(args.request)
+        _prepare(catalog, request)
+        directory = _private_path(Path(args.output_dir) / 'request.json').parent
+        directory.mkdir(parents=True, mode=0o700, exist_ok=False)
+        render = lambda value: json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + '\n'
+        _save(directory, 'request.json', render(request))
+        _save(directory, 'manifest.json', render({'schema_version': 1, 'state': 'prepared'}))
+        with ExperimentCache(args.db) as cache:
+            result = compare_charge_strategies(catalog, request, cache=cache)
+        _save(directory, 'report.json', render(result))
+        summary = summarize_comparison(catalog, result)
+        _save(directory, 'summary.md', summary)
+        _save(directory, 'manifest.json', render({'schema_version': 1, 'state': 'complete',
+            'dependencies': result['dependencies'], 'report_file': 'report.json', 'summary_file': 'summary.md'}))
+        print(summary)
+        return 0
+    except sqlite3.Error as exc:
+        print('Cache storage error: ' + str(exc) + '; use a fresh --db and new output directory.', file=sys.stderr)
+        return 1
+    except (ValueError, TypeError, KeyError, OSError, RuntimeError) as exc:
+        print('Charge-strategy comparison failed: ' + str(exc), file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

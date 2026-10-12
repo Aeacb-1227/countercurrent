@@ -206,3 +206,17 @@ attempts. Use `python -m countercurrent.job_history --data-dir <private director
 to list or read/export exact jobs without a browser. API follow-up analyses can
 reference `discovery_job_id` instead of reuploading full reports. Historical
 results retain their source/engine hashes and are not silently made current.
+
+## Compare additional charged moves without mistaking policy errors for equipment strength
+
+```bash
+python -m countercurrent.charge_strategy --request examples/charge-strategy-hypothesis.json --output-dir /tmp/countercurrent-charge-001
+```
+
+Adapt the equipped team, slot-specific restricted move-use arrays and complete
+opponent battery. Read the saved summary: it separates the restricted best,
+all-equipped best named policy and expanded best with ignore-move commitments,
+while reporting fixed-policy paired losses. All subsets across all slots and
+every cell remain saved. See [CHARGE_STRATEGIES](CHARGE_STRATEGIES.md) for exact
+scope/budgets. Do not interpret a fixed-policy loss as proof a second slot is
+undesirable, or call this bounded static policy search optimal human strategy.

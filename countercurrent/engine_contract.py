@@ -54,6 +54,7 @@ def capabilities(catalog):
             "uncertain_opponent_loadouts_and_backline_order": True,
             "family_separated_later_evidence_preparation": True,
             "paired_hypothetical_own_execution_sensitivity": True,
+            "finite_equipped_charge_strategy_comparison_cli": True,
             "adaptive_proposal_strategies": ["random", "mixed"], "default_adaptive_proposal_strategy": "random",
             "saved_finalist_refinement_cli": True,
             "supported_cp_caps": [1500], "maximum_reference_level": 50,

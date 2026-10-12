@@ -15,6 +15,11 @@ the shared engine. Exact requests, complete evaluated results, concise summaries
 coverage and dependency hashes are saved. Unusual source typings/loadouts can be
 queried without battles. Scores never remove untested species/combinations.
 
+The [charged-move strategy workflow](CHARGE_STRATEGIES.md) separates equipment
+from static move-use commitments, exhausts up to 27 per-member subset masks
+under declared named policies, and retains all cells/fixed-policy regressions.
+Normal search integration and contingent planning remain open.
+
 The [paired execution workflow](EXECUTION_SENSITIVITY.md) compares frozen teams
 and policies under ideal inputs versus explicitly hypothetical missed throws,
 shields, switches and fixed throw delay. It preserves all paired cells and uses
