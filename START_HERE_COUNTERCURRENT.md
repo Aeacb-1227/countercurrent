@@ -1,5 +1,9 @@
 # START HERE — Countercurrent project handoff
 
+## Latest request/capability checkpoint
+
+[addc2b1](https://github.com/Aeacb-1227/countercurrent/commit/addc2b1448e31d879444627354797eea2bd2e633) adds strict version-1 request envelopes, `/api/team-builder` and `python -m countercurrent.run_search --capabilities`. Legacy requests work, and versioned Python/CLI/HTTP requests agree. All 654 tests passed; a versioned collection CLI run completed. Read [ENGINE_API](docs/ENGINE_API.md) and [CHATGPT_RUNBOOK](docs/CHATGPT_RUNBOOK.md). Current owner priority: make everyday ChatGPT runs simple while increasing actual evaluated species/form coverage so off-meta candidates are not overlooked. Measure and disclose uncovered species; source presence does not count as battle evaluation.
+
 ## Latest engine adapter checkpoint
 
 [91aa85f](https://github.com/Aeacb-1227/countercurrent/commit/91aa85f9fd67372d969ec81667f8df781675d922) shares `run_request` across Python, saved-run CLI and existing HTTP search routes. All 460 core tests passed; two conformance tests exercise all three search kinds through real Python/CLI/authenticated HTTP calls. Results, requests, coverage and dependency hashes match. Next M1 work: a versioned request wrapper and capability query, followed by remaining durability/eligibility gates. Use [CHATGPT_RUNBOOK](docs/CHATGPT_RUNBOOK.md) for execution.
