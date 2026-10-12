@@ -1,5 +1,9 @@
 # START HERE — Countercurrent project handoff
 
+## Latest engine adapter checkpoint
+
+[91aa85f](https://github.com/Aeacb-1227/countercurrent/commit/91aa85f9fd67372d969ec81667f8df781675d922) shares `run_request` across Python, saved-run CLI and existing HTTP search routes. All 460 core tests passed; two conformance tests exercise all three search kinds through real Python/CLI/authenticated HTTP calls. Results, requests, coverage and dependency hashes match. Next M1 work: a versioned request wrapper and capability query, followed by remaining durability/eligibility gates. Use [CHATGPT_RUNBOOK](docs/CHATGPT_RUNBOOK.md) for execution.
+
 ## Latest collection checkpoint
 
 [9a254c5](https://github.com/Aeacb-1227/countercurrent/commit/9a254c533da3419fa71a1958a3f5e9c0546839b9) adds saved-run `--roster` overlays and `--owned-forms-only` restricted generation/evaluation. Roster source conflicts are actionable in API/overlay/summary output; unknown data stay unknown. All 646 tests passed, and a real fictional-roster CLI search completed. Read [CHATGPT_RUNBOOK](docs/CHATGPT_RUNBOOK.md). M0's listed repairs are shipped; M1's unified request/API contract is next. Complete specimen/build-cost search, current eligibility, human execution and empirical validation remain open.

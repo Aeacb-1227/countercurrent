@@ -28,6 +28,8 @@ python -m countercurrent.run_search --request examples/agent-core.json --output-
 
 Requests support the existing formats without conversion:
 
+The Python entry point is `countercurrent.run_search.run_request(catalog, request)`. Existing HTTP experiment/optimizer/guided routes also use this adapter and retain their explicit request kinds. Real conformance tests compare its results with saved-run CLI and authenticated HTTP execution; this is one scoring path, not a separate ChatGPT evaluator.
+
 | Input shape | Engine path |
 | --- | --- |
 | Plain `mode`, `format_id`, `scenarios`, etc. | Single existing experiment; useful for `examples/review.json` and direct comparison batteries. |
