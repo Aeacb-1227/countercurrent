@@ -35,6 +35,14 @@ reproduces the bundled workflows with temporary fictional outputs and no
 browser, external network, credentials or personal data. This is initial
 portability evidence, not a multi-platform or physical Android release claim.
 
+The [durable job/history workflow](DURABLE_JOBS.md) now preserves API requests,
+completed reports, progress/cancellation and dispatch across restarts. Interrupted
+runs support explicit dependency-matched linked attempts; old reports remain
+historical. Read/export/delete is available without a browser. Collection and
+selected-team persistence, cross-version migration and broader recovery gates
+remain. [GitHub issue triage](ISSUE_STATUS_2026-10-12.md) distinguishes reproduced
+bugs from unresolved implementation and empirical acceptance work.
+
 ## Remaining core gates
 
 | Planned capability | Software still to finish | Evidence still to establish |
@@ -45,7 +53,7 @@ portability evidence, not a multi-platform or physical Android release claim.
 | Own-player execution | Initial missed throw/shield/switch and fixed throw-delay paired comparison shipped; counting/wrong-move/forced-replacement/latency/complexity models, recovery and practical policy optimization remain | Real execution evidence before claiming measured error rates, difficulty or personal skill |
 | Strategic search and useful plans | Wider measured joint team/move/order/contingent-policy optimization, opponent countersearch, execution/robustness frontier and scenario-backed failure/recovery playbooks | Exhaustive tractable references/declared baselines, later holdouts and independent prospective outcomes |
 | Teams actually buildable | Exact specimen/IV/CP/equipped-move and acquisition/resource constraints during separate feasible generation/evaluation | Explicit current supplied specimens/resources and actual legal access; unknown stays unknown |
-| Supported/durable engine | Full nested result/error schemas, early eligibility preflight, persistent job/run/selected-team recovery, import/export/delete, clean-checkout supported-platform release checks | Real restart/cancellation/migration/rollback and portability checks; physical Android/browser checks for advertised delivery |
+| Supported/durable engine | Full nested result/error schemas, early eligibility preflight, initial durable API job/history/resume/export/delete shipped; selected-team/collection persistence, cross-version migration and supported-platform release checks remain | Real restart/cancellation/migration/rollback and portability checks; physical Android/browser checks for advertised delivery |
 
 These are planned core work, not optional future features or cosmetic interface
 changes. Passing automated tests establishes software behavior under fixtures;

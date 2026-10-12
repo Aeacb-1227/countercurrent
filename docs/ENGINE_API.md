@@ -113,3 +113,14 @@ the saved CLI preserves parent inputs, complete paired cells and summaries.
 This separate analysis does not change version-1 native search requests or
 silently select practical policies. [EXECUTION_SENSITIVITY](EXECUTION_SENSITIVITY.md)
 defines profiles, budget/seed constraints and unmodeled human factors.
+
+## Durable job lifecycle
+
+Authenticated `GET /api/jobs` lists persisted summaries; `/api/jobs/<id>` reads
+saved results, including after restart. POST `/api/job-resume`, `/api/cancel`,
+and `/api/job-delete` accept an exact `job_id`. Resume creates a new linked
+attempt under matching dependencies; terminal deletion does not delete cached
+battle cells. Holdout/guided-holdout/execution endpoints accept exactly one
+`discovery` object or `discovery_job_id` with `request`. See
+[DURABLE_JOBS](DURABLE_JOBS.md) for state/schema, writer lease, crash recovery,
+read-only CLI exports and remaining migration/collection scope.

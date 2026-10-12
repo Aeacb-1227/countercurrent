@@ -141,8 +141,10 @@ def make_parser() -> argparse.ArgumentParser:
     matchup.add_argument("--max-level",type=float,default=50.)
     matchup.add_argument("--min-ivs",type=_ivs,default=(0,0,0))
     matchup.add_argument("--opponent-min-ivs",type=_ivs,default=(0,0,0))
-    matchup.add_argument("--shadow",action="store_true")
-    matchup.add_argument("--opponent-shadow",action="store_true")
+    matchup.add_argument("--shadow",action=argparse.BooleanOptionalAction,default=None,
+                         help="Explicit Shadow/non-Shadow hypothesis; default follows source form tags")
+    matchup.add_argument("--opponent-shadow",action=argparse.BooleanOptionalAction,default=None,
+                         help="Explicit override for opponents; default infers each form independently")
     matchup.add_argument("--top",type=int,default=12)
     matchup.add_argument("--stats-cache",
                          help="Optional SQLite path for source IV calculations")

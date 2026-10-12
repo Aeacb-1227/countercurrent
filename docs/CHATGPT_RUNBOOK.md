@@ -197,3 +197,12 @@ capability, source-overlap, scenario preparation, saved review/frozen holdout
 and paired execution workflows using temporary fictional outputs and a temporary
 cache. No browser, network, credentials or historical personal files are used.
 This validates the current runtime; separate platform/Android checks remain.
+
+## Recover saved local API jobs
+
+[Durable job history](DURABLE_JOBS.md) keeps completed results after restart and
+supports explicit dependency-matched resume of interrupted/cancelled/failed
+attempts. Use `python -m countercurrent.job_history --data-dir <private directory>`
+to list or read/export exact jobs without a browser. API follow-up analyses can
+reference `discovery_job_id` instead of reuploading full reports. Historical
+results retain their source/engine hashes and are not silently made current.

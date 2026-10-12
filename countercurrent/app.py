@@ -6,6 +6,7 @@ No external scripts, analytics, cloud calls, or automatic human-data training.
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -17,6 +18,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import time
 import webbrowser
 from urllib.parse import parse_qs, urlsplit
 
@@ -25,13 +27,14 @@ from .guided_search import guided_evaluation
 from .decision_timeline import decision_information_sets, replay_from_json
 from .experiment_cache import ExperimentCache, dependencies
 from .engine_contract import capabilities, normalize_request
-from .experiments import obj, text_id
+from .experiments import obj, text_id, _LOADED_ENGINE_SHA256
 from .learning_report import behavior_report
 from .loadout_tradeoffs import compare_loadouts
 from .meta_opponent_log import MetaOpponentTeam, import_jsonl as import_meta_jsonl, project_private, read_jsonl as read_meta_jsonl, report as meta_report, unique as unique_meta
 from .official_formats import format_window
 from .source_audit import audit_source
 from .run_search import run_request
+from .job_history import JobHistory, ACTIVE, public_record, timestamp, job_id, read_history
 from .team_pressure_audit import audit_team_request
 from .team_roster_overlay import overlay_request, roster_diagnostics
 from .today_log import LoggedBattle, _private_path, append_battle, personal_report, read_log
@@ -45,9 +48,19 @@ class Application:
     def __init__(self, data_dir, *, catalog=None):
         self.data_dir = _private_path(Path(data_dir).expanduser() / "battles.private.jsonl").parent
         self.catalog = catalog or Catalog.pinned()
+        self.loaded_dependencies = dependencies(self.catalog)
+        if self.loaded_dependencies["engine_sha256"] != _LOADED_ENGINE_SHA256:
+            raise ValueError("Engine files changed since Python import; restart the server in a fresh Python process")
         self.token = secrets.token_urlsafe(32)
-        self.jobs = {}
         self.lock = threading.RLock()
+        self.closed = False
+        self.history = JobHistory(self.data_dir / "jobs.sqlite3")
+        try:
+            restored, self.history_diagnostics = self.history.recover()
+        except BaseException:
+            self.history.close()
+            raise
+        self.jobs = {row["job_id"]: {**row, "cancel": threading.Event()} for row in reversed(restored[:12])}
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="countercurrent")
         self.catalog_data = {
             "species": [{"id": sid, "name": p["speciesName"], "dex": p.get("dex"),
@@ -60,11 +73,45 @@ class Application:
             "traits": trait_definitions(),
         }
 
+    def _persist(self, job, **updates):
+        record = {k: v for k, v in job.items() if k not in {"cancel", "future"}}
+        record.update(updated_at=timestamp(), **updates)
+        self.history.save(record)
+        job.update(record)
+
+    def _finish(self, job, status, *, result=None, error=None):
+        if status in {"failed", "cancelled", "interrupted"} and not error:
+            error = "Experiment ended without an additional error message"
+        with self.lock:
+            try:
+                self._persist(job, status=status, result=result, error=error)
+            except (sqlite3.Error, OSError, ValueError) as exc:
+                job.update(status="failed", result=None,
+                    error="Job history storage error: " + str(exc) + "; saved inputs and completed cache cells may still be recoverable.")
+
     def close(self):
         with self.lock:
+            if self.closed:
+                return
+            self.closed = True
             for job in self.jobs.values():
+                if job["status"] not in ACTIVE:
+                    continue
                 job["cancel"].set()
-        self.executor.shutdown(wait=True, cancel_futures=True)
+                job["cancel_requested"] = True
+                if job["status"] == "queued":
+                    self._finish(job, "cancelled", error="Server shutdown cancelled a queued job before execution")
+                    if job.get("future") is not None:
+                        job["future"].cancel()
+                else:
+                    try:
+                        self._persist(job, cancel_requested=True)
+                    except (sqlite3.Error, OSError, ValueError):
+                        job["cancel_requested"] = True
+        try:
+            self.executor.shutdown(wait=True, cancel_futures=True)
+        finally:
+            self.history.close()
 
     def status(self):
         try:
@@ -77,83 +124,168 @@ class Application:
                 "independent_2026_parity_verified": False, "human_population_calibration_verified": False}
 
     def submit(self, request, *, discovery=None, optimize=False, guided=False, infer_kind=False,
-               execution=False):
-        # Validate the outer schema now; deeper validation happens in the worker.
+               execution=False, resume_of=None):
+        # Snapshot inputs before queuing; caller mutation cannot change saved work.
         if type(request) is not dict:
             raise ValueError("An experiment request object is required")
+        operation = deepcopy({"request": request, "discovery": discovery, "optimize": optimize,
+                              "guided": guided, "infer_kind": infer_kind, "execution": execution})
         with self.lock:
-            if sum(j["status"] in {"queued", "running"} for j in self.jobs.values()) >= 4:
+            if self.closed:
+                raise ValueError("Countercurrent server is shutting down; start a new server before submitting")
+            if dependencies(self.catalog) != self.loaded_dependencies:
+                raise ValueError("Engine/data changed since server startup; restart before submitting new work")
+            if sum(j["status"] in ACTIVE for j in self.jobs.values()) >= 4:
                 raise ValueError("Four experiments are already queued or running")
             while len(self.jobs) >= 12:
-                old = next((k for k, j in self.jobs.items() if j["status"] not in {"queued", "running"}), None)
+                old = next((k for k, j in self.jobs.items() if j["status"] not in ACTIVE), None)
                 if old is None:
                     break
-                del self.jobs[old]
+                del self.jobs[old]  # Saved history remains retrievable from disk.
             jid = secrets.token_hex(12)
-            self.jobs[jid] = {"status": "queued", "done": 0, "total": None,
-                              "cancel": threading.Event(), "result": None, "error": None}
-        def work():
-            with self.lock:
-                job = self.jobs[jid]
-                job["status"] = "running"
-            def progress(done, total):
-                with self.lock:
-                    job["done"], job["total"] = done, total
+            now = timestamp()
+            record = {"schema_version": 1, "job_id": jid, "status": "queued", "done": 0, "total": None,
+                      "result": None, "error": None, "cancel_requested": False, "operation": operation,
+                      "submitted_dependencies": deepcopy(self.loaded_dependencies), "created_at": now,
+                      "updated_at": now, "resume_of": resume_of}
+            self.history.save(record, new=True)  # Never overwrite another saved job on an ID collision.
+            self.jobs[jid] = {**record, "cancel": threading.Event()}
+            job = self.jobs[jid]  # A cancelled queued job may leave the hot cache before its future runs.
+
+            def work():
+                last_saved = 0.0
+                def progress(done, total):
+                    nonlocal last_saved
+                    with self.lock:
+                        job["done"], job["total"] = done, total
+                        now = time.monotonic()
+                        if now - last_saved >= 1 or done == total:
+                            self._persist(job)
+                            last_saved = now
+                try:
+                    with self.lock:
+                        if job["status"] == "cancelled" or job["cancel"].is_set():
+                            if job["status"] != "cancelled":
+                                self._finish(job, "cancelled", error="Experiment cancelled before execution")
+                            return
+                        self._persist(job, status="running")
+                    if dependencies(self.catalog) != job["submitted_dependencies"]:
+                        raise ValueError("Engine/data changed after queueing; restart and prepare a new attempt")
+                    request, discovery = operation["request"], operation["discovery"]
+                    with ExperimentCache(self.data_dir / "experiments.sqlite3") as cache:
+                        if execution:
+                            from .execution_sensitivity import evaluate_execution
+                            report = evaluate_execution(self.catalog, discovery, request, cache=cache,
+                                                        progress=progress, cancelled=job["cancel"].is_set)
+                        elif guided and discovery is not None:
+                            report = guided_evaluation(self.catalog, discovery, request, cache=cache,
+                                                       progress=progress, cancelled=job["cancel"].is_set)
+                        elif discovery is None:
+                            report = run_request(self.catalog, request,
+                                                 kind=None if infer_kind else "guided" if guided else "optimize" if optimize else "experiment",
+                                                 cache=cache, progress=progress, cancelled=job["cancel"].is_set)
+                        else:
+                            report = evaluate_frozen(self.catalog, discovery, request, cache=cache,
+                                                     progress=progress, cancelled=job["cancel"].is_set)
+                    self._finish(job, "complete", result=report)
+                except InterruptedError as exc:
+                    self._finish(job, "cancelled", error=str(exc))
+                except sqlite3.Error as exc:
+                    self._finish(job, "failed", error="Cache storage error or job-history write error: " + str(exc))
+                except (ValueError, TypeError, KeyError, OSError) as exc:
+                    self._finish(job, "failed", error=str(exc))
+                except Exception:
+                    self._finish(job, "failed", error="Internal experiment error; inspect the server terminal")
+                    import traceback
+                    traceback.print_exc()
             try:
-                if job["cancel"].is_set():
-                    raise InterruptedError("Experiment cancelled")
-                with ExperimentCache(self.data_dir / "experiments.sqlite3") as cache:
-                    if execution:
-                        from .execution_sensitivity import evaluate_execution
-                        report = evaluate_execution(self.catalog, discovery, request, cache=cache,
-                                                    progress=progress, cancelled=job["cancel"].is_set)
-                    elif guided and discovery is not None:
-                        report = guided_evaluation(self.catalog, discovery, request, cache=cache,
-                                                   progress=progress, cancelled=job["cancel"].is_set)
-                    elif discovery is None:
-                        report = run_request(self.catalog, request,
-                                             kind=None if infer_kind else "guided" if guided else "optimize" if optimize else "experiment",
-                                             cache=cache, progress=progress, cancelled=job["cancel"].is_set)
-                    else:
-                        report = evaluate_frozen(self.catalog, discovery, request, cache=cache,
-                                                 progress=progress, cancelled=job["cancel"].is_set)
-                with self.lock:
-                    job.update(status="complete", result=report)
-            except InterruptedError as exc:
-                with self.lock:
-                    job.update(status="cancelled", error=str(exc))
-            except sqlite3.Error as exc:
-                with self.lock:
-                    job.update(status="failed", error="Cache storage error: " + str(exc))
-            except (ValueError, TypeError, KeyError) as exc:
-                with self.lock:
-                    job.update(status="failed", error=str(exc))
-            except Exception:
-                with self.lock:
-                    job.update(status="failed", error="Internal experiment error; inspect the server terminal")
-                import traceback
-                traceback.print_exc()
-        self.executor.submit(work)
-        return {"job_id": jid, "status": "queued"}
+                job["future"] = self.executor.submit(work)
+            except RuntimeError as exc:
+                self._finish(self.jobs[jid], "failed", error="Job could not be scheduled: " + str(exc))
+                raise ValueError("Job could not be scheduled; failed attempt remains in saved history") from exc
+            return {"job_id": jid, "status": "queued"}
 
     def job(self, jid):
+        job_id(jid)
         with self.lock:
-            if jid not in self.jobs:
-                raise ValueError("Unknown or expired job")
-            return {k: v for k, v in self.jobs[jid].items() if k != "cancel"}
+            record = self.jobs.get(jid)
+            if record is None:
+                record = read_history(self.data_dir / "jobs.sqlite3", jid) if self.closed else self.history.get(jid)
+            return public_record(record)
+
+    def job_history(self):
+        with self.lock:
+            if self.closed:
+                return read_history(self.data_dir / "jobs.sqlite3")
+            records, diagnostics = self.history.records()
+            return {"jobs": [public_record(row, summary=True) for row in records],
+                    "diagnostics": diagnostics}
+
+    def resume_job(self, jid):
+        with self.lock:
+            if self.closed:
+                raise ValueError("Server is shutting down")
+            previous = self.history.get(jid)
+            if previous["status"] not in {"failed", "cancelled", "interrupted"}:
+                raise ValueError("Only failed, cancelled or interrupted jobs can resume")
+            if previous["submitted_dependencies"] != dependencies(self.catalog):
+                raise ValueError("Saved job belongs to changed engine/data dependencies; prepare a new request/discovery instead")
+            return self.submit(**previous["operation"], resume_of=jid)
+
+    def cancel_job(self, jid):
+        job_id(jid)
+        with self.lock:
+            job = self.jobs.get(jid)
+            if job is None:
+                row = self.history.get(jid)
+                return {"status": row["status"], "cancellation_requested": False}
+            if job["status"] not in ACTIVE:
+                return {"status": job["status"], "cancellation_requested": False}
+            job["cancel"].set()
+            if job["status"] == "queued":
+                self._persist(job, cancel_requested=True, status="cancelled",
+                              error="Experiment cancelled before execution")
+                if job.get("future") is not None:
+                    job["future"].cancel()
+            else:
+                self._persist(job, cancel_requested=True)
+            return {"status": "cancellation_requested"}
+
+    def delete_job(self, jid):
+        with self.lock:
+            self.history.delete(jid)
+            self.jobs.pop(jid, None)
+            return {"status": "deleted_from_local_history", "cached_battle_cells_deleted": False}
+
+    def _parent_request(self, payload):
+        obj(payload, {"discovery", "discovery_job_id", "request"}, {"request"})
+        if ("discovery" in payload) == ("discovery_job_id" in payload):
+            raise ValueError("Supply exactly one discovery object or discovery_job_id")
+        if "discovery" in payload:
+            return payload["discovery"], payload["request"]
+        with self.lock:
+            row = self.history.get(payload["discovery_job_id"])
+            if row["status"] != "complete" or row["result"].get("status") != "experimental_full_team_comparison":
+                raise ValueError("Saved parent job must be a completed discovery comparison")
+            return row["result"], payload["request"]
 
     def call(self, route, payload):
+        if self.closed:
+            raise ValueError("Countercurrent server is shutting down")
+        if route in {"/api/job-resume", "/api/job-delete"}:
+            obj(payload, {"job_id"}, {"job_id"})
+            return self.resume_job(payload["job_id"]) if route == "/api/job-resume" else self.delete_job(payload["job_id"])
         if route == "/api/execution-sensitivity":
-            obj(payload, {"discovery", "request"}, {"discovery", "request"})
-            return self.submit(payload["request"], discovery=payload["discovery"], execution=True)
+            discovery, request = self._parent_request(payload)
+            return self.submit(request, discovery=discovery, execution=True)
         if route == "/api/team-builder":
             if type(payload) is not dict or "schema_version" not in payload:
                 raise ValueError("The team-builder endpoint requires a versioned request envelope")
             normalize_request(payload)
             return self.submit(payload, infer_kind=True)
         if route == "/api/guided-holdout":
-            obj(payload, {"discovery", "request"}, {"discovery", "request"})
-            return self.submit(payload["request"], discovery=payload["discovery"], guided=True)
+            discovery, request = self._parent_request(payload)
+            return self.submit(request, discovery=discovery, guided=True)
         if route == "/api/guided-search":
             return self.submit(payload, guided=True)
         if route == "/api/optimize":
@@ -161,13 +293,11 @@ class Application:
         if route == "/api/experiment":
             return self.submit(payload)
         if route == "/api/holdout":
-            obj(payload, {"discovery", "request"}, {"discovery", "request"})
-            return self.submit(payload["request"], discovery=payload["discovery"])
+            discovery, request = self._parent_request(payload)
+            return self.submit(request, discovery=discovery)
         if route == "/api/cancel":
             obj(payload, {"job_id"}, {"job_id"})
-            with self.lock:
-                self.jobs[text_id(payload["job_id"])]["cancel"].set()
-            return {"status": "cancellation_requested"}
+            return self.cancel_job(payload["job_id"])
         if route == "/api/roster-validate":
             obj(payload, {"roster"}, {"roster"})
             return roster_diagnostics(self.catalog, payload["roster"])
@@ -276,6 +406,8 @@ def make_server(app, port=8765):
                     self.reply(200, app.status())
                 elif route == "/api/capabilities":
                     self.reply(200, capabilities(app.catalog))
+                elif route == "/api/jobs":
+                    self.reply(200, app.job_history())
                 elif route.startswith("/api/jobs/"):
                     self.reply(200, app.job(route.rsplit("/", 1)[1]))
                 elif route == "/api/meta-log":
@@ -317,6 +449,8 @@ def make_server(app, port=8765):
                                      "report": personal_report(rows, format_id=fmt)})
                 else:
                     self.reply(404, {"error": "Not found"})
+            except (sqlite3.Error, OSError) as exc:
+                self.reply(500, {"error": "Private storage error: " + str(exc)})
             except (ValueError, TypeError, KeyError) as exc:
                 self.reply(400, {"error": str(exc)})
 
@@ -334,6 +468,8 @@ def make_server(app, port=8765):
                 body = self.rfile.read(length)
                 payload = json.loads(body, parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Nonfinite JSON value")))
                 self.reply(200, app.call(urlsplit(self.path).path, payload))
+            except (sqlite3.Error, OSError) as exc:
+                self.reply(500, {"error": "Private storage error: " + str(exc)})
             except (ValueError, TypeError, KeyError, UnicodeDecodeError) as exc:
                 self.reply(400, {"error": str(exc)})
 
@@ -359,7 +495,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not 1 <= args.port <= 65535:
         parser.error("port must be in 1..65535")
-    app = Application(args.data_dir)
+    try:
+        app = Application(args.data_dir)
+    except (ValueError, sqlite3.Error, OSError) as exc:
+        parser.exit(1, f"Cannot open private Countercurrent storage: {exc}. Use the existing server or a separate --data-dir.\n")
     try:
         server = make_server(app, args.port)
     except OSError as exc:

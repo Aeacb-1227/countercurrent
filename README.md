@@ -133,6 +133,11 @@ ideal inputs versus hypothetical missed throws/shields/switches and delayed thro
 The comparison preserves every team and complete paired traces. Rates remain
 explicit assumptions; personal skill and human error rates are not inferred.
 
+Local API runs now have [durable job history](docs/DURABLE_JOBS.md): completed
+results survive restart, interrupted attempts can resume under matching
+versions, and history can be read/exported through Python/CLI without a browser.
+See [current issue triage](docs/ISSUE_STATUS_2026-10-12.md) for open acceptance work.
+
 ## Search Pokémon by objective traits, not rank cutoffs
 
 Countercurrent now offers a **roster-blind, source-only trait facet index**

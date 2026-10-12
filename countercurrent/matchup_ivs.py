@@ -76,11 +76,17 @@ def opponent_scenarios(p, cpms, *, cap=1500, max_level=50., min_ivs=(0,0,0),
     return tuple(OpponentScenario(p["speciesId"],name,stats) for name,stats in chosen)
 
 
-def _fighter(species, stats, *, shadow=False):
+def _shadow_status(species, override):
+    if override is not None and type(override) is not bool:
+        raise ValueError("Shadow override must be an explicit boolean or None for source metadata")
+    return "shadow" in species.get("tags", ()) if override is None else override
+
+
+def _fighter(species, stats, *, shadow=None):
     return Combatant(species_id=species["speciesId"],
                      types=tuple(species["types"]),
                      attack=stats.attack,defense=stats.defense,
-                     hp=stats.hp,max_hp=stats.hp,shadow=shadow)
+                     hp=stats.hp,max_hp=stats.hp,shadow=_shadow_status(species, shadow))
 
 
 def _move(catalog, identifier):
@@ -93,7 +99,7 @@ def _move(catalog, identifier):
 
 def static_matchup(focal, focal_species, rival, rival_species, *,
                    catalog, focal_fast, opponent_fast,
-                   focal_shadow=False, opponent_shadow=False):
+                   focal_shadow=None, opponent_shadow=None):
     """Returns only deterministic single-hit metrics. No win/lose simulation."""
     a=_fighter(focal_species,focal,shadow=focal_shadow)
     b=_fighter(rival_species,rival,shadow=opponent_shadow)
@@ -108,7 +114,10 @@ def static_matchup(focal, focal_species, rival, rival_species, *,
             "fast_hits_to_faint_self":ceil(focal.hp/inc),
             "cmp":1 if focal.attack>rival.attack else -1 if focal.attack<rival.attack else 0,
             "focal_attack":focal.attack,
-            "opponent_attack":rival.attack}
+            "opponent_attack":rival.attack,
+            "focal_shadow":a.shadow,"opponent_shadow":b.shadow,
+            "shadow_status_basis":{"focal":"source_metadata" if focal_shadow is None else "explicit_override",
+                                   "opponent":"source_metadata" if opponent_shadow is None else "explicit_override"}}
 
 
 def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=(),
@@ -117,7 +126,7 @@ def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=()
                 opponent_fast: dict[str,str] | None=None,
                 selected_ivs: tuple[tuple[int,int,int],...]=(),
                 opponent_ivs: dict[str,tuple[int,int,int]] | None=None,
-                top_n=12,focal_shadow=False,opponent_shadow=False,
+                top_n=12,focal_shadow=None,opponent_shadow=None,
                 stat_cache=None):
     """Contrast all feasible IVs against mirror + specified named opponents.
 
@@ -280,6 +289,8 @@ def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=()
             })
     return {
         "focal_species":focal_id,"focal_fast_move":fast,
+        "focal_shadow":_shadow_status(focal_species,focal_shadow),
+        "shadow_override_assumptions":{"focal":focal_shadow,"opponent":opponent_shadow},
         "pinned_snapshot_timestamp":catalog.raw.get("timestamp"),
         "cp_cap":cp_cap,"max_level":max_level,
         "focal_iv_spreads_checked":len(spreads),

@@ -58,6 +58,12 @@ throw delays. Profile rates are hypothetical; do not infer personal skill or
 measured difficulty. Every parent candidate remains saved, and no policy is
 reselected on disturbed results. Read [docs/EXECUTION_SENSITIVITY.md](docs/EXECUTION_SENSITIVITY.md).
 
+Saved API jobs survive restart. Read/list/export them with
+`python -m countercurrent.job_history --data-dir <private directory>`; see
+[docs/DURABLE_JOBS.md](docs/DURABLE_JOBS.md). Explicit resume creates a linked
+attempt and rejects changed source/engine dependencies. A saved historical
+report is not a current analysis merely because it remains accessible.
+
 ## Interpretation
 
 The current output is a bounded experimental shortlist. It is not a validated ladder win rate, proof of global optimality, current cup eligibility or a calibrated model of human execution. Coverage of forms is separate from coverage of partners, moves, positions, IVs and strategies. The system must preserve off-meta eligibility while exposing those gaps.

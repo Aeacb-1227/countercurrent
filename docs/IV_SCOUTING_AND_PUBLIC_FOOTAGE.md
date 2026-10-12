@@ -1,5 +1,13 @@
 # Matchup-aware IV scouting and high-skill video research
 
+Shadow status now defaults to each exact source form's `shadow` tag in static
+and all-IV comparisons. CLI `--shadow` / `--no-shadow` and `--opponent-shadow` /
+`--no-opponent-shadow` are explicit hypothetical overrides; omitted flags infer
+each opponent form independently. Outputs disclose the effective flags and
+whether each came from source metadata or an override. This fixes issue #80's
+missing default multipliers; CP/Attack/Defense/HP statistics and CMP are not
+artificially multiplied, and independent game parity remains unverified.
+
 ## IV tradeoffs
 
 In Pokémon GO PvP, highest stat product is not always the right IV spread.
