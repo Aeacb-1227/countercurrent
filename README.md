@@ -120,6 +120,13 @@ September 8–October 27 interval are refused rather than guessed.
 
 See [source provenance, timezone and integration gates](docs/OFFICIAL_FORMAT_GATE.md).
 
+For supplied dated opponent observations, the saved runner also supports
+`--opponent-evidence <file>`: preserve complete team structures, generate
+explicit hypotheses for unknown moves/IVs/order, and optionally evaluate a
+frozen later source-family-separated holdout. See
+[opponent ensembles](docs/OPPONENT_ENSEMBLES.md). The bundled example is a
+fictional fixture; the software does not supply representative live meta.
+
 ## Search Pokémon by objective traits, not rank cutoffs
 
 Countercurrent now offers a **roster-blind, source-only trait facet index**

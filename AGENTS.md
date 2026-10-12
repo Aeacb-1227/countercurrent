@@ -42,6 +42,15 @@ not change global discovery. Then run anchored partner/move/order tests;
 `examples/agent-unusual-loadout.json` is a hypothetical locked-loadout example.
 See [docs/SOURCE_DISTINCTIVENESS.md](docs/SOURCE_DISTINCTIVENESS.md).
 
+When actual dated complete opponent observations are explicitly supplied, use
+`--opponent-evidence <file>` instead of manually assigning unseen moves.
+[docs/OPPONENT_ENSEMBLES.md](docs/OPPONENT_ENSEMBLES.md) documents canonical
+opponent-only records, exact form resolution, uncertain loadouts/IV/order,
+separate broad/adversarial probes and a frozen later family-separated split.
+Keep missing facts unknown and distinguish fixtures from caller-declared
+observations. Never relabel sampled moves as observed or self-selected weights
+as population priors. No historical private records are loaded automatically.
+
 ## Interpretation
 
 The current output is a bounded experimental shortlist. It is not a validated ladder win rate, proof of global optimality, current cup eligibility or a calibrated model of human execution. Coverage of forms is separate from coverage of partners, moves, positions, IVs and strategies. The system must preserve off-meta eligibility while exposing those gaps.

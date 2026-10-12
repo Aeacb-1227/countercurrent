@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "evidence_kind": "hypothetical_fixture",
+  "format_id": "great-hypothesis",
+  "league": "great",
+  "as_of": "2026-10-12",
+  "holdout_from": "2026-10-12",
+  "hypotheses_per_team": 2,
+  "sampling_seed": 23,
+  "observations": [
+    {
+      "source": "fictional-fixture-a",
+      "source_family": "fixture-family-a",
+      "creator_id": "fixture-author-a",
+      "recording_id": "fixture-recording-a",
+      "battle_id": "fixture-battle-a",
+      "observed_date": "2026-10-11",
+      "reported_date": "2026-10-11",
+      "format_id": "great-hypothesis",
+      "league": "great",
+      "source_kind": "self_report",
+      "team": [
+        {
+          "species_id": "melmetal"
+        },
+        {
+          "species_id": "altaria"
+        },
+        {
+          "species_id": "jumpluff"
+        }
+      ]
+    },
+    {
+      "source": "fictional-fixture-b",
+      "source_family": "fixture-family-b",
+      "creator_id": "fixture-author-b",
+      "recording_id": "fixture-recording-b",
+      "battle_id": "fixture-battle-b",
+      "observed_date": "2026-10-12",
+      "reported_date": "2026-10-12",
+      "format_id": "great-hypothesis",
+      "league": "great",
+      "source_kind": "self_report",
+      "team": [
+        {
+          "species_id": "feraligatr"
+        },
+        {
+          "species_id": "dunsparce"
+        },
+        {
+          "species_id": "whimsicott"
+        }
+      ]
+    }
+  ]
+}

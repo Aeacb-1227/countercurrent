@@ -21,20 +21,29 @@ from .guided_search import guided_request
 from .today_log import _private_path
 from .team_roster_overlay import overlay_request, roster_diagnostics, validate_roster
 from .validation import evaluate_frozen
+from .scenario_ensemble import attach_ensemble
 
 
-def run_request(catalog, request, *, kind=None, cache=None, progress=None, cancelled=None):
+def run_request(catalog, request, *, kind=None, cache=None, progress=None, cancelled=None,
+                opponent_evidence=None):
     """Use existing engine requests unchanged, without starting a web server.
 
     Plain experiments run once. An experiment envelope uses multi-round search;
     omitting its scenarios selects the explicitly synthetic guided workflow.
     """
+    ensemble = None
+    if opponent_evidence is not None:
+        if kind is not None:
+            raise ValueError("Evidence preparation infers the effective engine kind; omit an explicit kind")
+        request, ensemble, _ = attach_ensemble(catalog, request, opponent_evidence)
     kind, request, version = normalize_request(request, kind=kind)
     options = dict(cache=cache, progress=progress, cancelled=cancelled)
     engines = {"experiment": experiment_request, "optimize": optimize_request, "guided": guided_request}
     report = engines[kind](catalog, request, **options)
     if version is not None:
         report["interface"] = {"request_schema_version": version, "kind": kind}
+    if ensemble is not None:
+        report["opponent_evidence"] = ensemble
     return report
 
 
@@ -92,6 +101,12 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
              "Reference IVs are assumptions unless an exact IV spread is recorded. Ownership is not established.", ""]
     if report.get("opponent_generation"):
         lines += ["Opponents: automatic synthetic source sample, not observed live meta.", ""]
+    if report.get("opponent_evidence"):
+        evidence = report["opponent_evidence"]
+        lines += [f"Opponent structures ({evidence['evidence_kind']}): {evidence['discovery_observations']} dated, deduplicated complete teams; {len(evidence['discovery_scenarios'])} explicit loadout/order hypotheses.",
+                  f"Battery sections: structure hypotheses={len(evidence['battery_sections']['observed_structure_hypotheses'])}, broad probes={len(evidence['battery_sections']['broad_discovery_probes'])}, adversarial stress={len(evidence['battery_sections']['adversarial_stress'])}.",
+                  "Unknown moves and IVs remain assumptions; sample weights are not population probabilities.",
+                  f"Excluded observations: {len(evidence['excluded_observations'])}; independent later holdout available={evidence['split']['independent_holdout_available']}.", ""]
     if report.get("collection_scope"):
         scope = report["collection_scope"]
         lines += [scope["note"], f"Restricted candidate forms: {', '.join(scope['candidate_species'])}", ""]
@@ -174,6 +189,7 @@ def main(argv=None):
     parser.add_argument("--output-dir", help="NEW private directory outside Git; never overwrite a saved run")
     parser.add_argument("--db", default=str(Path.home() / ".cache/countercurrent/experiments.sqlite3"))
     parser.add_argument("--holdout", help="Optional explicit frozen-evaluation request on separate opponents")
+    parser.add_argument("--opponent-evidence", help="Versioned complete-opponent observations; prepare uncertain moves/IV/order and optional family-separated later holdout")
     parser.add_argument("--roster", help="Optional explicit roster JSON; check finalists separately without restricting global search")
     parser.add_argument("--owned-forms-only", action="store_true", help="Separate search restricted to confirmed-owned forms; requires --roster; moves/readiness remain separate")
     parser.add_argument("--top", type=int, default=5)
@@ -190,6 +206,8 @@ def main(argv=None):
         parser.error("--format-id applies only to --anchor; edit a saved request's format_id explicitly")
     if args.owned_forms_only and not args.roster:
         parser.error("--owned-forms-only requires an explicitly supplied --roster")
+    if args.opponent_evidence and args.holdout:
+        parser.error("--opponent-evidence prepares its own optional frozen split; do not also supply --holdout")
     try:
         count(args.top, 1, 200, "top")
         request = _read(args.request) if args.request else {
@@ -204,6 +222,12 @@ def main(argv=None):
         if roster is not None:
             roster_diagnostics(catalog, roster)
         original_request = deepcopy(request)
+        ensemble = None
+        evidence_input = _read(args.opponent_evidence) if args.opponent_evidence else None
+        if evidence_input is not None:
+            if args.anchor and args.format_id is None:
+                request["request"]["experiment"]["format_id"] = evidence_input.get("format_id")
+            request, ensemble, holdout_request = attach_ensemble(catalog, request, evidence_input)
         if args.budget:
             request = budget_request(request, args.budget)
         collection_scope = None
@@ -222,8 +246,11 @@ def main(argv=None):
         output.mkdir(mode=0o700, parents=True, exist_ok=False)
         render = lambda value: json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n"
         _save(output, "request.json", render(request))
-        if collection_scope is not None or args.budget or previous is not None:
+        if collection_scope is not None or args.budget or previous is not None or ensemble is not None:
             _save(output, "input-request.json", render(original_request))
+        if ensemble is not None:
+            _save(output, "opponent-evidence-input.json", render(evidence_input))
+            _save(output, "opponent-ensemble.json", render(ensemble))
         if previous is not None:
             _save(output, "prior-report.json", render(previous))
         manifest = {"schema_version": 1, "state": "prepared", "request_file": "request.json",
@@ -253,6 +280,8 @@ def main(argv=None):
                 report["collection_scope"] = collection_scope
             if args.budget:
                 report["budget_profile"] = args.budget
+            if ensemble is not None:
+                report["opponent_evidence"] = ensemble
             _save(output, "report.json", render(report))
             overlay = overlay_request(catalog, {"format_id": report["format_id"],
                 "teams": [{"team_id": row["team_id"], "team": row["team"]} for row in report["results"]],
@@ -275,6 +304,9 @@ def main(argv=None):
                         prior_report_file="prior-report.json" if previous is not None else None,
                         batch_report_file="batch-report.json" if args.continue_report else None,
                         refinement=refinement)
+        if ensemble is not None:
+            manifest.update(opponent_ensemble_file="opponent-ensemble.json",
+                            opponent_evidence_input_file="opponent-evidence-input.json")
         _save(output, "manifest.json", render(manifest))
         print((output / "summary.md").read_text(encoding="utf-8"))
         print("Saved run: " + str(output))

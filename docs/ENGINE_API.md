@@ -90,3 +90,15 @@ Results retain the existing engine report fields: `status`, `format_id`, `run_id
 Saved `request.json` is the complete submitted/effective request, including its version envelope. A report's normalized evaluation `request` can differ after adaptive search; rerun the saved original/effective request, not that internal evaluation request. Dependency hashes bind source, CPM data and engine code. An old discovery report with mismatched dependencies cannot be used for current frozen evaluation.
 
 Logical utility bounds are not confidence intervals or ladder probabilities. Reports remain ineligible for validated strategic ranking. The full nested result/error schemas, broader capability/eligibility preflight, durable HTTP jobs and complete empirical/mechanical validation remain open M1/M2 work. Request versioning and conformance are shipped interface improvements, not completion of those gates.
+
+## Opponent evidence preparation
+
+`countercurrent.scenario_ensemble.prepare_ensemble` and authenticated
+`POST /api/opponent-ensemble` prepare version-1 opponent-only evidence without
+battles. `attach_ensemble` preserves a team request's constraints and replaces
+its opponent battery; the resulting request uses the existing version-1 engine
+endpoint. Python `run_request(..., opponent_evidence=...)` performs the same
+preparation before discovery. Saved CLI `--opponent-evidence` additionally saves
+inputs/ledgers and runs an optional frozen later holdout. This does not change
+the version-1 team-request envelope or scoring path. Full schema, limits and
+provenance/sampling distinctions are in [OPPONENT_ENSEMBLES](OPPONENT_ENSEMBLES.md).

@@ -169,6 +169,9 @@ class Application:
             return audit_team_request(self.catalog, payload)
         if route == "/api/traits":
             return search_traits(self.catalog, payload)
+        if route == "/api/opponent-ensemble":
+            from .scenario_ensemble import prepare_ensemble
+            return prepare_ensemble(self.catalog, payload)
         if route == "/api/tradeoff":
             return compare_loadouts(self.catalog, payload)
         if route == "/api/replay":

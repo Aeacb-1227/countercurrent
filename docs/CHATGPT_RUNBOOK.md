@@ -30,6 +30,16 @@ Repeat `--anchor` to retain a two- or three-member core. These are exact pinned 
 
 Automatic opponents are reproducible hypothetical source samples and can be poor competitive choices. For useful competitive interpretation, prefer an explicitly reviewed, dated opponent battery with complete teams and exact moves. Broader current source/eligibility and human-model validation are still roadmap work.
 
+## Use supplied dated opponent observations
+
+Use `--opponent-evidence /your/private/opponent-evidence.json` with an anchor
+or saved request. The engine prepares complete-team structures, uncertain
+moves/IV/order hypotheses and an optional later family-separated holdout before
+candidate selection. It preserves raw/effective inputs, provenance, exclusions
+and all generated scenarios. See [the evidence workflow](OPPONENT_ENSEMBLES.md).
+`examples/opponent-evidence-hypothesis.json` is a fictional offline fixture,
+not observed meta. Use actual reviewed observations for practical interpretation.
+
 ## Run a prepared, explicit battery
 
 For a broad roster-blind search without a fixed core:
