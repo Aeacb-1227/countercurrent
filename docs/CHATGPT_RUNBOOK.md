@@ -38,7 +38,21 @@ It uses the version-1 wrapper: `{"schema_version": 1, "kind": "optimize", "reque
 
 `--budget quick`, `standard`, or `broad` explicitly sets 12/64/200 candidate teams and 5,000/50,000/100,000 maximum cell visits. These discovery presets use `sampling: balanced`, prioritizing least-represented forms and carrying previous form exposure into later-round restarts. They keep scenarios, policies, seeds, anchors, source pool and rounds intact. The original input and effective request are both saved. Profiles apply to search mode, not submitted-team review; oversized batteries fail rather than silently lose scenarios/policies.
 
-The coverage ledger counts forms actually represented in the evaluated teams and lists eligible modelable forms still absent. Alternate forms that cannot coexist with an anchored Pokédex species and forms excluded by a full three-member core are reported separately. More forms covered does not prove more accurate real-game predictions, and representing a form does not exhaust its moves, partners, IVs, order or strategies. Use additional seeds/targeted searches when the remaining gaps matter; do not equate the 1,751-form source catalog with evaluation of all those forms.
+The coverage ledger counts forms actually represented in the evaluated teams and lists eligible modelable forms still absent. Alternate forms that cannot coexist with an anchored Pokédex species and forms excluded by a full three-member core are reported separately. More forms covered does not prove more accurate real-game predictions, and representing a form does not exhaust its moves, partners, IVs, order or strategies. Do not equate the 1,751-form source catalog with evaluation of all those forms.
+
+## Continue discovery without losing earlier teams
+
+When an open/core run leaves forms unrepresented, use its saved request and report:
+
+```bash
+python -m countercurrent.run_search --request /tmp/countercurrent-open-001/request.json --budget broad --continue-report /tmp/countercurrent-open-001/report.json --output-dir /tmp/countercurrent-open-002 --top 5
+```
+
+Repeat using the newest request/report and a new directory until `coverage.form_coverage.all_eligible_forms_represented_cumulatively` is true, or clearly report the remaining gaps. The engine prioritizes previously unrepresented forms and carries up to 200 strong cumulative finalists forward, reevaluating them under the same full battle matrix. It never uses holdout results to select them. Keep the same cache (`--db` if explicitly chosen) to reuse completed cells.
+
+Continuation requires matching source/engine dependencies, format, pool, anchors, opponent scenarios, policies, chance seeds and turn cap. Search seed, batch size, rounds and beam width can change; changed battle assumptions require a separate search history. The workload cap includes cumulative-finalist reevaluation, even for cached cells. An oversized run fails explicitly and preserves its completed new batch. Caller-supplied history passes consistency checks but is not independently authenticated.
+
+`report.json` becomes the cumulative shortlist. `batch-report.json` preserves the complete newest discovery batch, and `prior-report.json` preserves the supplied parent. Its coverage ledger distinguishes latest-batch representation from cumulative representation across all completed batches, including candidates no longer retained among the finalists. A full form sweep is a starting point for targeted partner/move/order/policy searches, not proof of global optimality or that weak sampled teams disprove a form's value.
 
 Requests support the existing formats without conversion:
 
@@ -86,13 +100,14 @@ Owning a form does not prove the selected moves, IVs, CP, resources or current c
 
 | File | Purpose |
 | --- | --- |
-| `request.json` | Exact original request; rerun this rather than recreating choices from chat memory. |
+| `request.json` | Exact effective request; rerun this rather than recreating choices from chat memory. For continued discovery, also retain and supply its parent report. |
 | `report.json` | Complete existing engine output: every finalist, exact moves/order, policies, coverage, scenarios, dependency hashes, failures and limitations. |
 | `summary.md` | Compact shortlist for ChatGPT to read: named moves, IDs, utility bounds, weakest tested scenarios and the original submitted team. Defaults to five candidates; full results remain in `report.json`. |
 | `manifest.json` | Versioned artifact index, completion state, run ID and dependencies. `prepared` means discovery has not finished; `discovery_complete` means a subsequent step did not finish; `complete` means all requested steps finished. |
 | `holdout-request.json`, `holdout.json` | Optional exact frozen-evaluation input and full result. |
 | `roster.json`, `roster-overlay.json` | Optional explicit collection and separate source/ownership/readiness checks. |
-| `input-request.json` | Original input when budget profiles or `--owned-forms-only` construct a different effective request. |
+| `input-request.json` | Original input when budget profiles, owned-form restriction or continuation construct a different effective request. |
+| `prior-report.json`, `batch-report.json` | Optional continuation parent and complete newest discovery batch; `report.json` holds the cumulative finalists after successful combination. |
 
 An output directory must be new and outside Git. Existing runs are never overwritten. Files use private permissions and atomic replacement. The default dependency-bound SQLite battle cache is reused across runs; select a separate `--db` if needed. To rerun after interruption, use the saved request with a new output directory and the same cache. This restarts orchestration and reuses valid completed battle cells; it does not resume a half-finished search generation.
 

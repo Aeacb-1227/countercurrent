@@ -14,6 +14,7 @@ from .adaptive_search import optimize_request
 from .catalog import Catalog
 from .experiment_cache import ExperimentCache
 from .engine_contract import capabilities, normalize_request
+from .coverage_history import continuation_request, combine_discovery
 from .experiments import count, experiment_request
 from .guided_search import guided_request
 from .today_log import _private_path
@@ -98,6 +99,9 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
         lines += [f"Evaluated form coverage: {coverage['represented_forms']}/{coverage['eligible_modelable_forms']} modelable forms under the declared pool/core constraints.",
                   f"Unrepresented forms: {len(coverage['unrepresented_form_ids'])}. Full list is saved in report.json.",
                   "Form coverage does not establish exhaustive partners, moves, order, IVs or policy coverage.", ""]
+        if report.get("discovery_history"):
+            lines += [f"Cumulative discovery coverage: {coverage['cumulative_represented_forms']}/{coverage['eligible_modelable_forms']} forms; {len(coverage['cumulative_unrepresented_form_ids'])} remain.",
+                      "Shortlist retains and reevaluates strong finalists from previous matched-battery discovery runs. Per-batch results are saved separately.", ""]
     selected = list(report["results"][:top])
     original = next((r for r in report["results"] if r["team_id"] == report.get("original_team_id")), None)
     if original is not None and original not in selected:
@@ -170,6 +174,7 @@ def main(argv=None):
     parser.add_argument("--owned-forms-only", action="store_true", help="Separate search restricted to confirmed-owned forms; requires --roster; moves/readiness remain separate")
     parser.add_argument("--top", type=int, default=5)
     parser.add_argument("--budget", choices=["quick", "standard", "broad"], help="Explicit discovery budget; broad diversifies up to 200 candidate teams without shrinking the battle battery")
+    parser.add_argument("--continue-report", help="Previous discovery report under identical source/battery/core/pool assumptions; prioritize missing forms and retain previous finalists")
     args = parser.parse_args(argv)
     if args.capabilities:
         print(json.dumps(capabilities(Catalog.pinned()), indent=2, sort_keys=True, allow_nan=False))
@@ -199,12 +204,17 @@ def main(argv=None):
         collection_scope = None
         if args.owned_forms_only:
             request, collection_scope = owned_forms_request(catalog, request, roster)
+        previous = _read(args.continue_report) if args.continue_report else None
+        if previous is not None:
+            request = continuation_request(catalog, request, previous)
         output = _private_path(Path(args.output_dir) / "request.json").parent
         output.mkdir(mode=0o700, parents=True, exist_ok=False)
         render = lambda value: json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n"
         _save(output, "request.json", render(request))
-        if collection_scope is not None or args.budget:
+        if collection_scope is not None or args.budget or previous is not None:
             _save(output, "input-request.json", render(original_request))
+        if previous is not None:
+            _save(output, "prior-report.json", render(previous))
         manifest = {"schema_version": 1, "state": "prepared", "request_file": "request.json",
                     "eligible_for_strategic_ranking": False}
         _save(output, "manifest.json", render(manifest))
@@ -215,6 +225,12 @@ def main(argv=None):
         print("Running declared experimental battery; results will be saved to " + str(output), file=sys.stderr)
         with ExperimentCache(args.db) as cache:
             report = run_request(catalog, request, cache=cache)
+            if previous is not None:
+                _save(output, "batch-report.json", render(report))
+                _save(output, "report.json", render(report))
+                manifest.update(state="discovery_complete", run_id=report["run_id"], report_file="report.json")
+                _save(output, "manifest.json", render(manifest))
+                report = combine_discovery(catalog, report, previous, request, cache=cache)
             if collection_scope is not None:
                 report["collection_scope"] = collection_scope
             if args.budget:
@@ -237,7 +253,9 @@ def main(argv=None):
         manifest.update(state="complete", completed_at=datetime.now(timezone.utc).isoformat(),
                         holdout_file="holdout.json" if holdout_request is not None else None,
                         roster_overlay_file="roster-overlay.json" if roster is not None else None,
-                        collection_scope=collection_scope, budget_profile=args.budget)
+                        collection_scope=collection_scope, budget_profile=args.budget,
+                        prior_report_file="prior-report.json" if previous is not None else None,
+                        batch_report_file="batch-report.json" if previous is not None else None)
         _save(output, "manifest.json", render(manifest))
         print((output / "summary.md").read_text(encoding="utf-8"))
         print("Saved run: " + str(output))

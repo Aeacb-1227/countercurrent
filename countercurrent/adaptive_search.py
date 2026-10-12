@@ -86,7 +86,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         raise ValueError("experiment must be an ordinary search or review request")
     obj(request, {"mode", "format_id", "cp_cap", "team", "anchors", "locked_slots",
                   "candidate_species", "max_candidates", "search_seed", "scenarios",
-                  "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling"},
+                  "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms"},
         {"mode", "format_id", "scenarios"})
     mode = request["mode"]
     if mode not in {"review", "search"}:
@@ -95,8 +95,8 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         raise ValueError("Search cannot take a submitted team")
     if mode == "review" and ("team" not in request or "anchors" in request):
         raise ValueError("Review requires a team and uses locked_slots, not anchors")
-    if mode == "review" and "sampling" in request:
-        raise ValueError("sampling applies only to open/anchored search")
+    if mode == "review" and any(field in request for field in ("sampling", "prior_forms")):
+        raise ValueError("sampling and prior_forms apply only to open/anchored search")
     rounds = count(payload.get("rounds", 3), 1, 10, "rounds")
     beam = count(payload.get("beam_width", 3), 1, 20, "beam_width")
     limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
@@ -178,7 +178,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         # Evaluate every retained candidate under an identical complete battery.
         # Explicit alternatives prevent a second, hidden candidate generator.
         evaluation = {k: v for k, v in request.items() if k not in
-                      {"anchors", "locked_slots", "candidate_species", "team", "max_candidates", "mode", "sampling"}}
+                      {"anchors", "locked_slots", "candidate_species", "team", "max_candidates", "mode", "sampling", "prior_forms"}}
         evaluation.update(mode="review", team=team_json(original),
                           alternatives=[team_json(t) for t in teams[1:]], max_candidates=len(teams))
         offset = visits
@@ -205,7 +205,8 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         "initial_coverage": initial_coverage, "all_IVs_searched": False,
         "replacement_pool_census": pool[1] if mode == "review" else []}
     if mode == "search":
-        report["coverage"]["form_coverage"] = form_coverage(catalog, teams, pool[1], anchors=anchors)
+        report["coverage"]["form_coverage"] = form_coverage(catalog, teams, pool[1], anchors=anchors,
+                                                         previous_forms=request.get("prior_forms", []))
     report["optimization"] = {"request": deepcopy(payload), "history": history, "lineage": lineage,
         "rounds_completed": len(history), "stop_reason": stop, "cell_visits_including_cache_reuse": visits,
         "planned_cell_visit_bound": planned, "unique_declared_cells": len(teams) * unit,

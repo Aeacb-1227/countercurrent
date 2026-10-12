@@ -17,7 +17,13 @@ The broad preset uses up to 200 candidate teams, a 100,000-cell workload ceiling
 
 5. Keep global discovery roster-blind. If the user explicitly supplies a collection, attach `--roster` to check finalists, or run a separate `--owned-forms-only` search. Do not insert a handpicked popular-species pool, ownership or rarity filters into global discovery. An explicit user-requested pool is supported but must be disclosed. Off-meta means scarce observed usage in the relevant format; missing usage evidence does not establish weakness or strong counter-meta value.
 6. Read `summary.md` first. Report exact teams/moves/order, weakest tested scenarios, unresolved results and **evaluated form coverage**. Read selected details from `report.json` when needed. Catalog inventory is not evaluated coverage. The full list of unrepresented modelable forms is saved in the coverage ledger.
-7. When important gaps remain, run additional declared seeds or targeted core searches around overlooked eligible forms under the same opponent assumptions. Preserve those requests/reports. One tested loadout with poor partners cannot disprove a species' value. Do not claim a form was exhausted when only one or a few teams represented it.
+7. Continue broad discovery against the same battery with the previous completed report:
+
+```bash
+python -m countercurrent.run_search --request /tmp/countercurrent-open-001/request.json --budget broad --continue-report /tmp/countercurrent-open-001/report.json --output-dir /tmp/countercurrent-open-002 --top 5
+```
+
+Use each new run's request/report for the next batch and reuse the same cache. This prioritizes unrepresented forms and retains up to 200 strong cumulative finalists under the unchanged complete battery. For source-wide discovery, continue until `coverage.form_coverage.all_eligible_forms_represented_cumulatively` is true, or disclose the remaining gaps if execution is interrupted. Changed dependencies, pools, anchors or battle assumptions require a separate history. Read the cumulative coverage count, not only the latest batch count. After form coverage, investigate promising/overlooked forms with targeted partner/move/core searches. One tested loadout with poor partners cannot disprove a species' value; representation does not mean exhaustion.
 8. Evaluate finalists with a genuinely separate frozen holdout when a suitable battery is available. Do not select policies or rerank on holdout outcomes. Preserve the submitted original in review comparisons.
 
 The artifact directory contains the effective request, full report, concise summary and dependency/completion manifest. Budget/collection transformations preserve `input-request.json`. Outputs and caches remain outside Git; do not commit private rosters, battle logs or personal reports. Saved requests are the reproducibility source, not conversation memory.

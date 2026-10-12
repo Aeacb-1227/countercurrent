@@ -46,6 +46,8 @@ For an explicitly reviewed opponent battery with exact locked Talonflame moves, 
 
 Search bodies may set `sampling: random` (legacy independent sampling) or `sampling: balanced` (least-represented-form sampling). Adaptive balanced restarts account for forms already evaluated. This field is rejected in review mode. Saved CLI budget profiles select balanced sampling without shrinking the supplied battle battery. Both single-pass and adaptive search reports expose a `coverage.form_coverage` ledger with represented/absent form IDs and core-constraint exclusions; these are evaluated-form counts, not all-team/all-move completeness claims.
 
+Search bodies also accept `prior_forms`, a distinct list of exact source form IDs for balanced sampling history. Directly supplied history is a caller assertion, not proof of previous evaluation. Prefer CLI `--continue-report`: it checks a completed report's dependencies, team/request identities and matched discovery scope, constructs the history and reevaluates cumulative finalists. This orchestration is currently a CLI workflow, not an HTTP job option. Reports expose both latest-batch and cumulative form coverage. See [continuation instructions](CHATGPT_RUNBOOK.md#continue-discovery-without-losing-earlier-teams).
+
 ## Execute the same request
 
 Python:

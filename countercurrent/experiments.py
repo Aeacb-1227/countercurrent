@@ -187,7 +187,7 @@ def _elementary(weights, degree):
     return values[degree]
 
 
-def form_coverage(catalog, teams, census, *, anchors=()):
+def form_coverage(catalog, teams, census, *, anchors=(), previous_forms=()):
     """Report represented forms separately from source inventory and team-space coverage."""
     modeled = {row["species_id"] for row in census if row["modelable_loadouts"]}
     anchored = {row["species_id"] for row in anchors}
@@ -199,12 +199,17 @@ def form_coverage(catalog, teams, census, *, anchors=()):
     if len(anchored) == 3:
         eligible = anchored
     represented = {member.species_id for team in teams for member in team}
+    cumulative = represented | set(previous_forms)
     return {"eligible_modelable_forms": len(eligible), "represented_forms": len(eligible & represented),
             "represented_form_ids": sorted(represented),
             "unrepresented_form_ids": sorted(eligible - represented),
             "excluded_by_anchored_species_clause": sorted(excluded),
             "excluded_by_full_core": sorted(excluded_by_full_core),
             "all_eligible_forms_represented": not (eligible - represented),
+            "cumulative_represented_forms": len(eligible & cumulative),
+            "cumulative_represented_form_ids": sorted(cumulative),
+            "cumulative_unrepresented_form_ids": sorted(eligible - cumulative),
+            "all_eligible_forms_represented_cumulatively": not (eligible - cumulative),
             "all_teams_moves_IVs_exhausted": False,
             "note": "Representation means a form appears in candidate teams, not that all its partners, moves, orders, IVs or strategies were searched. Model/source eligibility is not live cup legality."}
 
@@ -216,6 +221,11 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
     sampling = request.get("sampling", "random")
     if sampling not in ("random", "balanced"):
         raise ValueError("sampling must be random or balanced")
+    prior = request.get("prior_forms", [])
+    if (type(prior) is not list or any(type(sid) is not str or sid not in catalog.species for sid in prior)
+            or len(set(prior)) != len(prior)):
+        raise ValueError("prior_forms must contain distinct exact source form IDs")
+    previous_forms = (*prior, *previous_forms)
     groups, census = (prepared_pool if prepared_pool is not None else
                       source_pool(catalog, request.get("candidate_species"), cancelled=cancelled))
     anchors = request.get("anchors", [])
@@ -331,7 +341,7 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
         "census": census,
         "iv_assumption": "published_source_reference_except_explicit_IV_anchors",
         "no_claim_of_all_IV_or_special_form_search": True,
-        "sampling": sampling, "form_coverage": form_coverage(catalog, candidates, census, anchors=anchors),
+        "sampling": sampling, "form_coverage": form_coverage(catalog, candidates, census, anchors=anchors, previous_forms=previous_forms),
     }
 
 
@@ -475,7 +485,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         raise ValueError("Engine files changed after import; restart Python before running experiments")
     obj(request, {"mode", "format_id", "cp_cap", "team", "alternatives", "anchors", "locked_slots",
                   "candidate_species", "max_candidates", "search_seed", "scenarios", "own_policies",
-                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling"},
+                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms"},
         {"mode", "format_id", "scenarios"})
     text_id(request["format_id"])
     if request.get("cp_cap", 1500) != 1500 or type(request.get("cp_cap", 1500)) is not int:
@@ -486,8 +496,8 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         raise ValueError("Open/anchored search cannot take a submitted team")
     if request["mode"] == "review" and ("team" not in request or "anchors" in request):
         raise ValueError("Review requires a team; use locked_slots to preserve exact members")
-    if request["mode"] == "review" and "sampling" in request:
-        raise ValueError("sampling applies only to open/anchored search")
+    if request["mode"] == "review" and any(field in request for field in ("sampling", "prior_forms")):
+        raise ValueError("sampling and prior_forms apply only to open/anchored search")
     scenarios = parse_scenarios(catalog, request["scenarios"])
     own_policies = policy_names(request.get("own_policies", ["protect_cheap", "bank_then_throw"]))
     opponent_policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
