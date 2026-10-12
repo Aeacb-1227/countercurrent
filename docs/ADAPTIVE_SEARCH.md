@@ -39,6 +39,12 @@ holdout has become development data and cannot be claimed as independent again.
 - Propose order, Fast Attack, one/two Charged Attack and species/form changes.
   Exact IVs stay attached to same-species move edits; replacements use source
   reference IVs. Source-valid unsupported routes remain unresolved in evaluation.
+- Optional `proposal_strategy: mixed` adds explicit constrained local neighbors,
+  joint fast/charge changes, a beam retaining leading and composition-distinct
+  parents, and recombination of evaluated members. Proposal generation is
+  bounded and cancellation-aware. `random` remains the established default:
+  initial matched tests found both improvements and regressions for unseeded
+  mixed search. Use saved-finalist refinement to retain the best tested parent.
 - Open/core search interleaves mutations with fresh constrained source samples.
   Species draws do not use usage, ownership, favorites, rank or investment cost.
   Review without an explicit replacement pool explores moves and order only,
@@ -65,7 +71,8 @@ live legality and real-game parity remain false/unverified.
 ## Reproducibility and workload
 
 The request is `{ "experiment": <existing search/review request>, "rounds": 3,
-"beam_width": 3 }`. `rounds` accepts 1–10, `beam_width` 1–20 and the original
+"beam_width": 3 }`. Optional outer controls are `proposal_strategy` and
+`initial_teams`; see [ENGINE_API](ENGINE_API.md). `rounds` accepts 1–10, `beam_width` 1–20 and the original
 candidate limit remains at most 200. Explicit `alternatives` belongs to the
 one-pass comparator, not this generative route.
 

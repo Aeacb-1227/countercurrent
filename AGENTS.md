@@ -28,6 +28,8 @@ Use each new run's request/report for the next batch and reuse the same cache. T
 
 For a tractable user-declared pool/core, the optimizer evaluates the full ordered modelable space once if it fits the candidate allowance. This is useful for focused partner/move checks after broad discovery. For solver development, [docs/SEARCH_QUALITY.md](docs/SEARCH_QUALITY.md) provides matched exhaustive benchmarks; full species representation alone does not prove good team-search recall.
 
+After broad discovery, use `--refine-report <completed report.json>` with its saved request and a new output directory to seed targeted move/order/member-combination exploration. The best tested parent remains evaluated under the identical full battery, and the complete parent report is preserved. This changes computation priorities, never species/combination eligibility. Untested combinations remain unknown, and every newly evaluated candidate remains saved. Broad discovery retains its established proposal default because an unseeded mixed prototype had regressions. Refinement is optional development/discovery work; no improvement or global optimality is guaranteed.
+
 The artifact directory contains the effective request, full report, concise summary and dependency/completion manifest. Budget/collection transformations preserve `input-request.json`. Outputs and caches remain outside Git; do not commit private rosters, battle logs or personal reports. Saved requests are the reproducibility source, not conversation memory.
 
 ## Interpretation

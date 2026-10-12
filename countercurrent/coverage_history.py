@@ -3,7 +3,7 @@ from copy import deepcopy
 
 from .engine_contract import normalize_request
 from .experiment_cache import digest
-from .experiments import experiment_request
+from .experiments import count, experiment_request
 from .validation import freeze_discovery
 
 
@@ -28,6 +28,8 @@ def _scope(request):
     if "experiment" in native:
         native.pop("rounds", None)
         native.pop("beam_width", None)
+        native.pop("proposal_strategy", None)
+        native.pop("initial_teams", None)
     return {"kind": kind, "request": native}
 
 
@@ -53,6 +55,30 @@ def continuation_request(catalog, request, previous):
     experiment = native.get("experiment", native)
     experiment.update(sampling="balanced", prior_forms=sorted(forms))
     return effective
+
+
+def refinement_request(catalog, request, previous):
+    """Retain leading saved teams as explicit seeds for a matched mixed search."""
+    freeze_discovery(catalog, previous)
+    if _scope(request) != _scope(_source_request(previous)):
+        raise ValueError("Refinement requires the same declared discovery scope and battery")
+    effective = deepcopy(request)
+    kind, native, version = normalize_request(effective)
+    if kind == "experiment":
+        native = {"experiment": native, "rounds": 3, "beam_width": 3}
+        effective = {"schema_version": version, "kind": "optimize", "request": native} if version else native
+    experiment = native["experiment"]
+    limit = count(experiment.get("max_candidates", 12), 1, 200, "max_candidates")
+    rounds = count(native.get("rounds", 3), 1, 10, "rounds")
+    beam = count(native.get("beam_width", 3), 1, 20, "beam_width")
+    width = min(beam, max(1, (limit + rounds - 1) // rounds), len(previous["results"]))
+    selected = previous["results"][:width]
+    native.update(proposal_strategy="mixed", initial_teams=[deepcopy(row["team"]) for row in selected])
+    return effective, {"parent_run_id": previous["run_id"], "seed_team_ids": [row["team_id"] for row in selected],
+                       "parent_best_lower_bound_objective": [previous["results"][0]["robust_tested_policy_lower_bound"],
+                                                             previous["results"][0]["battery_utility_bounds"][0]],
+                       "scope_sha256": digest(_scope(request)), "holdout_used_for_selection": False,
+                       "note": "Leading parent teams remain evaluated under the identical complete discovery battery; mixed proposals explore their moves, order and combinations. This is not full partner/strategy exhaustion."}
 
 
 def combine_discovery(catalog, current, previous, source_request, *, cache=None):

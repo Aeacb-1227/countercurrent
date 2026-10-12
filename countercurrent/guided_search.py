@@ -7,12 +7,14 @@ from copy import deepcopy
 
 from .adaptive_search import optimize_request
 from .experiment_cache import dependencies
+from .search_proposals import proposal_strategy
 from .experiments import (check_cancelled, count, experiment_request, obj,
                           search_candidates, source_pool, team_json)
 
 
 def guided_request(catalog, payload, *, cache=None, progress=None, cancelled=None):
-    obj(payload, {"experiment", "scenario_count", "scenario_seed", "rounds", "beam_width"}, {"experiment"})
+    obj(payload, {"experiment", "scenario_count", "scenario_seed", "rounds", "beam_width", "proposal_strategy", "initial_teams"}, {"experiment"})
+    strategy = proposal_strategy(payload.get("proposal_strategy", "random"))
     request = deepcopy(payload["experiment"])
     if type(request) is not dict or "scenarios" in request:
         raise ValueError("Guided search supplies its own declared synthetic scenarios")
@@ -24,12 +26,13 @@ def guided_request(catalog, payload, *, cache=None, progress=None, cancelled=Non
     # Reuse only an identical all-source pool. User-declared candidate pools
     # must never constrain the independent opponent battery.
     reusable = pool if "candidate_species" not in request else None
-    if rounds == 1:
+    if rounds == 1 and "initial_teams" not in payload:
         report = experiment_request(catalog, request, cache=cache, progress=progress,
                                     cancelled=cancelled, prepared_pool=reusable)
     else:
         report = optimize_request(catalog, {"experiment": request, "rounds": rounds,
-            "beam_width": beam}, cache=cache, progress=progress,
+            "beam_width": beam, "proposal_strategy": strategy,
+            **({"initial_teams": payload["initial_teams"]} if "initial_teams" in payload else {})}, cache=cache, progress=progress,
             cancelled=cancelled, prepared_pool=reusable)
     if dependencies(catalog) != deps:
         raise ValueError("Dependencies changed while preparing the guided experiment")

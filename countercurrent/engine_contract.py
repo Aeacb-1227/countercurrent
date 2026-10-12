@@ -31,7 +31,7 @@ def normalize_request(value, *, kind=None):
         return kind, value, version
     if "experiment" not in value:
         return "experiment", value, version
-    obj(value, {"experiment", "rounds", "beam_width", "scenario_count", "scenario_seed"}, {"experiment"})
+    obj(value, {"experiment", "rounds", "beam_width", "scenario_count", "scenario_seed", "proposal_strategy", "initial_teams"}, {"experiment"})
     experiment = value["experiment"]
     if type(experiment) is not dict:
         raise ValueError("experiment must be an object")
@@ -49,6 +49,8 @@ def capabilities(catalog):
             "search_sampling": ["random", "balanced"], "saved_cli_budget_profiles": ["quick", "standard", "broad"],
             "matched_discovery_coverage_continuation_cli": True,
             "exhaustive_small_pool_search_quality_benchmark_cli": True,
+            "adaptive_proposal_strategies": ["random", "mixed"], "default_adaptive_proposal_strategy": "random",
+            "saved_finalist_refinement_cli": True,
             "supported_cp_caps": [1500], "maximum_reference_level": 50,
             "policy_ids": sorted(POLICIES), "dependencies": dependencies(catalog),
             "catalog": {"species_forms": len(catalog.species), "moves": len(catalog.moves),

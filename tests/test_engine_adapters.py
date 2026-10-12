@@ -25,8 +25,9 @@ class EngineAdapterTests(unittest.TestCase):
         raw.update(max_candidates=2,own_policies=['protect_cheap'],opponent_policies=['protect_cheap'],seeds=[0])
         guided={k:v for k,v in raw.items() if k not in {'team','scenarios'}}
         guided.update(mode='search',candidate_species=['quagsire','melmetal','altaria'])
-        cases=[('experiment',raw),('optimize',{'experiment':raw,'rounds':2,'beam_width':1}),
-               ('guided-search',{'experiment':guided,'rounds':1,'scenario_count':1,'scenario_seed':8})]
+        cases=[('experiment',raw),('optimize',{'experiment':raw,'rounds':2,'beam_width':1,'proposal_strategy':'mixed'}),
+               ('optimize',{'experiment':raw,'rounds':2,'beam_width':1,'proposal_strategy':'random'}),
+               ('guided-search',{'experiment':guided,'rounds':2,'scenario_count':1,'scenario_seed':8,'proposal_strategy':'mixed'})]
         pool=source_pool(catalog,['quagsire','melmetal','altaria','dunsparce'])
         with tempfile.TemporaryDirectory() as temp, patch('countercurrent.guided_search.source_pool',return_value=pool):
             app=Application(Path(temp)/'http',catalog=catalog)

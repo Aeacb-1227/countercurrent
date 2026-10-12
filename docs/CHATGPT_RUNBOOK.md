@@ -68,6 +68,47 @@ Use `mode: search` without anchors for open discovery. Add `anchors` to build ar
 
 To change budgets, seeds, locks or policies, edit a saved request and retain it with the output. Never silently simplify the battle battery merely to make a favored team win. Scenario weights are declared sensitivity weights; observed sightings without exact moves are not ready-made exact battle scenarios.
 
+## Refine tested teams without excluding untested combinations
+
+After broad discovery/coverage, explore the leading saved teams with:
+
+```bash
+python -m countercurrent.run_search --request /tmp/countercurrent-open-001/request.json --budget broad --refine-report /tmp/countercurrent-open-001/report.json --output-dir /tmp/countercurrent-refined-001 --top 5
+```
+
+This seeds the search with up to the beam width of previously tested finalists,
+including the best, and uses bounded explicit fast/charged/joint-loadout/order
+neighbors and member recombination. It also keeps fresh starts from the entire
+declared source pool. Every seed and newly evaluated candidate is retained in
+the report, and the complete parent report is saved as `prior-report.json`.
+Scores never exclude a species or an untested combination from eligibility.
+Parent selection is a computation priority, not a rejection of other teams.
+
+Dependencies, format, candidate pool, anchors and complete battle assumptions
+must match the parent. Explicit seeds are checked against source, pool, anchors
+and IV assumptions; they consume the ordinary candidate/cell budget. The best
+parent remains evaluated, so the best matched discovery lower-bound objective
+cannot decrease. This is a retention guarantee, not a guarantee of improvement
+or a validated real-world score. Review mode remains a separate submitted-team
+comparison; use open/core discovery for refinement.
+
+`--continue-report` serves coverage accumulation; `--refine-report` serves local
+exploration and accepts either a normal or cumulative completed discovery
+report. Choose one flag per run. Coverage of a refinement batch is measured
+separately and can be narrower; a smaller count does not revoke prior evidence.
+Use the matching saved request/report to continue either workflow. Frozen
+holdouts and supplied-roster overlays can be attached as usual.
+
+Advanced optimizer/guided bodies accept `proposal_strategy: random` (established
+default) or `mixed` (neighborhood/recombination with fresh starts), plus
+`initial_teams` containing 1–20 exact distinct search teams within the declared
+candidate budget. Direct seed input is an explicit caller assertion. Guided
+opponents remain generated independently of seeds or proposal strategy. Single
+experiments do not accept these outer optimizer controls. The CLI constructs
+and saves the effective request so ordinary ChatGPT runs need no custom search
+code. Benchmark the strategies before assuming one universally wins: initial
+mixed runs had both gains and regressions, so broad defaults were preserved.
+
 ## Save discovery and frozen evaluation together
 
 For development checks on a tractable declared pool/core, use the

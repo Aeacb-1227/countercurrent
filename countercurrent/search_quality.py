@@ -6,6 +6,7 @@ from time import perf_counter
 
 from .adaptive_search import MemoryCells, optimize_request
 from .engine_contract import normalize_request
+from .search_proposals import proposal_strategy
 from .experiments import (check_cancelled, count, experiment_request, obj, parse_scenarios,
                           policy_names, search_candidates, source_pool)
 
@@ -56,7 +57,10 @@ def benchmark_request(catalog, request, *, candidate_budgets=None, search_seeds=
     if kind == "guided":
         raise ValueError("Search-quality benchmarks require an explicit opponent battery")
     if kind == "optimize":
-        obj(native, {"experiment", "rounds", "beam_width"}, {"experiment"})
+        obj(native, {"experiment", "rounds", "beam_width", "proposal_strategy", "initial_teams"}, {"experiment"})
+    if "initial_teams" in native:
+        raise ValueError("Benchmark initial discovery without initial_teams; measure seeded refinement separately")
+    strategy = proposal_strategy(native.get("proposal_strategy", "random"))
     experiment = deepcopy(native.get("experiment", native))
     if type(experiment) is not dict or experiment.get("mode") != "search":
         raise ValueError("Search-quality benchmarks require open/core search mode")
@@ -95,7 +99,7 @@ def benchmark_request(catalog, request, *, candidate_budgets=None, search_seeds=
         for seed in seeds:
             check_cancelled(cancelled)
             payload = {"experiment": {**experiment, "max_candidates": budget, "search_seed": seed},
-                       "rounds": rounds, "beam_width": beam}
+                       "rounds": rounds, "beam_width": beam, "proposal_strategy": strategy}
             start = perf_counter()
             report = optimize_request(catalog, payload, cache=cache, cancelled=cancelled, prepared_pool=pool)
             trials.append({"candidate_budget": budget, "search_seed": seed, "request": payload,
@@ -106,6 +110,7 @@ def benchmark_request(catalog, request, *, candidate_budgets=None, search_seeds=
             "dependencies": reference["dependencies"], "source_request": deepcopy(request),
             "reference_team_count": len(reference["results"]), "reference_elapsed_seconds": reference_seconds,
             "reference_report": reference, "trials": trials, "cell_visits": visits,
+            "proposal_strategy": strategy,
             "planned_cell_visit_bound": planned, "max_cell_visits": cap,
             "cache_shared_across_reference_and_trials": True, "holdout_used_for_selection": False,
             "eligible_for_strategic_ranking": False,
@@ -117,6 +122,7 @@ def benchmark_request(catalog, request, *, candidate_budgets=None, search_seeds=
 
 def summarize(report):
     lines = ["# Countercurrent search-quality benchmark", "",
+             f"Proposal strategy: {report['proposal_strategy']}",
              f"Exhaustive reference: {report['reference_team_count']} declared ordered loadouts.",
              f"Cell visits: {report['cell_visits']} / {report['max_cell_visits']} (including reuse).", "",
              "| Budget | Seed | Teams covered | Best objective recovered | Robust regret | Aggregate regret when robustness ties | Reference resolved |",

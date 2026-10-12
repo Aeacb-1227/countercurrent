@@ -6,14 +6,18 @@ with frozen policies. No ownership, popularity or observed human prior is loaded
 from __future__ import annotations
 
 from copy import deepcopy
+from collections import Counter
 from dataclasses import replace
 from itertools import combinations
 from random import Random
 
 from .experiment_cache import dependencies, digest
+from .catalog import load_reference_cpm
 from .experiments import (check_cancelled, count, experiment_request, obj,
-                          parse_team, policy_names, review_candidates, form_coverage,
+                          parse_team, policy_names, review_candidates, form_coverage, modeled_member,
                           search_candidates, source_pool, species_key, team_json)
+from research_engine.battle_state_core import SpecialMechanicRequired
+from .search_proposals import neighborhoods, proposal_strategy, recombine, select_parents
 
 
 class MemoryCells:
@@ -80,7 +84,8 @@ def mutate(catalog, parent, groups, rng):
 
 
 def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=None, prepared_pool=None):
-    obj(payload, {"experiment", "rounds", "beam_width"}, {"experiment"})
+    obj(payload, {"experiment", "rounds", "beam_width", "proposal_strategy", "initial_teams"}, {"experiment"})
+    strategy = proposal_strategy(payload.get("proposal_strategy", "random"))
     request = deepcopy(payload["experiment"])
     if type(request) is not dict:
         raise ValueError("experiment must be an ordinary search or review request")
@@ -125,20 +130,44 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     cache = cache if cache is not None else MemoryCells()
     pool = ((prepared_pool if prepared_pool is not None else source_pool(catalog, request.get("candidate_species"), cancelled=cancelled))
             if mode == "search" or "candidate_species" in request else ({}, []))
+    seeds_teams = []
     initial = {**request, "max_candidates": targets[0]}
     if mode == "search":
         # Check the complete candidate allowance before dividing it into rounds.
         # A tractable declared space needs one exhaustive evaluation, not repeated
         # stochastic proposals and cumulative reevaluations of partial samples.
         teams, initial_coverage = search_candidates(catalog, request, cancelled=cancelled, prepared_pool=pool)
+        if "initial_teams" in payload:
+            raw_seeds = payload["initial_teams"]
+            if mode != "search" or type(raw_seeds) is not list or not 1 <= len(raw_seeds) <= min(20, limit):
+                raise ValueError("initial_teams requires search mode and 1..min(20,max_candidates) exact teams")
+            seeds_teams = [parse_team(catalog, raw) for raw in raw_seeds]
+            if len(set(seeds_teams)) != len(seeds_teams):
+                raise ValueError("initial_teams must be distinct")
+            allowed = {row["species_id"] for row in pool[1] if row["modelable_loadouts"]} | {a["species_id"] for a in request.get("anchors", [])}
+            ivs = {a["species_id"]: tuple(a["ivs"]) for a in request.get("anchors", []) if "ivs" in a}
+            cpms = load_reference_cpm()
+            for team in seeds_teams:
+                if (not satisfies(team, team, request.get("anchors", []), []) or
+                        any(b.species_id not in allowed or b.ivs != ivs.get(b.species_id) for b in team)):
+                    raise ValueError("initial_teams must satisfy the declared pool, anchors and IV assumptions")
+                try:
+                    for build in team:
+                        modeled_member(catalog, build, cpms)
+                except (ValueError, SpecialMechanicRequired) as exc:
+                    raise ValueError("initial_teams contains an unsupported reference loadout") from exc
+            targets = sorted({max(len(seeds_teams), target) for target in targets})
         if initial_coverage["exhaustive_in_declared_modelable_pool"]:
             targets = [len(teams)]
         else:
-            teams = teams[:targets[0]]
+            seed_set = set(seeds_teams)
+            teams = (seeds_teams + [team for team in teams if team not in seed_set])[:targets[0]]
             initial_coverage["evaluated_candidate_teams"] = len(teams)
             initial_coverage["form_coverage"] = form_coverage(catalog, teams, pool[1], anchors=request.get("anchors", []),
                                                            previous_forms=request.get("prior_forms", []))
     else:
+        if "initial_teams" in payload:
+            raise ValueError("initial_teams applies only to search mode")
         teams, initial_coverage = review_candidates(catalog, initial, cancelled=cancelled,
                                                     replacement_groups=pool[0])
     planned = sum(targets) * unit
@@ -147,7 +176,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     original = teams[0]
     anchors, locks = request.get("anchors", []), request.get("locked_slots", [])
     seen = set(teams)
-    lineage = {digest(team_json(t)): {"round": 1, "kind": "initial", "parent": None} for t in teams}
+    lineage = {digest(team_json(t)): {"round": 1, "kind": "seeded_finalist" if t in seeds_teams else "initial", "parent": None} for t in teams}
     rng = Random(seed)
     visits = 0
     history = []
@@ -160,8 +189,13 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
             stop = "declared_modelable_pool_exhausted"
             break
         attempted = 0
+        kinds = Counter()
         if report is not None:
-            parents = [parse_team(catalog, row["team"]) for row in report["results"][:beam]]
+            parents = (select_parents(catalog, report["results"], beam) if strategy == "mixed" else
+                       [parse_team(catalog, row["team"]) for row in report["results"][:beam]])
+            local = (neighborhoods(catalog, parents, original, anchors, locks, rng,
+                                  limit=limit * 4, cancelled=cancelled) if strategy == "mixed" else [])
+            starting_count = len(teams)
             # Fresh source-wide starts on every round of open/core search reduce
             # dependence on the current beam. They use the original constraints.
             restarts = []
@@ -173,8 +207,20 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
                 check_cancelled(cancelled)
                 attempted += 1
                 parent = parents[(attempted - 1) % len(parents)]
-                if restarts and attempted % 2 == 0:
+                other_parents = []
+                use_restart = (attempted % 2 == 0 if strategy == "random" else
+                               (len(teams) - starting_count) % 2 == 1)
+                if restarts and use_restart:
                     candidate, kind, parent_id = restarts.pop(), "restart", None
+                elif strategy == "mixed" and local and attempted % 6 != 3:
+                    candidate, kind, parent = local.popleft()
+                    parent_id = digest(team_json(parent))
+                elif strategy == "mixed" and len(parents) > 1 and attempted % 6 == 3:
+                    candidate, chosen = recombine(catalog, parents, rng)
+                    if candidate is None:
+                        continue
+                    kind, parent_id = "recombination", digest(team_json(chosen[0]))
+                    other_parents = sorted({digest(team_json(p)) for p in chosen} - {parent_id})
                 else:
                     candidate, kind = mutate(catalog, parent, pool[0], rng)
                     parent_id = digest(team_json(parent))
@@ -182,7 +228,10 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
                     continue
                 seen.add(candidate)
                 teams.append(candidate)
+                kinds[kind] += 1
                 lineage[digest(team_json(candidate))] = {"round": generation, "kind": kind, "parent": parent_id}
+                if other_parents:
+                    lineage[digest(team_json(candidate))]["other_parents"] = other_parents
             if len(teams) == len(report["results"]):
                 stop = "no_new_candidate_within_proposal_budget"
                 break
@@ -198,6 +247,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         visits += report["battery_cells"]
         best = report["results"][0]
         history.append({"round": generation, "retained_candidates": len(teams), "proposal_attempts": attempted,
+                        "accepted_proposal_kinds": dict(kinds),
                         "best_team_id": best["team_id"], "selected_policy": best["best_tested_policy"],
                         "robust_lower_bound": best["robust_tested_policy_lower_bound"],
                         "utility_bounds": best["battery_utility_bounds"]})
@@ -219,6 +269,11 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         report["coverage"]["form_coverage"] = form_coverage(catalog, teams, pool[1], anchors=anchors,
                                                          previous_forms=request.get("prior_forms", []))
     report["optimization"] = {"request": deepcopy(payload), "history": history, "lineage": lineage,
+        "proposal_strategy": strategy, "proposal_attempt_bound_per_round": limit * 100,
+        "initial_team_ids": [digest(team_json(team)) for team in seeds_teams],
+        "score_based_species_or_combination_exclusions": False,
+        "all_evaluated_candidates_retained": len(report["results"]) == len(seen),
+        "neighborhood_bound_per_parent_per_round": limit * 4 if strategy == "mixed" else None,
         "rounds_completed": len(history), "stop_reason": stop, "cell_visits_including_cache_reuse": visits,
         "planned_cell_visit_bound": planned, "unique_declared_cells": len(teams) * unit,
         "holdout_used_for_selection": False, "global_optimality_verified": False}

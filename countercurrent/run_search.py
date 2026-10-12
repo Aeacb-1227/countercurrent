@@ -14,7 +14,7 @@ from .adaptive_search import optimize_request
 from .catalog import Catalog
 from .experiment_cache import ExperimentCache
 from .engine_contract import capabilities, normalize_request
-from .coverage_history import continuation_request, combine_discovery
+from .coverage_history import continuation_request, combine_discovery, refinement_request
 from .experiments import count, experiment_request
 from .guided_search import guided_request
 from .today_log import _private_path
@@ -94,6 +94,9 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
     if report.get("collection_scope"):
         scope = report["collection_scope"]
         lines += [scope["note"], f"Restricted candidate forms: {', '.join(scope['candidate_species'])}", ""]
+    if report.get("refinement"):
+        lines += [report["refinement"]["note"],
+                  f"Saved parent finalists retained: {len(report['refinement']['seed_team_ids'])}.", ""]
     coverage = report["coverage"].get("form_coverage")
     if coverage:
         lines += [f"Evaluated form coverage: {coverage['represented_forms']}/{coverage['eligible_modelable_forms']} modelable forms under the declared pool/core constraints.",
@@ -175,6 +178,7 @@ def main(argv=None):
     parser.add_argument("--top", type=int, default=5)
     parser.add_argument("--budget", choices=["quick", "standard", "broad"], help="Explicit discovery budget; broad diversifies up to 200 candidate teams without shrinking the battle battery")
     parser.add_argument("--continue-report", help="Previous discovery report under identical source/battery/core/pool assumptions; prioritize missing forms and retain previous finalists")
+    parser.add_argument("--refine-report", help="Previous matched discovery report; preserve leading finalists and explore their moves/order/member combinations")
     args = parser.parse_args(argv)
     if args.capabilities:
         print(json.dumps(capabilities(Catalog.pinned()), indent=2, sort_keys=True, allow_nan=False))
@@ -204,9 +208,15 @@ def main(argv=None):
         collection_scope = None
         if args.owned_forms_only:
             request, collection_scope = owned_forms_request(catalog, request, roster)
-        previous = _read(args.continue_report) if args.continue_report else None
+        if args.continue_report and args.refine_report:
+            raise ValueError("Choose --continue-report for coverage or --refine-report for targeted refinement")
+        previous = _read(args.continue_report or args.refine_report) if args.continue_report or args.refine_report else None
+        refinement = None
         if previous is not None:
-            request = continuation_request(catalog, request, previous)
+            if args.refine_report:
+                request, refinement = refinement_request(catalog, request, previous)
+            else:
+                request = continuation_request(catalog, request, previous)
         output = _private_path(Path(args.output_dir) / "request.json").parent
         output.mkdir(mode=0o700, parents=True, exist_ok=False)
         render = lambda value: json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n"
@@ -225,12 +235,19 @@ def main(argv=None):
         print("Running declared experimental battery; results will be saved to " + str(output), file=sys.stderr)
         with ExperimentCache(args.db) as cache:
             report = run_request(catalog, request, cache=cache)
-            if previous is not None:
+            if previous is not None and refinement is None:
                 _save(output, "batch-report.json", render(report))
                 _save(output, "report.json", render(report))
                 manifest.update(state="discovery_complete", run_id=report["run_id"], report_file="report.json")
                 _save(output, "manifest.json", render(manifest))
                 report = combine_discovery(catalog, report, previous, request, cache=cache)
+            if refinement is not None:
+                if not set(refinement["seed_team_ids"]) <= {row["team_id"] for row in report["results"]}:
+                    raise ValueError("Refinement failed to retain its explicit parent finalists")
+                best = report["results"][0]
+                if (best["robust_tested_policy_lower_bound"], best["battery_utility_bounds"][0]) < tuple(refinement["parent_best_lower_bound_objective"]):
+                    raise ValueError("Refinement changed its matched parent objective")
+                report["refinement"] = refinement
             if collection_scope is not None:
                 report["collection_scope"] = collection_scope
             if args.budget:
@@ -255,7 +272,8 @@ def main(argv=None):
                         roster_overlay_file="roster-overlay.json" if roster is not None else None,
                         collection_scope=collection_scope, budget_profile=args.budget,
                         prior_report_file="prior-report.json" if previous is not None else None,
-                        batch_report_file="batch-report.json" if previous is not None else None)
+                        batch_report_file="batch-report.json" if args.continue_report else None,
+                        refinement=refinement)
         _save(output, "manifest.json", render(manifest))
         print((output / "summary.md").read_text(encoding="utf-8"))
         print("Saved run: " + str(output))

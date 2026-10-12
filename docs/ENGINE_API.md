@@ -48,6 +48,17 @@ Search bodies may set `sampling: random` (legacy independent sampling) or `sampl
 
 Search bodies also accept `prior_forms`, a distinct list of exact source form IDs for balanced sampling history. Directly supplied history is a caller assertion, not proof of previous evaluation. Prefer CLI `--continue-report`: it checks a completed report's dependencies, team/request identities and matched discovery scope, constructs the history and reevaluates cumulative finalists. This orchestration is currently a CLI workflow, not an HTTP job option. Reports expose both latest-batch and cumulative form coverage. See [continuation instructions](CHATGPT_RUNBOOK.md#continue-discovery-without-losing-earlier-teams).
 
+Optimizer/guided native wrappers additionally accept `proposal_strategy`
+(`random`, the established default, or `mixed`) and `initial_teams` (1–20 distinct
+exact search teams fitting the candidate allowance). Seed teams must satisfy
+the actual pool/core/IV assumptions and supported adapter. Mixed proposals add
+bounded explicit move/order neighborhoods, joint fast-plus-charge changes,
+composition-diverse parents and evaluated-member recombination. All evaluated
+candidates remain retained; no discovery score excludes a species/combination.
+Reports disclose the strategy, seed IDs, proposal bounds and accepted edit kinds.
+CLI `--refine-report` constructs matched parent seeds and verifies their retention;
+see the [refinement workflow](CHATGPT_RUNBOOK.md#refine-tested-teams-without-excluding-untested-combinations).
+
 ## Execute the same request
 
 Python:
