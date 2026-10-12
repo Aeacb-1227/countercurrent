@@ -94,6 +94,14 @@ Exactness applies only to this finite declared space. It does not exhaust
 contingent decisions, lookahead, energy/endgame planning, bait/shield/catch
 responses or human play. Acquisition costs, personal collection feasibility,
 current release/cup legality and independent mechanics parity remain separate
-open gates. Normal search rankings do not yet optimize these move-use masks;
-GitHub #83 remains open for that integration and stronger strategy acceptance.
+open gates. Normal search can jointly optimize static masks with `charge_strategy_mode:
+all_subsets`; GitHub #83 remains open for contingent planning and stronger
+independent strategy acceptance.
 No tested score permanently excludes a species, loadout or untested team.
+
+## Joint engine integration
+
+`charge_strategy_mode: all_subsets` now connects static move-use commitments to
+ordinary team search and frozen holdout/execution. The separate comparator
+remains available for explicit restricted-equipment comparisons. See
+[JOINT_CHARGE_SEARCH](JOINT_CHARGE_SEARCH.md); contingent planning remains open.

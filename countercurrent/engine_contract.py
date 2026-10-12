@@ -1,6 +1,7 @@
 """Versioned public request boundary around existing experimental engines."""
 from .experiment_cache import dependencies
 from .experiments import POLICIES, obj
+from .rulesets import ELIGIBILITY_MODES, RULESET_ID
 
 SCHEMA_VERSION = 1
 KINDS = ("experiment", "optimize", "guided")
@@ -55,6 +56,9 @@ def capabilities(catalog):
             "family_separated_later_evidence_preparation": True,
             "paired_hypothetical_own_execution_sensitivity": True,
             "finite_equipped_charge_strategy_comparison_cli": True,
+            "joint_team_charge_subset_search": True,
+            "charge_strategy_modes": ["full_equipment", "all_subsets"], "default_charge_strategy_mode": "full_equipment",
+            "frozen_charge_subset_holdout_and_execution": True,
             "supplied_ready_specimen_search_cli": True,
             "explicit_level_with_ivs": True,
             "optional_public_information_coverage_banking_policies": True,
@@ -62,12 +66,17 @@ def capabilities(catalog):
             "adaptive_proposal_strategies": ["random", "mixed"], "default_adaptive_proposal_strategy": "random",
             "saved_finalist_refinement_cli": True,
             "supported_cp_caps": [1500], "maximum_reference_level": 50,
+            "supported_ruleset_ids": [RULESET_ID], "eligibility_modes": list(ELIGIBILITY_MODES),
+            "default_eligibility_mode": "source_released", "format_ruleset_preflight": True,
             "policy_ids": sorted(POLICIES), "dependencies": dependencies(catalog),
             "catalog": {"species_forms": len(catalog.species), "moves": len(catalog.moves),
                         "presence_proves_model_support_or_live_legality": False},
             "delivery": {"python": True, "saved_cli": True, "http": True,
                          "saved_run_manifest_version": 1, "persistent_http_jobs": True, "explicit_interrupted_job_resume": True,
                          "private_job_history_export": True},
+            "private_workspace": {"durable_roster": True, "durable_selected_teams": True,
+                                  "optimistic_revision_conflict_checks": True, "cli_import_export_clear": True,
+                                  "schema_version": 1, "cross_version_migration": False},
             "collection": {"post_discovery_overlay": True, "confirmed_owned_form_search": True,
                            "supplied_ready_stat_equipment_search": True,
                            "complete_specimen_move_cost_search": False},
@@ -76,7 +85,8 @@ def capabilities(catalog):
                                "human_population_calibration_verified": False,
                                "human_execution_model_verified": False,
                                "eligible_for_strategic_ranking": False},
-            "notes": ["Format labels do not establish cup eligibility or add CP-cap support.",
+            "notes": ["Unsupported league, Mega and cup labels are rejected; ordinary research labels do not establish live eligibility.",
+                      "Default eligibility excludes source-unreleased forms; source_all is explicit unrestricted research. Source flags do not prove live legality.",
                       "Automatic opponent teams are hypothetical source samples, not live meta.",
                       "Utility bounds are not confidence intervals or ladder win probabilities.",
                       "Legacy native request files remain accepted; version 1 wraps their strict engine schemas."]}

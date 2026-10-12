@@ -4,7 +4,7 @@
 
 Use the runnable engine. Do not infer numeric team scores or a supposedly optimal team from this README, source ranks, popularity, or an earlier chat. The default conversational model should need this file, the capability output, and the saved summary; inspecting the whole source tree is unnecessary for routine runs.
 
-1. From the checkout root, run `python -m countercurrent.run_search --capabilities`. This is a cheap query with no battles. Currently supported battle scope is 1500 CP; format labels alone do not certify current cup legality. If execution tools are unavailable, say that no engine run was performed and provide the exact runnable request/command. Never invent a run.
+1. From the checkout root, run `python -m countercurrent.run_search --capabilities`. This is a cheap query with no battles. Currently supported battle scope is ordinary 1500 CP under `ordinary_great_1500_v1`; contradictory league/Mega/cup labels fail preflight. Source-wide agent examples explicitly use `eligibility_mode: source_all`; other scored requests default to source-released forms. Neither mode certifies live legality. If execution tools are unavailable, say that no engine run was performed and provide the exact runnable request/command. Never invent a run.
 2. Establish the requested format/date, supplied anchor/core/team, and any exact move/IV constraints. Verify time-sensitive live rules and source assumptions when relevant. Use exact source form/move IDs. Treat unknown equipment, IVs and ownership as unknown; do not silently reuse historical personal details.
 3. For open discovery, start from `examples/agent-open.json`; for a core example, see `examples/agent-core.json`. These reuse six explicitly hypothetical/adversarial opponent teams from a dated research example. Review or replace the battery for the actual question; these files are not today's observed meta. Never infer exact opponent moves from species-only sightings.
 4. For a substantive discovery request, use the broad preset rather than a tiny demonstration budget:
@@ -80,8 +80,11 @@ analysis. [docs/CHARGE_STRATEGIES.md](docs/CHARGE_STRATEGIES.md) documents the
 full equipped team, restricted move-use comparator, exhaustive nonempty masks
 and fixed-policy paired changes. Every strategy is retained; one commitment
 is selected across the complete battery. A fixed-policy loss after adding a
-move does not prove weaker optimal equipment. Normal search does not yet
-optimize these masks, and finite-policy exactness is not optimal human play.
+move does not prove weaker optimal equipment. Native searches can set `charge_strategy_mode: all_subsets` to jointly select
+static move-use masks and named policies with team candidates. Budgets include
+all strategies, and holdout/execution freeze the selected commitment. See
+[docs/JOINT_CHARGE_SEARCH.md](docs/JOINT_CHARGE_SEARCH.md). Finite-policy exactness
+is not optimal human play.
 
 Saved API jobs survive restart. Read/list/export them with
 `python -m countercurrent.job_history --data-dir <private directory>`; see
@@ -96,3 +99,9 @@ The current output is a bounded experimental shortlist. It is not a validated la
 Read [docs/CHATGPT_RUNBOOK.md](docs/CHATGPT_RUNBOOK.md) for normal execution and [docs/ENGINE_API.md](docs/ENGINE_API.md) for the request contract. For development, read [docs/COMPLETION_PLAN.md](docs/COMPLETION_PLAN.md) and current checkpoints in [START_HERE_COUNTERCURRENT.md](START_HERE_COUNTERCURRENT.md), preserve already-working features, and run tests appropriate to changes. Full core tests use `python -m unittest discover -s tests`; research and frontend commands are in `.github/workflows/ci.yml`.
 
 If a run rejects an invalid battle cache, preserve it and choose a fresh private `--db` and output directory; do not delete or regrade rows silently. [docs/BATTLE_RESULT_INTEGRITY.md](docs/BATTLE_RESULT_INTEGRITY.md) explains semantic checks and private source/input snapshots. Caller changes need a new run; disk-code changes need restarting Python.
+
+Roster and selected-team persistence use `python -m countercurrent.workspace_state`
+and authenticated workspace API operations; see [docs/DURABLE_WORKSPACE.md](docs/DURABLE_WORKSPACE.md).
+Only load a supplied/explicitly requested collection. Saved selections remain
+historical and require current reevaluation; storage is not proof of ownership
+or live legality beyond the supplied facts.

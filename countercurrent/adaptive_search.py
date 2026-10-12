@@ -18,6 +18,8 @@ from .experiments import (check_cancelled, count, experiment_request, obj,
                           search_candidates, source_pool, species_key, team_json)
 from research_engine.battle_state_core import SpecialMechanicRequired
 from .search_proposals import neighborhoods, proposal_strategy, recombine, select_parents
+from .rulesets import preflight_own_forms, filter_pool, require_released, ruleset_preflight
+from .strategy_space import charge_masks, strategy_mode
 
 
 class MemoryCells:
@@ -95,8 +97,11 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         raise ValueError("experiment must be an ordinary search or review request")
     obj(request, {"mode", "format_id", "cp_cap", "team", "anchors", "locked_slots",
                   "candidate_species", "max_candidates", "search_seed", "scenarios",
-                  "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms"},
+                  "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode"},
         {"mode", "format_id", "scenarios"})
+    ruleset = ruleset_preflight(request, catalog=catalog)
+    preflight_own_forms(catalog, request)
+    charge_mode = strategy_mode(request)
     mode = request["mode"]
     if type(mode) is not str or mode not in {"review", "search"}:
         raise ValueError("Optimization requires search or review mode")
@@ -118,6 +123,9 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     # evaluator still performs its complete validation at execution.
     from .experiments import parse_scenarios
     scenarios = parse_scenarios(catalog, request["scenarios"])
+    require_released(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset["eligibility_mode"], context="Opponent scenarios")
+    if mode == "review":
+        require_released(catalog, [b.species_id for b in parse_team(catalog, request["team"])], ruleset["eligibility_mode"], context="Submitted team")
     own = policy_names(request.get("own_policies", ["protect_cheap", "bank_then_throw"]))
     opposing = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
     seeds = request.get("seeds", [0, 1])
@@ -132,8 +140,9 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     targets = sorted({max(1, (limit * i + rounds - 1) // rounds) for i in range(1, rounds + 1)})
     deps = dependencies(catalog)
     cache = cache if cache is not None else MemoryCells()
-    pool = ((prepared_pool if prepared_pool is not None else source_pool(catalog, request.get("candidate_species"), cancelled=cancelled))
+    pool = ((prepared_pool if prepared_pool is not None else source_pool(catalog, request.get("candidate_species"), cancelled=cancelled, eligibility=ruleset["eligibility_mode"]))
             if mode == "search" or "candidate_species" in request else ({}, []))
+    pool = filter_pool(catalog, pool, ruleset["eligibility_mode"])
     seeds_teams = []
     initial = {**request, "max_candidates": targets[0]}
     if mode == "search":
@@ -176,7 +185,9 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
             raise ValueError("initial_teams applies only to search mode")
         teams, initial_coverage = review_candidates(catalog, initial, cancelled=cancelled,
                                                     replacement_groups=pool[0])
-    planned = sum(targets) * unit
+    mask_bound = 27 if charge_mode == "all_subsets" else 1
+    planned = (sum(len(charge_masks(t, charge_mode)) for t in teams) * unit
+               if initial_coverage.get("exhaustive_in_declared_modelable_pool") else sum(targets) * unit * mask_bound)
     if planned > budget:
         raise ValueError(f"Optimization plans at most {planned} cell visits, exceeding max_battles={budget}")
     original = teams[0]
@@ -281,7 +292,8 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         "all_evaluated_candidates_retained": len(report["results"]) == len(seen),
         "neighborhood_bound_per_parent_per_round": limit * 4 if strategy == "mixed" else None,
         "rounds_completed": len(history), "stop_reason": stop, "cell_visits_including_cache_reuse": visits,
-        "planned_cell_visit_bound": planned, "unique_declared_cells": len(teams) * unit,
+        "planned_cell_visit_bound": planned, "unique_declared_cells": sum(len(charge_masks(t, charge_mode)) for t in teams) * unit,
+        "charge_strategy_mode": charge_mode, "mask_bound_per_team_for_unexhausted_rounds": mask_bound,
         "holdout_used_for_selection": False, "global_optimality_verified": False}
     report["limits"].append("Teams and policies were selected repeatedly on discovery data; frozen later evaluation is still required.")
     if progress:

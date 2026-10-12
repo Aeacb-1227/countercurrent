@@ -12,11 +12,20 @@ def main():
         root = Path(directory)
         commands = [
             ['countercurrent.run_search', '--capabilities'],
+            ['countercurrent.workspace_state', '--data-dir', str(root / 'workspace'), '--kind', 'roster',
+             '--import-file', 'examples/fictional-ready-roster.json', '--output', str(root / 'roster-export.json')],
+            ['countercurrent.workspace_state', '--data-dir', str(root / 'restored-workspace'), '--kind', 'roster',
+             '--import-file', str(root / 'roster-export.json'), '--output', str(root / 'roster-restored.json')],
             ['countercurrent.source_distinctiveness', '--species', 'ledian', '--fast', 'ROLLOUT',
              '--charged', 'ACROBATICS', '--charged', 'DYNAMIC_PUNCH'],
             ['countercurrent.scenario_ensemble', '--request', 'examples/opponent-evidence-hypothesis.json'],
             ['countercurrent.run_search', '--request', 'examples/review.json', '--holdout', 'examples/holdout.json',
              '--output-dir', str(root / 'saved'), '--db', str(root / 'cache.sqlite3')],
+            ['countercurrent.run_search', '--request', 'examples/joint-charge-review.json', '--holdout', 'examples/holdout.json',
+             '--output-dir', str(root / 'joint'), '--db', str(root / 'cache.sqlite3')],
+            ['countercurrent.execution_sensitivity', '--discovery', str(root / 'joint/report.json'),
+             '--request', 'examples/execution-hypothesis.json', '--output-dir', str(root / 'joint-execution'),
+             '--db', str(root / 'cache.sqlite3')],
             ['countercurrent.execution_sensitivity', '--discovery', str(root / 'saved/report.json'),
              '--request', 'examples/execution-hypothesis.json', '--output-dir', str(root / 'execution'),
              '--db', str(root / 'cache.sqlite3')],
@@ -33,7 +42,9 @@ def main():
                 print('Failed ' + args[0] + ': ' + result.stderr, file=sys.stderr)
                 return 1
             print('Passed ' + args[0])
-        for name in ('saved', 'execution', 'charge-strategy', 'ready'):
+        if json.loads((root / 'roster-export.json').read_text()) != json.loads((root / 'roster-restored.json').read_text()):
+            raise ValueError('Workspace export/import changed roster facts')
+        for name in ('saved', 'execution', 'charge-strategy', 'ready', 'joint', 'joint-execution'):
             manifest = json.loads((root / name / 'manifest.json').read_text())
             if manifest['state'] != 'complete':
                 raise ValueError(name + ' did not reach complete state')

@@ -96,12 +96,12 @@ def combine_discovery(catalog, current, previous, source_request, *, cache=None)
     chosen = sorted(unique.values(), key=lambda row: (-row["robust_tested_policy_lower_bound"],
                     -row["battery_utility_bounds"][0], row["team_id"]))[:200]
     request = deepcopy(current["request"])
-    for key in ("anchors", "candidate_species", "locked_slots", "sampling", "prior_forms"):
+    for key in ("anchors", "candidate_species", "candidate_builds", "locked_slots", "sampling", "prior_forms"):
         request.pop(key, None)
     request.update(mode="review", team=chosen[0]["team"], alternatives=[row["team"] for row in chosen[1:]],
                    max_candidates=len(chosen))
     visits = current.get("optimization", {}).get("cell_visits_including_cache_reuse", current["battery_cells"])
-    extra = len(chosen) * current["results"][0]["total_cells"]
+    extra = sum(row["total_cells"] for row in chosen)
     budget = request.get("max_battles", 5000)
     if visits + extra > budget:
         raise ValueError(f"Continuation and finalist reevaluation require {visits + extra} cell visits, exceeding max_battles={budget}; completed batch is saved")

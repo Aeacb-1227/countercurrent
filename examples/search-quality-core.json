@@ -4,7 +4,9 @@
   "request": {
     "experiment": {
       "mode": "search",
-      "format_id": "great-mega",
+      "format_id": "great-hypothesis",
+      "ruleset_id": "ordinary_great_1500_v1",
+      "eligibility_mode": "source_all",
       "cp_cap": 1500,
       "max_candidates": 48,
       "search_seed": 0,

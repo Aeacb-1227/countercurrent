@@ -11,6 +11,7 @@ from .experiment_cache import dependencies
 from .search_proposals import proposal_strategy
 from .experiments import (check_cancelled, count, experiment_request, obj,
                           search_candidates, source_pool, team_json)
+from .rulesets import preflight_own_forms, ruleset_preflight
 
 
 def guided_request(catalog, payload, *, cache=None, progress=None, cancelled=None):
@@ -21,6 +22,8 @@ def guided_request(catalog, payload, *, cache=None, progress=None, cancelled=Non
     request = deepcopy(payload["experiment"])
     if type(request) is not dict or "scenarios" in request:
         raise ValueError("Guided search supplies its own declared synthetic scenarios")
+    ruleset_preflight(request, catalog=catalog)
+    preflight_own_forms(catalog, request)
     rounds = count(payload.get("rounds", 3), 1, 10, "rounds")
     beam = count(payload.get("beam_width", 3), 1, 20, "beam_width")
     deps = dependencies(catalog)
@@ -48,9 +51,11 @@ def sample_opponents(catalog, settings, *, cancelled=None):
     count_requested = count(settings.get("scenario_count", 4), 1, 30, "scenario_count")
     seed = count(settings.get("scenario_seed", 1701), 0, 2**31 - 1, "scenario_seed")
     check_cancelled(cancelled)
-    pool = source_pool(catalog, cancelled=cancelled)
+    scope = settings.get("experiment", settings)
+    ruleset = ruleset_preflight(scope, catalog=catalog)
+    pool = source_pool(catalog, cancelled=cancelled, eligibility=ruleset["eligibility_mode"])
     opponents, coverage = search_candidates(catalog, {"max_candidates": count_requested,
-        "search_seed": seed}, prepared_pool=pool, cancelled=cancelled)
+        "search_seed": seed, "eligibility_mode": ruleset["eligibility_mode"]}, prepared_pool=pool, cancelled=cancelled)
     scenarios = [{"id": f"source-sample-{seed}-{i + 1}", "basis": "hypothesis",
         "team": team_json(team), "weight": 1} for i, team in enumerate(opponents)]
     return scenarios, pool, {"method": "independent_source_species_balanced_sample",
@@ -61,9 +66,16 @@ def sample_opponents(catalog, settings, *, cancelled=None):
 
 def guided_evaluation(catalog, discovery, request, *, cache=None, progress=None, cancelled=None):
     from .validation import evaluate_frozen
-    obj(request, {"format_id", "scenario_count", "scenario_seed", "seeds", "opponent_policies"},
+    obj(request, {"format_id", "scenario_count", "scenario_seed", "seeds", "opponent_policies", "ruleset_id", "eligibility_mode"},
         {"format_id", "scenario_seed"})
     deps = dependencies(catalog)
+    from .validation import freeze_discovery
+    frozen = freeze_discovery(catalog, discovery)
+    request = deepcopy(request)
+    for field in ("ruleset_id", "eligibility_mode"):
+        if field in request and request[field] != frozen[field]:
+            raise ValueError("Holdout ruleset and eligibility must match discovery")
+        request[field] = frozen[field]
     scenarios, _, generation = sample_opponents(catalog, request, cancelled=cancelled)
     evaluation = {k: v for k, v in request.items() if k not in {"scenario_count", "scenario_seed"}}
     evaluation["scenarios"] = scenarios

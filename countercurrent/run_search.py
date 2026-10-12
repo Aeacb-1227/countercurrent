@@ -99,6 +99,10 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
              f"Run: {report['run_id']}",
              "Experimental shortlist within this tested battery; not verified live GBL rankings or win probabilities.",
              "Reference IVs are assumptions unless an exact IV spread is recorded. Ownership is not established.", ""]
+    if report.get("ruleset"):
+        rules = report["ruleset"]
+        lines += [f"Applied ruleset: {rules['ruleset_id']} ({rules['cp_cap']} CP); eligibility: {rules['eligibility_mode']}.",
+                  "Source-release flags and move pools do not certify live availability or current cup legality.", ""]
     if report.get("opponent_generation"):
         lines += ["Opponents: automatic synthetic source sample, not observed live meta.", ""]
     if report.get("opponent_evidence"):
@@ -138,6 +142,9 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
         lines += [f"Best tested policy: {row['best_tested_policy']}",
                   f"Battery utility bounds: {row['battery_utility_bounds']}; worst tested opponent-policy lower bound: {row['robust_tested_policy_lower_bound']}",
                   f"Resolved cells: {row['resolved_cells']}/{row['total_cells']}"]
+        if row.get("best_tested_charge_allowlists"):
+            lines.append("Frozen move-use commitment: " + "; ".join(" / ".join(catalog.moves[m].get('name', m) for m in moves)
+                for moves in row["best_tested_charge_allowlists"]) + ". Equipment remains as listed above.")
         weak = sorted(row["scenario_bounds"].items(), key=lambda item: (item[1][0], item[0]))[:3]
         lines.append("Weakest tested scenarios: " + "; ".join(f"{sid}: {bounds}" for sid, bounds in weak))
         if row.get("unresolved_reasons"):

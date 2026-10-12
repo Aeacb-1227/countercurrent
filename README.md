@@ -61,6 +61,12 @@ that adapt charged-move and forced-replacement choices to visible typing and
 public shields. These are simple declared heuristics, not learned human policies
 or a production optimizer. Optional IV fields are available on each team member.
 
+The [ruleset preflight](docs/RULESET_PREFLIGHT.md) identifies the actual ordinary
+1500-CP adapter and rejects contradictory league/Mega/cup labels. Scored
+requests default to source-released forms; explicit `source_all` research
+retains source-wide eligibility. Source flags do not certify live move or form
+access.
+
 ## What works today
 
 - [Multi-round full-team optimization](docs/ADAPTIVE_SEARCH.md) in the dashboard:
@@ -152,7 +158,15 @@ from source-declared options.
 For equipment comparisons, [charged-move strategy analysis](docs/CHARGE_STRATEGIES.md)
 tests all nonempty per-member move-use subsets under the declared policies.
 It preserves the option of ignoring an added move and reports fixed-policy
-regressions separately. This is finite experimental strategy search.
+regressions separately. [Joint team search](docs/JOINT_CHARGE_SEARCH.md) can now
+select every static move-use subset alongside policies, members, moves and
+positions; holdout and execution comparisons freeze the chosen commitment.
+This is finite experimental strategy search.
+
+The [durable local workspace](docs/DURABLE_WORKSPACE.md) now restores explicitly
+saved rosters and selected teams across refresh/restart, supports import/export
+and explicit removal, and rejects stale competing edits. Saved selections remain
+historical; global discovery stays independent of ownership.
 
 Local API runs now have [durable job history](docs/DURABLE_JOBS.md): completed
 results survive restart, interrupted attempts can resume under matching
