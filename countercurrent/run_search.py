@@ -20,7 +20,7 @@ from .team_roster_overlay import overlay_request, roster_diagnostics, validate_r
 from .validation import evaluate_frozen
 
 
-def run_request(catalog, request, *, cache=None, progress=None, cancelled=None):
+def run_request(catalog, request, *, kind=None, cache=None, progress=None, cancelled=None):
     """Use existing engine requests unchanged, without starting a web server.
 
     Plain experiments run once. An experiment envelope uses multi-round search;
@@ -29,6 +29,13 @@ def run_request(catalog, request, *, cache=None, progress=None, cancelled=None):
     if type(request) is not dict:
         raise ValueError("Team-search request must be an object")
     options = dict(cache=cache, progress=progress, cancelled=cancelled)
+    if kind is not None:
+        engines = {"experiment": experiment_request, "optimize": optimize_request, "guided": guided_request}
+        if type(kind) is not str or kind not in engines:
+            raise ValueError("Search kind must be experiment, optimize or guided")
+        # HTTP routes retain their existing strict schemas/semantics rather
+        # than silently inferring another kind from a malformed request.
+        return engines[kind](catalog, request, **options)
     if "experiment" not in request:
         return experiment_request(catalog, request, **options)
     obj(request, {"experiment", "rounds", "beam_width", "scenario_count", "scenario_seed"}, {"experiment"})

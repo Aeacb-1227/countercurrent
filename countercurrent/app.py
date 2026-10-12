@@ -20,16 +20,16 @@ import webbrowser
 from urllib.parse import parse_qs, urlsplit
 
 from .catalog import Catalog
-from .adaptive_search import optimize_request
-from .guided_search import guided_request, guided_evaluation
+from .guided_search import guided_evaluation
 from .decision_timeline import decision_information_sets, replay_from_json
 from .experiment_cache import ExperimentCache, dependencies
-from .experiments import experiment_request, obj, text_id
+from .experiments import obj, text_id
 from .learning_report import behavior_report
 from .loadout_tradeoffs import compare_loadouts
 from .meta_opponent_log import MetaOpponentTeam, import_jsonl as import_meta_jsonl, project_private, read_jsonl as read_meta_jsonl, report as meta_report, unique as unique_meta
 from .official_formats import format_window
 from .source_audit import audit_source
+from .run_search import run_request
 from .team_pressure_audit import audit_team_request
 from .team_roster_overlay import overlay_request, roster_diagnostics
 from .today_log import LoggedBattle, _private_path, append_battle, personal_report, read_log
@@ -103,15 +103,10 @@ class Application:
                     if guided and discovery is not None:
                         report = guided_evaluation(self.catalog, discovery, request, cache=cache,
                                                    progress=progress, cancelled=job["cancel"].is_set)
-                    elif guided:
-                        report = guided_request(self.catalog, request, cache=cache,
-                                                progress=progress, cancelled=job["cancel"].is_set)
-                    elif optimize:
-                        report = optimize_request(self.catalog, request, cache=cache,
-                                                  progress=progress, cancelled=job["cancel"].is_set)
                     elif discovery is None:
-                        report = experiment_request(self.catalog, request, cache=cache,
-                                                    progress=progress, cancelled=job["cancel"].is_set)
+                        report = run_request(self.catalog, request,
+                                             kind="guided" if guided else "optimize" if optimize else "experiment",
+                                             cache=cache, progress=progress, cancelled=job["cancel"].is_set)
                     else:
                         report = evaluate_frozen(self.catalog, discovery, request, cache=cache,
                                                  progress=progress, cancelled=job["cancel"].is_set)
