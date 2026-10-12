@@ -1,5 +1,9 @@
 # START HERE — Countercurrent project handoff
 
+## Latest coverage checkpoint
+
+[02f25d7](https://github.com/Aeacb-1227/countercurrent/commit/02f25d7cf5709fa97c032c33a3c776303bff0908) adds balanced form sampling, prior-generation exposure in restarts, quick/standard/broad budgets, and evaluated form/absence ledgers. Start routine agent work with [AGENTS.md](AGENTS.md), then capabilities and the saved summary. All 661 tests passed. A real broad six-scenario search evaluated 200 teams and represented 438/1,670 modelable forms with all 19,200 final cells resolved. Next: coverage-aware continuation across saved runs, then complete species sweeps and stronger search/evidence validation. Do not claim the remaining 1,232 forms were evaluated or that one represented loadout exhausts a species.
+
 ## Latest request/capability checkpoint
 
 [addc2b1](https://github.com/Aeacb-1227/countercurrent/commit/addc2b1448e31d879444627354797eea2bd2e633) adds strict version-1 request envelopes, `/api/team-builder` and `python -m countercurrent.run_search --capabilities`. Legacy requests work, and versioned Python/CLI/HTTP requests agree. All 654 tests passed; a versioned collection CLI run completed. Read [ENGINE_API](docs/ENGINE_API.md) and [CHATGPT_RUNBOOK](docs/CHATGPT_RUNBOOK.md). Current owner priority: make everyday ChatGPT runs simple while increasing actual evaluated species/form coverage so off-meta candidates are not overlooked. Measure and disclose uncovered species; source presence does not count as battle evaluation.
