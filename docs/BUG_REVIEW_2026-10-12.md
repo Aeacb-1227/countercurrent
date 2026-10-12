@@ -89,3 +89,19 @@ boundaries, cancellation/recovery, and delivery/browser paths. Current full
 tests passing does not replace independent game evidence, representative meta
 batteries, human calibration or exhaustive strategic search. Record each next
 repair with its implementation commit, failed-before reproduction and checks.
+
+## Durable-job lifecycle and Shadow defaults
+
+Implementation: [fa62051](https://github.com/Aeacb-1227/countercurrent/commit/fa62051d9a93afe5bda738e70c07d44fd2ff50fd). All 575 core, 182 research and 13 frontend tests pass (770 total); offline workflows, JavaScript syntax and whitespace pass.
+
+| Defect | Reproduction | Fixed behavior |
+| --- | --- | --- |
+| Restart loses completed job | Finish a job, close/reopen server, retrieve ID | Private SQLite request/result history remains accessible |
+| Memory eviction erases job access | Submit more than 12 completed jobs | Older jobs remain on disk and are retrievable/exportable |
+| Closed server creates orphan | Submit after executor shutdown | Reject before recording or counting a job |
+| Mutable queue input/result | Mutate caller input or returned snapshot while queued | Stable private snapshots; later caller edits cannot affect execution |
+| Queued cancellation/shutdown races | Cancel a waiting future, evict terminal entry, release worker | Cancel queued futures, preserve terminal state and avoid stale job lookup |
+| Imported code differs from disk fingerprint | Edit engine file after process import | Reject new work until restart; resumed attempts require matching dependencies |
+| Shadow IV defaults ignore exact form | Machamp Shadow/Counter versus Wigglytuff/Charm yields 12/18 without override, 14/21 with Shadow enabled | Source-tag inference gives 14/21 by default; both sides and mixed form scans tested |
+
+Crash recovery uses a subprocess that exits without cleanup, then verifies lease release and interrupted queue state. Cancellation preserves completed battle cache cells. Corrupt history rows are isolated with diagnostics while raw data remain. Whole-store errors fail explicitly. Saved historical results do not gain current validity from remaining readable. Shadow modifiers affect ordinary damage only; reference CP/base stats/CMP remain unchanged. Windows lease code is implemented but not verified on Windows.
