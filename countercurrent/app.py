@@ -76,7 +76,8 @@ class Application:
                 "software": "local_research_dashboard", "strategic_ranking_enabled": False,
                 "independent_2026_parity_verified": False, "human_population_calibration_verified": False}
 
-    def submit(self, request, *, discovery=None, optimize=False, guided=False, infer_kind=False):
+    def submit(self, request, *, discovery=None, optimize=False, guided=False, infer_kind=False,
+               execution=False):
         # Validate the outer schema now; deeper validation happens in the worker.
         if type(request) is not dict:
             raise ValueError("An experiment request object is required")
@@ -102,7 +103,11 @@ class Application:
                 if job["cancel"].is_set():
                     raise InterruptedError("Experiment cancelled")
                 with ExperimentCache(self.data_dir / "experiments.sqlite3") as cache:
-                    if guided and discovery is not None:
+                    if execution:
+                        from .execution_sensitivity import evaluate_execution
+                        report = evaluate_execution(self.catalog, discovery, request, cache=cache,
+                                                    progress=progress, cancelled=job["cancel"].is_set)
+                    elif guided and discovery is not None:
                         report = guided_evaluation(self.catalog, discovery, request, cache=cache,
                                                    progress=progress, cancelled=job["cancel"].is_set)
                     elif discovery is None:
@@ -138,6 +143,9 @@ class Application:
             return {k: v for k, v in self.jobs[jid].items() if k != "cancel"}
 
     def call(self, route, payload):
+        if route == "/api/execution-sensitivity":
+            obj(payload, {"discovery", "request"}, {"discovery", "request"})
+            return self.submit(payload["request"], discovery=payload["discovery"], execution=True)
         if route == "/api/team-builder":
             if type(payload) is not dict or "schema_version" not in payload:
                 raise ValueError("The team-builder endpoint requires a versioned request envelope")

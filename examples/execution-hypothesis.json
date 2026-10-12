@@ -1,0 +1,16 @@
+{
+  "profiles": [
+    {
+      "id": "one-turn-throw-delay",
+      "charge_delay_turns": 1
+    },
+    {
+      "id": "hypothetical-missed-inputs",
+      "miss_charge_probability": 0.1,
+      "miss_switch_probability": 0.1,
+      "miss_shield_probability": 0.05
+    }
+  ],
+  "execution_seeds": [0, 1, 2],
+  "max_cells": 100000
+}

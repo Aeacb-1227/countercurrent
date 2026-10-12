@@ -127,6 +127,12 @@ frozen later source-family-separated holdout. See
 [opponent ensembles](docs/OPPONENT_ENSEMBLES.md). The bundled example is a
 fictional fixture; the software does not supply representative live meta.
 
+Saved teams can also be checked with
+[paired execution sensitivity](docs/EXECUTION_SENSITIVITY.md): fixed policies under
+ideal inputs versus hypothetical missed throws/shields/switches and delayed throws.
+The comparison preserves every team and complete paired traces. Rates remain
+explicit assumptions; personal skill and human error rates are not inferred.
+
 ## Search Pokémon by objective traits, not rank cutoffs
 
 Countercurrent now offers a **roster-blind, source-only trait facet index**

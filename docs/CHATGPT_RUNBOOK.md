@@ -180,3 +180,12 @@ Owning a form does not prove the selected moves, IVs, CP, resources or current c
 An output directory must be new and outside Git. Existing runs are never overwritten. Files use private permissions and atomic replacement. The default dependency-bound SQLite battle cache is reused across runs; select a separate `--db` if needed. To rerun after interruption, use the saved request with a new output directory and the same healthy cache. This restarts orchestration and reuses valid completed battle cells; it does not resume a half-finished search generation. If cache integrity or storage writes fail, preserve the reports and rerun with a fresh `--db` and new output directory. A completed parent report can still provide continuation history; a new cache recomputes its finalists instead of reusing its battle cells.
 
 The assistant should report exact source/engine dependencies, declared search scope and evidence limitations with the shortlist. Utility bounds are logical bounds for unresolved simulations, not confidence intervals or predicted ladder win rates. The summary identifies the selected fixed policy and observed failure cases; it does not invent a complete contingent human playbook. Reference builds are not owned specimens. Complete specimen/build-cost-constrained search remains unfinished.
+
+## Check declared execution fragility
+
+Use [paired execution sensitivity](EXECUTION_SENSITIVITY.md) on a current saved
+discovery report. Teams/policies stay frozen; missed throw/shield/switch inputs
+and a fixed throw delay alter actions through the existing scheduler. Hypothetical
+rates remain assumptions. Read the compact summary, paired bounds, actual error
+event counts and loss examples; do not invent a measured difficulty/skill score.
+Saved CLI/Python/asynchronous API share the same battle-cell implementation.

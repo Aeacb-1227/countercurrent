@@ -51,6 +51,13 @@ Keep missing facts unknown and distinguish fixtures from caller-declared
 observations. Never relabel sampled moves as observed or self-selected weights
 as population priors. No historical private records are loaded automatically.
 
+For practical execution sensitivity after discovery, run
+`python -m countercurrent.execution_sensitivity --discovery <current report> --request examples/execution-hypothesis.json --output-dir <new private directory>`.
+This pairs frozen policies/teams against missed throw/shield/switch inputs and
+throw delays. Profile rates are hypothetical; do not infer personal skill or
+measured difficulty. Every parent candidate remains saved, and no policy is
+reselected on disturbed results. Read [docs/EXECUTION_SENSITIVITY.md](docs/EXECUTION_SENSITIVITY.md).
+
 ## Interpretation
 
 The current output is a bounded experimental shortlist. It is not a validated ladder win rate, proof of global optimality, current cup eligibility or a calibrated model of human execution. Coverage of forms is separate from coverage of partners, moves, positions, IVs and strategies. The system must preserve off-meta eligibility while exposing those gaps.

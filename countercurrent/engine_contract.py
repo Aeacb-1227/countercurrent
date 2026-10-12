@@ -53,6 +53,7 @@ def capabilities(catalog):
             "declared_opponent_evidence_ensembles": True,
             "uncertain_opponent_loadouts_and_backline_order": True,
             "family_separated_later_evidence_preparation": True,
+            "paired_hypothetical_own_execution_sensitivity": True,
             "adaptive_proposal_strategies": ["random", "mixed"], "default_adaptive_proposal_strategy": "random",
             "saved_finalist_refinement_cli": True,
             "supported_cp_caps": [1500], "maximum_reference_level": 50,

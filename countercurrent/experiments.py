@@ -454,12 +454,14 @@ def policy_names(value):
     return value
 
 
-def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms):
+def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
+                execution_profile=None, execution_seed=0):
     from dataclasses import replace
     try:
         a, b = make_side(catalog, own, cpms), make_side(catalog, opponent, cpms)
         trace = run_battle(a, b, replace(POLICIES[pa], cmp_tie=tie), POLICIES[pb],
-                           chance_seed=seed, max_turns=cap)
+                           chance_seed=seed, max_turns=cap, execution_a=execution_profile,
+                           execution_seed_a=execution_seed)
     except SpecialMechanicRequired as exc:
         return {"status": "unsupported", "reason": str(exc), "utility": None,
                 "events": [], "eligible_for_strategic_ranking": False}

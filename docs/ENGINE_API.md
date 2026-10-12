@@ -102,3 +102,14 @@ preparation before discovery. Saved CLI `--opponent-evidence` additionally saves
 inputs/ledgers and runs an optional frozen later holdout. This does not change
 the version-1 team-request envelope or scoring path. Full schema, limits and
 provenance/sampling distinctions are in [OPPONENT_ENSEMBLES](OPPONENT_ENSEMBLES.md).
+
+## Own-player execution sensitivity
+
+`countercurrent.execution_sensitivity.evaluate_execution` and authenticated
+`POST /api/execution-sensitivity` (discovery/request envelope) compare frozen
+parent policies under ideal and caller-declared hypothetical inputs. The HTTP
+operation returns the existing asynchronous job/progress/cancellation contract;
+the saved CLI preserves parent inputs, complete paired cells and summaries.
+This separate analysis does not change version-1 native search requests or
+silently select practical policies. [EXECUTION_SENSITIVITY](EXECUTION_SENSITIVITY.md)
+defines profiles, budget/seed constraints and unmodeled human factors.

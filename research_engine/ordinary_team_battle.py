@@ -11,6 +11,11 @@ from random import Random
 from typing import Callable, Optional
 
 if __package__:
+    from .execution_inputs import ExecutionInputs, ExecutionProfile
+else:
+    from execution_inputs import ExecutionInputs, ExecutionProfile
+
+if __package__:
     from .battle_state_core import (
         Combatant, Move, SpecialMechanicRequired, cmp_order, effect_probability,
         resolve_charged_move, resolve_simultaneous_fast_moves, ordinary_damage,
@@ -277,7 +282,8 @@ def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | Non
 
 
 def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Policy,
-            policy_defender: Policy, rng: Random | None) -> tuple[SideState, SideState, str]:
+            policy_defender: Policy, rng: Random | None, *,
+            execution_defender: ExecutionInputs | None = None, turn: int = 0) -> tuple[SideState, SideState, str]:
     attacking = actor.current.combatant
     defending = replace(defender.current.combatant, shields=defender.shields)
     state_actor = actor.current.special_state
@@ -294,6 +300,8 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
                 raise SpecialMechanicRequired("Morpeko Dark Aura Wheel move missing")
             move = actor.current.aura_wheel_dark
     shield = _shield(defender, policy_defender, move, defending, attacking)
+    if execution_defender is not None:
+        shield = execution_defender.shield(shield, turn)
     chance = effect_probability(move)
     if 0 < chance < 1 and rng is None:
         raise SpecialMechanicRequired("chance effect requires explicit seeded sampling")
@@ -378,7 +386,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                chance_seed: int | None = None,
                state_observer: Callable[[SideState, SideState, int], None] | None = None,
                phase_observer: Callable[[str, SideState, SideState, int], None] | None = None,
-               allow_oracle_policies: bool = False) -> BattleRecord:
+               allow_oracle_policies: bool = False,
+               execution_a: ExecutionProfile | None = None,
+               execution_b: ExecutionProfile | None = None,
+               execution_seed_a: int = 0, execution_seed_b: int = 0) -> BattleRecord:
     """Run one explicit policy pairing, returning incomplete on event/turn cap.
 
     The switch/charge timing here is a deliberately bounded ordinary trajectory. Dynamic
@@ -396,6 +407,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             "Use allow_oracle_policies=True for labeled adversarial stress tests only."
         )
     events: list[str] = []
+    ea = ExecutionInputs(execution_a, execution_seed_a) if execution_a is not None else None
+    eb = ExecutionInputs(execution_b, execution_seed_b) if execution_b is not None else None
     rng = Random(chance_seed) if chance_seed is not None else None
     turns = 0
     # Separate per-observer memories keyed by the publicly visible species ID.
@@ -428,6 +441,11 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         if phase_observer is not None:
             phase_observer(name, a, b, turns)
 
+    def execution_events():
+        for side, controller in (("a", ea), ("b", eb)):
+            if controller is not None:
+                events.extend(side + ":" + event for event in controller.drain())
+
     for _ in range(max_events):
         if not a.remaining or not b.remaining:
             winner = "a" if a.remaining else "b" if b.remaining else None
@@ -451,11 +469,19 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         vb = view_b() if policy_b.charge == "typed_pressure" or policy_b.switch == "revealed_matchup" else None
         ca = _charged_choice(a, policy_a, va) if not a.pending_fast else None
         cb = _charged_choice(b, policy_b, vb) if not b.pending_fast else None
+        # Input errors affect commands, never game rules or hidden-information views.
+        # Pending fast actions preserve a delayed intent across completion boundaries.
+        if ea is not None and not a.pending_fast and not ea.charge(ca.move_id if ca else None, a.active, turns):
+            ca = None
+        if eb is not None and not b.pending_fast and not eb.charge(cb.move_id if cb else None, b.active, turns):
+            cb = None
         caught_a = caught_b = False
         # A catch is a declared attempt at the opponent's chosen throw boundary.
         # The switch changes the target before the committed throw resolves.
         if cb and not a.pending_fast and policy_a.switch == "catch":
             ta = _voluntary_target(a, b, policy_a, policy_b, turns, va)
+            if ea is not None and not ea.switch(ta, turns):
+                ta = None
             if ta is not None:
                 a = a.swap(ta)
                 ca = None
@@ -463,6 +489,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 events.append(f"a:catch_attempt:{ta}")
         if ca and not b.pending_fast and policy_b.switch == "catch":
             tb = _voluntary_target(b, a, policy_b, policy_a, turns, vb)
+            if eb is not None and not eb.switch(tb, turns):
+                tb = None
             if tb is not None:
                 b = b.swap(tb)
                 cb = None
@@ -477,6 +505,11 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
               if ca is None and not a.pending_fast and policy_a.switch != "catch" else None)
         tb = (_voluntary_target(b, a, policy_b, policy_a, turns, vb)
               if cb is None and not b.pending_fast and policy_b.switch != "catch" else None)
+        if ea is not None and not ea.switch(ta, turns):
+            ta = None
+        if eb is not None and not eb.switch(tb, turns):
+            tb = None
+        execution_events()
         if ta is not None:
             a = a.swap(ta)
             events.append(f"a:swap:{ta}")
@@ -497,11 +530,14 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             )
             for who in order:
                 if who == "a" and ca and a.current.combatant.hp and b.current.combatant.hp:
-                    a, b, event = _charge(a, b, ca, policy_a, policy_b, rng)
+                    a, b, event = _charge(a, b, ca, policy_a, policy_b, rng,
+                                          execution_defender=eb, turn=turns)
                     events.append("a:" + event + f":turn={turns + 1}")
                 if who == "b" and cb and a.current.combatant.hp and b.current.combatant.hp:
-                    b, a, event = _charge(b, a, cb, policy_b, policy_a, rng)
+                    b, a, event = _charge(b, a, cb, policy_b, policy_a, rng,
+                                          execution_defender=ea, turn=turns)
                     events.append("b:" + event + f":turn={turns + 1}")
+            execution_events()
             phase("after_charged")
             observe_completed_fast()
             a, b = _fast_completions(a, b)
@@ -518,8 +554,17 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             # Snapshot both views before either post-charge selection resolves.
             va = view_a() if policy_a.switch == "revealed_matchup" else None
             vb = view_b() if policy_b.switch == "revealed_matchup" else None
-            a, next_a = _post_charged_switch(a, policy_a, va)
-            b, next_b = _post_charged_switch(b, policy_b, vb)
+            proposed_a, next_a = _post_charged_switch(a, policy_a, va)
+            proposed_b, next_b = _post_charged_switch(b, policy_b, vb)
+            if ea is not None and not ea.switch(next_a, turns):
+                next_a = None
+            else:
+                a = proposed_a
+            if eb is not None and not eb.switch(next_b, turns):
+                next_b = None
+            else:
+                b = proposed_b
+            execution_events()
             if next_a is not None:
                 events.append(f"a:post_charge_swap:{next_a}:turn={turns}")
             if next_b is not None:
