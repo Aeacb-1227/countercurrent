@@ -428,12 +428,6 @@ def _validated_query(query: dict) -> dict:
     if (type(query.get("max_evaluated_loadouts", 10000)) is not int or
             not 1 <= query.get("max_evaluated_loadouts", 10000) <= 100000):
         raise ValueError("max_evaluated_loadouts must be integer 1..100000")
-    for field, required in (("max_missing_species_traits", "require_species_traits"),
-                            ("max_missing_loadout_traits", "require_loadout_traits")):
-        if field in query:
-            n = query[field]
-            if type(n) is not int or n < 0 or n > len(query.get(required, [])):
-                raise ValueError("Missing-trait allowance must be a number within required trait count")
     for field in ("require_species_traits", "exclude_species_traits",
                   "require_loadout_traits", "exclude_loadout_traits"):
         values = query.get(field, [])
@@ -445,6 +439,12 @@ def _validated_query(query: dict) -> dict:
         for name in values:
             if name not in TRAITS or TRAITS[name].scope != expected_scope:
                 raise ValueError("Unknown or wrong-scope factual trait: " + name)
+    for field, required in (("max_missing_species_traits", "require_species_traits"),
+                            ("max_missing_loadout_traits", "require_loadout_traits")):
+        if field in query:
+            n = query[field]
+            if type(n) is not int or n < 0 or n > len(query.get(required, [])):
+                raise ValueError("Missing-trait allowance must be a number within required trait count")
     moves = query.get("contains_charged_moves", [])
     if type(moves) is not list or len(moves) > 2 or any(
             type(x) is not str or not x for x in moves) or len(set(moves)) != len(moves):

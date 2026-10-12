@@ -63,6 +63,8 @@ def load_reference_cpm(path: Path = _CPM_REFERENCE) -> tuple[float, ...]:
 def cpm_for(level: float, cpms: tuple[float, ...]) -> float:
     if not isinstance(level, (int, float)) or isinstance(level, bool):
         raise ValueError("Level must be numeric")
+    if not 1 <= level <= (len(cpms) - 1) / 2 + 1:
+        raise ValueError("Level must be finite and within the reference CPM table")
     offset = (level - 1) * 2
     if abs(offset - round(offset)) > 1e-9:
         raise ValueError("Level must be on a half-level boundary")
@@ -73,7 +75,8 @@ def cpm_for(level: float, cpms: tuple[float, ...]) -> float:
 
 
 def check_ivs(ivs: tuple[int, int, int]) -> None:
-    if len(ivs) != 3 or any(type(x) is not int or x < 0 or x > 15 for x in ivs):
+    if type(ivs) not in (list, tuple) or len(ivs) != 3 or any(
+            type(x) is not int or x < 0 or x > 15 for x in ivs):
         raise ValueError("IVs must be exactly three integers in [0,15]")
 
 
@@ -85,7 +88,7 @@ def battle_stats(species: dict, ivs: tuple[int, int, int], level: float,
     atk, defense, stamina = (base["atk"] + ivs[0], base["def"] + ivs[1], base["hp"] + ivs[2])
     cp = max(10, floor(atk * sqrt(defense) * sqrt(stamina) * mul * mul / 10))
     hp = max(10, floor(stamina * mul))
-    return BattleStats(species["speciesId"], float(level), ivs, cp,
+    return BattleStats(species["speciesId"], float(level), tuple(ivs), cp,
                        atk * mul, defense * mul, hp)
 
 
@@ -99,8 +102,12 @@ def best_legal_level(species: dict, ivs: tuple[int, int, int],
     Actual floor, XL availability, buddy boost and form legality remain separate.
     """
     check_ivs(ivs)
-    if cp_cap < 10:
-        raise ValueError("CP cap below minimum game CP")
+    if type(cp_cap) is not int or cp_cap < 10:
+        raise ValueError("CP cap must be an integer at least 10")
+    for endpoint in (max_level, min_level):
+        if endpoint is not None and (type(endpoint) not in (int, float) or
+                not 1 <= endpoint <= (len(cpms) - 1) / 2 + 1):
+            raise ValueError("Level endpoints must be finite numbers within the CPM table")
     source_floor = float(species.get("levelFloor", 1))
     floor_level = source_floor if min_level is None else float(min_level)
     if floor_level < source_floor:
