@@ -23,6 +23,7 @@ from .catalog import Catalog
 from .guided_search import guided_evaluation
 from .decision_timeline import decision_information_sets, replay_from_json
 from .experiment_cache import ExperimentCache, dependencies
+from .engine_contract import capabilities, normalize_request
 from .experiments import obj, text_id
 from .learning_report import behavior_report
 from .loadout_tradeoffs import compare_loadouts
@@ -74,7 +75,7 @@ class Application:
                 "software": "local_research_dashboard", "strategic_ranking_enabled": False,
                 "independent_2026_parity_verified": False, "human_population_calibration_verified": False}
 
-    def submit(self, request, *, discovery=None, optimize=False, guided=False):
+    def submit(self, request, *, discovery=None, optimize=False, guided=False, infer_kind=False):
         # Validate the outer schema now; deeper validation happens in the worker.
         if type(request) is not dict:
             raise ValueError("An experiment request object is required")
@@ -105,7 +106,7 @@ class Application:
                                                    progress=progress, cancelled=job["cancel"].is_set)
                     elif discovery is None:
                         report = run_request(self.catalog, request,
-                                             kind="guided" if guided else "optimize" if optimize else "experiment",
+                                             kind=None if infer_kind else "guided" if guided else "optimize" if optimize else "experiment",
                                              cache=cache, progress=progress, cancelled=job["cancel"].is_set)
                     else:
                         report = evaluate_frozen(self.catalog, discovery, request, cache=cache,
@@ -133,6 +134,11 @@ class Application:
             return {k: v for k, v in self.jobs[jid].items() if k != "cancel"}
 
     def call(self, route, payload):
+        if route == "/api/team-builder":
+            if type(payload) is not dict or "schema_version" not in payload:
+                raise ValueError("The team-builder endpoint requires a versioned request envelope")
+            normalize_request(payload)
+            return self.submit(payload, infer_kind=True)
         if route == "/api/guided-holdout":
             obj(payload, {"discovery", "request"}, {"discovery", "request"})
             return self.submit(payload["request"], discovery=payload["discovery"], guided=True)
@@ -253,6 +259,8 @@ def make_server(app, port=8765):
                     self.reply(200, app.catalog_data)
                 elif route == "/api/status":
                     self.reply(200, app.status())
+                elif route == "/api/capabilities":
+                    self.reply(200, capabilities(app.catalog))
                 elif route.startswith("/api/jobs/"):
                     self.reply(200, app.job(route.rsplit("/", 1)[1]))
                 elif route == "/api/meta-log":

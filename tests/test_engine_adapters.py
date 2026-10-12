@@ -68,6 +68,28 @@ class EngineAdapterTests(unittest.TestCase):
                         for result in (cli_result,http_result):
                             for field in ('run_id','request','results','dependencies','coverage'):
                                 self.assertEqual(result[field],python_result[field],field)
+                        kind='guided' if route=='guided-search' else route
+                        versioned={'schema_version':1,'kind':kind,'request':request}
+                        path=Path(temp)/f'versioned-{index}.json'
+                        path.write_text(json.dumps(versioned))
+                        output=Path(temp)/f'versioned-cli-{index}'
+                        with redirect_stdout(StringIO()),redirect_stderr(StringIO()):
+                            self.assertEqual(main(['--request',str(path),'--output-dir',str(output),
+                                                   '--db',str(Path(temp)/'cli-cache.sqlite3')]),0)
+                        job=call_http('/api/team-builder',versioned)
+                        deadline=time.monotonic()+10
+                        while True:
+                            state=call_http('/api/jobs/'+job['job_id'])
+                            if state['status'] in {'complete','failed','cancelled'}:
+                                break
+                            self.assertLess(time.monotonic(),deadline)
+                            time.sleep(.01)
+                        self.assertEqual(state['status'],'complete',state)
+                        for result in (run_request(catalog,versioned),state['result'],json.loads((output/'report.json').read_text())):
+                            self.assertEqual(result['interface'],{'request_schema_version':1,'kind':kind})
+                            for field in ('run_id','request','results','dependencies','coverage'):
+                                self.assertEqual(result[field],python_result[field],field)
+                self.assertEqual(call_http('/api/capabilities')['supported_cp_caps'],[1500])
                 bad=call_http('/api/experiment',{'experiment':raw,'rounds':2})
                 deadline=time.monotonic()+10
                 while True:

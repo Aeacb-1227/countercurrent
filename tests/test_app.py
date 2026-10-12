@@ -87,7 +87,7 @@ class LocalAppTests(unittest.TestCase):
         self.assertFalse(result["roster_saved"])
 
     def test_private_routes_require_session_token_and_same_origin(self):
-        for route in ("/api/catalog", "/api/log", "/api/status"):
+        for route in ("/api/catalog", "/api/log", "/api/status", "/api/capabilities"):
             self.assertEqual(self.http(route, token=False)[0], 403)
         self.assertEqual(self.http("/api/status", headers={"Host": "attacker.example"})[0], 403)
         self.assertEqual(self.http("/api/status", headers={"Origin": "https://attacker.example"})[0], 403)

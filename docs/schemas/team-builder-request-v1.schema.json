@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Countercurrent team-builder request version 1",
+  "description": "Versioned envelope. The request body is validated by the selected existing engine's strict native schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "kind", "request"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "kind": {"type": "string", "enum": ["experiment", "optimize", "guided"]},
+    "request": {"type": "object", "not": {"required": ["schema_version"]}}
+  }
+}

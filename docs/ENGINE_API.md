@@ -1,0 +1,77 @@
+# Team-builder request contract, version 1
+
+This interface wraps the existing experimental engines. Python, saved-run CLI and authenticated HTTP use the same adapter and agree on normalized requests, candidate results, coverage and source/engine dependencies. It does not establish current cup eligibility, empirical prediction accuracy or global optimality.
+
+## Inspect supported capabilities first
+
+```bash
+python -m countercurrent.run_search --capabilities
+```
+
+Python: `countercurrent.engine_contract.capabilities(catalog)`. HTTP: authenticated `GET /api/capabilities`. This performs no battles and does not create a cache or run directory.
+
+Capabilities include request versions/kinds, policy IDs, catalog counts, dependency hashes, the supported 1500-CP adapter, maximum reference level, delivery/collection features and evidence gates. A catalog form can be present without a supported state adapter or verified live legality. Format labels do not enable new leagues or certify cups.
+
+## A versioned request
+
+```json
+{
+  "schema_version": 1,
+  "kind": "guided",
+  "request": {
+    "experiment": {
+      "mode": "search",
+      "format_id": "great-hypothesis",
+      "anchors": [{"species_id": "talonflame"}],
+      "max_candidates": 12,
+      "search_seed": 0
+    },
+    "rounds": 3,
+    "beam_width": 3,
+    "scenario_count": 4,
+    "scenario_seed": 1701
+  }
+}
+```
+
+The [request envelope schema](schemas/team-builder-request-v1.schema.json) allows exactly `schema_version`, `kind` and `request`. Version must be integer 1; booleans, unsupported versions, unknown fields/kinds and nested version envelopes are rejected. The selected engine validates its native request body and its numeric/source/eligibility boundaries. This envelope is not a substitute for those checks.
+
+| Kind | Native body | Meaning |
+| --- | --- | --- |
+| `experiment` | Existing plain `mode`, `format_id`, `scenarios`, etc. | One declared comparison/search battery. |
+| `optimize` | `experiment`, optional `rounds` and `beam_width`; explicit scenarios in the experiment | Existing bounded multi-round search. |
+| `guided` | `experiment` without scenarios; optional rounds/beam and automatic scenario count/seed | Existing synthetic opponent generation plus search. |
+
+For an explicitly reviewed opponent battery with exact locked Talonflame moves, use `examples/agent-core.json`. It now has a version-1 envelope; its underlying hypothetical/adversarial scenarios are unchanged. See [CHATGPT_RUNBOOK](CHATGPT_RUNBOOK.md) for open/core/review, frozen holdouts and owned-form search. Quick `--anchor` commands also save versioned requests. Legacy native experiment/optimizer/guided files remain accepted.
+
+## Execute the same request
+
+Python:
+
+```python
+import json
+from pathlib import Path
+from countercurrent.catalog import Catalog
+from countercurrent.run_search import run_request
+
+request = json.loads(Path("examples/agent-core.json").read_text())
+report = run_request(Catalog.pinned(), request)
+```
+
+CLI:
+
+```bash
+python -m countercurrent.run_search --request examples/agent-core.json --output-dir /tmp/countercurrent-v1-001
+```
+
+HTTP: authenticated `POST /api/team-builder` with the complete versioned object. This returns a job ID; poll `GET /api/jobs/<id>` using the same local session token. Existing `/api/experiment`, `/api/optimize` and `/api/guided-search` routes retain their strict kinds and legacy request schemas. A versioned request sent to one of those routes must match that route's kind.
+
+The generic endpoint requires a versioned envelope and validates its version/shape/kind before queuing. Deeper native engine errors appear as a failed job with an error string. Python raises the corresponding validation exception; CLI returns exit code 1 and preserves completed artifacts. Unsupported versions never fall back to another engine. A uniform structured error schema remains future contract work.
+
+## Result and reproducibility boundary
+
+Results retain the existing engine report fields: `status`, `format_id`, `run_id`, `dependencies`, normalized evaluation `request`, `coverage`, `results`, `original_team_id`, cache/cell counts and `limits`. Each candidate retains its exact team/moves/order, tested policy, utility bounds, unresolved cells, scenario bounds and failure examples. Versioned requests add `interface: {"request_schema_version": 1, "kind": ...}`. This metadata does not alter scores, run IDs or policy selection.
+
+Saved `request.json` is the complete submitted/effective request, including its version envelope. A report's normalized evaluation `request` can differ after adaptive search; rerun the saved original/effective request, not that internal evaluation request. Dependency hashes bind source, CPM data and engine code. An old discovery report with mismatched dependencies cannot be used for current frozen evaluation.
+
+Logical utility bounds are not confidence intervals or ladder probabilities. Reports remain ineligible for validated strategic ranking. The full nested result/error schemas, broader capability/eligibility preflight, durable HTTP jobs and complete empirical/mechanical validation remain open M1/M2 work. Request versioning and conformance are shipped interface improvements, not completion of those gates.

@@ -10,6 +10,8 @@ This is an instruction template, not a promise that the current engine finds the
 
 ## One-command anchored search
 
+Before choosing controls, the assistant can run `python -m countercurrent.run_search --capabilities` to inspect supported CP scope, policies and evidence gates without running battles. The [version-1 engine API](ENGINE_API.md) documents saved requests and the generic authenticated HTTP endpoint.
+
 ```bash
 python -m countercurrent.run_search --anchor talonflame --output-dir /tmp/countercurrent-talonflame-001
 ```
@@ -25,6 +27,8 @@ python -m countercurrent.run_search --request examples/agent-core.json --output-
 ```
 
 `agent-core.json` is a Talonflame example with Incinerate/Brave Bird/Fly locked, free position, global source candidate discovery and six dated hypothetical/adversarial opponents reused from the October 10 research example. It is software input, not a current meta recommendation, a personal roster or a validated legal cup. Candidate count is a bounded search budget, not exhaustive coverage. The assistant should review/change the opponent assumptions for the actual question rather than silently call these teams today's meta.
+
+It uses the version-1 wrapper: `{"schema_version": 1, "kind": "optimize", "request": ...}`. Edit the native experiment under `request.experiment`. Quick anchors save a versioned `guided` request. Existing unwrapped request files still work. Unsupported versions, unknown kinds and nested wrappers are rejected explicitly.
 
 Requests support the existing formats without conversion:
 

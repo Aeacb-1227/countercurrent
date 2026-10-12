@@ -1,0 +1,65 @@
+"""Versioned public request boundary around existing experimental engines."""
+from .experiment_cache import dependencies
+from .experiments import POLICIES, obj
+
+SCHEMA_VERSION = 1
+KINDS = ("experiment", "optimize", "guided")
+
+
+def normalize_request(value, *, kind=None):
+    """Return (kind, native request, version), preserving legacy entry points."""
+    if type(value) is not dict:
+        raise ValueError("Team-search request must be an object")
+    version = None
+    if "schema_version" in value:
+        obj(value, {"schema_version", "kind", "request"}, {"schema_version", "kind", "request"})
+        if type(value["schema_version"]) is not int or value["schema_version"] != SCHEMA_VERSION:
+            raise ValueError("Unsupported team-builder request schema_version; supported: 1")
+        declared = value["kind"]
+        if type(declared) is not str or declared not in KINDS:
+            raise ValueError("Search kind must be experiment, optimize or guided")
+        if kind is not None and kind != declared:
+            raise ValueError("Versioned request kind does not match the selected HTTP route")
+        kind, version, value = declared, SCHEMA_VERSION, value["request"]
+        if type(value) is not dict:
+            raise ValueError("Versioned request body must be an object")
+        if "schema_version" in value:
+            raise ValueError("Nested versioned request envelopes are unsupported")
+    if kind is not None:
+        if type(kind) is not str or kind not in KINDS:
+            raise ValueError("Search kind must be experiment, optimize or guided")
+        return kind, value, version
+    if "experiment" not in value:
+        return "experiment", value, version
+    obj(value, {"experiment", "rounds", "beam_width", "scenario_count", "scenario_seed"}, {"experiment"})
+    experiment = value["experiment"]
+    if type(experiment) is not dict:
+        raise ValueError("experiment must be an object")
+    if "scenarios" not in experiment:
+        return "guided", value, version
+    if "scenario_count" in value or "scenario_seed" in value:
+        raise ValueError("Automatic opponent settings cannot accompany explicit scenarios")
+    return "optimize", value, version
+
+
+def capabilities(catalog):
+    """Cheap supported-interface disclosure; not live game/cup certification."""
+    return {"schema_version": SCHEMA_VERSION, "request_schema_versions": [SCHEMA_VERSION],
+            "request_kinds": list(KINDS), "search_modes": ["search", "review"],
+            "supported_cp_caps": [1500], "maximum_reference_level": 50,
+            "policy_ids": sorted(POLICIES), "dependencies": dependencies(catalog),
+            "catalog": {"species_forms": len(catalog.species), "moves": len(catalog.moves),
+                        "presence_proves_model_support_or_live_legality": False},
+            "delivery": {"python": True, "saved_cli": True, "http": True,
+                         "saved_run_manifest_version": 1, "persistent_http_jobs": False},
+            "collection": {"post_discovery_overlay": True, "confirmed_owned_form_search": True,
+                           "complete_specimen_move_cost_search": False},
+            "evidence_gates": {"live_format_legality_verified": False,
+                               "independent_game_parity_verified": False,
+                               "human_population_calibration_verified": False,
+                               "human_execution_model_verified": False,
+                               "eligible_for_strategic_ranking": False},
+            "notes": ["Format labels do not establish cup eligibility or add CP-cap support.",
+                      "Automatic opponent teams are hypothetical source samples, not live meta.",
+                      "Utility bounds are not confidence intervals or ladder win probabilities.",
+                      "Legacy native request files remain accepted; version 1 wraps their strict engine schemas."]}

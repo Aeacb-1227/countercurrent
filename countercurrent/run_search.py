@@ -13,7 +13,8 @@ import tempfile
 from .adaptive_search import optimize_request
 from .catalog import Catalog
 from .experiment_cache import ExperimentCache
-from .experiments import count, experiment_request, obj
+from .engine_contract import capabilities, normalize_request
+from .experiments import count, experiment_request
 from .guided_search import guided_request
 from .today_log import _private_path
 from .team_roster_overlay import overlay_request, roster_diagnostics, validate_roster
@@ -26,27 +27,13 @@ def run_request(catalog, request, *, kind=None, cache=None, progress=None, cance
     Plain experiments run once. An experiment envelope uses multi-round search;
     omitting its scenarios selects the explicitly synthetic guided workflow.
     """
-    if type(request) is not dict:
-        raise ValueError("Team-search request must be an object")
+    kind, request, version = normalize_request(request, kind=kind)
     options = dict(cache=cache, progress=progress, cancelled=cancelled)
-    if kind is not None:
-        engines = {"experiment": experiment_request, "optimize": optimize_request, "guided": guided_request}
-        if type(kind) is not str or kind not in engines:
-            raise ValueError("Search kind must be experiment, optimize or guided")
-        # HTTP routes retain their existing strict schemas/semantics rather
-        # than silently inferring another kind from a malformed request.
-        return engines[kind](catalog, request, **options)
-    if "experiment" not in request:
-        return experiment_request(catalog, request, **options)
-    obj(request, {"experiment", "rounds", "beam_width", "scenario_count", "scenario_seed"}, {"experiment"})
-    experiment = request["experiment"]
-    if type(experiment) is not dict:
-        raise ValueError("experiment must be an object")
-    if "scenarios" not in experiment:
-        return guided_request(catalog, request, **options)
-    if "scenario_count" in request or "scenario_seed" in request:
-        raise ValueError("Automatic opponent settings cannot accompany explicit scenarios")
-    return optimize_request(catalog, request, **options)
+    engines = {"experiment": experiment_request, "optimize": optimize_request, "guided": guided_request}
+    report = engines[kind](catalog, request, **options)
+    if version is not None:
+        report["interface"] = {"request_schema_version": version, "kind": kind}
+    return report
 
 
 def owned_forms_request(catalog, request, roster_data):
@@ -55,7 +42,8 @@ def owned_forms_request(catalog, request, roster_data):
     if type(request) is not dict:
         raise ValueError("Team-search request must be an object")
     effective = deepcopy(request)
-    experiment = effective.get("experiment", effective)
+    _, native, _ = normalize_request(effective)
+    experiment = native.get("experiment", native)
     if type(experiment) is not dict or experiment.get("mode") != "search":
         raise ValueError("--owned-forms-only requires search mode, not submitted-team review")
     confirmed = sorted(sid for sid in catalog.species if roster.ownership(sid) == "owned_confirmed")
@@ -154,14 +142,20 @@ def main(argv=None):
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--request", help="Existing experiment, optimizer or guided JSON request")
     source.add_argument("--anchor", action="append", help="Exact source form to retain; repeat for a core (moves/order free)")
+    source.add_argument("--capabilities", action="store_true", help="Print supported request kinds, CP scope, policies and evidence gates without running battles")
     parser.add_argument("--format-id", help="Anchor-mode label (default great-hypothesis), not a legality check")
-    parser.add_argument("--output-dir", required=True, help="NEW private directory outside Git; never overwrite a saved run")
+    parser.add_argument("--output-dir", help="NEW private directory outside Git; never overwrite a saved run")
     parser.add_argument("--db", default=str(Path.home() / ".cache/countercurrent/experiments.sqlite3"))
     parser.add_argument("--holdout", help="Optional explicit frozen-evaluation request on separate opponents")
     parser.add_argument("--roster", help="Optional explicit roster JSON; check finalists separately without restricting global search")
     parser.add_argument("--owned-forms-only", action="store_true", help="Separate search restricted to confirmed-owned forms; requires --roster; moves/readiness remain separate")
     parser.add_argument("--top", type=int, default=5)
     args = parser.parse_args(argv)
+    if args.capabilities:
+        print(json.dumps(capabilities(Catalog.pinned()), indent=2, sort_keys=True, allow_nan=False))
+        return 0
+    if not args.output_dir:
+        parser.error("--output-dir is required for a saved search")
     if args.request and args.format_id is not None:
         parser.error("--format-id applies only to --anchor; edit a saved request's format_id explicitly")
     if args.owned_forms_only and not args.roster:
@@ -169,10 +163,11 @@ def main(argv=None):
     try:
         count(args.top, 1, 200, "top")
         request = _read(args.request) if args.request else {
+            "schema_version": 1, "kind": "guided", "request": {
             "experiment": {"mode": "search", "format_id": args.format_id or "great-hypothesis",
                            "anchors": [{"species_id": species} for species in args.anchor],
                            "max_candidates": 12, "search_seed": 0},
-            "rounds": 3, "beam_width": 3, "scenario_count": 4, "scenario_seed": 1701}
+            "rounds": 3, "beam_width": 3, "scenario_count": 4, "scenario_seed": 1701}}
         holdout_request = _read(args.holdout) if args.holdout else None
         roster = _read(args.roster) if args.roster else None
         catalog = Catalog.pinned()
