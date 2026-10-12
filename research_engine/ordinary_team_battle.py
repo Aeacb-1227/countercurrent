@@ -27,10 +27,10 @@ else:
     )
 if __package__:
     from .scenario_policy_battery import Policy
-    from .observable_policy import OwnMember, PolicyView, choose_charge, choose_replacement, choose_matchup_replacement, choose_matchup_switch
+    from .observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_replacement, choose_matchup_replacement, choose_matchup_switch
 else:
     from scenario_policy_battery import Policy
-    from observable_policy import OwnMember, PolicyView, choose_charge, choose_replacement, choose_matchup_replacement, choose_matchup_switch
+    from observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_replacement, choose_matchup_replacement, choose_matchup_switch
 if __package__:
     from .special_mechanics_state import (
         AegislashFormStats, AegislashHandler, AegislashState,
@@ -205,10 +205,10 @@ def _charged_choice(side: SideState, policy: Policy,
         # Aegislash Blade and Shield forms can have different energy gains.
         if side.current.combatant.energy < max(m.energy_cost for m in charged) + fast_gain:
             return None
-    if policy.charge == "typed_pressure":
+    if policy.charge in {"typed_pressure", "bank_for_coverage"}:
         if view is None:
             raise ValueError("typed-pressure charge requires an observable policy view")
-        return choose_charge(view)
+        return choose_banked_charge(view) if policy.charge == "bank_for_coverage" else choose_charge(view)
     return ready[0] if policy.charge == "cheap" else ready[-1]
 
 
@@ -259,7 +259,7 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
     if policy.switch == "catch" and _charged_choice(
             other, other_policy,
             _policy_view(other, side, charge_allowlists=other_charge_allowlists)
-            if other_policy.charge == "typed_pressure" else None,
+            if other_policy.charge in {"typed_pressure", "bank_for_coverage"} else None,
             other_charge_allowlists[other.active] if other_charge_allowlists is not None else None) is not None:
         return options[0]
     if policy.switch == "sacrifice" and side.shields == 0:
@@ -494,8 +494,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         phase("ready")
         if state_observer is not None:
             state_observer(a, b, turns)
-        va = view_a() if policy_a.charge == "typed_pressure" or policy_a.switch == "revealed_matchup" else None
-        vb = view_b() if policy_b.charge == "typed_pressure" or policy_b.switch == "revealed_matchup" else None
+        va = view_a() if policy_a.charge in {"typed_pressure", "bank_for_coverage"} or policy_a.switch == "revealed_matchup" else None
+        vb = view_b() if policy_b.charge in {"typed_pressure", "bank_for_coverage"} or policy_b.switch == "revealed_matchup" else None
         ca = _charged_choice(a, policy_a, va, charge_allowlists_a[a.active]
                              if charge_allowlists_a is not None else None) if not a.pending_fast else None
         cb = _charged_choice(b, policy_b, vb, charge_allowlists_b[b.active]

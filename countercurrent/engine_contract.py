@@ -57,6 +57,7 @@ def capabilities(catalog):
             "finite_equipped_charge_strategy_comparison_cli": True,
             "supplied_ready_specimen_search_cli": True,
             "explicit_level_with_ivs": True,
+            "optional_public_information_coverage_banking_policies": True,
             "exact_candidate_build_pool_kinds": ["experiment"],
             "adaptive_proposal_strategies": ["random", "mixed"], "default_adaptive_proposal_strategy": "random",
             "saved_finalist_refinement_cli": True,

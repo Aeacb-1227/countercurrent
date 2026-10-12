@@ -58,6 +58,13 @@ throw delays. Profile rates are hypothetical; do not infer personal skill or
 measured difficulty. Every parent candidate remains saved, and no policy is
 reselected on disturbed results. Read [docs/EXECUTION_SENSITIVITY.md](docs/EXECUTION_SENSITIVITY.md).
 
+For move/energy comparisons, include `bank_for_coverage_protect` or
+`bank_for_coverage_preserve` alongside existing policies in the declared battery.
+[docs/COVERAGE_BANKING.md](docs/COVERAGE_BANKING.md) explains reachable-target
+waiting using own energy/equipment and public typing/shields. Retain all policy
+results and compare the same complete battery; this proxy does not forecast
+survival, hidden energy, farm-down or optimal human decisions.
+
 For an explicitly supplied collection that should be used as currently ready,
 run `python -m countercurrent.ready_collection --request <file> --roster <supplied file> --output-dir <new private directory>`.
 [docs/READY_COLLECTION.md](docs/READY_COLLECTION.md) documents exact CP/IV/move

@@ -234,3 +234,13 @@ exactly; absent level is derived only when CP/IVs have one pinned-source match.
 This searches the ready combinations directly, keeps the raw roster intact and
 reports missing/conflicting facts. It applies no upgrades and does not change
 global discovery. See [READY_COLLECTION](READY_COLLECTION.md).
+
+## Compare spending now with banking for coverage
+
+The open/core/unusual-loadout agent examples now retain the existing policies
+and add `bank_for_coverage_protect`. For focused comparisons, add it or
+`bank_for_coverage_preserve` to the same team's declared `own_policies`.
+[Coverage banking](COVERAGE_BANKING.md) uses own reachable energy targets and
+public typing/shields; it can wait for an unaffordable efficient attack.
+Preserve raw policy results and the whole battery. It does not predict survival
+or hidden enemy actions, and a new battery requires a separate history.

@@ -15,6 +15,11 @@ the shared engine. Exact requests, complete evaluated results, concise summaries
 coverage and dependency hashes are saved. Unusual source typings/loadouts can be
 queried without battles. Scores never remove untested species/combinations.
 
+The [coverage-banking hypotheses](COVERAGE_BANKING.md) choose reachable future
+charged targets using own energy/moves and public typing/shields. Existing
+policies remain available. Full survival/opponent-state/endgame lookahead,
+contingent strategies and calibration are still unfinished.
+
 The [ready-specimen workflow](READY_COLLECTION.md) searches explicitly supplied
 current equipment/IV/CP/level profiles directly with the shared evaluator. It
 derives missing effective level only from a unique pinned-source CP/IV match,

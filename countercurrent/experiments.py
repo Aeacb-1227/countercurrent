@@ -35,6 +35,8 @@ POLICIES = {
     "revealed_matchup_preserve": Policy("preserve", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
     "typed_pressure_protect": Policy("protect", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
     "typed_pressure_preserve": Policy("preserve", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "bank_for_coverage_protect": Policy("protect", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "bank_for_coverage_preserve": Policy("preserve", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
 }
 _LOADED_ENGINE_SHA256 = engine_fingerprint()
 
@@ -649,7 +651,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                    "Utility is win=1, tie=0.5, loss=0; unresolved cells span 0..1. Bounds are not confidence intervals.",
                    "Own policy is selected on this battery; an independent later holdout is required.",
                    "Named policies are sensitivity hypotheses, not calibrated human frequencies.",
-                   "Typed-pressure policies adapt charges and forced replacements; revealed-matchup policies also switch using positively observed fast typing. No lookahead or hidden-state inference.",
+                   "Typed-pressure policies adapt affordable charges and forced replacements; bank-for-coverage policies wait for reachable typed-power/energy targets. Revealed-matchup policies also switch on observed fast typing. No opponent-state lookahead or hidden-state inference.",
                    "Reference IVs and selected scenario moves are explicit assumptions; hidden teams are not inferred.",
                    "Search is bounded; coverage and unsupported forms are reported. No optimality claim.",
                    "2026 real-game trajectory parity and current release/move legality remain unverified."],

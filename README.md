@@ -133,6 +133,11 @@ ideal inputs versus hypothetical missed throws/shields/switches and delayed thro
 The comparison preserves every team and complete paired traces. Rates remain
 explicit assumptions; personal skill and human error rates are not inferred.
 
+[Coverage-banking hypotheses](docs/COVERAGE_BANKING.md) can wait for a better
+reachable attack using own energy/equipment and public opponent typing/shields.
+They are optional matched-battery alternatives; survival and endgame lookahead
+remain unfinished.
+
 For an explicitly supplied ready collection, [current-specimen search](docs/READY_COLLECTION.md)
 evaluates actual equipped moves, IVs, CP and effective levels directly. It
 preserves missing-input diagnostics and supports frozen holdout evaluation.

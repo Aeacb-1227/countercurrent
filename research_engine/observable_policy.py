@@ -9,9 +9,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 if __package__:
-    from .battle_state_core import Move, STAB, type_effectiveness
+    from .battle_state_core import ENERGY_CAP, Move, STAB, type_effectiveness
 else:
-    from battle_state_core import Move, STAB, type_effectiveness
+    from battle_state_core import ENERGY_CAP, Move, STAB, type_effectiveness
 
 
 @dataclass(frozen=True)
@@ -50,6 +50,25 @@ def choose_charge(view: PolicyView) -> Move | None:
     if view.opponent_shields or view.opponent_types is None:
         return ready[0]
     return max(ready, key=lambda m: typed_power(member, m, view.opponent_types) / m.energy_cost)
+
+
+def choose_banked_charge(view: PolicyView) -> Move | None:
+    """Choose a reachable target first; wait rather than spend on a worse ready move.
+
+    This hypothesis uses only own equipment/energy/fast gain and public typing
+    and shields. Typed power per energy is a proxy, not expected damage or a
+    survival forecast. It cannot predict throws, baits, catches or a farm-down.
+    """
+    member = view.own[view.active]
+    reachable = sorted((move for move in member.charged
+                        if move.energy_cost <= ENERGY_CAP and
+                        (move.energy_cost <= member.energy or member.fast.energy_gain > 0)),
+                       key=lambda move: (move.energy_cost, move.move_id))
+    if not reachable:
+        return None
+    target = (reachable[0] if view.opponent_shields or view.opponent_types is None else
+              max(reachable, key=lambda move: typed_power(member, move, view.opponent_types) / move.energy_cost))
+    return target if target.energy_cost <= member.energy else None
 
 
 def choose_replacement(view: PolicyView) -> int | None:
