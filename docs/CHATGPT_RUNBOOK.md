@@ -8,6 +8,16 @@ Countercurrent can now run a saved search without a browser, HTTP server, or Cha
 
 This is an instruction template, not a promise that the current engine finds the global optimum. For ordinary runs, the assistant should use the commands below rather than write a new optimizer or manually simulate battles.
 
+## Find unusual source typings/loadouts
+
+Use `python -m countercurrent.source_distinctiveness --species ledian` for
+all that form's declared loadouts, or omit `--species` for the complete typing
+census. Counts compare distinct Pokédex species separately from forms and do
+not measure usage or viability. See [the source-overlap workflow](SOURCE_DISTINCTIVENESS.md).
+`examples/agent-unusual-loadout.json` locks an unusual Ledian loadout with free
+partners/order under the six existing hypothetical research opponents; review
+the battery before practical interpretation.
+
 ## One-command anchored search
 
 Before choosing controls, the assistant can run `python -m countercurrent.run_search --capabilities` to inspect supported CP scope, policies and evidence gates without running battles. The [version-1 engine API](ENGINE_API.md) documents saved requests and the generic authenticated HTTP endpoint.

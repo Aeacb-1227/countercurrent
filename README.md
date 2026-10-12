@@ -145,6 +145,14 @@ counter-lure without independently validated full 3v3 and human-play evidence.
 It neither supplies live legality nor produces strategic rankings or build
 recommendations.
 
+For unusual typing or move combinations, run
+`python -m countercurrent.source_distinctiveness --species ledian` or omit
+`--species` for the complete typing census. It counts distinct Pokédex species
+separately from forms, and reports full-source and source-released non-Mega
+comparison scopes. See [source distinctiveness](docs/SOURCE_DISTINCTIVENESS.md)
+for exact-loadout queries and a runnable anchored-team example. These source
+overlap counts do not replace team tests or observed usage evidence.
+
 ## Team pressure audit (mechanical, no win-rate claim)
 
 Countercurrent now has a runnable **roster-blind source-only team pressure audit**.

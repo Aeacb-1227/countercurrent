@@ -32,6 +32,16 @@ After broad discovery, use `--refine-report <completed report.json>` with its sa
 
 The artifact directory contains the effective request, full report, concise summary and dependency/completion manifest. Budget/collection transformations preserve `input-request.json`. Outputs and caches remain outside Git; do not commit private rosters, battle logs or personal reports. Saved requests are the reproducibility source, not conversation memory.
 
+For a question about rare/unique typings or movesets, use the cheap
+`python -m countercurrent.source_distinctiveness` typing census or add
+`--species <exact form ID>` for all that form's declared loadouts. Select exact
+attacks with `--fast` and repeated `--charged`; add `--include-peer-ids` when
+needed. Counts use distinct Pokédex numbers separately from forms. They measure
+source overlap, not observed usage, viability or current eligibility, and do
+not change global discovery. Then run anchored partner/move/order tests;
+`examples/agent-unusual-loadout.json` is a hypothetical locked-loadout example.
+See [docs/SOURCE_DISTINCTIVENESS.md](docs/SOURCE_DISTINCTIVENESS.md).
+
 ## Interpretation
 
 The current output is a bounded experimental shortlist. It is not a validated ladder win rate, proof of global optimality, current cup eligibility or a calibrated model of human execution. Coverage of forms is separate from coverage of partners, moves, positions, IVs and strategies. The system must preserve off-meta eligibility while exposing those gaps.

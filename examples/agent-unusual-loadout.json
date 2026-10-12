@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "kind": "optimize",
+  "request": {
+    "experiment": {
+      "mode": "search",
+      "format_id": "great-mega",
+      "cp_cap": 1500,
+      "anchors": [
+        {
+          "species_id": "ledian",
+          "fast_move": "ROLLOUT",
+          "charged_moves": [
+            "ACROBATICS",
+            "DYNAMIC_PUNCH"
+          ],
+          "lock_moves": true
+        }
+      ],
+      "max_candidates": 12,
+      "search_seed": 0,
+      "own_policies": [
+        "protect_cheap",
+        "bank_then_throw"
+      ],
+      "opponent_policies": [
+        "protect_cheap",
+        "preserve_expensive"
+      ],
+      "seeds": [
+        0,
+        1
+      ],
+      "max_battles": 5000,
+      "scenarios": [
+        {
+          "id": "top_public_core_melmetal_altaria_jumpluff",
+          "basis": "hypothesis",
+          "team": [
+            {
+              "species_id": "melmetal",
+              "fast_move": "THUNDER_SHOCK",
+              "charged_moves": [
+                "DOUBLE_IRON_BASH",
+                "DYNAMIC_PUNCH"
+              ]
+            },
+            {
+              "species_id": "altaria",
+              "fast_move": "DRAGON_BREATH",
+              "charged_moves": [
+                "MOONBLAST",
+                "FLAMETHROWER"
+              ]
+            },
+            {
+              "species_id": "jumpluff",
+              "fast_move": "FAIRY_WIND",
+              "charged_moves": [
+                "ENERGY_BALL",
+                "ACROBATICS"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fire_steel_ground_ninetales_melmetal_clodsire",
+          "basis": "hypothesis",
+          "team": [
+            {
+              "species_id": "ninetales",
+              "fast_move": "EMBER",
+              "charged_moves": [
+                "WEATHER_BALL_FIRE",
+                "ENERGY_BALL"
+              ]
+            },
+            {
+              "species_id": "melmetal",
+              "fast_move": "THUNDER_SHOCK",
+              "charged_moves": [
+                "DOUBLE_IRON_BASH",
+                "DYNAMIC_PUNCH"
+              ]
+            },
+            {
+              "species_id": "clodsire",
+              "fast_move": "POISON_STING",
+              "charged_moves": [
+                "EARTHQUAKE",
+                "STONE_EDGE"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fairy_steel_water_tinkaton_corviknight_feraligatr",
+          "basis": "adversarial",
+          "team": [
+            {
+              "species_id": "tinkaton",
+              "fast_move": "FAIRY_WIND",
+              "charged_moves": [
+                "GIGATON_HAMMER",
+                "BULLDOZE"
+              ]
+            },
+            {
+              "species_id": "corviknight",
+              "fast_move": "SAND_ATTACK",
+              "charged_moves": [
+                "SKY_ATTACK",
+                "PAYBACK"
+              ]
+            },
+            {
+              "species_id": "feraligatr",
+              "fast_move": "SHADOW_CLAW",
+              "charged_moves": [
+                "HYDRO_CANNON",
+                "CRUNCH"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "double_ground_electric_gastrodon_quagsire_charjabug",
+          "basis": "adversarial",
+          "team": [
+            {
+              "species_id": "gastrodon",
+              "fast_move": "MUD_SLAP",
+              "charged_moves": [
+                "BODY_SLAM",
+                "EARTH_POWER"
+              ]
+            },
+            {
+              "species_id": "quagsire",
+              "fast_move": "MUD_SHOT",
+              "charged_moves": [
+                "AQUA_TAIL",
+                "STONE_EDGE"
+              ]
+            },
+            {
+              "species_id": "charjabug",
+              "fast_move": "VOLT_SWITCH",
+              "charged_moves": [
+                "X_SCISSOR",
+                "DISCHARGE"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fire_ghost_dark_talonflame_jellicent_mandibuzz",
+          "basis": "adversarial",
+          "team": [
+            {
+              "species_id": "talonflame",
+              "fast_move": "INCINERATE",
+              "charged_moves": [
+                "FLY",
+                "FLAME_CHARGE"
+              ]
+            },
+            {
+              "species_id": "jellicent",
+              "fast_move": "HEX",
+              "charged_moves": [
+                "SURF",
+                "SHADOW_BALL"
+              ]
+            },
+            {
+              "species_id": "mandibuzz",
+              "fast_move": "SNARL",
+              "charged_moves": [
+                "FOUL_PLAY",
+                "AERIAL_ACE"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "water_rock_grass_feraligatr_dunsparce_whimsicott",
+          "basis": "hypothesis",
+          "team": [
+            {
+              "species_id": "feraligatr",
+              "fast_move": "SHADOW_CLAW",
+              "charged_moves": [
+                "HYDRO_CANNON",
+                "CRUNCH"
+              ]
+            },
+            {
+              "species_id": "dunsparce",
+              "fast_move": "ROLLOUT",
+              "charged_moves": [
+                "DRILL_RUN",
+                "ROCK_SLIDE"
+              ]
+            },
+            {
+              "species_id": "whimsicott",
+              "fast_move": "FAIRY_WIND",
+              "charged_moves": [
+                "GRASS_KNOT",
+                "MOONBLAST"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "rounds": 3,
+    "beam_width": 3
+  }
+}
