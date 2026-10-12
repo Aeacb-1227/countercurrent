@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import secrets
+import sqlite3
 import shutil
 import subprocess
 import tempfile
@@ -116,6 +117,9 @@ class Application:
             except InterruptedError as exc:
                 with self.lock:
                     job.update(status="cancelled", error=str(exc))
+            except sqlite3.Error as exc:
+                with self.lock:
+                    job.update(status="failed", error="Cache storage error: " + str(exc))
             except (ValueError, TypeError, KeyError) as exc:
                 with self.lock:
                     job.update(status="failed", error=str(exc))

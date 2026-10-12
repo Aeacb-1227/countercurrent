@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import sqlite3
 import tempfile
 
 from .adaptive_search import optimize_request
@@ -278,6 +279,9 @@ def main(argv=None):
         print((output / "summary.md").read_text(encoding="utf-8"))
         print("Saved run: " + str(output))
         return 0
+    except sqlite3.Error as exc:
+        print("Cache storage error: " + str(exc) + ". Saved inputs/completed reports remain available; use a fresh --db and new output directory.", file=sys.stderr)
+        return 1
     except (ValueError, TypeError, KeyError, OSError) as exc:
         print("Search failed: " + str(exc) + ". Any completed discovery files remain in the output directory.", file=sys.stderr)
         return 1

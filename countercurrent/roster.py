@@ -26,7 +26,7 @@ class RosterFlag:
     def __post_init__(self):
         if not isinstance(self.species_id, str) or not self.species_id:
             raise ValueError("Species identifier is required")
-        if self.ownership_state not in OWNERSHIP:
+        if type(self.ownership_state) is not str or self.ownership_state not in OWNERSHIP:
             raise ValueError("Invalid ownership state")
 
 
@@ -47,15 +47,17 @@ class Specimen:
     def __post_init__(self):
         if not all(isinstance(x,str) and x.strip() for x in (self.specimen_id,self.species_id)):
             raise ValueError("Specimen ID and exact form are required")
-        if self.move_evidence not in MOVE_EVIDENCE:
+        if type(self.move_evidence) is not str or self.move_evidence not in MOVE_EVIDENCE:
             raise ValueError("Unsupported move evidence status")
+        if type(self.source_ref) is not str:
+            raise ValueError("Specimen source reference must be a string")
         if self.fast_move is not None and (not isinstance(self.fast_move,str) or not self.fast_move):
             raise ValueError("Invalid fast move")
         if (not isinstance(self.charged_moves,tuple) or len(self.charged_moves)>2 or
                 any(not isinstance(x,str) or not x for x in self.charged_moves) or
                 len(set(self.charged_moves))!=len(self.charged_moves)):
             raise ValueError("Charged move slots must contain at most two unique moves")
-        if self.ivs is not None and (len(self.ivs)!=3 or any(type(x) is not int or not 0<=x<=15 for x in self.ivs)):
+        if self.ivs is not None and (type(self.ivs) not in (tuple, list) or len(self.ivs)!=3 or any(type(x) is not int or not 0<=x<=15 for x in self.ivs)):
             raise ValueError("Invalid explicit IVs")
         if self.cp is not None and (type(self.cp) is not int or self.cp<10):
             raise ValueError("Invalid exact CP")
@@ -135,8 +137,12 @@ def load_specimen_jsonl(lines) -> tuple[Specimen,...]:
             x=json.loads(line)
             if type(x) is not dict or set(x)-set(Specimen.__dataclass_fields__):
                 raise ValueError("Unexpected specimen fields")
-            x["charged_moves"]=tuple(x.get("charged_moves",()))
+            if type(x.get("charged_moves", [])) is not list:
+                raise ValueError("Specimen charged_moves must be an array")
+            x["charged_moves"]=tuple(x.get("charged_moves", []))
             if x.get("ivs") is not None:
+                if type(x["ivs"]) is not list:
+                    raise ValueError("Specimen ivs must be an array or null")
                 x["ivs"]=tuple(x["ivs"])
             row=Specimen(**x)
         except (TypeError,ValueError,KeyError) as e:
@@ -193,8 +199,16 @@ def load_roster_json(text: str) -> Roster:
     for field in ("flags", "specimens"):
         if type(data[field]) is not list or any(type(row) is not dict for row in data[field]):
             raise ValueError("Roster " + field + " must be an array of objects")
-    return Roster(flags=tuple(RosterFlag(**f) for f in data["flags"]),
-                  specimens=tuple(Specimen(**{
-                      **s,"charged_moves":tuple(s.get("charged_moves",())),
-                      "ivs":tuple(s["ivs"]) if s.get("ivs") is not None else None,
-                  }) for s in data["specimens"]))
+    for specimen in data["specimens"]:
+        if type(specimen.get("charged_moves", [])) is not list:
+            raise ValueError("Specimen charged_moves must be an array")
+        if specimen.get("ivs") is not None and type(specimen["ivs"]) is not list:
+            raise ValueError("Specimen ivs must be an array or null")
+    try:
+        return Roster(flags=tuple(RosterFlag(**f) for f in data["flags"]),
+                      specimens=tuple(Specimen(**{
+                          **s,"charged_moves":tuple(s.get("charged_moves", [])),
+                          "ivs":tuple(s["ivs"]) if s.get("ivs") is not None else None,
+                      }) for s in data["specimens"]))
+    except TypeError as exc:
+        raise ValueError("Invalid roster record fields: " + str(exc)) from exc

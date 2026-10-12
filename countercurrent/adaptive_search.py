@@ -94,7 +94,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
                   "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms"},
         {"mode", "format_id", "scenarios"})
     mode = request["mode"]
-    if mode not in {"review", "search"}:
+    if type(mode) is not str or mode not in {"review", "search"}:
         raise ValueError("Optimization requires search or review mode")
     if mode == "search" and any(k in request for k in ("team", "locked_slots")):
         raise ValueError("Search cannot take a submitted team")

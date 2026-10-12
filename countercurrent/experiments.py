@@ -434,7 +434,7 @@ def parse_scenarios(catalog, raw):
         if sid in ids:
             raise ValueError("Duplicate scenario ID")
         ids.add(sid)
-        if row["basis"] not in {"hypothesis", "adversarial", "observed_complete_team"}:
+        if type(row["basis"]) is not str or row["basis"] not in {"hypothesis", "adversarial", "observed_complete_team"}:
             raise ValueError("Scenario basis must be explicit")
         if row["basis"] == "observed_complete_team":
             text_id(row.get("source_ref"))
@@ -490,7 +490,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     text_id(request["format_id"])
     if request.get("cp_cap", 1500) != 1500 or type(request.get("cp_cap", 1500)) is not int:
         raise ValueError("Only the explicit 1500-CP research adapter is supported")
-    if request["mode"] not in {"search", "review"}:
+    if type(request["mode"]) is not str or request["mode"] not in {"search", "review"}:
         raise ValueError("mode must be search or review")
     if request["mode"] == "search" and any(k in request for k in ("team", "alternatives", "locked_slots")):
         raise ValueError("Open/anchored search cannot take a submitted team")

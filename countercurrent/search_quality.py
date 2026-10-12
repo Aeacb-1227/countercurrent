@@ -1,6 +1,7 @@
 """Matched-battery search checks against exhaustive tractable reference pools."""
 from copy import deepcopy
 import json
+import sqlite3
 from pathlib import Path
 from time import perf_counter
 
@@ -169,6 +170,9 @@ def main(argv=None):
                                               "report_file": "report.json", "summary_file": "summary.md"}))
         print(summarize(report))
         return 0
+    except sqlite3.Error as exc:
+        print("Cache storage error: " + str(exc) + ". Saved inputs remain available; use a fresh --db and new output directory.", file=sys.stderr)
+        return 1
     except (ValueError, OSError) as exc:
         print(str(exc), file=sys.stderr)
         return 1
