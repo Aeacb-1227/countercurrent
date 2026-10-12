@@ -93,6 +93,29 @@ class AdaptiveSearchTests(unittest.TestCase):
         result = optimize_request(self.catalog, payload)
         self.assertTrue(all(r["battery_utility_bounds"] == [0, 1] for r in result["results"]))
 
+    def test_small_space_fits_total_allowance_and_runs_once_with_exact_budget(self):
+        payload = request()
+        raw = payload["experiment"]
+        raw.update(mode="search", anchors=[{**b, "lock_moves": True} for b in raw.pop("team")],
+                   candidate_species=["quagsire", "melmetal", "altaria"], max_candidates=9,
+                   max_battles=12)
+        from countercurrent.experiments import experiment_request
+        expected = experiment_request(self.catalog, raw)
+        result = optimize_request(self.catalog, payload)
+        self.assertEqual({r["team_id"] for r in result["results"]}, {r["team_id"] for r in expected["results"]})
+        self.assertEqual([r["battery_utility_bounds"] for r in result["results"]],
+                         [r["battery_utility_bounds"] for r in expected["results"]])
+        self.assertEqual(len(result["results"]), 6)
+        self.assertTrue(result["coverage"]["exhaustive_in_declared_modelable_pool"])
+        self.assertEqual(result["optimization"]["rounds_completed"], 1)
+        self.assertEqual(result["optimization"]["stop_reason"], "declared_modelable_pool_exhausted")
+        self.assertEqual(result["optimization"]["planned_cell_visit_bound"], 12)
+        self.assertEqual(result["optimization"]["cell_visits_including_cache_reuse"], 12)
+        raw["max_battles"] = 11
+        with patch("countercurrent.experiments.battle_cell", side_effect=AssertionError("ran")):
+            with self.assertRaisesRegex(ValueError, "exceeding"):
+                optimize_request(self.catalog, payload)
+
 
 if __name__ == "__main__":
     unittest.main()

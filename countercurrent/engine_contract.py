@@ -48,6 +48,7 @@ def capabilities(catalog):
             "request_kinds": list(KINDS), "search_modes": ["search", "review"],
             "search_sampling": ["random", "balanced"], "saved_cli_budget_profiles": ["quick", "standard", "broad"],
             "matched_discovery_coverage_continuation_cli": True,
+            "exhaustive_small_pool_search_quality_benchmark_cli": True,
             "supported_cp_caps": [1500], "maximum_reference_level": 50,
             "policy_ids": sorted(POLICIES), "dependencies": dependencies(catalog),
             "catalog": {"species_forms": len(catalog.species), "moves": len(catalog.moves),

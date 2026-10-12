@@ -28,8 +28,10 @@ holdout has become development data and cannot be claimed as independent again.
 
 ## Search and scoring contract
 
-- Initially sample/exhaust the declared source space using the existing source
-  enumerator, or generate the existing submitted-team edit batch.
+- Check the entire open/core candidate allowance against the declared source
+  space. If the whole modelable ordered-loadout space fits, evaluate it once
+  with its exact cell cost. Otherwise begin a sampled first generation. Review
+  generates the existing submitted-team edit batch.
 - Retain all evaluated candidates. Take the leading beam (default three) as
   parents, using the same experimental maximin lower bound and aggregate lower
   bound used by the existing evaluator. No new score or population frequency is
@@ -54,8 +56,10 @@ holdout has become development data and cannot be claimed as independent again.
 
 This is bounded stochastic beam search, not global exhaustive optimization,
 all-IV search or a learned human-policy model. Mutations can miss strong teams,
-and limited beam width can trap search in a local region. No regret, recall or
-superiority guarantee follows from better discovery scores. Ranking eligibility,
+and limited beam width can trap search in a local region. The
+[exhaustive small-pool benchmark](SEARCH_QUALITY.md) measures objective recovery,
+recall and regret under matched assumptions; larger-pool superiority does not
+follow from better discovery scores or a successful small-pool case. Ranking eligibility,
 live legality and real-game parity remain false/unverified.
 
 ## Reproducibility and workload

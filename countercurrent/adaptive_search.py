@@ -121,19 +121,29 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     # Cumulative reevaluations hit the cell cache but still count against the
     # workload budget. Never silently shrink the requested scenario/policy set.
     targets = sorted({max(1, (limit * i + rounds - 1) // rounds) for i in range(1, rounds + 1)})
-    planned = sum(targets) * unit
-    if planned > budget:
-        raise ValueError(f"Optimization plans at most {planned} cell visits, exceeding max_battles={budget}")
     deps = dependencies(catalog)
     cache = cache if cache is not None else MemoryCells()
     pool = ((prepared_pool if prepared_pool is not None else source_pool(catalog, request.get("candidate_species"), cancelled=cancelled))
             if mode == "search" or "candidate_species" in request else ({}, []))
     initial = {**request, "max_candidates": targets[0]}
     if mode == "search":
-        teams, initial_coverage = search_candidates(catalog, initial, cancelled=cancelled, prepared_pool=pool)
+        # Check the complete candidate allowance before dividing it into rounds.
+        # A tractable declared space needs one exhaustive evaluation, not repeated
+        # stochastic proposals and cumulative reevaluations of partial samples.
+        teams, initial_coverage = search_candidates(catalog, request, cancelled=cancelled, prepared_pool=pool)
+        if initial_coverage["exhaustive_in_declared_modelable_pool"]:
+            targets = [len(teams)]
+        else:
+            teams = teams[:targets[0]]
+            initial_coverage["evaluated_candidate_teams"] = len(teams)
+            initial_coverage["form_coverage"] = form_coverage(catalog, teams, pool[1], anchors=request.get("anchors", []),
+                                                           previous_forms=request.get("prior_forms", []))
     else:
         teams, initial_coverage = review_candidates(catalog, initial, cancelled=cancelled,
                                                     replacement_groups=pool[0])
+    planned = sum(targets) * unit
+    if planned > budget:
+        raise ValueError(f"Optimization plans at most {planned} cell visits, exceeding max_battles={budget}")
     original = teams[0]
     anchors, locks = request.get("anchors", []), request.get("locked_slots", [])
     seen = set(teams)
@@ -142,7 +152,8 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     visits = 0
     history = []
     report = None
-    stop = "candidate_budget"
+    stop = ("declared_modelable_pool_exhausted" if mode == "search" and
+            initial_coverage["exhaustive_in_declared_modelable_pool"] else "candidate_budget")
     for generation, target in enumerate(targets, 1):
         check_cancelled(cancelled)
         if report is not None and initial_coverage.get("exhaustive_in_declared_modelable_pool"):

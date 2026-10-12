@@ -70,6 +70,13 @@ To change budgets, seeds, locks or policies, edit a saved request and retain it 
 
 ## Save discovery and frozen evaluation together
 
+For development checks on a tractable declared pool/core, use the
+[search-quality benchmark](SEARCH_QUALITY.md). It measures missed teams and
+lower-bound score regret against exhaustive evaluation under the same complete
+battery. Ordinary team runs need no custom analysis code. When the whole
+declared modelable team space fits their candidate allowance, optimizer runs
+now evaluate it once with the exact cell cost; larger searches stay bounded.
+
 The existing fictional examples demonstrate the complete workflow:
 
 ```bash
