@@ -1,0 +1,61 @@
+# What remains before the planned engine is complete
+
+Updated October 12, 2026. This is an implementation/acceptance checklist, not a
+percentage estimate. The owner asks to finish the original engine so later work
+can be maintenance, new extensions and interfaces. The material core gaps below
+must close before that claim is accurate. Existing roadmap acceptance gates in
+[COMPLETION_PLAN](COMPLETION_PLAN.md) remain authoritative.
+
+## Working today
+
+Repository-capable ChatGPT can run open/core/review searches, explicit
+confirmed-owned-form searches, full-team batteries, measured source-form
+continuation, saved-finalist refinement and small-pool exhaustive checks through
+the shared engine. Exact requests, complete evaluated results, concise summaries,
+coverage and dependency hashes are saved. Unusual source typings/loadouts can be
+queried without battles. Scores never remove untested species/combinations.
+
+The [opponent-ensemble workflow](OPPONENT_ENSEMBLES.md) now connects explicitly
+supplied dated complete-team structures to uncertain move/IV/backline-order
+hypotheses and an optional frozen later source-family-separated holdout. Broad
+probes and adversarial teams remain separate declared battery roles. The bundled
+fixtures are fictional; no representative current-meta dataset is delivered.
+
+## Remaining core gates
+
+| Planned capability | Software still to finish | Evidence still to establish |
+| --- | --- | --- |
+| Mechanics and eligibility | Dated format/release/move-access manifests with expiration/promotion/rollback; supported exceptional state routes and Mega/extra-charge treatment | Independent stat/rules/timing/replay expected values for every advertised route; reviewed live availability/cup rules |
+| Realistic opponents | Representative reviewed battery maintenance, broader uncertainty/sensitivity and independent discovery/tuning/test protocols | Current complete opposing teams with real dates/identity/provenance; source/reveal/selection bias and support |
+| Decisions under hidden information | Versioned observation/history; feasible energy/backline/move beliefs; legal action lookahead and adaptive bait/shield/catch/pivot/endgame behavior; connect existing evidence models | Source/chronological held-out calibration, abstention on sparse/unseen contexts; no oracle leakage |
+| Own-player execution | Independently seeded timing/counting/reaction/missed-input profiles that affect actions without changing canonical rules; paired ideal/practical evaluation | Real execution evidence before claiming measured error rates, difficulty or personal skill |
+| Strategic search and useful plans | Wider measured joint team/move/order/contingent-policy optimization, opponent countersearch, execution/robustness frontier and scenario-backed failure/recovery playbooks | Exhaustive tractable references/declared baselines, later holdouts and independent prospective outcomes |
+| Teams actually buildable | Exact specimen/IV/CP/equipped-move and acquisition/resource constraints during separate feasible generation/evaluation | Explicit current supplied specimens/resources and actual legal access; unknown stays unknown |
+| Supported/durable engine | Full nested result/error schemas, early eligibility preflight, persistent job/run/selected-team recovery, import/export/delete, clean-checkout supported-platform release checks | Real restart/cancellation/migration/rollback and portability checks; physical Android/browser checks for advertised delivery |
+
+These are planned core work, not optional future features or cosmetic interface
+changes. Passing automated tests establishes software behavior under fixtures;
+it does not manufacture independently observed battle or human behavior data.
+
+## Next implementation order
+
+1. Ship the evidence-to-scenario bridge and its shared saved workflow. **Initial
+   implementation shipped**: canonical opponent-only data, explicit uncertainty,
+   linked-family chronological preparation, three battery roles and frozen later
+   scoring. Complete representative-data and broader sensitivity acceptance.
+2. Implement player execution sensitivity plus the observation/history/belief
+   interfaces, connecting decisions only to information actually available.
+   Keep configurable hypothetical profiles clearly separated from calibrated
+   models; prove paired differences and no hidden-state leakage.
+3. Add contingent-policy/counterplay exploration and an executable playbook tied
+   to scenarios/traces, with broader exhaustive-reference search measurements.
+4. Finish exact collection/build constraints and run/job recovery; exercise the
+   supported fresh-checkout and saved/restarted workflows.
+5. Close mechanics/legality and human/strategic evidence gates against independent
+   observations. Freeze the supported-feature/release manifest and known gaps.
+
+Continue independently useful software while evidence is assembled. Do not
+promote hypothetical distributions into observed human behavior, silently omit
+unsupported forms, or close evidence issues from test counts alone. A claim that
+only bugs/new features/interfaces remain requires all relevant core gates above
+to pass for the declared supported scope.
