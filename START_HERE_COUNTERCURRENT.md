@@ -1,6 +1,10 @@
 # START HERE — Countercurrent project handoff
 
-## Latest search-helper repair
+## Latest unusual typing/loadout query
+
+[88862f7](https://github.com/Aeacb-1227/countercurrent/commit/88862f774ccc921c7f270be92be2324fc4aa707a) adds no-battle CLI/Python typing and exact-loadout overlap queries across every pinned source form. Distinct Pokédex counts are separate from form counts; full-source and source-marked released/non-Mega scopes are both explicit. Source access/special mechanics are disclosed, oversized loadout spaces fail rather than silently truncate, and global optimizer eligibility is unchanged. See [source distinctiveness](docs/SOURCE_DISTINCTIVENESS.md) for commands and the locked Ledian example. All 516 core, 175 research and 13 frontend tests passed (704 total), including five catalog-overlap checks; JavaScript syntax and whitespace passed. Actual CLI checks covered all 1,751 forms across 162 typing groups. A broad anchored example evaluated 200 teams with 329/1,669 constrained modelable forms represented and all final cells resolved. Its leading Pachirisu–Ledian–Crocalor team had robust lower bound 2/3 and aggregate 5/6 under the existing six hypothetical/adversarial opponents, not a current observed meta or validated ladder probability. Exact source sharing counts found only Ledian ordinary/Shadow forms with Rollout/Acrobatics/Dynamic Punch; this is a factual discovery aid, not proof of viability. Next: repair reproduced trait-selector validation order and nonfinite stat-input errors, then continue the broader review.
+
+## Earlier search-helper repair
 
 [803dc64](https://github.com/Aeacb-1227/countercurrent/commit/803dc64cae99edb0294174e7e9a5330e3d517390) repairs iterator truncation in moveset mutations, preserves exact member counts when reordering, and honors zero search/result limits without consuming inputs. Invalid negative, boolean or noninteger limits now fail explicitly. All 699 tests passed. Follow [continued bug review](docs/BUG_REVIEW_2026-10-12.md). Next: further project-wide review and usable source comparisons for unusual typings/loadouts.
 

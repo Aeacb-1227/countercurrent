@@ -40,6 +40,18 @@ Implementation: [803dc64](https://github.com/Aeacb-1227/countercurrent/commit/80
 These are generic composition/integrity probes, not mechanics validation or
 evidence that a team with duplicate Pokédex species is legal.
 
+## Reproduced next input-boundary probes
+
+- Trait queries with `require_species_traits: null` and a missing-trait
+  allowance call `len(None)` before validating the selector array. An integer
+  loadout selector likewise raises TypeError instead of an actionable ValueError.
+- `cpm_for(float('inf'), cpms)` raises OverflowError while converting the
+  half-level index. Nonfinite levels should fail with a clear ValueError before
+  arithmetic/index conversion; malformed IV containers need the same boundary.
+
+These probes are queued for repair. They do not establish any error in valid
+finite game-stat calculations.
+
 ## Review coverage and remaining work
 
 Reviewed in this pass: headless saved-run/error paths, optimizer proposal and
