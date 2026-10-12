@@ -2,14 +2,16 @@
 from __future__ import annotations
 
 from collections import Counter
+from copy import deepcopy
 from dataclasses import asdict
 from itertools import product
 import json
 from pathlib import Path
 
 from .catalog import Catalog, load_reference_cpm
-from .experiment_cache import ExperimentCache, dependencies, digest
-from .experiments import (_bounds, battle_cell, check_cancelled, count, obj,
+from .experiment_cache import (ExperimentCache, cached_battle_result, dependencies, digest, engine_fingerprint,
+                               validate_battle_result)
+from .experiments import (_LOADED_ENGINE_SHA256, _bounds, battle_cell, check_cancelled, count, obj,
                           parse_scenarios, parse_team, policy_names, text_id)
 from .validation import freeze_discovery
 from research_engine.execution_inputs import ExecutionProfile
@@ -44,6 +46,10 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
     Only own-side command execution varies. No policy is selected on disturbed
     results; all frozen candidates and every paired cell remain returned.
     """
+    if engine_fingerprint() != _LOADED_ENGINE_SHA256:
+        raise ValueError('Engine files changed after import; restart Python before running execution sensitivity')
+    catalog = Catalog.snapshot(catalog)
+    discovery, request = deepcopy(discovery), deepcopy(request)
     profiles, execution_seeds, budget = _profiles(request)
     frozen = freeze_discovery(catalog, discovery)
     native = discovery['request']
@@ -82,10 +88,11 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
                 if profile is not None:
                     key.update(execution_profile=asdict(profile), execution_seed=execution_seed)
                 identity = digest(key)
-                value = cache.get(identity) if cache is not None else None
+                value = cached_battle_result(cache, identity, max_turns=cap)
                 if value is None:
                     value = battle_cell(catalog, own, opponent, policy, opponent_policy,
                         game_seed, tie, cap, cpms, execution_profile=profile, execution_seed=execution_seed)
+                    validate_battle_result(value, max_turns=cap)
                     if cache is not None:
                         cache.put(identity, value)
                 done += 1
