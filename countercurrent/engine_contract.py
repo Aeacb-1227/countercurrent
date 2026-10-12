@@ -46,6 +46,7 @@ def capabilities(catalog):
     """Cheap supported-interface disclosure; not live game/cup certification."""
     return {"schema_version": SCHEMA_VERSION, "request_schema_versions": [SCHEMA_VERSION],
             "request_kinds": list(KINDS), "search_modes": ["search", "review"],
+            "search_sampling": ["random", "balanced"], "saved_cli_budget_profiles": ["quick", "standard", "broad"],
             "supported_cp_caps": [1500], "maximum_reference_level": 50,
             "policy_ids": sorted(POLICIES), "dependencies": dependencies(catalog),
             "catalog": {"species_forms": len(catalog.species), "moves": len(catalog.moves),

@@ -22,6 +22,12 @@ Automatic opponents are reproducible hypothetical source samples and can be poor
 
 ## Run a prepared, explicit battery
 
+For a broad roster-blind search without a fixed core:
+
+```bash
+python -m countercurrent.run_search --request examples/agent-open.json --budget broad --output-dir /tmp/countercurrent-open-001
+```
+
 ```bash
 python -m countercurrent.run_search --request examples/agent-core.json --output-dir /tmp/countercurrent-explicit-001
 ```
@@ -29,6 +35,10 @@ python -m countercurrent.run_search --request examples/agent-core.json --output-
 `agent-core.json` is a Talonflame example with Incinerate/Brave Bird/Fly locked, free position, global source candidate discovery and six dated hypothetical/adversarial opponents reused from the October 10 research example. It is software input, not a current meta recommendation, a personal roster or a validated legal cup. Candidate count is a bounded search budget, not exhaustive coverage. The assistant should review/change the opponent assumptions for the actual question rather than silently call these teams today's meta.
 
 It uses the version-1 wrapper: `{"schema_version": 1, "kind": "optimize", "request": ...}`. Edit the native experiment under `request.experiment`. Quick anchors save a versioned `guided` request. Existing unwrapped request files still work. Unsupported versions, unknown kinds and nested wrappers are rejected explicitly.
+
+`--budget quick`, `standard`, or `broad` explicitly sets 12/64/200 candidate teams and 5,000/50,000/100,000 maximum cell visits. These discovery presets use `sampling: balanced`, prioritizing least-represented forms and carrying previous form exposure into later-round restarts. They keep scenarios, policies, seeds, anchors, source pool and rounds intact. The original input and effective request are both saved. Profiles apply to search mode, not submitted-team review; oversized batteries fail rather than silently lose scenarios/policies.
+
+The coverage ledger counts forms actually represented in the evaluated teams and lists eligible modelable forms still absent. Alternate forms that cannot coexist with an anchored Pokédex species and forms excluded by a full three-member core are reported separately. More forms covered does not prove more accurate real-game predictions, and representing a form does not exhaust its moves, partners, IVs, order or strategies. Use additional seeds/targeted searches when the remaining gaps matter; do not equate the 1,751-form source catalog with evaluation of all those forms.
 
 Requests support the existing formats without conversion:
 
@@ -82,7 +92,7 @@ Owning a form does not prove the selected moves, IVs, CP, resources or current c
 | `manifest.json` | Versioned artifact index, completion state, run ID and dependencies. `prepared` means discovery has not finished; `discovery_complete` means a subsequent step did not finish; `complete` means all requested steps finished. |
 | `holdout-request.json`, `holdout.json` | Optional exact frozen-evaluation input and full result. |
 | `roster.json`, `roster-overlay.json` | Optional explicit collection and separate source/ownership/readiness checks. |
-| `input-request.json` | Original unrestricted input when `--owned-forms-only` constructs a restricted effective request. |
+| `input-request.json` | Original input when budget profiles or `--owned-forms-only` construct a different effective request. |
 
 An output directory must be new and outside Git. Existing runs are never overwritten. Files use private permissions and atomic replacement. The default dependency-bound SQLite battle cache is reused across runs; select a separate `--db` if needed. To rerun after interruption, use the saved request with a new output directory and the same cache. This restarts orchestration and reuses valid completed battle cells; it does not resume a half-finished search generation.
 

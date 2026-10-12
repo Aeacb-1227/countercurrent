@@ -187,10 +187,35 @@ def _elementary(weights, degree):
     return values[degree]
 
 
-def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None):
+def form_coverage(catalog, teams, census, *, anchors=()):
+    """Report represented forms separately from source inventory and team-space coverage."""
+    modeled = {row["species_id"] for row in census if row["modelable_loadouts"]}
+    anchored = {row["species_id"] for row in anchors}
+    anchor_dexes = {catalog.species[sid].get("dex", sid) for sid in anchored}
+    excluded = {sid for sid in modeled if sid not in anchored and
+                catalog.species[sid].get("dex", sid) in anchor_dexes}
+    eligible = (modeled - excluded) | anchored
+    excluded_by_full_core = modeled - anchored if len(anchored) == 3 else set()
+    if len(anchored) == 3:
+        eligible = anchored
+    represented = {member.species_id for team in teams for member in team}
+    return {"eligible_modelable_forms": len(eligible), "represented_forms": len(eligible & represented),
+            "represented_form_ids": sorted(represented),
+            "unrepresented_form_ids": sorted(eligible - represented),
+            "excluded_by_anchored_species_clause": sorted(excluded),
+            "excluded_by_full_core": sorted(excluded_by_full_core),
+            "all_eligible_forms_represented": not (eligible - represented),
+            "all_teams_moves_IVs_exhausted": False,
+            "note": "Representation means a form appears in candidate teams, not that all its partners, moves, orders, IVs or strategies were searched. Model/source eligibility is not live cup legality."}
+
+
+def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, previous_forms=()):
     """Exhaust small spaces; reproducibly explore larger ones without rank pruning."""
     limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
     seed = count(request.get("search_seed", 0), 0, 2**31 - 1, "search_seed")
+    sampling = request.get("sampling", "random")
+    if sampling not in ("random", "balanced"):
+        raise ValueError("sampling must be random or balanced")
     groups, census = (prepared_pool if prepared_pool is not None else
                       source_pool(catalog, request.get("candidate_species"), cancelled=cancelled))
     anchors = request.get("anchors", [])
@@ -262,21 +287,39 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None):
         method = "exhaustive_within_declared_modelable_pool"
     else:
         rng, seen = Random(seed), set()
+        by_form = defaultdict(list)
+        for options in others.values():
+            for build in options:
+                by_form[build.species_id].append(build)
+        exposure = Counter(previous_forms)
         # Species-balanced sampling keeps rare/off-meta species eligible without
         # million-moveset Smeargle pools dominating the draw. It is not a meta prior.
         for _ in range(limit * 100):
             check_cancelled(cancelled)
             chosen = tuple(rng.choice(v) for v in anchor_choices)
-            dexes = rng.sample(list(others), missing)
-            chosen += tuple(rng.choice(others[k]) for k in dexes)
+            if sampling == "balanced":
+                used = set(anchor_dex)
+                extra = []
+                for _ in range(missing):
+                    available = [sid for sid in by_form if catalog.species[sid].get("dex", sid) not in used]
+                    minimum = min(exposure[sid] for sid in available)
+                    sid = rng.choice([sid for sid in available if exposure[sid] == minimum])
+                    extra.append(rng.choice(by_form[sid]))
+                    used.add(catalog.species[sid].get("dex", sid))
+                chosen += tuple(extra)
+            else:
+                dexes = rng.sample(list(others), missing)
+                chosen += tuple(rng.choice(others[k]) for k in dexes)
             ordered = list(order_teams(chosen))
             team = rng.choice(ordered)
             if team not in seen:
                 seen.add(team)
                 candidates.append(team)
+                exposure.update(member.species_id for member in team)
             if len(candidates) == limit:
                 break
-        method = "seeded_species_balanced_sample_no_popularity_or_roster_filter"
+        method = ("seeded_least_represented_form_sample_no_popularity_filter" if sampling == "balanced"
+                  else "seeded_species_balanced_sample_no_popularity_or_roster_filter")
     return candidates, {
         "method": method, "search_seed": seed,
         "declared_source_forms": len(census), "all_pinned_source_forms": len(catalog.species),
@@ -288,6 +331,7 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None):
         "census": census,
         "iv_assumption": "published_source_reference_except_explicit_IV_anchors",
         "no_claim_of_all_IV_or_special_form_search": True,
+        "sampling": sampling, "form_coverage": form_coverage(catalog, candidates, census, anchors=anchors),
     }
 
 
@@ -431,7 +475,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         raise ValueError("Engine files changed after import; restart Python before running experiments")
     obj(request, {"mode", "format_id", "cp_cap", "team", "alternatives", "anchors", "locked_slots",
                   "candidate_species", "max_candidates", "search_seed", "scenarios", "own_policies",
-                  "opponent_policies", "seeds", "max_turns", "max_battles"},
+                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling"},
         {"mode", "format_id", "scenarios"})
     text_id(request["format_id"])
     if request.get("cp_cap", 1500) != 1500 or type(request.get("cp_cap", 1500)) is not int:
@@ -442,6 +486,8 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         raise ValueError("Open/anchored search cannot take a submitted team")
     if request["mode"] == "review" and ("team" not in request or "anchors" in request):
         raise ValueError("Review requires a team; use locked_slots to preserve exact members")
+    if request["mode"] == "review" and "sampling" in request:
+        raise ValueError("sampling applies only to open/anchored search")
     scenarios = parse_scenarios(catalog, request["scenarios"])
     own_policies = policy_names(request.get("own_policies", ["protect_cheap", "bank_then_throw"]))
     opponent_policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))

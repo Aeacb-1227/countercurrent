@@ -65,6 +65,20 @@ def owned_forms_request(catalog, request, roster_data):
                        "note": "Separate bounded query over confirmed-owned forms, not a global ranking or proof every selected loadout is currently buildable. Unknown ownership remains unknown."}
 
 
+def budget_request(request, profile):
+    """Explicit search budgets; preserve the complete opponent/policy battery."""
+    presets = {"quick": (12, 5000), "standard": (64, 50000), "broad": (200, 100000)}
+    if type(profile) is not str or profile not in presets:
+        raise ValueError("Unknown search budget profile")
+    effective = deepcopy(request)
+    _, native, _ = normalize_request(effective)
+    experiment = native.get("experiment", native)
+    if type(experiment) is not dict or experiment.get("mode") != "search":
+        raise ValueError("Search budget profiles apply to open/core discovery, not submitted-team review")
+    experiment.update(max_candidates=presets[profile][0], max_battles=presets[profile][1], sampling="balanced")
+    return effective
+
+
 def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
     """Compact evidence-linked output; preserve discovery ordering on holdout."""
     count(top, 1, 200, "top")
@@ -79,6 +93,11 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
     if report.get("collection_scope"):
         scope = report["collection_scope"]
         lines += [scope["note"], f"Restricted candidate forms: {', '.join(scope['candidate_species'])}", ""]
+    coverage = report["coverage"].get("form_coverage")
+    if coverage:
+        lines += [f"Evaluated form coverage: {coverage['represented_forms']}/{coverage['eligible_modelable_forms']} modelable forms under the declared pool/core constraints.",
+                  f"Unrepresented forms: {len(coverage['unrepresented_form_ids'])}. Full list is saved in report.json.",
+                  "Form coverage does not establish exhaustive partners, moves, order, IVs or policy coverage.", ""]
     selected = list(report["results"][:top])
     original = next((r for r in report["results"] if r["team_id"] == report.get("original_team_id")), None)
     if original is not None and original not in selected:
@@ -150,6 +169,7 @@ def main(argv=None):
     parser.add_argument("--roster", help="Optional explicit roster JSON; check finalists separately without restricting global search")
     parser.add_argument("--owned-forms-only", action="store_true", help="Separate search restricted to confirmed-owned forms; requires --roster; moves/readiness remain separate")
     parser.add_argument("--top", type=int, default=5)
+    parser.add_argument("--budget", choices=["quick", "standard", "broad"], help="Explicit discovery budget; broad diversifies up to 200 candidate teams without shrinking the battle battery")
     args = parser.parse_args(argv)
     if args.capabilities:
         print(json.dumps(capabilities(Catalog.pinned()), indent=2, sort_keys=True, allow_nan=False))
@@ -174,6 +194,8 @@ def main(argv=None):
         if roster is not None:
             roster_diagnostics(catalog, roster)
         original_request = deepcopy(request)
+        if args.budget:
+            request = budget_request(request, args.budget)
         collection_scope = None
         if args.owned_forms_only:
             request, collection_scope = owned_forms_request(catalog, request, roster)
@@ -181,7 +203,7 @@ def main(argv=None):
         output.mkdir(mode=0o700, parents=True, exist_ok=False)
         render = lambda value: json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n"
         _save(output, "request.json", render(request))
-        if collection_scope is not None:
+        if collection_scope is not None or args.budget:
             _save(output, "input-request.json", render(original_request))
         manifest = {"schema_version": 1, "state": "prepared", "request_file": "request.json",
                     "eligible_for_strategic_ranking": False}
@@ -195,6 +217,8 @@ def main(argv=None):
             report = run_request(catalog, request, cache=cache)
             if collection_scope is not None:
                 report["collection_scope"] = collection_scope
+            if args.budget:
+                report["budget_profile"] = args.budget
             _save(output, "report.json", render(report))
             overlay = overlay_request(catalog, {"format_id": report["format_id"],
                 "teams": [{"team_id": row["team_id"], "team": row["team"]} for row in report["results"]],
@@ -213,7 +237,7 @@ def main(argv=None):
         manifest.update(state="complete", completed_at=datetime.now(timezone.utc).isoformat(),
                         holdout_file="holdout.json" if holdout_request is not None else None,
                         roster_overlay_file="roster-overlay.json" if roster is not None else None,
-                        collection_scope=collection_scope)
+                        collection_scope=collection_scope, budget_profile=args.budget)
         _save(output, "manifest.json", render(manifest))
         print((output / "summary.md").read_text(encoding="utf-8"))
         print("Saved run: " + str(output))

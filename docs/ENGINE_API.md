@@ -44,6 +44,8 @@ The [request envelope schema](schemas/team-builder-request-v1.schema.json) allow
 
 For an explicitly reviewed opponent battery with exact locked Talonflame moves, use `examples/agent-core.json`. It now has a version-1 envelope; its underlying hypothetical/adversarial scenarios are unchanged. See [CHATGPT_RUNBOOK](CHATGPT_RUNBOOK.md) for open/core/review, frozen holdouts and owned-form search. Quick `--anchor` commands also save versioned requests. Legacy native experiment/optimizer/guided files remain accepted.
 
+Search bodies may set `sampling: random` (legacy independent sampling) or `sampling: balanced` (least-represented-form sampling). Adaptive balanced restarts account for forms already evaluated. This field is rejected in review mode. Saved CLI budget profiles select balanced sampling without shrinking the supplied battle battery. Both single-pass and adaptive search reports expose a `coverage.form_coverage` ledger with represented/absent form IDs and core-constraint exclusions; these are evaluated-form counts, not all-team/all-move completeness claims.
+
 ## Execute the same request
 
 Python:

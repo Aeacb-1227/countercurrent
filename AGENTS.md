@@ -1,0 +1,29 @@
+# Countercurrent: instructions for repository-capable assistants
+
+## When asked to build or recommend teams
+
+Use the runnable engine. Do not infer numeric team scores or a supposedly optimal team from this README, source ranks, popularity, or an earlier chat. The default conversational model should need this file, the capability output, and the saved summary; inspecting the whole source tree is unnecessary for routine runs.
+
+1. From the checkout root, run `python -m countercurrent.run_search --capabilities`. This is a cheap query with no battles. Currently supported battle scope is 1500 CP; format labels alone do not certify current cup legality. If execution tools are unavailable, say that no engine run was performed and provide the exact runnable request/command. Never invent a run.
+2. Establish the requested format/date, supplied anchor/core/team, and any exact move/IV constraints. Verify time-sensitive live rules and source assumptions when relevant. Use exact source form/move IDs. Treat unknown equipment, IVs and ownership as unknown; do not silently reuse historical personal details.
+3. For open discovery, start from `examples/agent-open.json`; for a core example, see `examples/agent-core.json`. These reuse six explicitly hypothetical/adversarial opponent teams from a dated research example. Review or replace the battery for the actual question; these files are not today's observed meta. Never infer exact opponent moves from species-only sightings.
+4. For a substantive discovery request, use the broad preset rather than a tiny demonstration budget:
+
+```bash
+python -m countercurrent.run_search --request examples/agent-open.json --budget broad --output-dir /tmp/countercurrent-open-001 --top 5
+```
+
+The broad preset uses up to 200 candidate teams, a 100,000-cell workload ceiling and least-represented-form sampling. It preserves the full declared opponent/policy/seed battery. If that battery exceeds the budget, the engine fails explicitly; do not silently shorten it. Use a new output directory for every run.
+
+5. Keep global discovery roster-blind. If the user explicitly supplies a collection, attach `--roster` to check finalists, or run a separate `--owned-forms-only` search. Do not insert a handpicked popular-species pool, ownership or rarity filters into global discovery. An explicit user-requested pool is supported but must be disclosed. Off-meta means scarce observed usage in the relevant format; missing usage evidence does not establish weakness or strong counter-meta value.
+6. Read `summary.md` first. Report exact teams/moves/order, weakest tested scenarios, unresolved results and **evaluated form coverage**. Read selected details from `report.json` when needed. Catalog inventory is not evaluated coverage. The full list of unrepresented modelable forms is saved in the coverage ledger.
+7. When important gaps remain, run additional declared seeds or targeted core searches around overlooked eligible forms under the same opponent assumptions. Preserve those requests/reports. One tested loadout with poor partners cannot disprove a species' value. Do not claim a form was exhausted when only one or a few teams represented it.
+8. Evaluate finalists with a genuinely separate frozen holdout when a suitable battery is available. Do not select policies or rerank on holdout outcomes. Preserve the submitted original in review comparisons.
+
+The artifact directory contains the effective request, full report, concise summary and dependency/completion manifest. Budget/collection transformations preserve `input-request.json`. Outputs and caches remain outside Git; do not commit private rosters, battle logs or personal reports. Saved requests are the reproducibility source, not conversation memory.
+
+## Interpretation
+
+The current output is a bounded experimental shortlist. It is not a validated ladder win rate, proof of global optimality, current cup eligibility or a calibrated model of human execution. Coverage of forms is separate from coverage of partners, moves, positions, IVs and strategies. The system must preserve off-meta eligibility while exposing those gaps.
+
+Read [docs/CHATGPT_RUNBOOK.md](docs/CHATGPT_RUNBOOK.md) for normal execution and [docs/ENGINE_API.md](docs/ENGINE_API.md) for the request contract. For development, read [docs/COMPLETION_PLAN.md](docs/COMPLETION_PLAN.md) and current checkpoints in [START_HERE_COUNTERCURRENT.md](START_HERE_COUNTERCURRENT.md), preserve already-working features, and run tests appropriate to changes. Full core tests use `python -m unittest discover -s tests`; research and frontend commands are in `.github/workflows/ci.yml`.
