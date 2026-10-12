@@ -1,6 +1,10 @@
 # START HERE — Countercurrent project handoff
 
-## Latest coverage checkpoint
+## Latest continuation and full modelable-form sweep
+
+[3287b06](https://github.com/Aeacb-1227/countercurrent/commit/3287b0687a5bf9adb8308dde4ebf2772a32e7aa7) adds saved-report continuation: prioritize missing forms, retain strong earlier finalists, and reevaluate a cumulative shortlist under the identical full battery. All 667 tests passed. An actual five-batch six-scenario sweep evaluated 1,000 distinct teams containing all 1,670 modelable forms, retained 200 finalists and resolved their 19,200 final cells. Completed parents survive interrupted cache storage and can continue with a fresh cache. Follow [AGENTS.md](AGENTS.md) and [CHATGPT_RUNBOOK](docs/CHATGPT_RUNBOOK.md); full form representation is separate from exhaustive partners/moves/order/IVs/policies and empirical accuracy. Next: small-pool search-quality benchmarks and stronger overlooked-form exploration. Earlier checkpoints below describe their historical scope.
+
+## Earlier coverage checkpoint
 
 [02f25d7](https://github.com/Aeacb-1227/countercurrent/commit/02f25d7cf5709fa97c032c33a3c776303bff0908) adds balanced form sampling, prior-generation exposure in restarts, quick/standard/broad budgets, and evaluated form/absence ledgers. Start routine agent work with [AGENTS.md](AGENTS.md), then capabilities and the saved summary. All 661 tests passed. A real broad six-scenario search evaluated 200 teams and represented 438/1,670 modelable forms with all 19,200 final cells resolved. Next: coverage-aware continuation across saved runs, then complete species sweeps and stronger search/evidence validation. Do not claim the remaining 1,232 forms were evaluated or that one represented loadout exhausts a species.
 
@@ -656,13 +660,15 @@ or claim that a roster subset is the user's whole collection.
 
 ## Current priority & next implementation
 
-Follow [COMPLETION_PLAN](docs/COMPLETION_PLAN.md). Audit B1–B5 shipped in
-6ec02e2. The next small implementation task is roster import source-conflict
-diagnostics, followed by the shared headless contract. The main
-product gaps are verified rules/scenarios, human behavior and execution,
-measured contingent team search, collection-constrained queries, playbooks and
-durable delivery. Preserve privacy and evidence gates while delivering those
-features. The review/planning session did not itself implement these tasks.
+Follow [COMPLETION_PLAN](docs/COMPLETION_PLAN.md) and the latest checkpoints at
+the top of this handoff. Audit fixes, roster diagnostics, the shared versioned
+headless contract and measured coverage discovery are now shipped. The owner
+prioritizes everyday-ChatGPT execution and broad species/form consideration,
+including off-meta candidates; interface redesign is secondary. Next measure
+search quality on exhaustive tractable pools and improve partner/move/order
+exploration. Verified rules/scenarios, human decisions and execution, complete
+specimen constraints, playbooks and durable HTTP delivery remain open. Preserve
+privacy and evidence gates while implementing those features.
 
 ## Answers to recurring question: "What determines strategic rank? Will it be biased?"
 

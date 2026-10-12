@@ -19,6 +19,10 @@ priorities and acceptance gates; its tasks are not claims of shipped features.
 runs the existing engine without a web server and saves the exact request,
 complete report and concise summary. Automatic opponents are hypothetical;
 the runbook also covers explicit batteries, team review and frozen holdouts.
+Repository-capable assistants should start with [AGENTS.md](AGENTS.md): use
+broader discovery and saved-report continuation to cover overlooked modelable
+forms while keeping strong earlier teams. Reports measure evaluated coverage;
+catalog size and popularity do not establish search completeness or strength.
 
 **On Android:** follow the [phone setup guide](docs/ANDROID.md). It includes a
 launcher that opens the dashboard in your browser; no computer is required.
