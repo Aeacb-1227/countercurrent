@@ -14,6 +14,7 @@ from contextlib import closing
 from dataclasses import dataclass
 from hashlib import sha256
 from itertools import product
+from math import isfinite
 from pathlib import Path
 import json
 import sqlite3
@@ -75,14 +76,18 @@ class StatPartition:
         return len(self.cells)
 
 
-def _validate_cells(cells, cp_cap, eligible):
+def _validate_cells(cells, cp_cap, eligible, *, max_level=55, min_level=1):
+    if (type(eligible) is not int or not 0 <= eligible <= SPREADS_PER_FORM or
+            type(max_level) not in (int, float) or not 1 <= max_level <= 55 or
+            max_level * 2 % 1 != 0):
+        raise ValueError("Invalid cached stat partition bounds or eligible count")
     if type(cells) not in (list, tuple) or len(cells) != SPREADS_PER_FORM:
         raise ValueError("Cached stat partition missing one or more IV triples")
     found_eligible = 0
     for expected, row in zip(product(range(16), repeat=3), cells):
         if type(row) not in (tuple, list) or len(row) not in (4, 8):
             raise ValueError("Malformed cached IV cell")
-        if tuple(row[:3]) != expected:
+        if any(type(x) is not int for x in row[:3]) or tuple(row[:3]) != expected:
             raise ValueError("Cached IV triple out of order or missing")
         if len(row) == 4:
             if row[3] is not None:
@@ -90,9 +95,12 @@ def _validate_cells(cells, cp_cap, eligible):
         else:
             level, cp, attack, defense, hp = row[3:]
             if (type(level) not in (int,float) or
+                    not min_level <= level <= max_level or level * 2 % 1 != 0 or
                     type(cp) is not int or not 10 <= cp <= cp_cap or
                     type(attack) not in (int,float) or attack <= 0 or
+                    (type(attack) is float and not isfinite(attack)) or
                     type(defense) not in (int,float) or defense <= 0 or
+                    (type(defense) is float and not isfinite(defense)) or
                     type(hp) is not int or hp < 10):
                 raise ValueError("Invalid cached CP-eligible stat cell")
             found_eligible += 1
@@ -115,7 +123,8 @@ def compute_partition(species, cpms, *, cp_cap=1500, max_level=50.0):
             cells.append((*ivs, value.level, value.cp,
                           value.attack, value.defense, value.hp))
             eligible += 1
-    _validate_cells(cells, cp_cap, eligible)
+    _validate_cells(cells, cp_cap, eligible, max_level=max_level,
+                    min_level=species.get("levelFloor", 1))
     return StatPartition(
         species["speciesId"], cp_cap, float(max_level),
         partition_digest(species, cpms), sha256(_canonical(cells)).hexdigest(),
@@ -138,7 +147,8 @@ def cached_legal_spreads(partition: StatPartition, species, cpms, *,
             partition.max_level != float(max_level) or
             partition.dependencies_sha256 != partition_digest(species, cpms)):
         raise ValueError("Cached stats incompatible with requested source and cap")
-    _validate_cells(partition.cells, cp_cap, partition.eligible)
+    _validate_cells(partition.cells, cp_cap, partition.eligible, max_level=max_level,
+                    min_level=species.get("levelFloor", 1))
     if sha256(_canonical(partition.cells)).hexdigest() != partition.cells_sha256:
         raise ValueError("Cached stats failed integrity check")
     floor = float(species.get("levelFloor", 1))
@@ -199,13 +209,15 @@ class StatCache:
             cells = json.loads(payload)
         except (zlib.error, UnicodeError, json.JSONDecodeError) as error:
             raise ValueError("Corrupt stat partition cache") from error
-        _validate_cells(cells, cp_cap, eligible)
+        _validate_cells(cells, cp_cap, eligible, max_level=max_level,
+                        min_level=species.get("levelFloor", 1))
         return StatPartition(species["speciesId"], cp_cap, float(max_level),
                              digest, declared_hash,
                              tuple(tuple(x) for x in cells), eligible)
 
     def save(self, partition: StatPartition):
-        _validate_cells(partition.cells, partition.cp_cap, partition.eligible)
+        _validate_cells(partition.cells, partition.cp_cap, partition.eligible,
+                        max_level=partition.max_level)
         data = _canonical(partition.cells)
         if sha256(data).hexdigest() != partition.cells_sha256:
             raise ValueError("Stat partition digest changed before saving")
