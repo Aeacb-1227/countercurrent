@@ -1,6 +1,10 @@
 # START HERE — Countercurrent project handoff
 
-## Latest refinement checkpoint
+## Latest input/cache boundary repair
+
+[4eb6386](https://github.com/Aeacb-1227/countercurrent/commit/4eb6386ff3102f763693c781ab7058a8b3721fca) fixes malformed enums, roster slot-type coercion and uncaught SQLite cache failures. All 694 tests passed. JSON/JSONL roster imports now require actual move/IV arrays; valid unknown states and roundtrips remain unchanged. Saved runners preserve prepared inputs and return recovery guidance; failed HTTP jobs report cache errors directly. Follow [continued bug review](docs/BUG_REVIEW_2026-10-12.md). Next: the reproduced moveset-iterator, multiset-order and zero-limit helper defects, then further project-wide review.
+
+## Earlier refinement checkpoint
 
 [80f8a2a](https://github.com/Aeacb-1227/countercurrent/commit/80f8a2ad5adffa991162cda249b33f2543367f1c) adds `--refine-report`: preserve leading tested finalists and explore bounded move/order neighborhoods, joint loadout changes and member recombination under the same full battery. All 687 tests passed. A real broad pair preserved all six seeded finalists, kept the best objective unchanged, added 129 teams and saved the complete 200-team parent. All species/untested combinations remain eligible; computation priority is not exclusion, and every evaluated result remains saved. The established broad proposal default remains because the unseeded mixed prototype had regressions. See [CHATGPT_RUNBOOK](docs/CHATGPT_RUNBOOK.md). Latest owner directive: continue useful implementation and thorough whole-project bug review until usage ends. Next reproduced defects: malformed enum types raise internal TypeErrors and SQLite errors escape the CLI.
 

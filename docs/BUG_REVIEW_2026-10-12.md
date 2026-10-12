@@ -1,0 +1,55 @@
+# Continued software bug review — October 12, 2026
+
+The owner authorized continued useful work and a thorough project review until
+usage ends. This is a growing review log, not a declaration that the whole
+project has been exhaustively reviewed or every combination simulated. It
+continues the [October 11 architecture audit](AUDIT_2026-10-11.md). No private
+roster, historical account facts, media or journals were imported.
+
+## Input/cache repairs
+
+Implementation: [4eb6386](https://github.com/Aeacb-1227/countercurrent/commit/4eb6386ff3102f763693c781ab7058a8b3721fca). Validation: 506 core, 175 research and 13 frontend
+tests pass (694 total); JavaScript syntax and whitespace checks pass.
+
+| Defect | Reproduction | Fixed behavior |
+| --- | --- | --- |
+| Malformed enum raises incidental TypeError | A valid review request with `mode: []`, or scenario `basis: []`, raises `unhashable type: list` | Explicit mode/basis ValueError before battles |
+| SQLite failure escapes saved CLI | Cache creation raises `sqlite3.DatabaseError` | Exit 1, clear cache-storage error and fresh-cache guidance; prepared inputs remain |
+| HTTP cache failure becomes generic internal error | Job cache open raises `sqlite3.OperationalError` | Failed job reports the cache-storage error directly |
+| Dictionary interpreted as charged slots | A supplied specimen has `charged_moves: {"DOUBLE_IRON_BASH": true}` | Reject as a non-array in JSON and JSONL; dictionary keys cannot become confirmed slots |
+| Incidental roster type exceptions | Enum arrays, numeric IVs or nonstring source references | Explicit ValueErrors; unknown/malformed fields are rejected and valid roster roundtrips remain |
+
+The repair does not infer any missing values or rewrite stored facts. Legacy
+malformed input must be corrected from explicitly verified facts. Cache cells
+remain dependency-bound; changes to engine code invalidate older reports/cells
+for current frozen evaluation as designed.
+
+## Reproduced legacy search-helper defects queued next
+
+- `generate_moveset_mutations('species', ('A', 'B'), ['C', 'D'])` yields four
+  mutations; the same alternatives as an iterator yield two. The second slot
+  loses alternatives after the first iteration consumes them.
+- `reorder_team(('a', 'a', 'b'), ('a', 'b', 'b'))` accepts a changed member
+  multiplicity because it compares sets. This primitive should preserve the
+  exact multiset even though team legality belongs to its caller.
+- `generate_teams(['a', 'b', 'c'], limit=0)` yields one team before checking the
+  limit. The requested zero budget must not generate work.
+
+These are generic composition/integrity probes, not mechanics validation or
+evidence that a team with duplicate Pokédex species is legal.
+
+## Review coverage and remaining work
+
+Reviewed in this pass: headless saved-run/error paths, optimizer proposal and
+seed boundaries, guided integration, cross-adapter conformance, roster JSON/
+JSONL imports, private specimen parsing, and the older optimizer/team/moveset/
+order composition helpers. The new refinement preserves all evaluated results
+and full parent reports; candidate priorities do not remove species or
+untested combinations from eligibility.
+
+Remaining review includes deeper private stores/job durability, source/format/
+CPM contracts, evidence/replay interfaces, state scheduling and mechanical
+boundaries, cancellation/recovery, and delivery/browser paths. Current full
+tests passing does not replace independent game evidence, representative meta
+batteries, human calibration or exhaustive strategic search. Record each next
+repair with its implementation commit, failed-before reproduction and checks.
