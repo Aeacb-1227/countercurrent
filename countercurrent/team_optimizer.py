@@ -54,6 +54,11 @@ def generate_teams(
     ownership, rankings, or cup rules.
     """
 
+    if limit is not None:
+        if type(limit) is not int or limit < 0:
+            raise ValueError("limit must be a nonnegative integer or None")
+        if limit == 0:
+            return
     count = 0
     for members in combinations(sorted(set(candidates)), 3):
         for order in permutations(members):
@@ -76,6 +81,10 @@ def evaluate_teams(
     evaluator is responsible for deciding what information is available.
     """
 
+    if type(top_n) is not int or top_n < 0:
+        raise ValueError("top_n must be a nonnegative integer")
+    if top_n == 0:
+        return []
     results: list[OptimizationResult] = []
     scenario_list = list(scenarios)
 

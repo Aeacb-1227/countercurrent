@@ -22,8 +22,9 @@ def generate_moveset_mutations(
     current_moves: tuple[str, ...],
     alternatives: Iterable[str],
 ) -> Iterable[MovesetMutation]:
+    choices = sorted(set(alternatives))
     for slot in range(len(current_moves)):
-        for move in sorted(set(alternatives)):
+        for move in choices:
             if move != current_moves[slot]:
                 yield MovesetMutation(species, slot, move)
 

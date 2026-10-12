@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from itertools import permutations
 from typing import Iterable
 
@@ -18,6 +19,6 @@ def reorder_team(
 ) -> tuple[str, str, str]:
     """Return a validated order containing the same members."""
 
-    if set(team) != set(order) or len(order) != 3:
+    if len(team) != 3 or len(order) != 3 or Counter(team) != Counter(order):
         raise ValueError("order must contain exactly the same three members")
     return order
