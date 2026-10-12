@@ -15,6 +15,13 @@ the shared engine. Exact requests, complete evaluated results, concise summaries
 coverage and dependency hashes are saved. Unusual source typings/loadouts can be
 queried without battles. Scores never remove untested species/combinations.
 
+The [paired execution workflow](EXECUTION_SENSITIVITY.md) compares frozen teams
+and policies under ideal inputs versus explicitly hypothetical missed throws,
+shields, switches and fixed throw delay. It preserves all paired cells and uses
+an execution RNG separate from game chance. Actual personal/human rates,
+counting mistakes, latency distributions, recovery and execution-aware strategy
+optimization remain unfinished.
+
 The [opponent-ensemble workflow](OPPONENT_ENSEMBLES.md) now connects explicitly
 supplied dated complete-team structures to uncertain move/IV/backline-order
 hypotheses and an optional frozen later source-family-separated holdout. Broad
@@ -28,7 +35,7 @@ fixtures are fictional; no representative current-meta dataset is delivered.
 | Mechanics and eligibility | Dated format/release/move-access manifests with expiration/promotion/rollback; supported exceptional state routes and Mega/extra-charge treatment | Independent stat/rules/timing/replay expected values for every advertised route; reviewed live availability/cup rules |
 | Realistic opponents | Representative reviewed battery maintenance, broader uncertainty/sensitivity and independent discovery/tuning/test protocols | Current complete opposing teams with real dates/identity/provenance; source/reveal/selection bias and support |
 | Decisions under hidden information | Versioned observation/history; feasible energy/backline/move beliefs; legal action lookahead and adaptive bait/shield/catch/pivot/endgame behavior; connect existing evidence models | Source/chronological held-out calibration, abstention on sparse/unseen contexts; no oracle leakage |
-| Own-player execution | Independently seeded timing/counting/reaction/missed-input profiles that affect actions without changing canonical rules; paired ideal/practical evaluation | Real execution evidence before claiming measured error rates, difficulty or personal skill |
+| Own-player execution | Initial missed throw/shield/switch and fixed throw-delay paired comparison shipped; counting/wrong-move/forced-replacement/latency/complexity models, recovery and practical policy optimization remain | Real execution evidence before claiming measured error rates, difficulty or personal skill |
 | Strategic search and useful plans | Wider measured joint team/move/order/contingent-policy optimization, opponent countersearch, execution/robustness frontier and scenario-backed failure/recovery playbooks | Exhaustive tractable references/declared baselines, later holdouts and independent prospective outcomes |
 | Teams actually buildable | Exact specimen/IV/CP/equipped-move and acquisition/resource constraints during separate feasible generation/evaluation | Explicit current supplied specimens/resources and actual legal access; unknown stays unknown |
 | Supported/durable engine | Full nested result/error schemas, early eligibility preflight, persistent job/run/selected-team recovery, import/export/delete, clean-checkout supported-platform release checks | Real restart/cancellation/migration/rollback and portability checks; physical Android/browser checks for advertised delivery |
@@ -43,8 +50,9 @@ it does not manufacture independently observed battle or human behavior data.
    implementation shipped**: canonical opponent-only data, explicit uncertainty,
    linked-family chronological preparation, three battery roles and frozen later
    scoring. Complete representative-data and broader sensitivity acceptance.
-2. Implement player execution sensitivity plus the observation/history/belief
-   interfaces, connecting decisions only to information actually available.
+2. Complete player execution sensitivity (initial missed-input/throw-delay paired
+   implementation shipped) and the observation/history/belief interfaces,
+   connecting decisions only to information actually available.
    Keep configurable hypothetical profiles clearly separated from calibrated
    models; prove paired differences and no hidden-state leakage.
 3. Add contingent-policy/counterplay exploration and an executable playbook tied
