@@ -1,6 +1,10 @@
 # START HERE — Countercurrent project handoff
 
-## Latest stat/trait input integrity repair
+## Latest stat-cache numeric integrity repair
+
+[cbbbe92](https://github.com/Aeacb-1227/countercurrent/commit/cbbbe92bebeaad558255c8c88c66de576fd7349c) rejects nonfinite cached Attack/Defense, off-grid or out-of-bound levels, values below the source level floor when consuming partitions, boolean IV components and invalid eligible-count metadata. These checks run on computation, save, lookup and spread consumption; valid numeric caches retain their existing keys and formulas. Tests deliberately use matching payload checksums to establish that numeric validity is checked separately from byte integrity. All 524 core, 175 research and 13 frontend tests passed (712 total), including three new numeric/cache regressions; whitespace passed. No private data or existing caches are deleted. Continue the broader source/store/evidence/mechanics review; independent live-game and human validation remains open.
+
+## Earlier stat/trait input integrity repair
 
 [25fab19](https://github.com/Aeacb-1227/countercurrent/commit/25fab1973991b4d6d02f12da47d5f40192599a3d) validates trait-selector arrays before counting missing traits, rejects malformed IV containers and nonfinite/invalid level or CP-cap inputs with clear ValueErrors, and stores supplied list IVs as an immutable tuple in frozen BattleStats. The prior list alias allowed caller mutation to change recorded IVs while leaving calculated stats unchanged. Valid finite calculations and source eligibility remain unchanged. All 521 core, 175 research and 13 frontend tests passed (709 total), including five new boundary/immutability checks; whitespace passed. Source-overlap query and unusual-loadout example remain available. Continue the broader review; reproduced stat-cache shape validation accepts nonfinite Attack/Defense and off-grid levels and is queued next.
 

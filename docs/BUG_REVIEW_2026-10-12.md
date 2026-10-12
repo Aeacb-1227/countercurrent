@@ -56,13 +56,18 @@ nonfinite or invalid parameters before level-index arithmetic. Frozen stats
 also convert list IVs to a tuple, avoiding external mutation of recorded IVs
 after stats have been computed. Valid finite stat values are unchanged.
 
-## Reproduced stat-cache validation gaps queued next
+## Stat-cache numeric integrity repairs
+
+Implementation: [cbbbe92](https://github.com/Aeacb-1227/countercurrent/commit/cbbbe92bebeaad558255c8c88c66de576fd7349c). All 524 core, 175 research and 13 frontend tests pass (712 total), including three cache-numeric regressions.
 
 A complete 4,096-cell partition with one eligible row edited to have a 20.25
 level, NaN Attack or infinite Defense passes `_validate_cells`. Checksums detect
 byte changes but do not establish numeric validity when payload/hash match.
-The next repair should reject nonfinite numeric values and enforce half-level
-and declared level bounds before cached stats can be consumed. This is a local
+The repair rejects nonfinite numeric values and enforces half-level, source-floor
+and declared maximum-level bounds before cached stats can be consumed. Boolean
+IV components and eligible-count metadata are likewise rejected. Tests include
+malformed payloads with matching SHA checksums, separating numeric validation
+from integrity of bytes. Valid computed numeric caches retain their keys. This is a local
 cache contract probe, not evidence that valid computed cells contain these
 values or a change to game formulas.
 
@@ -71,7 +76,10 @@ values or a change to game formulas.
 Reviewed in this pass: headless saved-run/error paths, optimizer proposal and
 seed boundaries, guided integration, cross-adapter conformance, roster JSON/
 JSONL imports, private specimen parsing, and the older optimizer/team/moveset/
-order composition helpers. The new refinement preserves all evaluated results
+order composition helpers, IV/stat inputs, stat partitions and their numeric
+cache boundaries. Additional read-only inspection covered published format
+boundaries, experiment cache keys, journal conflict handling, evidence-vault
+ancestry/integrity paths and shield-event chronological splits. The new refinement preserves all evaluated results
 and full parent reports; candidate priorities do not remove species or
 untested combinations from eligibility.
 
