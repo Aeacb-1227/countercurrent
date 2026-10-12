@@ -24,16 +24,18 @@ malformed input must be corrected from explicitly verified facts. Cache cells
 remain dependency-bound; changes to engine code invalidate older reports/cells
 for current frozen evaluation as designed.
 
-## Reproduced legacy search-helper defects queued next
+## Legacy search-helper repairs
+
+Implementation: [803dc64](https://github.com/Aeacb-1227/countercurrent/commit/803dc64cae99edb0294174e7e9a5330e3d517390). Validation: 511 core, 175 research and 13 frontend tests pass (699 total), including five focused iterator, multiplicity and limit checks. Whitespace checks pass.
 
 - `generate_moveset_mutations('species', ('A', 'B'), ['C', 'D'])` yields four
   mutations; the same alternatives as an iterator yield two. The second slot
-  loses alternatives after the first iteration consumes them.
+  loses alternatives after the first iteration consumes them. Alternatives are now materialized once, preserving both slot neighborhoods.
 - `reorder_team(('a', 'a', 'b'), ('a', 'b', 'b'))` accepts a changed member
   multiplicity because it compares sets. This primitive should preserve the
-  exact multiset even though team legality belongs to its caller.
+  exact multiset even though team legality belongs to its caller. It now checks exactly three members and matching counts.
 - `generate_teams(['a', 'b', 'c'], limit=0)` yields one team before checking the
-  limit. The requested zero budget must not generate work.
+  limit. Zero now generates no work; negative, boolean and noninteger limits are rejected. `evaluate_teams(top_n=0)` likewise returns no results without consuming or scoring input; invalid result limits are rejected.
 
 These are generic composition/integrity probes, not mechanics validation or
 evidence that a team with duplicate Pokédex species is legal.

@@ -1,8 +1,12 @@
 # START HERE — Countercurrent project handoff
 
-## Latest input/cache boundary repair
+## Latest search-helper repair
 
-[4eb6386](https://github.com/Aeacb-1227/countercurrent/commit/4eb6386ff3102f763693c781ab7058a8b3721fca) fixes malformed enums, roster slot-type coercion and uncaught SQLite cache failures. All 694 tests passed. JSON/JSONL roster imports now require actual move/IV arrays; valid unknown states and roundtrips remain unchanged. Saved runners preserve prepared inputs and return recovery guidance; failed HTTP jobs report cache errors directly. Follow [continued bug review](docs/BUG_REVIEW_2026-10-12.md). Next: the reproduced moveset-iterator, multiset-order and zero-limit helper defects, then further project-wide review.
+[803dc64](https://github.com/Aeacb-1227/countercurrent/commit/803dc64cae99edb0294174e7e9a5330e3d517390) repairs iterator truncation in moveset mutations, preserves exact member counts when reordering, and honors zero search/result limits without consuming inputs. Invalid negative, boolean or noninteger limits now fail explicitly. All 699 tests passed. Follow [continued bug review](docs/BUG_REVIEW_2026-10-12.md). Next: further project-wide review and usable source comparisons for unusual typings/loadouts.
+
+## Earlier input/cache boundary repair
+
+[4eb6386](https://github.com/Aeacb-1227/countercurrent/commit/4eb6386ff3102f763693c781ab7058a8b3721fca) fixes malformed enums, roster slot-type coercion and uncaught SQLite cache failures. All 694 tests passed. JSON/JSONL roster imports now require actual move/IV arrays; valid unknown states and roundtrips remain unchanged. Saved runners preserve prepared inputs and return recovery guidance; failed HTTP jobs report cache errors directly. Follow [continued bug review](docs/BUG_REVIEW_2026-10-12.md). The reproduced helper defects were repaired in the latest checkpoint.
 
 ## Earlier refinement checkpoint
 
