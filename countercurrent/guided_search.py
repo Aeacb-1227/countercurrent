@@ -4,6 +4,7 @@ The source-wide sample is independent of the submitted team, ownership and
 search feedback. It is a sensitivity baseline, never an estimated live meta.
 """
 from copy import deepcopy
+from .catalog import Catalog
 
 from .adaptive_search import optimize_request
 from .experiment_cache import dependencies
@@ -13,6 +14,8 @@ from .experiments import (check_cancelled, count, experiment_request, obj,
 
 
 def guided_request(catalog, payload, *, cache=None, progress=None, cancelled=None):
+    catalog = Catalog.snapshot(catalog)
+    payload = deepcopy(payload)
     obj(payload, {"experiment", "scenario_count", "scenario_seed", "rounds", "beam_width", "proposal_strategy", "initial_teams"}, {"experiment"})
     strategy = proposal_strategy(payload.get("proposal_strategy", "random"))
     request = deepcopy(payload["experiment"])

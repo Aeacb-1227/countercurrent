@@ -7,6 +7,7 @@ Synthetic hypotheses cannot become authenticated real-world validation here.
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 from datetime import date
 import json
 from pathlib import Path
@@ -17,6 +18,7 @@ from .experiments import count, experiment_request, obj, parse_scenarios, parse_
 
 
 def freeze_discovery(catalog, discovery):
+    discovery = deepcopy(discovery)
     if (type(discovery) is not dict or discovery.get("status") != "experimental_full_team_comparison" or
             discovery.get("dependencies") != dependencies(catalog)):
         raise ValueError("Discovery report is missing or belongs to stale source/engine dependencies")
@@ -77,6 +79,8 @@ def _evidence_split(training, test):
 
 
 def evaluate_frozen(catalog, discovery, request, *, cache=None, progress=None, cancelled=None):
+    catalog = Catalog.snapshot(catalog)
+    discovery, request = deepcopy(discovery), deepcopy(request)
     obj(request, {"format_id", "scenarios", "opponent_policies", "seeds", "max_turns", "max_battles"},
         {"format_id", "scenarios"})
     frozen = freeze_discovery(catalog, discovery)

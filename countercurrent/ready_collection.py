@@ -142,6 +142,7 @@ def _pool_constraints(catalog, experiment, groups):
 
 def search_ready_collection(catalog, request, roster_data, *, cache=None, progress=None, cancelled=None):
     """Search within actual supplied profiles, rather than filtering global finalists."""
+    catalog = Catalog.snapshot(catalog)
     request, roster_data = deepcopy(request), deepcopy(roster_data)
     obj(request, {'schema_version', 'experiment'}, {'schema_version', 'experiment'})
     if type(request['schema_version']) is not int or request['schema_version'] != 1:

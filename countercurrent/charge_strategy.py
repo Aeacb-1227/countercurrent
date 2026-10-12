@@ -7,7 +7,8 @@ import json
 from pathlib import Path
 
 from .catalog import Catalog, load_reference_cpm
-from .experiment_cache import ExperimentCache, dependencies, digest, engine_fingerprint
+from .experiment_cache import (ExperimentCache, cached_battle_result, dependencies, digest,
+                               engine_fingerprint, validate_battle_result)
 from .experiments import (POLICIES, _LOADED_ENGINE_SHA256, _bounds, battle_cell,
                           check_cancelled, count, modeled_member, obj,
                           parse_scenarios, parse_team, policy_names, team_json, text_id)
@@ -75,6 +76,7 @@ def compare_charge_strategies(catalog, request, *, cache=None, progress=None, ca
     """
     if engine_fingerprint() != _LOADED_ENGINE_SHA256:
         raise ValueError('Engine files changed after import; restart Python before running charge strategies')
+    catalog = Catalog.snapshot(catalog)
     request = deepcopy(request)
     check_cancelled(cancelled)
     team, restricted, masks, scenarios, policies, opposing_policies, seeds, cap, planned, cpms = _prepare(catalog, request)
@@ -93,10 +95,11 @@ def compare_charge_strategies(catalog, request, *, cache=None, progress=None, ca
             if allowed != full:
                 key['charge_allowlists'] = allowed
             identity = digest(key)
-            result = cache.get(identity) if cache is not None else None
+            result = cached_battle_result(cache, identity, max_turns=cap)
             if result is None:
                 result = battle_cell(catalog, team, opponent, policy, opponent_policy, seed, tie, cap, cpms,
                                      charge_allowlists=allowed if allowed != full else None)
+                validate_battle_result(result, max_turns=cap)
                 if cache is not None:
                     cache.put(identity, result)
             cells.append({'scenario_id': sid, 'opponent_policy': opponent_policy,

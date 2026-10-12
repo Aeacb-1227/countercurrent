@@ -6,6 +6,7 @@ in the live game nor treats unobserved account ownership as false.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from copy import deepcopy
 from itertools import combinations
 from math import floor, isfinite, sqrt
 from pathlib import Path
@@ -162,6 +163,10 @@ class Catalog:
     @classmethod
     def pinned(cls, path: Path = _GM_REFERENCE) -> "Catalog":
         return cls(json.loads(Path(path).read_text(encoding="utf-8")))
+
+    def snapshot(self) -> "Catalog":
+        """Detach a run's source and lookup indexes from the caller's mutable data."""
+        return Catalog(deepcopy(self.raw))
 
     def move_sets(self, species_id: str, *, source_released_only: bool = False,
                   include_one_charge_variants: bool = False

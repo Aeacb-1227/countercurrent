@@ -6,6 +6,7 @@ from pathlib import Path
 from time import perf_counter
 
 from .adaptive_search import MemoryCells, optimize_request
+from .catalog import Catalog
 from .engine_contract import normalize_request
 from .search_proposals import proposal_strategy
 from .experiments import (check_cancelled, count, experiment_request, obj, parse_scenarios,
@@ -48,12 +49,14 @@ def _controls(values, name, low, high, maximum=10):
         count(value, low, high, name)
     if len(set(values)) != len(values):
         raise ValueError(name + " must contain distinct integers")
-    return values
+    return list(values)
 
 
 def benchmark_request(catalog, request, *, candidate_budgets=None, search_seeds=None,
                       max_cell_visits=100000, cache=None, cancelled=None):
     """Compare bounded optimizer trials with the entire SAME declared small pool."""
+    catalog = Catalog.snapshot(catalog)
+    request = deepcopy(request)
     kind, native, _ = normalize_request(request)
     if kind == "guided":
         raise ValueError("Search-quality benchmarks require an explicit opponent battery")

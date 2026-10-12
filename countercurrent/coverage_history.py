@@ -1,5 +1,6 @@
 """Continue discovery under the same declared battery without losing prior finalists."""
 from copy import deepcopy
+from .catalog import Catalog
 
 from .engine_contract import normalize_request
 from .experiment_cache import digest
@@ -82,6 +83,8 @@ def refinement_request(catalog, request, previous):
 
 
 def combine_discovery(catalog, current, previous, source_request, *, cache=None):
+    catalog = Catalog.snapshot(catalog)
+    current, previous, source_request = deepcopy(current), deepcopy(previous), deepcopy(source_request)
     """Reevaluate cumulative finalists under the identical complete discovery battery."""
     freeze_discovery(catalog, previous)
     freeze_discovery(catalog, current)

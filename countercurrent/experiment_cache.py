@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from math import isfinite
 import sqlite3
 from pathlib import Path
 
@@ -34,6 +35,56 @@ def dependencies(catalog):
             "engine_sha256": engine_fingerprint()}
 
 
+def validate_battle_result(value, *, max_turns):
+    """Check the cell protocol separately from byte integrity or game parity."""
+    base = {"status", "reason", "utility", "events", "eligible_for_strategic_ranking"}
+    if type(value) is not dict or type(value.get("status")) is not str:
+        raise ValueError("Battle result must be an object with an explicit status")
+    status = value["status"]
+    expected = base if status == "unsupported" else base | {"winner", "turns", "remaining_hp"}
+    if status not in {"resolved", "incomplete", "unsupported"} or set(value) != expected:
+        raise ValueError("Battle result fields/status do not match the supported cell protocol")
+    if (type(value["reason"]) is not str or not value["reason"] or
+            value["eligible_for_strategic_ranking"] is not False or
+            type(value["events"]) is not list or any(type(event) is not str for event in value["events"])):
+        raise ValueError("Invalid battle reason/events or unsupported strategic eligibility claim")
+    if status == "unsupported":
+        if value["utility"] is not None or value["events"]:
+            raise ValueError("Unsupported battle cells cannot carry scored utility or executed events")
+        return value
+    if (type(value["turns"]) is not int or not 0 <= value["turns"] <= max_turns or
+            type(value["remaining_hp"]) is not dict or set(value["remaining_hp"]) != {"a", "b"} or
+            any(type(row) is not list or len(row) != 3 or
+                any(type(hp) is not int or hp < 0 for hp in row) for row in value["remaining_hp"].values())):
+        raise ValueError("Battle cells require bounded integer turns and two three-member nonnegative HP arrays")
+    if status == "incomplete":
+        if value["utility"] is not None or value["winner"] is not None or value["reason"] not in {"turn_cap", "event_cap"}:
+            raise ValueError("Incomplete battle cells must remain unscored with a terminal cap reason")
+        return value
+    utility = value["utility"]
+    alive_a, alive_b = (any(hp > 0 for hp in value["remaining_hp"][side]) for side in ("a", "b"))
+    winner = "a" if alive_a and not alive_b else "b" if alive_b and not alive_a else None
+    expected_utility = 1 if winner == "a" else 0 if winner == "b" else .5
+    if (value["reason"] != "faint" or alive_a and alive_b or
+            value["winner"] != winner or type(utility) not in (int, float) or not isfinite(utility) or
+            utility != expected_utility):
+        raise ValueError("Resolved battle utility/winner must match the terminal faint/HP state and 0/0.5/1 scale")
+    return value
+
+
+def cached_battle_result(cache, key, *, max_turns):
+    if cache is None:
+        return None
+    value = cache.get(key)
+    if value is None:
+        return None
+    try:
+        return validate_battle_result(value, max_turns=max_turns)
+    except ValueError as exc:
+        raise ValueError("Corrupted or incompatible cached battle result: " + str(exc) +
+                         "; use a fresh cache. Existing records were not changed.") from exc
+
+
 class ExperimentCache:
     def __init__(self, path):
         path = _private_path(path)
@@ -50,12 +101,24 @@ class ExperimentCache:
         if row is None:
             self.misses += 1
             return None
+        if type(row[0]) is not str or type(row[1]) is not str:
+            raise ValueError("Corrupted experiment cache row types; refusing reuse")
         if hashlib.sha256(row[0].encode()).hexdigest() != row[1]:
             raise ValueError("Corrupted experiment cache; refusing reuse")
+        def invalid_constant(value):
+            raise ValueError("Corrupted experiment cache: nonfinite JSON number; refusing reuse")
+        try:
+            value = json.loads(row[0], parse_constant=invalid_constant)
+        except json.JSONDecodeError as exc:
+            raise ValueError("Corrupted experiment cache JSON; refusing reuse") from exc
+        if type(value) is not dict:
+            raise ValueError("Corrupted experiment cache: result must be a JSON object; refusing reuse")
         self.hits += 1
-        return json.loads(row[0])
+        return value
 
     def put(self, key, value):
+        if type(value) is not dict:
+            raise ValueError("Experiment cache results must be objects")
         payload = canonical(value)
         self.connection.execute("INSERT OR REPLACE INTO experiments VALUES (?, ?, ?)",
                                 (key, payload, hashlib.sha256(payload.encode()).hexdigest()))

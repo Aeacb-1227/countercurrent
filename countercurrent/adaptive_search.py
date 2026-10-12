@@ -12,7 +12,7 @@ from itertools import combinations
 from random import Random
 
 from .experiment_cache import dependencies, digest
-from .catalog import load_reference_cpm
+from .catalog import Catalog, load_reference_cpm
 from .experiments import (check_cancelled, count, experiment_request, obj,
                           parse_team, policy_names, review_candidates, form_coverage, modeled_member,
                           search_candidates, source_pool, species_key, team_json)
@@ -86,6 +86,8 @@ def mutate(catalog, parent, groups, rng):
 
 
 def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=None, prepared_pool=None):
+    catalog = Catalog.snapshot(catalog)
+    payload = deepcopy(payload)
     obj(payload, {"experiment", "rounds", "beam_width", "proposal_strategy", "initial_teams"}, {"experiment"})
     strategy = proposal_strategy(payload.get("proposal_strategy", "random"))
     request = deepcopy(payload["experiment"])

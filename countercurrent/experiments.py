@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+from copy import deepcopy
 from dataclasses import asdict, dataclass
 from itertools import combinations, permutations, product
 import json
@@ -16,7 +17,8 @@ from pathlib import Path
 from random import Random
 
 from .catalog import Catalog, battle_stats, best_legal_level, load_reference_cpm, representative_stats
-from .experiment_cache import ExperimentCache, dependencies, digest, engine_fingerprint
+from .experiment_cache import (ExperimentCache, cached_battle_result, dependencies, digest,
+                               engine_fingerprint, validate_battle_result)
 from .team_coaching_contracts import TeamMember, source_species_key, validate_source_team_member
 from .trait_index import SPECIAL_STATE_FORMS
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
@@ -532,6 +534,8 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     """Run an auditable finite experimental comparison. No roster or human prior."""
     if engine_fingerprint() != _LOADED_ENGINE_SHA256:
         raise ValueError("Engine files changed after import; restart Python before running experiments")
+    catalog = Catalog.snapshot(catalog)
+    request = deepcopy(request)
     obj(request, {"mode", "format_id", "cp_cap", "team", "alternatives", "anchors", "locked_slots",
                   "candidate_species", "candidate_builds", "max_candidates", "search_seed", "scenarios", "own_policies",
                   "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms"},
@@ -578,9 +582,10 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
             check_cancelled(cancelled)
             key = digest({"dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
                           "pa": pa, "pb": pb, "seed": seed, "tie": tie, "cap": cap})
-            result = cache.get(key) if cache is not None else None
+            result = cached_battle_result(cache, key, max_turns=cap)
             if result is None:
                 result = battle_cell(catalog, team, opponent, pa, pb, seed, tie, cap, cpms)
+                validate_battle_result(result, max_turns=cap)
                 if cache is not None:
                     cache.put(key, result)
             cells.append({"scenario_id": sid, "own_policy": pa, "opponent_policy": pb,
