@@ -1,6 +1,10 @@
 # START HERE — Countercurrent project handoff
 
-## Latest measured search-quality checkpoint
+## Latest refinement checkpoint
+
+[80f8a2a](https://github.com/Aeacb-1227/countercurrent/commit/80f8a2ad5adffa991162cda249b33f2543367f1c) adds `--refine-report`: preserve leading tested finalists and explore bounded move/order neighborhoods, joint loadout changes and member recombination under the same full battery. All 687 tests passed. A real broad pair preserved all six seeded finalists, kept the best objective unchanged, added 129 teams and saved the complete 200-team parent. All species/untested combinations remain eligible; computation priority is not exclusion, and every evaluated result remains saved. The established broad proposal default remains because the unseeded mixed prototype had regressions. See [CHATGPT_RUNBOOK](docs/CHATGPT_RUNBOOK.md). Latest owner directive: continue useful implementation and thorough whole-project bug review until usage ends. Next reproduced defects: malformed enum types raise internal TypeErrors and SQLite errors escape the CLI.
+
+## Earlier measured search-quality checkpoint
 
 [126375c](https://github.com/Aeacb-1227/countercurrent/commit/126375c2669257b962da833ccd77c4e805772255) fixes affordable small-pool optimization: evaluate the whole declared ordered-loadout space once when it fits the total candidate allowance. A six-team case now needs its actual 12 cells rather than a 36-cell multiround estimate. The new [SEARCH_QUALITY](docs/SEARCH_QUALITY.md) CLI compares bounded trials against exhaustive results with full saved requests and lower-bound recall/regret. All 674 tests passed. In a real 48-loadout six-scenario benchmark, budgets 4/12/24/48 recovered the best objective in 0/3, 0/3, 2/3 and 3/3 seeds respectively; all 4,608 reference cells resolved. This measures discovery-battery search quality, not live-game accuracy. Next: more diverse tractable fixtures and improved partner/move/order proposals, plus independent mechanics/meta/human evidence.
 
