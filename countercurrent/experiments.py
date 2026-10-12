@@ -15,7 +15,7 @@ from math import factorial, isfinite
 from pathlib import Path
 from random import Random
 
-from .catalog import Catalog, best_legal_level, load_reference_cpm, representative_stats
+from .catalog import Catalog, battle_stats, best_legal_level, load_reference_cpm, representative_stats
 from .experiment_cache import ExperimentCache, dependencies, digest, engine_fingerprint
 from .team_coaching_contracts import TeamMember, source_species_key, validate_source_team_member
 from .trait_index import SPECIAL_STATE_FORMS
@@ -72,17 +72,20 @@ class Build:
     fast_move: str
     charged_moves: tuple[str, ...]
     ivs: tuple[int, int, int] | None = None
+    level: float | None = None
 
     def json(self):
         out = {"species_id": self.species_id, "fast_move": self.fast_move,
                "charged_moves": list(self.charged_moves)}
         if self.ivs is not None:
             out["ivs"] = list(self.ivs)
+        if self.level is not None:
+            out["level"] = self.level
         return out
 
 
 def parse_build(catalog, raw):
-    obj(raw, {"species_id", "fast_move", "charged_moves", "ivs"},
+    obj(raw, {"species_id", "fast_move", "charged_moves", "ivs", "level"},
         {"species_id", "fast_move", "charged_moves"})
     charges = raw["charged_moves"]
     if type(charges) is not list or not 1 <= len(charges) <= 2:
@@ -94,8 +97,13 @@ def parse_build(catalog, raw):
     if "ivs" in raw and (type(spread) is not list or len(spread) != 3 or
                         any(type(n) is not int or not 0 <= n <= 15 for n in spread)):
         raise ValueError("Explicit IVs must be three integers in 0..15")
+    level = raw.get("level")
+    if "level" in raw:
+        if (spread is None or type(level) not in (int, float) or not isfinite(level) or
+                not 1 <= level <= 50 or level * 2 != int(level * 2)):
+            raise ValueError("Explicit level requires IVs and a finite half-level in 1..50")
     return Build(member.species_id, member.fast_move, tuple(sorted(member.charged_moves)),
-                 tuple(spread) if spread is not None else None)
+                 tuple(spread) if spread is not None else None, float(level) if level is not None else None)
 
 
 def species_key(catalog, build):
@@ -121,8 +129,11 @@ def modeled_member(catalog, build, cpms):
             p.get("extraChargedMoves") or "mega" in p.get("tags", ()) or
             p.get("nativeStatBuffs")):
         raise SpecialMechanicRequired("Special form requires independently verified state adapter")
-    stats = (best_legal_level(p, build.ivs, cpms) if build.ivs is not None
-             else representative_stats(p, cpms))
+    if build.level is not None and build.ivs is None:
+        raise ValueError("An explicit level requires explicit IVs")
+    stats = (battle_stats(p, build.ivs, build.level, cpms) if build.level is not None else
+             best_legal_level(p, build.ivs, cpms) if build.ivs is not None else
+             representative_stats(p, cpms))
     if (stats is None or stats.cp > 1500 or stats.level > 50 or
             stats.level < p.get("levelFloor", 1)):
         raise SpecialMechanicRequired("No valid <=1500 CP, <=level-50 reference build")
@@ -179,6 +190,34 @@ def source_pool(catalog, species=None, *, cancelled=None):
     return dict((k, v) for k, v in groups.items() if v), census
 
 
+def exact_build_pool(catalog, raw, species=None, *, cancelled=None):
+    """Declared equipment/stat profiles; never expand them into source variants."""
+    if type(raw) is not list or not 1 <= len(raw) <= 5000:
+        raise ValueError("candidate_builds must contain 1..5000 distinct exact source builds")
+    if species is not None and (type(species) is not list or not species or
+            any(type(s) is not str or s not in catalog.species for s in species) or len(set(species)) != len(species)):
+        raise ValueError("candidate_species must contain distinct exact source forms")
+    groups, seen, counts = defaultdict(list), set(), Counter()
+    cpms = load_reference_cpm()
+    for row in raw:
+        check_cancelled(cancelled)
+        build = parse_build(catalog, row)
+        if build in seen or species is not None and build.species_id not in species:
+            raise ValueError("candidate_builds must be distinct and within candidate_species when supplied")
+        try:
+            modeled_member(catalog, build, cpms)
+        except SpecialMechanicRequired as exc:
+            raise ValueError("Unsupported exact candidate build: " + str(exc)) from exc
+        seen.add(build)
+        groups[species_key(catalog, build)].append(build)
+        counts[build.species_id] += 1
+    census = [{"species_id": sid, "source_loadouts": n, "modelable_loadouts": n,
+               "exceptions": {}, "source_released_flag": catalog.species[sid].get("released"),
+               "census_basis": "declared_exact_stat_and_equipment_profiles_only"}
+              for sid, n in sorted(counts.items())]
+    return dict(groups), census
+
+
 def _elementary(weights, degree):
     values = [1] + [0] * degree
     for weight in weights:
@@ -226,7 +265,8 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
             or len(set(prior)) != len(prior)):
         raise ValueError("prior_forms must contain distinct exact source form IDs")
     previous_forms = (*prior, *previous_forms)
-    groups, census = (prepared_pool if prepared_pool is not None else
+    groups, census = (exact_build_pool(catalog, request["candidate_builds"], request.get("candidate_species"), cancelled=cancelled)
+                      if "candidate_builds" in request else prepared_pool if prepared_pool is not None else
                       source_pool(catalog, request.get("candidate_species"), cancelled=cancelled))
     anchors = request.get("anchors", [])
     if type(anchors) is not list or len(anchors) > 3:
@@ -236,7 +276,7 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
     anchor_dex = []
     cpms = load_reference_cpm()
     for row in anchors:
-        obj(row, {"species_id", "fast_move", "charged_moves", "ivs", "slot", "lock_moves"}, {"species_id"})
+        obj(row, {"species_id", "fast_move", "charged_moves", "ivs", "level", "slot", "lock_moves"}, {"species_id"})
         if type(row.get("lock_moves", False)) is not bool:
             raise ValueError("lock_moves must be an explicit boolean")
         sid = text_id(row["species_id"])
@@ -248,12 +288,16 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
         anchor_dex.append(dex)
         if sid not in {c["species_id"] for c in census}:
             raise ValueError("An anchor is outside candidate_species")
-        if "ivs" in row or row.get("lock_moves") is True:
+        if "ivs" in row or "level" in row or row.get("lock_moves") is True:
             if not {"fast_move", "charged_moves"} <= set(row):
                 raise ValueError("IV anchors require an exact moveset")
             build = parse_build(catalog, {k: v for k, v in row.items() if k not in {"slot", "lock_moves"}})
             modeled_member(catalog, build, cpms)
-            options = [build]
+            options = ([b for b in groups.get(dex, ()) if b.species_id == sid and
+                        b.fast_move == build.fast_move and b.charged_moves == build.charged_moves and
+                        ("ivs" not in row or b.ivs == build.ivs) and
+                        ("level" not in row or b.level == build.level)]
+                       if "candidate_builds" in request else [build])
         else:
             charges = row.get("charged_moves", [])
             if (type(charges) is not list or len(charges) > 2 or
@@ -332,6 +376,7 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
                   else "seeded_species_balanced_sample_no_popularity_or_roster_filter")
     return candidates, {
         "method": method, "search_seed": seed,
+        "candidate_pool_basis": "declared_exact_stat_and_equipment_profiles" if "candidate_builds" in request else "source_loadouts",
         "declared_source_forms": len(census), "all_pinned_source_forms": len(catalog.species),
         "source_loadouts_in_declared_pool": sum(r["source_loadouts"] for r in census),
         "modelable_ordered_team_hypotheses": space,
@@ -367,19 +412,19 @@ def review_candidates(catalog, request, *, cancelled=None, replacement_groups=No
             for fast in sorted(set(p["fastMoves"])):
                 if fast != b.fast_move:
                     new = list(team)
-                    new[slot] = Build(b.species_id, fast, b.charged_moves, b.ivs)
+                    new[slot] = Build(b.species_id, fast, b.charged_moves, b.ivs, b.level)
                     proposals.append((tuple(new), "fast_move"))
             for index in range(len(b.charged_moves)):
                 for move in sorted(set(p["chargedMoves"]) - set(b.charged_moves)):
                     charges = list(b.charged_moves)
                     charges[index] = move
                     new = list(team)
-                    new[slot] = Build(b.species_id, b.fast_move, tuple(sorted(charges)), b.ivs)
+                    new[slot] = Build(b.species_id, b.fast_move, tuple(sorted(charges)), b.ivs, b.level)
                     proposals.append((tuple(new), "charged_move"))
             if len(b.charged_moves) == 1:
                 for move in sorted(set(p["chargedMoves"]) - set(b.charged_moves)):
                     new = list(team)
-                    new[slot] = Build(b.species_id, b.fast_move, tuple(sorted((*b.charged_moves, move))), b.ivs)
+                    new[slot] = Build(b.species_id, b.fast_move, tuple(sorted((*b.charged_moves, move))), b.ivs, b.level)
                     proposals.append((tuple(new), "charged_slot_add"))
         if "candidate_species" in request:
             groups = (replacement_groups if replacement_groups is not None else
@@ -486,7 +531,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     if engine_fingerprint() != _LOADED_ENGINE_SHA256:
         raise ValueError("Engine files changed after import; restart Python before running experiments")
     obj(request, {"mode", "format_id", "cp_cap", "team", "alternatives", "anchors", "locked_slots",
-                  "candidate_species", "max_candidates", "search_seed", "scenarios", "own_policies",
+                  "candidate_species", "candidate_builds", "max_candidates", "search_seed", "scenarios", "own_policies",
                   "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms"},
         {"mode", "format_id", "scenarios"})
     text_id(request["format_id"])
@@ -500,6 +545,8 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         raise ValueError("Review requires a team; use locked_slots to preserve exact members")
     if request["mode"] == "review" and any(field in request for field in ("sampling", "prior_forms")):
         raise ValueError("sampling and prior_forms apply only to open/anchored search")
+    if request["mode"] != "search" and "candidate_builds" in request:
+        raise ValueError("candidate_builds applies only to single-pass experiment search mode")
     scenarios = parse_scenarios(catalog, request["scenarios"])
     own_policies = policy_names(request.get("own_policies", ["protect_cheap", "bank_then_throw"]))
     opponent_policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))

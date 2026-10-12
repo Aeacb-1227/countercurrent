@@ -1,0 +1,86 @@
+{
+  "flags": [],
+  "specimens": [
+    {
+      "specimen_id": "fictional-ready-1",
+      "species_id": "quagsire",
+      "fast_move": "MUD_SHOT",
+      "charged_moves": [
+        "AQUA_TAIL",
+        "STONE_EDGE"
+      ],
+      "move_evidence": "user_confirmed",
+      "build_ready": true,
+      "ivs": [
+        5,
+        10,
+        10
+      ],
+      "cp": 1354,
+      "level": 26.0,
+      "source_ref": "fictional-offline-regression-fixture"
+    },
+    {
+      "specimen_id": "fictional-ready-2",
+      "species_id": "melmetal",
+      "fast_move": "THUNDER_SHOCK",
+      "charged_moves": [
+        "ROCK_SLIDE",
+        "SUPER_POWER"
+      ],
+      "move_evidence": "user_confirmed",
+      "build_ready": true,
+      "ivs": [
+        5,
+        10,
+        10
+      ],
+      "cp": 1254,
+      "level": 13.0,
+      "source_ref": "fictional-offline-regression-fixture"
+    },
+    {
+      "specimen_id": "fictional-ready-3",
+      "species_id": "altaria",
+      "fast_move": "DRAGON_BREATH",
+      "charged_moves": [
+        "SKY_ATTACK",
+        "DRAGON_PULSE"
+      ],
+      "move_evidence": "user_confirmed",
+      "build_ready": true,
+      "ivs": [
+        5,
+        10,
+        10
+      ],
+      "cp": 1359,
+      "level": 26.0,
+      "source_ref": "fictional-offline-regression-fixture"
+    },
+    {
+      "specimen_id": "fictional-ready-4",
+      "species_id": "ledian",
+      "fast_move": "ROLLOUT",
+      "charged_moves": [
+        "ACROBATICS",
+        "DYNAMIC_PUNCH"
+      ],
+      "move_evidence": "user_confirmed",
+      "build_ready": true,
+      "ivs": [
+        5,
+        10,
+        10
+      ],
+      "cp": 1317,
+      "level": 47.5,
+      "source_ref": "fictional-offline-regression-fixture"
+    },
+    {
+      "specimen_id": "fictional-unknown",
+      "species_id": "shelgon",
+      "build_ready": null
+    }
+  ]
+}

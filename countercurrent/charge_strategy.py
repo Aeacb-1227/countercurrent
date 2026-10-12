@@ -165,7 +165,8 @@ def summarize_comparison(catalog, result):
              f"Evaluated {result['evaluated_strategies']} strategies / {result['cell_visits_including_cache_reuse']} cell visits.", '',
              'Equipped team (unchanged across strategies):']
     for slot, member in enumerate(result['team'], 1):
-        lines.append(f"{slot}. {member['species_id']}: {member['fast_move']} / {' / '.join(member['charged_moves'])}; IVs: {member.get('ivs', 'source reference')}")
+        level = f"; effective level: {member['level']}" if 'level' in member else ''
+        lines.append(f"{slot}. {member['species_id']}: {member['fast_move']} / {' / '.join(member['charged_moves'])}; IVs: {member.get('ivs', 'source reference')}{level}")
     for label, key in [('Restricted best', 'restricted_best_strategy_id'),
                        ('All equipped moves available: best named policy', 'all_equipped_best_policy_strategy_id'),
                        ('Expanded best, including ignore-move commitments', 'expanded_best_strategy_id')]:

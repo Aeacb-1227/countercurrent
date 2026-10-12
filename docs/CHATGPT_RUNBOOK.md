@@ -220,3 +220,17 @@ while reporting fixed-policy paired losses. All subsets across all slots and
 every cell remain saved. See [CHARGE_STRATEGIES](CHARGE_STRATEGIES.md) for exact
 scope/budgets. Do not interpret a fixed-policy loss as proof a second slot is
 undesirable, or call this bounded static policy search optimal human strategy.
+
+## Build from explicitly supplied ready specimens
+
+```bash
+python -m countercurrent.ready_collection --request examples/ready-collection-hypothesis.json --roster /your/private/roster.json --output-dir /tmp/countercurrent-ready-001 --holdout examples/holdout.json
+```
+
+Replace the fictional opponent/holdout examples with the declared battery for
+the actual question. The supplied roster must include concrete confirmed-ready
+specimens, equipped moves, IVs and current CP. Optional effective level is used
+exactly; absent level is derived only when CP/IVs have one pinned-source match.
+This searches the ready combinations directly, keeps the raw roster intact and
+reports missing/conflicting facts. It applies no upgrades and does not change
+global discovery. See [READY_COLLECTION](READY_COLLECTION.md).

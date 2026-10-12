@@ -22,6 +22,9 @@ def main():
              '--db', str(root / 'cache.sqlite3')],
             ['countercurrent.charge_strategy', '--request', 'examples/charge-strategy-hypothesis.json',
              '--output-dir', str(root / 'charge-strategy'), '--db', str(root / 'cache.sqlite3')],
+            ['countercurrent.ready_collection', '--request', 'examples/ready-collection-hypothesis.json',
+             '--roster', 'examples/fictional-ready-roster.json', '--output-dir', str(root / 'ready'),
+             '--db', str(root / 'cache.sqlite3'), '--holdout', 'examples/holdout.json'],
         ]
         for args in commands:
             result = subprocess.run([sys.executable, '-m', *args], cwd=checkout,
@@ -30,7 +33,7 @@ def main():
                 print('Failed ' + args[0] + ': ' + result.stderr, file=sys.stderr)
                 return 1
             print('Passed ' + args[0])
-        for name in ('saved', 'execution', 'charge-strategy'):
+        for name in ('saved', 'execution', 'charge-strategy', 'ready'):
             manifest = json.loads((root / name / 'manifest.json').read_text())
             if manifest['state'] != 'complete':
                 raise ValueError(name + ' did not reach complete state')

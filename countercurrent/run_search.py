@@ -133,7 +133,8 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
             species = catalog.species[member["species_id"]]["speciesName"]
             moves = [catalog.moves[m].get("name", m) for m in [member["fast_move"], *member["charged_moves"]]]
             ivs = member.get("ivs", "source reference")
-            lines.append(f"{slot}. {species} ({member['species_id']}): {' / '.join(moves)}; IVs: {ivs}")
+            level = f"; effective level: {member['level']}" if 'level' in member else ''
+            lines.append(f"{slot}. {species} ({member['species_id']}): {' / '.join(moves)}; IVs: {ivs}{level}")
         lines += [f"Best tested policy: {row['best_tested_policy']}",
                   f"Battery utility bounds: {row['battery_utility_bounds']}; worst tested opponent-policy lower bound: {row['robust_tested_policy_lower_bound']}",
                   f"Resolved cells: {row['resolved_cells']}/{row['total_cells']}"]

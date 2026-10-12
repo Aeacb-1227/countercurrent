@@ -58,6 +58,15 @@ throw delays. Profile rates are hypothetical; do not infer personal skill or
 measured difficulty. Every parent candidate remains saved, and no policy is
 reselected on disturbed results. Read [docs/EXECUTION_SENSITIVITY.md](docs/EXECUTION_SENSITIVITY.md).
 
+For an explicitly supplied collection that should be used as currently ready,
+run `python -m countercurrent.ready_collection --request <file> --roster <supplied file> --output-dir <new private directory>`.
+[docs/READY_COLLECTION.md](docs/READY_COLLECTION.md) documents exact CP/IV/move
+profiles, optional effective levels, unique CP/IV level derivation and missing
+fact diagnostics. This searches feasible profiles directly and preserves all
+raw inputs; it does not apply upgrades or change global discovery. Add an
+independent `--holdout` when available. Unknown equipment/stats/readiness are
+not filled from source defaults or historical conversations.
+
 When comparing one-charge and two-charge equipment, use the separate saved
 `python -m countercurrent.charge_strategy --request <file> --output-dir <new private directory>`
 analysis. [docs/CHARGE_STRATEGIES.md](docs/CHARGE_STRATEGIES.md) documents the

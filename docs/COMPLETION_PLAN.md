@@ -199,6 +199,7 @@ M2–M4 are the main trust dependencies. UI and interface improvements need not 
 - [x] Initial explicit confirmed-owned-form search and headless roster overlays (9a254c5). This searches restricted combinations rather than filtering a global shortlist; remaining specimen/move/resource/eligibility gates below still apply.
 
 - [ ] Deliver clear Open discovery, Build around a Pokémon/core, Review my team, and Find teams I can build flows.
+- [x] Add separate zero-investment generation/evaluation over supplied ready specimens, using actual equipment, IVs, current CP and exact/uniquely derived effective levels; preserve all raw facts and missing/conflicting diagnostics. Scoring replays through the shared experiment adapters and supports frozen holdout. Future build/resource search remains below.
 - [ ] Implement genuine collection-constrained generation/evaluation alongside global discovery. Report feasible alternatives and the cost/performance tradeoff of missing global candidates without modifying global scores.
 - [ ] Recheck finalist specimens, exact moves/IVs/CP/build state and relevant resources. Keep reference builds and real specimens distinct.
 - [ ] Produce an executable playbook: lead responses, safe/panic pivots, sacrifice rules, shields/energy, likely counterplay, closer setup and recovery after common errors. Attach each important claim to supporting scenarios/traces.

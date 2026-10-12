@@ -152,7 +152,8 @@ def summarize_execution(catalog, result):
         for slot, member in enumerate(row['team'], 1):
             moves = [catalog.moves[mid].get('name', mid)
                      for mid in [member['fast_move'], *member['charged_moves']]]
-            lines.append(f"{slot}. {member['species_id']}: {' / '.join(moves)}; IVs: {member.get('ivs', 'source reference')}")
+            level = f"; effective level: {member['level']}" if 'level' in member else ''
+            lines.append(f"{slot}. {member['species_id']}: {' / '.join(moves)}; IVs: {member.get('ivs', 'source reference')}{level}")
         lines.extend(['Frozen policy: ' + row['frozen_policy'],
                       'Ideal battery bounds: ' + str(row['ideal_utility_bounds'])])
         for profile in row['profiles']:

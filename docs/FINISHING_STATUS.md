@@ -15,6 +15,12 @@ the shared engine. Exact requests, complete evaluated results, concise summaries
 coverage and dependency hashes are saved. Unusual source typings/loadouts can be
 queried without battles. Scores never remove untested species/combinations.
 
+The [ready-specimen workflow](READY_COLLECTION.md) searches explicitly supplied
+current equipment/IV/CP/level profiles directly with the shared evaluator. It
+derives missing effective level only from a unique pinned-source CP/IV match,
+retains unknown/conflicting inputs, applies no upgrades and supports frozen
+holdout. Future acquisition/resource/investment optimization remains open.
+
 The [charged-move strategy workflow](CHARGE_STRATEGIES.md) separates equipment
 from static move-use commitments, exhausts up to 27 per-member subset masks
 under declared named policies, and retains all cells/fixed-policy regressions.
@@ -57,7 +63,7 @@ bugs from unresolved implementation and empirical acceptance work.
 | Decisions under hidden information | Versioned observation/history; feasible energy/backline/move beliefs; legal action lookahead and adaptive bait/shield/catch/pivot/endgame behavior; connect existing evidence models | Source/chronological held-out calibration, abstention on sparse/unseen contexts; no oracle leakage |
 | Own-player execution | Initial missed throw/shield/switch and fixed throw-delay paired comparison shipped; counting/wrong-move/forced-replacement/latency/complexity models, recovery and practical policy optimization remain | Real execution evidence before claiming measured error rates, difficulty or personal skill |
 | Strategic search and useful plans | Wider measured joint team/move/order/contingent-policy optimization, opponent countersearch, execution/robustness frontier and scenario-backed failure/recovery playbooks | Exhaustive tractable references/declared baselines, later holdouts and independent prospective outcomes |
-| Teams actually buildable | Exact specimen/IV/CP/equipped-move and acquisition/resource constraints during separate feasible generation/evaluation | Explicit current supplied specimens/resources and actual legal access; unknown stays unknown |
+| Teams actually buildable | Exact supplied ready-profile generation/evaluation shipped; future acquisition/resource/upgrade constraints and cost/performance tradeoffs remain | Explicit current supplied specimens/resources and actual legal access; unknown stays unknown |
 | Supported/durable engine | Full nested result/error schemas, early eligibility preflight, initial durable API job/history/resume/export/delete shipped; selected-team/collection persistence, cross-version migration and supported-platform release checks remain | Real restart/cancellation/migration/rollback and portability checks; physical Android/browser checks for advertised delivery |
 
 These are planned core work, not optional future features or cosmetic interface

@@ -55,6 +55,8 @@ def satisfies(team, original, anchors, locks):
             return False
         if "ivs" in anchor and build.ivs != tuple(anchor["ivs"]):
             return False
+        if "level" in anchor and build.level != anchor["level"]:
+            return False
     return True
 
 
@@ -146,10 +148,12 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
                 raise ValueError("initial_teams must be distinct")
             allowed = {row["species_id"] for row in pool[1] if row["modelable_loadouts"]} | {a["species_id"] for a in request.get("anchors", [])}
             ivs = {a["species_id"]: tuple(a["ivs"]) for a in request.get("anchors", []) if "ivs" in a}
+            levels = {a["species_id"]: a["level"] for a in request.get("anchors", []) if "level" in a}
             cpms = load_reference_cpm()
             for team in seeds_teams:
                 if (not satisfies(team, team, request.get("anchors", []), []) or
-                        any(b.species_id not in allowed or b.ivs != ivs.get(b.species_id) for b in team)):
+                        any(b.species_id not in allowed or b.ivs != ivs.get(b.species_id) or
+                            b.level != levels.get(b.species_id) for b in team)):
                     raise ValueError("initial_teams must satisfy the declared pool, anchors and IV assumptions")
                 try:
                     for build in team:

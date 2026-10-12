@@ -124,3 +124,25 @@ battle cells. Holdout/guided-holdout/execution endpoints accept exactly one
 `discovery` object or `discovery_job_id` with `request`. See
 [DURABLE_JOBS](DURABLE_JOBS.md) for state/schema, writer lease, crash recovery,
 read-only CLI exports and remaining migration/collection scope.
+
+## Exact current stat/equipment profiles
+
+A build may include `level` with explicit `ivs`: a finite half-level in 1..50.
+The adapter uses those exact current stats rather than powering up to the cap.
+Without `level`, existing explicit-IV best-legal-level and reference-IV behavior
+remains. Review move edits and frozen evaluation preserve an explicit level.
+
+Single-pass `experiment` search requests may include `candidate_builds`, an
+array of 1..5000 distinct exact source builds. This pool is never expanded into
+other source moves/stat profiles. If `candidate_species` is supplied, every
+explicit build must be inside it. Exact anchors must match pool equipment and
+any supplied IV/level constraints. Unsupported builds fail before scored cells.
+The full pool is retained in the request fingerprint; coverage identifies its
+exact-profile basis. This field is rejected by review, adaptive and guided
+schemas. It does not establish ownership, readiness or live legality by itself.
+
+[READY_COLLECTION](READY_COLLECTION.md) prepares this ordinary request from an
+explicitly supplied ready roster and retains the original facts, specimen IDs,
+current CP checks and diagnostics. Its scoring replays through Python, saved
+CLI and authenticated `/api/team-builder` using version 1 `kind: experiment`.
+The specimen preparation is currently a separate CLI/Python workflow.

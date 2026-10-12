@@ -133,6 +133,12 @@ ideal inputs versus hypothetical missed throws/shields/switches and delayed thro
 The comparison preserves every team and complete paired traces. Rates remain
 explicit assumptions; personal skill and human error rates are not inferred.
 
+For an explicitly supplied ready collection, [current-specimen search](docs/READY_COLLECTION.md)
+evaluates actual equipped moves, IVs, CP and effective levels directly. It
+preserves missing-input diagnostics and supports frozen holdout evaluation.
+Global discovery remains independent; future investment/resource planning is
+still unfinished.
+
 The [October 12 source review](docs/SOURCE_REVIEW_2026-10-12.md) records the
 Zoroark/Sucker Punch update, exact snapshot hashes, event-specific access
 provenance and rollback. Current move possession and TM access remain separate

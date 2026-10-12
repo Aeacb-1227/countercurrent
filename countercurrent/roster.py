@@ -9,6 +9,7 @@ from datetime import date
 from io import StringIO
 import csv
 import json
+from math import isfinite
 
 OWNERSHIP = frozenset({"owned_confirmed", "owned_form_unresolved",
                        "not_owned_confirmed", "ownership_unknown"})
@@ -43,6 +44,7 @@ class Specimen:
     cp: int | None = None
     best_buddy: bool | None = None
     source_ref: str = ""
+    level: float | None = None
 
     def __post_init__(self):
         if not all(isinstance(x,str) and x.strip() for x in (self.specimen_id,self.species_id)):
@@ -59,6 +61,12 @@ class Specimen:
             raise ValueError("Charged move slots must contain at most two unique moves")
         if self.ivs is not None and (type(self.ivs) not in (tuple, list) or len(self.ivs)!=3 or any(type(x) is not int or not 0<=x<=15 for x in self.ivs)):
             raise ValueError("Invalid explicit IVs")
+        if self.ivs is not None:
+            object.__setattr__(self, "ivs", tuple(self.ivs))
+        if self.level is not None and (type(self.level) not in (int, float) or
+                not isfinite(self.level) or not 1 <= self.level <= 55 or
+                self.level * 2 != int(self.level * 2)):
+            raise ValueError("Effective specimen level must be a finite half-level in 1..55")
         if self.cp is not None and (type(self.cp) is not int or self.cp<10):
             raise ValueError("Invalid exact CP")
         if self.build_ready is not None and type(self.build_ready) is not bool:
@@ -77,6 +85,11 @@ class Roster:
     specimens: tuple[Specimen, ...] = ()
 
     def __post_init__(self):
+        for field, record_type in (("flags", RosterFlag), ("specimens", Specimen)):
+            records = getattr(self, field)
+            if type(records) not in (list, tuple) or any(not isinstance(x, record_type) for x in records):
+                raise ValueError("Roster " + field + " must be an array of typed records")
+            object.__setattr__(self, field, tuple(records))
         if len({x.species_id for x in self.flags})!=len(self.flags):
             raise ValueError("Conflicting duplicate species ownership flags")
         if len({x.specimen_id for x in self.specimens})!=len(self.specimens):
