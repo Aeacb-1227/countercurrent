@@ -11,7 +11,7 @@ from .experiment_cache import dependencies
 from .search_proposals import proposal_strategy
 from .experiments import (check_cancelled, count, experiment_request, obj,
                           search_candidates, source_pool, team_json)
-from .rulesets import ruleset_preflight
+from .rulesets import preflight_own_forms, ruleset_preflight
 
 
 def guided_request(catalog, payload, *, cache=None, progress=None, cancelled=None):
@@ -22,7 +22,8 @@ def guided_request(catalog, payload, *, cache=None, progress=None, cancelled=Non
     request = deepcopy(payload["experiment"])
     if type(request) is not dict or "scenarios" in request:
         raise ValueError("Guided search supplies its own declared synthetic scenarios")
-    ruleset_preflight(request)
+    ruleset_preflight(request, catalog=catalog)
+    preflight_own_forms(catalog, request)
     rounds = count(payload.get("rounds", 3), 1, 10, "rounds")
     beam = count(payload.get("beam_width", 3), 1, 20, "beam_width")
     deps = dependencies(catalog)
@@ -51,7 +52,7 @@ def sample_opponents(catalog, settings, *, cancelled=None):
     seed = count(settings.get("scenario_seed", 1701), 0, 2**31 - 1, "scenario_seed")
     check_cancelled(cancelled)
     scope = settings.get("experiment", settings)
-    ruleset = ruleset_preflight(scope)
+    ruleset = ruleset_preflight(scope, catalog=catalog)
     pool = source_pool(catalog, cancelled=cancelled, eligibility=ruleset["eligibility_mode"])
     opponents, coverage = search_candidates(catalog, {"max_candidates": count_requested,
         "search_seed": seed, "eligibility_mode": ruleset["eligibility_mode"]}, prepared_pool=pool, cancelled=cancelled)

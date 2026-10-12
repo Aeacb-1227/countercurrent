@@ -27,7 +27,7 @@ def _prepare(catalog, request):
         {'schema_version', 'format_id', 'team', 'restricted_charged_moves', 'scenarios'})
     if type(request['schema_version']) is not int or request['schema_version'] != 1:
         raise ValueError('Charge-strategy request schema_version must be 1')
-    ruleset = ruleset_preflight(request)
+    ruleset = ruleset_preflight(request, catalog=catalog)
     if type(request.get('cp_cap', 1500)) is not int or request.get('cp_cap', 1500) != 1500:
         raise ValueError('Only the 1500-CP research adapter is supported')
     team = parse_team(catalog, request['team'])

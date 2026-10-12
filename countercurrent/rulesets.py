@@ -17,7 +17,7 @@ def eligibility_mode(request):
     return mode
 
 
-def ruleset_preflight(request):
+def ruleset_preflight(request, *, catalog=None):
     if type(request) is not dict:
         raise ValueError("Battle rules require a request object")
     label = request.get("format_id")
@@ -31,7 +31,11 @@ def ruleset_preflight(request):
     tokens = set(re.findall(r"[a-z0-9]+", label.lower()))
     unsupported = tokens & {"ultra", "master", "little", "mega", "willpower", "retro", "fantasy", "cup"}
     compact = "".join(re.findall(r"[a-z0-9]+", label.lower()))
-    if unsupported or any(compact.startswith(x) for x in ("ultraleague", "masterleague", "littlecup", "greatmega", "greatleaguemega")):
+    source_cups = {"".join(re.findall(r"[a-z0-9]+", cup["name"].lower()))
+                   for cup in (catalog.raw.get("cups", []) if catalog is not None else [])
+                   if type(cup) is dict and type(cup.get("name")) is str and cup["name"] not in {"all", "custom", "gobattleleague"}}
+    if (unsupported or compact in source_cups or tokens & source_cups or
+            any(compact.startswith(x) for x in ("ultraleague", "masterleague", "littlecup", "greatmega", "greatleaguemega"))):
         raise ValueError("Unsupported format rules: " + label +
                          "; this adapter models ordinary Great League only. "
                          "Use an explicit ordinary research label for hypothetical probes.")
@@ -54,6 +58,27 @@ def require_released(catalog, species_ids, mode, *, context):
     if rejected:
         raise ValueError(context + " contains source-unreleased forms: " + ", ".join(rejected) +
                          "; use eligibility_mode=source_all only for explicit research")
+
+
+def preflight_own_forms(catalog, request):
+    """Reject unsupported declared releases before independent opponent sampling."""
+    mode = eligibility_mode(request)
+    sections = []
+    for field in ("anchors", "team"):
+        if field in request:
+            sections.append((field, request[field]))
+    if "alternatives" in request:
+        if type(request["alternatives"]) is not list:
+            raise ValueError("alternatives must be an array of exact teams")
+        sections.extend(("alternative", team) for team in request["alternatives"])
+    for context, members in sections:
+        if type(members) is not list:
+            raise ValueError(context + " must be an array of source members")
+        for member in members:
+            if (type(member) is not dict or type(member.get("species_id")) is not str or
+                    member["species_id"] not in catalog.species):
+                raise ValueError(context + " requires exact source species/forms")
+        require_released(catalog, [m["species_id"] for m in members], mode, context=context)
 
 
 def filter_pool(catalog, pool, mode):

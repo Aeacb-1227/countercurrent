@@ -80,8 +80,11 @@ analysis. [docs/CHARGE_STRATEGIES.md](docs/CHARGE_STRATEGIES.md) documents the
 full equipped team, restricted move-use comparator, exhaustive nonempty masks
 and fixed-policy paired changes. Every strategy is retained; one commitment
 is selected across the complete battery. A fixed-policy loss after adding a
-move does not prove weaker optimal equipment. Normal search does not yet
-optimize these masks, and finite-policy exactness is not optimal human play.
+move does not prove weaker optimal equipment. Native searches can set `charge_strategy_mode: all_subsets` to jointly select
+static move-use masks and named policies with team candidates. Budgets include
+all strategies, and holdout/execution freeze the selected commitment. See
+[docs/JOINT_CHARGE_SEARCH.md](docs/JOINT_CHARGE_SEARCH.md). Finite-policy exactness
+is not optimal human play.
 
 Saved API jobs survive restart. Read/list/export them with
 `python -m countercurrent.job_history --data-dir <private directory>`; see
@@ -96,3 +99,9 @@ The current output is a bounded experimental shortlist. It is not a validated la
 Read [docs/CHATGPT_RUNBOOK.md](docs/CHATGPT_RUNBOOK.md) for normal execution and [docs/ENGINE_API.md](docs/ENGINE_API.md) for the request contract. For development, read [docs/COMPLETION_PLAN.md](docs/COMPLETION_PLAN.md) and current checkpoints in [START_HERE_COUNTERCURRENT.md](START_HERE_COUNTERCURRENT.md), preserve already-working features, and run tests appropriate to changes. Full core tests use `python -m unittest discover -s tests`; research and frontend commands are in `.github/workflows/ci.yml`.
 
 If a run rejects an invalid battle cache, preserve it and choose a fresh private `--db` and output directory; do not delete or regrade rows silently. [docs/BATTLE_RESULT_INTEGRITY.md](docs/BATTLE_RESULT_INTEGRITY.md) explains semantic checks and private source/input snapshots. Caller changes need a new run; disk-code changes need restarting Python.
+
+Roster and selected-team persistence use `python -m countercurrent.workspace_state`
+and authenticated workspace API operations; see [docs/DURABLE_WORKSPACE.md](docs/DURABLE_WORKSPACE.md).
+Only load a supplied/explicitly requested collection. Saved selections remain
+historical and require current reevaluation; storage is not proof of ownership
+or live legality beyond the supplied facts.

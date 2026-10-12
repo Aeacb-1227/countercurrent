@@ -29,7 +29,9 @@ holdout. Future acquisition/resource/investment optimization remains open.
 The [charged-move strategy workflow](CHARGE_STRATEGIES.md) separates equipment
 from static move-use commitments, exhausts up to 27 per-member subset masks
 under declared named policies, and retains all cells/fixed-policy regressions.
-Normal search integration and contingent planning remain open.
+Joint static mask selection is now available in normal search, benchmarks and
+ready-specimen requests, with frozen holdout/execution. Contingent planning and
+calibration remain open. See [joint charge search](JOINT_CHARGE_SEARCH.md).
 
 The [paired execution workflow](EXECUTION_SENSITIVITY.md) compares frozen teams
 and policies under ideal inputs versus explicitly hypothetical missed throws,
@@ -54,9 +56,10 @@ portability evidence, not a multi-platform or physical Android release claim.
 The [durable job/history workflow](DURABLE_JOBS.md) now preserves API requests,
 completed reports, progress/cancellation and dispatch across restarts. Interrupted
 runs support explicit dependency-matched linked attempts; old reports remain
-historical. Read/export/delete is available without a browser. Collection and
-selected-team persistence, cross-version migration and broader recovery gates
-remain. [GitHub issue triage](ISSUE_STATUS_2026-10-12.md) distinguishes reproduced
+historical. Read/export/delete is available without a browser. Explicit collection and selected-team persistence now survive refresh/restart
+with revision conflicts, preserved corruption diagnostics and CLI/API
+import/export/clear. Cross-version migration and broader recovery gates remain.
+See [durable workspace](DURABLE_WORKSPACE.md). [GitHub issue triage](ISSUE_STATUS_2026-10-12.md) distinguishes reproduced
 bugs from unresolved implementation and empirical acceptance work.
 
 The [integrity checkpoint](BATTLE_RESULT_INTEGRITY.md) now validates cached/fresh cell semantics and isolates scoring source/input/frozen-profile snapshots. CI confirmed all 829 tests and seven offline workflows after recovery and merge. This prevents malformed scores and caller-alias cache/provenance corruption, while the independent empirical gates remain open.
@@ -71,7 +74,7 @@ The [integrity checkpoint](BATTLE_RESULT_INTEGRITY.md) now validates cached/fres
 | Own-player execution | Initial missed throw/shield/switch and fixed throw-delay paired comparison shipped; counting/wrong-move/forced-replacement/latency/complexity models, recovery and practical policy optimization remain | Real execution evidence before claiming measured error rates, difficulty or personal skill |
 | Strategic search and useful plans | Wider measured joint team/move/order/contingent-policy optimization, opponent countersearch, execution/robustness frontier and scenario-backed failure/recovery playbooks | Exhaustive tractable references/declared baselines, later holdouts and independent prospective outcomes |
 | Teams actually buildable | Exact supplied ready-profile generation/evaluation shipped; future acquisition/resource/upgrade constraints and cost/performance tradeoffs remain | Explicit current supplied specimens/resources and actual legal access; unknown stays unknown |
-| Supported/durable engine | Full nested result/error schemas, early eligibility preflight, initial durable API job/history/resume/export/delete shipped; selected-team/collection persistence, cross-version migration and supported-platform release checks remain | Real restart/cancellation/migration/rollback and portability checks; physical Android/browser checks for advertised delivery |
+| Supported/durable engine | Full nested result/error schemas, early eligibility preflight, initial durable API job/history/resume/export/delete shipped; selected-team/collection persistence shipped; cross-version migration and supported-platform release checks remain | Real restart/cancellation/migration/rollback and portability checks; physical Android/browser checks for advertised delivery |
 
 These are planned core work, not optional future features or cosmetic interface
 changes. Passing automated tests establishes software behavior under fixtures;

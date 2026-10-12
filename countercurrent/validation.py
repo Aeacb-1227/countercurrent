@@ -16,6 +16,7 @@ from .catalog import Catalog
 from .experiment_cache import ExperimentCache, dependencies, digest
 from .experiments import count, experiment_request, obj, parse_scenarios, parse_team, policy_names, team_json, text_id
 from .rulesets import ruleset_preflight
+from .strategy_space import mask_json, validate_allowlists
 
 
 def freeze_discovery(catalog, discovery):
@@ -26,7 +27,7 @@ def freeze_discovery(catalog, discovery):
     request = discovery.get("request")
     if type(request) is not dict or discovery.get("run_id") != digest({"request": request, "dependencies": discovery["dependencies"]}):
         raise ValueError("Discovery request fingerprint does not match")
-    ruleset = ruleset_preflight(request)
+    ruleset = ruleset_preflight(request, catalog=catalog)
     if type(discovery.get("results")) is not list or not discovery["results"]:
         raise ValueError("Discovery contains no candidate results")
     frozen = []
@@ -39,7 +40,16 @@ def freeze_discovery(catalog, discovery):
         if row["best_tested_policy"] not in request.get("own_policies", ["protect_cheap", "bank_then_throw"]):
             raise ValueError("Frozen policy was not in the discovery battery")
         seen.add(identity)
-        frozen.append({"team_id": identity, "team": row["team"], "policy": row["best_tested_policy"]})
+        saved = {"team_id": identity, "team": row["team"], "policy": row["best_tested_policy"]}
+        if "best_tested_charge_allowlists" in row:
+            allowed = validate_allowlists(team, row["best_tested_charge_allowlists"])
+            sid = digest({"policy": row["best_tested_policy"], "charge_allowlists": mask_json(allowed)})
+            if (row.get("best_tested_strategy_id") != sid or not any(
+                    s.get("strategy_id") == sid and s.get("policy") == row["best_tested_policy"] and
+                    s.get("charge_allowlists") == mask_json(allowed) for s in row.get("strategy_results", []))):
+                raise ValueError("Frozen move-use strategy was not in the declared discovery results")
+            saved["charge_allowlists"] = mask_json(allowed)
+        frozen.append(saved)
     return {"discovery_run_id": discovery["run_id"], "dependencies": discovery["dependencies"],
             "teams": frozen, "original_team_id": discovery.get("original_team_id"),
             "training_scenarios": request["scenarios"], "format_id": request["format_id"],
@@ -120,7 +130,8 @@ def evaluate_frozen(catalog, discovery, request, *, cache=None, progress=None, c
         if cancelled is not None and cancelled():
             raise InterruptedError("Holdout cancelled")
         result = experiment_request(catalog, {**request, "mode": "review", "team": row["team"],
-                                    "alternatives": [], "max_candidates": 1, "own_policies": [row["policy"]]},
+                                    "alternatives": [], "max_candidates": 1, "own_policies": [row["policy"]],
+                                    **({"charge_allowlists": row["charge_allowlists"]} if "charge_allowlists" in row else {})},
                                     cache=cache, cancelled=cancelled,
                                     progress=(lambda done, total, index=index:
                                               progress(index * total + done, planned)) if progress else None)

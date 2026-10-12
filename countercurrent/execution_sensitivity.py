@@ -73,6 +73,7 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
     for frozen_row in frozen['teams']:
         own = parse_team(catalog, frozen_row['team'])
         policy = frozen_row['policy']
+        allowed = frozen_row.get('charge_allowlists')
         ideal, disturbed = [], {identity: [] for identity, _ in profiles}
         deltas, examples = {identity: [] for identity, _ in profiles}, {identity: [] for identity, _ in profiles}
         for (sid, opponent, weight, basis), opponent_policy, game_seed, tie in product(
@@ -81,6 +82,8 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
             base_key = {'dependencies': deps, 'own': frozen_row['team'],
                         'opponent': [b.json() for b in opponent], 'pa': policy, 'pb': opponent_policy,
                         'seed': game_seed, 'tie': tie, 'cap': cap}
+            if allowed is not None and allowed != [list(b.charged_moves) for b in own]:
+                base_key['charge_allowlists'] = allowed
             def cell(profile=None, execution_seed=0):
                 nonlocal done
                 check_cancelled(cancelled)
@@ -91,7 +94,8 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
                 value = cached_battle_result(cache, identity, max_turns=cap)
                 if value is None:
                     value = battle_cell(catalog, own, opponent, policy, opponent_policy,
-                        game_seed, tie, cap, cpms, execution_profile=profile, execution_seed=execution_seed)
+                        game_seed, tie, cap, cpms, execution_profile=profile, execution_seed=execution_seed,
+                        **({'charge_allowlists': tuple(tuple(moves) for moves in allowed)} if allowed is not None else {}))
                     validate_battle_result(value, max_turns=cap)
                     if cache is not None:
                         cache.put(identity, value)
@@ -133,6 +137,8 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
         rows.append({'team_id': frozen_row['team_id'], 'team': frozen_row['team'],
                      'frozen_policy': policy, 'ideal_utility_bounds': _bounds(ideal),
                      'ideal_cells': ideal, 'profiles': profile_rows})
+        if allowed is not None:
+            rows[-1]['frozen_charge_allowlists'] = deepcopy(allowed)
     if dependencies(catalog) != deps:
         raise ValueError('Dependencies changed during execution sensitivity')
     return {'status': 'paired_hypothetical_own_execution_sensitivity',

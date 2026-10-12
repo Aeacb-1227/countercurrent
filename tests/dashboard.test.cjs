@@ -206,3 +206,39 @@ test('automatic frozen evaluation chooses a new fixed opponent seed without oppo
   assert.equal(submitted.request.scenario_seed,1702);
   assert.equal(submitted.request.scenarios,undefined);
 });
+
+test('workspace restore reloads saved roster and historical selections', async () => {
+  const h=harness(async()=>({ok:true,json:async()=>({sections:{roster:{status:'available',revision:3,value:{flags:[{species_id:'quagsire',ownership_state:'owned_confirmed'}],specimens:[]}},teams:{status:'available',revision:2,value:[{team_id:'saved',team:[]}]}}})}));
+  h.run('renderRoster=()=>{};renderSavedTeams=()=>{}');
+  await h.run('restoreWorkspace()');
+  assert.equal(h.run('ownedRoster.flags[0].species_id'),'quagsire');
+  assert.equal(h.run('savedTeams[0].team_id'),'saved');
+  assert.equal(h.run('workspaceRevisions.roster'),3);
+});
+
+test('failed local roster save preserves displayed ownership and revision', async () => {
+  const h=harness(async()=>({ok:false,json:async()=>({error:'Workspace changed in another tab'})}));
+  h.run('ownedRoster={flags:[{species_id:"quagsire"}],specimens:[]};workspaceRevisions.roster=3;renderRoster=()=>{}');
+  await assert.rejects(h.run('updateRoster({flags:[],specimens:[]})'),/another tab/);
+  assert.equal(h.run('ownedRoster.flags[0].species_id'),'quagsire');
+  assert.equal(h.run('workspaceRevisions.roster'),3);
+  assert.equal(h.run('workspaceBusy'),false);
+});
+
+test('overlapping local saves cannot silently overwrite one another', async () => {
+  let finish,requests=0;
+  const h=harness(async()=>{requests++;return new Promise(resolve=>{finish=()=>resolve({ok:true,json:async()=>({revision:1,value:{flags:[],specimens:[]}})});});});
+  h.run('workspaceRevisions.roster=0');
+  const pending=h.run('saveWorkspace("roster",{flags:[],specimens:[]})');
+  await assert.rejects(h.run('saveWorkspace("roster",{flags:[],specimens:[]})'),/already in progress/);
+  assert.equal(requests,1);finish();await pending;
+  assert.equal(h.run('workspaceBusy'),false);
+});
+
+test('corrupt stored roster cannot become an editable empty replacement', async () => {
+  const h=harness(async()=>({ok:true,json:async()=>({sections:{roster:{status:'unavailable',revision:null,value:null,error:'checksum mismatch'},teams:{status:'available',revision:0,value:[]}}})}));
+  h.run('renderRoster=()=>{};renderSavedTeams=()=>{}');
+  await h.run('restoreWorkspace()');
+  await assert.rejects(h.run('saveWorkspace("roster",{flags:[],specimens:[]})'),/Reload/);
+  assert.equal(h.run('workspaceRevisions.roster'),null);
+});

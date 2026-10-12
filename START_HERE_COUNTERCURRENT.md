@@ -1,5 +1,7 @@
 # START HERE — Countercurrent project handoff
 
+**October 12 completion/bug-fix continuation:** [PR #86](https://github.com/Aeacb-1227/countercurrent/pull/86) fixes format/rules contradictions and source-release scope, retains every scored cell, connects static move-use commitments to joint search and frozen holdout/execution, and persists explicit rosters/selected teams with revision-safe local storage. See [completion checkpoint](docs/COMPLETION_CHECKPOINT_2026-10-12.md), [ruleset preflight](docs/RULESET_PREFLIGHT.md), [joint charge search](docs/JOINT_CHARGE_SEARCH.md) and [durable workspace](docs/DURABLE_WORKSPACE.md). Original contingent-strategy, future investment, independent mechanics/human/current-opponent evidence and supported-device acceptance work remain open.
+
 Fresh-checkout follow-up: a Git archive passed the five offline capability/source/scenario/saved-review-holdout/execution workflows on Python 3.12/Linux. Reproduce with `python scripts/offline_smoke.py`. Outputs are temporary fictional fixtures; no browser, credentials, external network or personal files are needed. Cross-platform and physical Android delivery remain open.
 
 ## Latest verified checkpoint: cache and run-input integrity

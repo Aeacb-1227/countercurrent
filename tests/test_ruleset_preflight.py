@@ -19,7 +19,7 @@ class RulesetPreflightTests(unittest.TestCase):
         cls.pool = source_pool(cls.catalog, cls.forms)
 
     def test_contradictory_formats_fail_before_source_enumeration_or_battles(self):
-        for label in ('ultra', 'Master League', 'great-mega', 'great_mega', 'little', 'retro', 'Fantasy Cup'):
+        for label in ('ultra', 'Master League', 'great-mega', 'great_mega', 'little', 'retro', 'Fantasy Cup', 'UltraLeague', 'cauldron', 'catch', 'trail-hypothesis'):
             raw = request(); raw['format_id'] = label
             with self.subTest(label=label), patch('countercurrent.experiments.battle_cell') as battle:
                 with self.assertRaisesRegex(ValueError, 'Unsupported format'):
@@ -97,3 +97,13 @@ class RulesetPreflightTests(unittest.TestCase):
         later['eligibility_mode']='source_released'
         with self.assertRaisesRegex(ValueError,'match discovery'):
             evaluate_frozen(self.catalog,parent,later)
+
+
+class GuidedReleasePreflightTests(unittest.TestCase):
+    def test_unreleased_own_anchor_fails_before_generating_opponents(self):
+        catalog=Catalog.pinned()
+        payload={'experiment':{'mode':'search','format_id':'great-hypothesis','anchors':[{'species_id':'manaphy'}]}}
+        with patch('countercurrent.guided_search.source_pool') as pool:
+            with self.assertRaisesRegex(ValueError,'source-unreleased'):
+                guided_request(catalog,payload)
+            pool.assert_not_called()

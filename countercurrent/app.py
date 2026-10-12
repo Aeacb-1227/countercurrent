@@ -40,6 +40,7 @@ from .team_roster_overlay import overlay_request, roster_diagnostics
 from .today_log import LoggedBattle, _private_path, append_battle, personal_report, read_log
 from .trait_index import search_traits, trait_definitions
 from .validation import evaluate_frozen
+from .workspace_state import WorkspaceStore
 
 ASSETS = Path(__file__).resolve().parent / "web"
 
@@ -272,6 +273,11 @@ class Application:
     def call(self, route, payload):
         if self.closed:
             raise ValueError("Countercurrent server is shutting down")
+        if route == "/api/workspace-save":
+            obj(payload, {"kind", "value", "expected_revision"}, {"kind", "value", "expected_revision"})
+            with self.lock:
+                return WorkspaceStore(self.data_dir / "workspace.sqlite3").save(payload["kind"], payload["value"],
+                    expected_revision=payload["expected_revision"], catalog=self.catalog)
         if route in {"/api/job-resume", "/api/job-delete"}:
             obj(payload, {"job_id"}, {"job_id"})
             return self.resume_job(payload["job_id"]) if route == "/api/job-resume" else self.delete_job(payload["job_id"])
@@ -406,6 +412,9 @@ def make_server(app, port=8765):
                     self.reply(200, app.status())
                 elif route == "/api/capabilities":
                     self.reply(200, capabilities(app.catalog))
+                elif route == "/api/workspace":
+                    with app.lock:
+                        self.reply(200, WorkspaceStore(app.data_dir / "workspace.sqlite3").read_all())
                 elif route == "/api/jobs":
                     self.reply(200, app.job_history())
                 elif route.startswith("/api/jobs/"):

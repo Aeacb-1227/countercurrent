@@ -124,3 +124,18 @@ class CoverageHistoryTests(unittest.TestCase):
             self.assertTrue((output/'batch-report.json').exists())
             self.assertTrue((output/'report.json').exists())
             self.assertEqual(json.loads((output/'manifest.json').read_text())['state'],'discovery_complete')
+
+class ExactBuildContinuationTests(unittest.TestCase):
+    def test_exact_candidate_pool_can_continue_without_becoming_review_input(self):
+        from countercurrent.experiments import experiment_request
+        from countercurrent.coverage_history import continuation_request,combine_discovery
+        from test_experiments import request,team
+        catalog=Catalog.pinned();raw=request();raw.update(mode='search',max_candidates=2,max_battles=50)
+        raw.pop('team');raw['candidate_builds']=team()
+        previous=experiment_request(catalog,raw)
+        effective=continuation_request(catalog,raw,previous)
+        current=experiment_request(catalog,effective)
+        combined=combine_discovery(catalog,current,previous,effective)
+        self.assertTrue(combined['results'])
+        self.assertNotIn('candidate_builds',combined['request'])
+        self.assertEqual(combined['discovery_history']['source_request']['candidate_builds'],raw['candidate_builds'])

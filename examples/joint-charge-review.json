@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "kind": "experiment",
+  "request": {
+    "format_id": "great-hypothesis",
+    "team": [
+      {
+        "species_id": "quagsire",
+        "fast_move": "MUD_SHOT",
+        "charged_moves": [
+          "ACID_SPRAY",
+          "EARTHQUAKE"
+        ]
+      },
+      {
+        "species_id": "melmetal",
+        "fast_move": "THUNDER_SHOCK",
+        "charged_moves": [
+          "ROCK_SLIDE"
+        ]
+      },
+      {
+        "species_id": "altaria",
+        "fast_move": "DRAGON_BREATH",
+        "charged_moves": [
+          "SKY_ATTACK"
+        ]
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "fictional-mirror",
+        "basis": "hypothesis",
+        "team": [
+          {
+            "species_id": "quagsire",
+            "fast_move": "MUD_SHOT",
+            "charged_moves": [
+              "ACID_SPRAY",
+              "EARTHQUAKE"
+            ]
+          },
+          {
+            "species_id": "melmetal",
+            "fast_move": "THUNDER_SHOCK",
+            "charged_moves": [
+              "ROCK_SLIDE"
+            ]
+          },
+          {
+            "species_id": "altaria",
+            "fast_move": "DRAGON_BREATH",
+            "charged_moves": [
+              "SKY_ATTACK"
+            ]
+          }
+        ]
+      }
+    ],
+    "own_policies": [
+      "protect_cheap",
+      "bank_then_throw",
+      "typed_pressure_protect"
+    ],
+    "opponent_policies": [
+      "protect_cheap",
+      "preserve_expensive"
+    ],
+    "seeds": [
+      0,
+      1
+    ],
+    "mode": "review",
+    "ruleset_id": "ordinary_great_1500_v1",
+    "eligibility_mode": "source_released",
+    "charge_strategy_mode": "all_subsets",
+    "alternatives": [],
+    "max_candidates": 1,
+    "max_battles": 1000
+  }
+}
