@@ -105,3 +105,9 @@ Implementation: [fa62051](https://github.com/Aeacb-1227/countercurrent/commit/fa
 | Shadow IV defaults ignore exact form | Machamp Shadow/Counter versus Wigglytuff/Charm yields 12/18 without override, 14/21 with Shadow enabled | Source-tag inference gives 14/21 by default; both sides and mixed form scans tested |
 
 Crash recovery uses a subprocess that exits without cleanup, then verifies lease release and interrupted queue state. Cancellation preserves completed battle cache cells. Corrupt history rows are isolated with diagnostics while raw data remain. Whole-store errors fail explicitly. Saved historical results do not gain current validity from remaining readable. Shadow modifiers affect ordinary damage only; reference CP/base stats/CMP remain unchanged. Windows lease code is implemented but not verified on Windows.
+
+## Charged equipment versus action strategy
+
+Implementation: [6630819](https://github.com/Aeacb-1227/countercurrent/commit/663081935780292cab7f070159a903c4782788db); 783 local tests and main CI pass. A synthetic nuke-only team wins, adding a cheap weak move makes the same fixed policy lose, and the inherited nuke-only action commitment reproduces the original winning trace with the additional move still equipped. A pinned-source Quagsire Earthquake/Acid Spray fixture also preserves negative fixed-policy paired changes. All-equipped masks preserve baseline events/states; single-move masks reproduce actual single-move cell outputs. Masks follow slots through switches and do not expose private opponent information. Every finite strategy and cell is saved; incomplete cells retain bounds.
+
+This is a new separate analysis, not replacement of ordinary search rankings. #83 remains open for integration and stronger contingent strategies. Equipment feasibility and acquisition costs are not inferred. No score is rewritten to hide a losing fixed policy or to exclude an untested species/team.
