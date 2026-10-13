@@ -175,6 +175,46 @@ class ExperimentTests(unittest.TestCase):
             anchored = next(b for b in candidate if b.species_id == "quagsire")
             self.assertEqual(anchored.charged_moves, ("AQUA_TAIL",))
 
+    def test_exact_torchic_ivs_leave_equipment_and_order_free(self):
+        from countercurrent.adaptive_search import satisfies
+        raw = {"candidate_species": ["torchic_shadow", "bronzor", "wynaut"],
+               "ruleset_id": "ordinary_little_500_v1", "format_id": "little-hypothesis", "max_candidates": 200,
+               "anchors": [{"species_id": "torchic_shadow", "ivs": [15, 15, 15]}]}
+        candidates, coverage = search_candidates(self.catalog, raw)
+        anchored = [next(b for b in t if b.species_id == "torchic_shadow") for t in candidates]
+        self.assertTrue(all(b.ivs == (15, 15, 15) for b in anchored))
+        self.assertEqual({b.fast_move for b in anchored}, {"EMBER", "SCRATCH"})
+        self.assertEqual(len({b.charged_moves for b in anchored}), 6)
+        self.assertEqual({next(i for i,b in enumerate(t) if b.species_id == "torchic_shadow")
+                          for t in candidates}, {0, 1, 2})
+        self.assertTrue(all(satisfies(t, t, raw["anchors"], []) for t in candidates))
+        self.assertIn("explicit_IV_anchors", coverage["iv_assumption"])
+        for invalid in ([16,15,15], [15,15], [True,15,15]):
+            raw["anchors"][0]["ivs"] = invalid
+            with self.assertRaisesRegex(ValueError, "IVs"):
+                search_candidates(self.catalog, raw)
+
+    def test_iv_only_anchor_respects_exact_equipment_pool_and_level_validation(self):
+        builds = team()
+        builds[0]['ivs'] = [15,15,15]
+        raw = {'candidate_builds': builds, 'max_candidates': 6,
+               'anchors': [{'species_id': 'quagsire', 'ivs': [15,15,15]}]}
+        candidates, _ = search_candidates(self.catalog, raw)
+        self.assertEqual(len(candidates), 6)
+        self.assertTrue(all(next(b for b in t if b.species_id == 'quagsire').json() == builds[0]
+                            for t in candidates))
+        raw['anchors'][0]['ivs'] = [0,15,15]
+        with self.assertRaisesRegex(ValueError, 'no modeled source loadout'):
+            search_candidates(self.catalog, raw)
+        raw.pop('candidate_builds')
+        raw['candidate_species'] = ['quagsire','melmetal','altaria']
+        raw['anchors'][0]['level'] = 10.25
+        with self.assertRaisesRegex(ValueError, 'half-level'):
+            search_candidates(self.catalog, raw)
+        raw['anchors'][0].pop('ivs')
+        with self.assertRaisesRegex(ValueError, 'requires IVs'):
+            search_candidates(self.catalog, raw)
+
     def test_search_exhausts_small_source_pool_exactly(self):
         # Known one-fast/one-charge toy source derived from real source values:
         # exactly 3 distinct species × one loadout, giving six team orders.

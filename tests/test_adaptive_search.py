@@ -70,6 +70,22 @@ class AdaptiveSearchTests(unittest.TestCase):
                          [r["best_tested_policy"] for r in held["results_in_frozen_discovery_order_not_test_ranked"]])
         self.assertFalse(held["policy_reselected_on_holdout"])
 
+    def test_iv_only_torchic_anchor_survives_move_and_order_refinement(self):
+        raw = dict(mode='search',format_id='little-hypothesis',
+                   ruleset_id='ordinary_little_500_v1',max_candidates=12,
+                   candidate_species=['torchic_shadow','bronzor','wynaut'],
+                   anchors=[dict(species_id='torchic_shadow',ivs=[15,15,15])],
+                   own_policies=['protect_cheap'],opponent_policies=['protect_cheap'],seeds=[0],
+                   scenarios=[dict(id='hypothetical',basis='hypothesis',team=[
+                       dict(species_id='bronzor',fast_move='TACKLE',charged_moves=['PAYBACK']),
+                       dict(species_id='wynaut',fast_move='COUNTER',charged_moves=['MIRROR_COAT']),
+                       dict(species_id='vulpix',fast_move='EMBER',charged_moves=['BODY_SLAM'])])])
+        result = optimize_request(self.catalog,dict(experiment=raw,rounds=3,beam_width=3))
+        self.assertEqual(result['optimization']['rounds_completed'],3)
+        for row in result['results']:
+            anchor=next(b for b in row['team'] if b['species_id']=='torchic_shadow')
+            self.assertEqual(anchor['ivs'],[15,15,15])
+
     def test_budget_rejection_and_cancellation_do_not_start_battles(self):
         payload = request()
         payload["experiment"]["max_battles"] = 1

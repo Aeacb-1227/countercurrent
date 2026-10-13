@@ -313,6 +313,8 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
         obj(row, {"species_id", "fast_move", "charged_moves", "ivs", "level", "slot", "lock_moves"}, {"species_id"})
         if type(row.get("lock_moves", False)) is not bool:
             raise ValueError("lock_moves must be an explicit boolean")
+        if "level" in row and "ivs" not in row:
+            raise ValueError("Explicit level requires IVs")
         sid = text_id(row["species_id"])
         if sid in catalog.species:
             require_released(catalog, [sid], release_mode, context="Anchor")
@@ -324,9 +326,10 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
         anchor_dex.append(dex)
         if sid not in {c["species_id"] for c in census}:
             raise ValueError("An anchor is outside candidate_species")
-        if "ivs" in row or "level" in row or row.get("lock_moves") is True:
+        if row.get("lock_moves") is True or ({"fast_move", "charged_moves"} <= set(row) and
+                                               ("ivs" in row or "level" in row)):
             if not {"fast_move", "charged_moves"} <= set(row):
-                raise ValueError("IV anchors require an exact moveset")
+                raise ValueError("Locked move anchors require an exact moveset")
             build = parse_build(catalog, {k: v for k, v in row.items() if k not in {"slot", "lock_moves"}})
             modeled_member(catalog, build, cpms, ruleset=ruleset)
             options = ([b for b in groups.get(dex, ()) if b.species_id == sid and
@@ -342,6 +345,19 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
             options = [b for b in groups.get(dex, ()) if b.species_id == sid and
                        (row.get("fast_move") is None or b.fast_move == row["fast_move"]) and
                        set(charges) <= set(b.charged_moves)]
+            if "ivs" in row or "level" in row:
+                # Preserve a specimen independently of its move choice. Every
+                # generated equipment variant passes the ordinary build/stat
+                # validation, including exact-pool and cap constraints.
+                exact_options = []
+                for option in options:
+                    build = parse_build(catalog, {**option.json(),
+                        **{k: row[k] for k in ("ivs", "level") if k in row}})
+                    if "candidate_builds" in request and build != option:
+                        continue
+                    modeled_member(catalog, build, cpms, ruleset=ruleset)
+                    exact_options.append(build)
+                options = exact_options
         if not options:
             raise ValueError("Anchor has no modeled source loadout: " + sid)
         index = len(anchor_choices)
