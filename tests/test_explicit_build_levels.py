@@ -29,7 +29,7 @@ class ExplicitLevelTests(unittest.TestCase):
 
     def test_malformed_or_unanchored_levels_are_rejected(self):
         raw = {'species_id': 'quagsire', 'fast_move': 'MUD_SHOT', 'charged_moves': ['AQUA_TAIL'], 'ivs': [5, 10, 10]}
-        for level in (None, True, '10', 10.25, float('nan'), float('inf'), 50.5, 0):
+        for level in (None, True, '10', 10.25, float('nan'), float('inf'), 51.5, 0):
             with self.subTest(level=level), self.assertRaises(ValueError):
                 parse_build(self.catalog, {**raw, 'level': level})
         with self.assertRaises(ValueError):

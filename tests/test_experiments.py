@@ -72,14 +72,14 @@ class ExperimentTests(unittest.TestCase):
                              [(r["team_id"], r["best_tested_policy"]) for r in result["results"]])
             self.assertFalse(held["eligible_for_strategic_ranking"])
 
-    def test_special_form_explicitly_unresolved_not_excluded_opponent(self):
+    def test_supported_cramorant_opponent_resolves_without_omission(self):
         raw = request()
         raw["scenarios"][0]["team"][0] = {
             "species_id": "cramorant", "fast_move": "PECK", "charged_moves": ["FLY", "SURF"]}
         r = experiment_request(self.catalog, raw)
         self.assertEqual(r["battery_cells"], 4)
-        self.assertTrue(all(x["resolved_cells"] == 0 for x in r["results"]))
-        self.assertTrue(all(x["unresolved_reasons"] for x in r["results"]))
+        self.assertTrue(all(x["resolved_cells"] == x['total_cells'] for x in r["results"]))
+        self.assertTrue(all(not x["unresolved_reasons"] for x in r["results"]))
 
     def test_same_dex_forms_cannot_be_team_members(self):
         raw = team()
@@ -211,8 +211,8 @@ class ExperimentTests(unittest.TestCase):
                          sum(len(self.catalog.move_sets(s, include_one_charge_variants=True))
                              for s in ["mewtwo", "cramorant", "quagsire"]))
         cramorant = next(x for x in census if x["species_id"] == "cramorant")
-        self.assertEqual(cramorant["modelable_loadouts"], 0)
-        self.assertTrue(cramorant["exceptions"])
+        self.assertEqual(cramorant["modelable_loadouts"], 20)
+        self.assertFalse(cramorant["exceptions"])
 
     def test_submitted_team_locked_exact_slot_is_unchanged(self):
         raw = request()

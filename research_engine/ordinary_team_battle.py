@@ -27,10 +27,10 @@ else:
     )
 if __package__:
     from .scenario_policy_battery import Policy
-    from .observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_replacement, choose_matchup_replacement, choose_matchup_switch
+    from .observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_disguise_pressure, choose_replacement, choose_matchup_replacement, choose_matchup_switch
 else:
     from scenario_policy_battery import Policy
-    from observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_replacement, choose_matchup_replacement, choose_matchup_switch
+    from observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_disguise_pressure, choose_replacement, choose_matchup_replacement, choose_matchup_switch
 if __package__:
     from .special_mechanics_state import (
         AegislashFormStats, AegislashHandler, AegislashState,
@@ -174,19 +174,29 @@ def _policy_view(side: SideState, other: SideState, revealed_fast_type: str | No
                  charge_allowlists: tuple[tuple[str, ...], ...] | None = None) -> PolicyView:
     # Only current visible typing, public shields and previously observed fast
     # type cross this boundary. No hidden loadout, HP/IVs/energy or bench does.
-    if (any(m.special_state is not None for m in side.members)
-            or other.current.special_state is not None):
-        raise SpecialMechanicRequired("observable policy requires ordinary form states")
+    supported = (MimikyuState, CramorantState, MorpekoState)
+    if (any(m.special_state is not None and not isinstance(m.special_state, supported) for m in side.members)
+            or other.current.special_state is not None and not isinstance(other.current.special_state, supported)):
+        raise SpecialMechanicRequired("observable policy requires a supported public form state")
+    def charges(member, index):
+        equipped = tuple(move for move in member.charged if charge_allowlists is None or
+                         move.move_id in charge_allowlists[index])
+        if isinstance(member.special_state, MorpekoState) and member.special_state.form == 'hangry':
+            if any(move.move_id == 'AURA_WHEEL_ELECTRIC' for move in equipped) and member.aura_wheel_dark is None:
+                raise SpecialMechanicRequired('Morpeko Dark Aura Wheel move missing')
+            return tuple(member.aura_wheel_dark if move.move_id == 'AURA_WHEEL_ELECTRIC' else move
+                         for move in equipped)
+        return equipped
     return PolicyView(tuple(OwnMember(m.combatant.types, m.combatant.hp,
                                      m.combatant.max_hp, m.combatant.energy,
-                                     m.fast, tuple(move for move in m.charged
-                                                   if charge_allowlists is None or
-                                                   move.move_id in charge_allowlists[i]))
+                                     _fast(replace(side, active=i)), charges(m, i))
                       for i, m in enumerate(side.members)),
                       side.active,
                       other.current.combatant.types if other.current.combatant.hp > 0 else None,
                       other.shields,
-                      revealed_fast_type if other.current.combatant.hp > 0 else None)
+                      revealed_fast_type if other.current.combatant.hp > 0 else None,
+                      isinstance(other.current.special_state, MimikyuState)
+                      and not other.current.special_state.busted and other.current.combatant.hp > 0)
 
 
 def _charged_choice(side: SideState, policy: Policy,
@@ -205,10 +215,12 @@ def _charged_choice(side: SideState, policy: Policy,
         # Aegislash Blade and Shield forms can have different energy gains.
         if side.current.combatant.energy < max(m.energy_cost for m in charged) + fast_gain:
             return None
-    if policy.charge in {"typed_pressure", "bank_for_coverage"}:
+    if policy.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure"}:
         if view is None:
             raise ValueError("typed-pressure charge requires an observable policy view")
-        return choose_banked_charge(view) if policy.charge == "bank_for_coverage" else choose_charge(view)
+        chooser = (choose_banked_charge if policy.charge == 'bank_for_coverage' else
+                   choose_disguise_pressure if policy.charge == 'disguise_pressure' else choose_charge)
+        return chooser(view)
     return ready[0] if policy.charge == "cheap" else ready[-1]
 
 
@@ -226,6 +238,9 @@ def _shield(side: SideState, policy: Policy, incoming: Move, target: Combatant, 
         return False
     if policy.shield == "protect":
         return True
+    if policy.shield == 'disguise_first':
+        state = side.current.special_state
+        return not (isinstance(state, MimikyuState) and not state.busted)
     if policy.shield == "lethal":
         return ordinary_damage(attacker, target, incoming) >= target.hp
     raise ValueError("unknown shield policy")
@@ -259,7 +274,7 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
     if policy.switch == "catch" and _charged_choice(
             other, other_policy,
             _policy_view(other, side, charge_allowlists=other_charge_allowlists)
-            if other_policy.charge in {"typed_pressure", "bank_for_coverage"} else None,
+            if other_policy.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure"} else None,
             other_charge_allowlists[other.active] if other_charge_allowlists is not None else None) is not None:
         return options[0]
     if policy.switch == "sacrifice" and side.shields == 0:
@@ -366,8 +381,10 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
         actor = actor.replace_member(replace(actor.current, special_state=new_state))
     if shield:
         defender = replace(defender, shields=defender.shields - 1)
-    missile_note = f":missile={missile.damage}" if isinstance(state_defender, CramorantState) and missile else ""
-    return actor, defender, f"charge:{move.move_id}:damage={actual_damage}:shield={int(shield)}:effect={int(applied)}{missile_note}"
+    missile_note = f":missile={missile.damage}:missile_move={missile.move_id}" if isinstance(state_defender, CramorantState) and missile else ""
+    disguise_note = ':disguise_busted=1' if isinstance(state_defender, MimikyuState) and not state_defender.busted and defender.current.special_state.busted else ''
+    form_note = f':actor_form={actor.current.special_state.form}' if isinstance(state_actor, (MorpekoState, CramorantState)) else ''
+    return actor, defender, f"charge:{move.move_id}:damage={actual_damage}:shield={int(shield)}:effect={int(applied)}{missile_note}{disguise_note}{form_note}"
 
 
 def _fast_completions(a: SideState, b: SideState) -> tuple[SideState, SideState]:
@@ -399,8 +416,8 @@ def _validate_charge_allowlists(side: SideState, value):
                 any(type(mid) is not str for mid in row) or len(set(row)) != len(row)
                 for row in value)):
         raise ValueError("charge allowlists must be three nonempty tuples of distinct move IDs")
-    if any(m.special_state is not None for m in side.members):
-        raise SpecialMechanicRequired("charge allowlists require ordinary form states")
+    if any(m.special_state is not None and not isinstance(m.special_state, (MimikyuState, CramorantState, MorpekoState)) for m in side.members):
+        raise SpecialMechanicRequired("charge allowlists require a supported form state")
     for member, allowed in zip(side.members, value):
         if not set(allowed) <= {move.move_id for move in member.charged}:
             raise ValueError("charge allowlist contains a move not equipped in its member slot")
@@ -494,8 +511,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         phase("ready")
         if state_observer is not None:
             state_observer(a, b, turns)
-        va = view_a() if policy_a.charge in {"typed_pressure", "bank_for_coverage"} or policy_a.switch == "revealed_matchup" else None
-        vb = view_b() if policy_b.charge in {"typed_pressure", "bank_for_coverage"} or policy_b.switch == "revealed_matchup" else None
+        va = view_a() if policy_a.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure"} or policy_a.switch == "revealed_matchup" else None
+        vb = view_b() if policy_b.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure"} or policy_b.switch == "revealed_matchup" else None
         ca = _charged_choice(a, policy_a, va, charge_allowlists_a[a.active]
                              if charge_allowlists_a is not None else None) if not a.pending_fast else None
         cb = _charged_choice(b, policy_b, vb, charge_allowlists_b[b.active]

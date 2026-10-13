@@ -1,7 +1,8 @@
 """Versioned public request boundary around existing experimental engines."""
 from .experiment_cache import dependencies
 from .experiments import POLICIES, obj
-from .rulesets import ELIGIBILITY_MODES, RULESET_ID
+from .rulesets import ELIGIBILITY_MODES, RULESET_ID, RULESETS
+from .special_adapters import SUPPORTED_ENTRY_FORMS
 
 SCHEMA_VERSION = 1
 KINDS = ("experiment", "optimize", "guided")
@@ -52,6 +53,8 @@ def capabilities(catalog):
             "exhaustive_small_pool_search_quality_benchmark_cli": True,
             "source_typing_and_loadout_overlap_cli": True,
             "declared_opponent_evidence_ensembles": True,
+            "supported_special_entry_forms": sorted(SUPPORTED_ENTRY_FORMS),
+            "special_mechanics_validation": "reviewed_source_conformance_not_independent_game_parity",
             "uncertain_opponent_loadouts_and_backline_order": True,
             "family_separated_later_evidence_preparation": True,
             "paired_hypothetical_own_execution_sensitivity": True,
@@ -65,8 +68,9 @@ def capabilities(catalog):
             "exact_candidate_build_pool_kinds": ["experiment"],
             "adaptive_proposal_strategies": ["random", "mixed"], "default_adaptive_proposal_strategy": "random",
             "saved_finalist_refinement_cli": True,
-            "supported_cp_caps": [1500], "maximum_reference_level": 50,
-            "supported_ruleset_ids": [RULESET_ID], "eligibility_modes": list(ELIGIBILITY_MODES),
+            "supported_cp_caps": [500, 1500, 2500, None], "maximum_reference_level": 51,
+            'uncapped_master_reference': '15/15/15 at levels 50 and 51; at most one active boosted buddy',
+            "supported_ruleset_ids": list(RULESETS), "eligibility_modes": list(ELIGIBILITY_MODES),
             "default_eligibility_mode": "source_released", "format_ruleset_preflight": True,
             "policy_ids": sorted(POLICIES), "dependencies": dependencies(catalog),
             "catalog": {"species_forms": len(catalog.species), "moves": len(catalog.moves),

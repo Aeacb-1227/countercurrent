@@ -90,7 +90,7 @@ class EngineAdapterTests(unittest.TestCase):
                             self.assertEqual(result['interface'],{'request_schema_version':1,'kind':kind})
                             for field in ('run_id','request','results','dependencies','coverage'):
                                 self.assertEqual(result[field],python_result[field],field)
-                self.assertEqual(call_http('/api/capabilities')['supported_cp_caps'],[1500])
+                self.assertEqual(call_http('/api/capabilities')['supported_cp_caps'],[500,1500,2500,None])
                 bad=call_http('/api/experiment',{'experiment':raw,'rounds':2})
                 deadline=time.monotonic()+10
                 while True:

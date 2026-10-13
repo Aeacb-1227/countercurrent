@@ -14,6 +14,7 @@ from .experiment_cache import (ExperimentCache, cached_battle_result, dependenci
 from .experiments import (_LOADED_ENGINE_SHA256, _bounds, battle_cell, check_cancelled, count, obj,
                           parse_scenarios, parse_team, policy_names, text_id)
 from .validation import freeze_discovery
+from .rulesets import ruleset_preflight
 from research_engine.execution_inputs import ExecutionProfile
 
 
@@ -53,6 +54,7 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
     profiles, execution_seeds, budget = _profiles(request)
     frozen = freeze_discovery(catalog, discovery)
     native = discovery['request']
+    ruleset = ruleset_preflight(native, catalog=catalog)
     scenarios = parse_scenarios(catalog, frozen['training_scenarios'])
     opponent_policies = policy_names(native.get('opponent_policies', ['protect_cheap', 'preserve_expensive']))
     game_seeds = native.get('seeds', [0, 1])
@@ -81,7 +83,7 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
             check_cancelled(cancelled)
             base_key = {'dependencies': deps, 'own': frozen_row['team'],
                         'opponent': [b.json() for b in opponent], 'pa': policy, 'pb': opponent_policy,
-                        'seed': game_seed, 'tie': tie, 'cap': cap}
+                        'seed': game_seed, 'tie': tie, 'cap': cap, 'ruleset_id': ruleset['ruleset_id']}
             if allowed is not None and allowed != [list(b.charged_moves) for b in own]:
                 base_key['charge_allowlists'] = allowed
             def cell(profile=None, execution_seed=0):
@@ -94,7 +96,7 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
                 value = cached_battle_result(cache, identity, max_turns=cap)
                 if value is None:
                     value = battle_cell(catalog, own, opponent, policy, opponent_policy,
-                        game_seed, tie, cap, cpms, execution_profile=profile, execution_seed=execution_seed,
+                        game_seed, tie, cap, cpms, execution_profile=profile, execution_seed=execution_seed, ruleset=ruleset,
                         **({'charge_allowlists': tuple(tuple(moves) for moves in allowed)} if allowed is not None else {}))
                     validate_battle_result(value, max_turns=cap)
                     if cache is not None:

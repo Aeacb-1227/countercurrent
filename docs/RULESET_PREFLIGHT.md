@@ -1,57 +1,24 @@
-# Applied battle rules and source-release preflight
+# Explicit league and source eligibility
 
-Every scored experiment now reports `ruleset`, independently of its free-text
-`format_id`. The only supported adapter is `ordinary_great_1500_v1`: three
-Pokédex-distinct members, 1500 CP, levels through 50, one or two ordinary
-charged slots, and no verified Mega or exceptional-form state adapter.
+Choose battle scope with `ruleset_id`; free-text labels cannot substitute for rules.
 
-Known contradictory Ultra/Master/Little, Mega and limited-cup labels are rejected
-before battle execution. Ordinary hypothetical scenario labels remain usable;
-they do not choose a rules implementation or establish that a cup is active.
-The runner rejects unsupported `ruleset_id` and `cp_cap` values. Source-only
-journals and evidence records retain their original format identities.
+| Ruleset | CP limit | Eligibility and automatic reference |
+| --- | --- | --- |
+| `ordinary_little_500_v1` | 500 | Has a source evolution and no prior evolution; source `cp500` reference |
+| `ordinary_great_1500_v1` | 1500 | Source `cp1500` reference |
+| `ordinary_ultra_2500_v1` | 2500 | Source `cp2500` reference |
+| `ordinary_master_uncapped_v1` | None (`null`) | 15/15/15 at level 50 and level 51 profiles; one boosted buddy per team |
 
-## Release scope
+Missing `cp_cap` uses the selected ruleset. A supplied contradictory cap or league label fails. Exact IV/level builds preserve their stats and may reach level 51; only one member may be above level 50. Automatic capped builds retain the pinned source reference, not an inferred owner specimen or exhaustive IV optimum. Little Cup source-family metadata is an eligibility filter, not independently verified specimen/evolution history.
 
-Scored requests default to `eligibility_mode: source_released`. Candidate
-pools exclude forms whose pinned `released` flag is not exactly true, retaining
-those forms and exclusion reasons in the source census. Submitted teams,
-explicit alternatives, anchors and opponent scenarios containing such forms
-fail with a diagnostic before any scored cell. Exact specimen pools and reused
-source pools receive the same boundary.
+Released-only is the default; explicit `source_all` retains unrestricted source research. Mega labels, third charged slots, Premier/Classic rules and unimplemented special cups remain rejected. Mimikyu, Cramorant and Morpeko have reviewed state adapters; other special forms remain unresolved. Search, review, guided opponents, saved runs, frozen evaluation, charge subsets and execution sensitivity preserve the selected ruleset. Cache keys include it.
 
-For intentional source-wide research, set:
+Examples:
 
-```json
-{
-  "format_id": "great-hypothesis",
-  "ruleset_id": "ordinary_great_1500_v1",
-  "eligibility_mode": "source_all"
-}
+```bash
+python -m countercurrent.run_search --anchor bronzor --ruleset-id ordinary_little_500_v1 --output-dir /tmp/little-core
+python -m countercurrent.run_search --anchor giratina_altered --ruleset-id ordinary_ultra_2500_v1 --output-dir /tmp/ultra-core
+python -m countercurrent.run_search --anchor garchomp --ruleset-id ordinary_master_uncapped_v1 --output-dir /tmp/master-core
 ```
 
-These fields belong inside the native experiment request, including within an
-optimize/guided envelope. Agent source-wide examples choose `source_all`
-explicitly to preserve research coverage. Default dashboard requests use the
-source-release boundary. `source_pool()` remains an unrestricted source
-inventory helper unless its `eligibility` argument selects `source_released`;
-it does not itself claim to recommend a usable team.
-
-Guided opponent generation shares the selected release scope without depending
-on the user's anchor or candidate species. Frozen holdout preserves the
-parent's ruleset and release mode and rejects a conflicting override. Search
-benchmarks require matched rules and release assumptions.
-
-## Remaining legality work
-
-A PvPoke release flag is not an authenticated current release/obtainability
-manifest. Source-declared Elite, legacy and event move slots are still
-hypotheses about access; they do not establish current TM availability. The
-preflight does not implement special cups or Mega rules, verify active rotation,
-or complete dated expiration/promotion/rollback manifests. Exceptional
-source-valid trajectories remain explicit unsupported cells, rather than
-fabricated results. All strategic and live-legality flags remain false.
-
-Issue #82's format/rules mismatch is repaired for the supported adapter.
-Issue #81's release-filter requirement is implemented, while dated live form,
-move-access and special-cup evidence remain acceptance work.
+These automatic opponents are synthetic. For preparation with explicitly declared Little Cup probes, use `examples/little-cup-preparation.json`. Live availability, special-move acquisition, independent mechanics parity and human population calibration remain separate evidence gates.

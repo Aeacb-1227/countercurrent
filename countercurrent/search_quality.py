@@ -82,7 +82,7 @@ def benchmark_request(catalog, request, *, candidate_budgets=None, search_seeds=
     rounds = count(native.get("rounds", 3), 1, 10, "rounds")
     beam = count(native.get("beam_width", 3), 1, 20, "beam_width")
     check_cancelled(cancelled)
-    pool = source_pool(catalog, experiment.get("candidate_species"), cancelled=cancelled, eligibility=ruleset["eligibility_mode"])
+    pool = source_pool(catalog, experiment.get("candidate_species"), cancelled=cancelled, eligibility=ruleset["eligibility_mode"], ruleset=ruleset)
     exhaustive = {**experiment, "max_candidates": 200}
     teams, coverage = search_candidates(catalog, exhaustive, prepared_pool=pool, cancelled=cancelled)
     if not coverage["exhaustive_in_declared_modelable_pool"]:

@@ -61,11 +61,15 @@ that adapt charged-move and forced-replacement choices to visible typing and
 public shields. These are simple declared heuristics, not learned human policies
 or a production optimizer. Optional IV fields are available on each team member.
 
-The [ruleset preflight](docs/RULESET_PREFLIGHT.md) identifies the actual ordinary
-1500-CP adapter and rejects contradictory league/Mega/cup labels. Scored
+The [ruleset preflight](docs/RULESET_PREFLIGHT.md) selects Little Cup, Great, Ultra
+and uncapped Master League battle builds and rejects contradictory league/Mega/cup labels. Scored
 requests default to source-released forms; explicit `source_all` research
 retains source-wide eligibility. Source flags do not certify live move or form
 access.
+
+## October 13 implementation
+
+[Special-state and multi-league support](docs/SPECIAL_AND_MULTILEAGUE_2026-10-13.md) connects Mimikyu, Cramorant and Morpeko to full-team search, including public Disguise counterplay hypotheses. Little Cup, Great, Ultra and uncapped Master scopes use separate statistics, eligibility and battle cache keys. Master discovery includes level 51 with one boosted buddy per team. Public training intake preserves source update dates, unknown ratings and stale-sample exclusions. Independent real-game/human calibration and Mega/third-slot mechanics remain incomplete.
 
 ## What works today
 

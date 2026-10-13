@@ -11,10 +11,11 @@ from .experiment_cache import ExperimentCache, dependencies, digest
 from .experiments import (check_cancelled, experiment_request, modeled_member,
                           obj, parse_build, parse_team, text_id)
 from .team_roster_overlay import validate_roster
+from .rulesets import ruleset_preflight
 from research_engine.battle_state_core import SpecialMechanicRequired
 
 
-def ready_specimen_pool(catalog, roster_data, *, cancelled=None):
+def ready_specimen_pool(catalog, roster_data, *, cancelled=None, ruleset=None):
     """Use only confirmed equipment and exactly reproducible current stat profiles.
 
     Missing effective level may be uniquely derived from supplied CP/IVs under
@@ -22,6 +23,7 @@ def ready_specimen_pool(catalog, roster_data, *, cancelled=None):
     no power-up, move acquisition, buddy boost or default IV is applied.
     """
     roster = validate_roster(catalog, roster_data)
+    ruleset = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
     if len(roster.specimens) > 5000:
         raise ValueError('Ready-collection search supports at most 5000 supplied specimens')
     cpms = load_reference_cpm()
@@ -41,14 +43,14 @@ def ready_specimen_pool(catalog, roster_data, *, cancelled=None):
         if source is None:
             checks.append({**descriptor, 'status': 'unknown_exact_source_form'})
             continue
-        if specimen.cp > 1500:
-            checks.append({**descriptor, 'status': 'outside_1500_cp_cap', 'supplied_cp': specimen.cp})
+        if ruleset['cp_cap'] is not None and specimen.cp > ruleset['cp_cap']:
+            checks.append({**descriptor, 'status': f"outside_{ruleset['cp_cap']}_cp_cap", 'supplied_cp': specimen.cp})
             continue
-        if specimen.level is not None and specimen.level > 50:
+        if specimen.level is not None and specimen.level > ruleset['maximum_level']:
             checks.append({**descriptor, 'status': 'unsupported_effective_level', 'supplied_level': specimen.level})
             continue
         possible = ([float(specimen.level)] if specimen.level is not None else
-                    [half / 2 for half in range(2, 101)
+                    [half / 2 for half in range(2, int(ruleset['maximum_level'] * 2) + 1)
                      if half / 2 >= source.get('levelFloor', 1) and
                      battle_stats(source, specimen.ivs, half / 2, cpms).cp == specimen.cp])
         possible = [level for level in possible if level >= source.get('levelFloor', 1) and
@@ -63,7 +65,7 @@ def ready_specimen_pool(catalog, roster_data, *, cancelled=None):
         try:
             build = parse_build(catalog, {'species_id': specimen.species_id, 'fast_move': specimen.fast_move,
                 'charged_moves': list(specimen.charged_moves), 'ivs': list(specimen.ivs), 'level': possible[0]})
-            modeled_member(catalog, build, cpms)
+            modeled_member(catalog, build, cpms, ruleset=ruleset)
         except (ValueError, SpecialMechanicRequired) as exc:
             checks.append({**descriptor, 'status': 'source_or_adapter_conflict', 'reason': str(exc)})
             continue
@@ -148,8 +150,8 @@ def search_ready_collection(catalog, request, roster_data, *, cache=None, progre
     if type(request['schema_version']) is not int or request['schema_version'] != 1:
         raise ValueError('Ready-collection request schema_version must be 1')
     from .rulesets import ruleset_preflight
-    ruleset_preflight(request['experiment'], catalog=catalog)
-    groups, matching, checks = ready_specimen_pool(catalog, roster_data, cancelled=cancelled)
+    ruleset = ruleset_preflight(request['experiment'], catalog=catalog)
+    groups, matching, checks = ready_specimen_pool(catalog, roster_data, cancelled=cancelled, ruleset=ruleset)
     effective, pool = _pool_constraints(catalog, request['experiment'], groups)
     report = experiment_request(catalog, effective, cache=cache, progress=progress, cancelled=cancelled)
     cpms = load_reference_cpm()

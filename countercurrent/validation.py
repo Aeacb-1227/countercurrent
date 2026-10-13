@@ -53,7 +53,7 @@ def freeze_discovery(catalog, discovery):
     return {"discovery_run_id": discovery["run_id"], "dependencies": discovery["dependencies"],
             "teams": frozen, "original_team_id": discovery.get("original_team_id"),
             "training_scenarios": request["scenarios"], "format_id": request["format_id"],
-            "ruleset_id": ruleset["ruleset_id"], "eligibility_mode": ruleset["eligibility_mode"],
+            "ruleset_id": ruleset["ruleset_id"], 'cp_cap': ruleset['cp_cap'], "eligibility_mode": ruleset["eligibility_mode"],
             "caller_supplied_report_not_independently_authenticated": True}
 
 
@@ -94,11 +94,11 @@ def _evidence_split(training, test):
 def evaluate_frozen(catalog, discovery, request, *, cache=None, progress=None, cancelled=None):
     catalog = Catalog.snapshot(catalog)
     discovery, request = deepcopy(discovery), deepcopy(request)
-    obj(request, {"format_id", "scenarios", "opponent_policies", "seeds", "max_turns", "max_battles", "ruleset_id", "eligibility_mode"},
+    obj(request, {"format_id", "scenarios", "opponent_policies", "seeds", "max_turns", "max_battles", "ruleset_id", "cp_cap", "eligibility_mode"},
         {"format_id", "scenarios"})
     original_request = deepcopy(request)
     frozen = freeze_discovery(catalog, discovery)
-    for field in ("ruleset_id", "eligibility_mode"):
+    for field in ("ruleset_id", "cp_cap", "eligibility_mode"):
         if field in request and request[field] != frozen[field]:
             raise ValueError("Holdout ruleset and eligibility must match discovery")
         request[field] = frozen[field]

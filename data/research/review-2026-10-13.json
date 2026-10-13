@@ -1,0 +1,18 @@
+{
+  "review_date": "2026-10-13",
+  "mechanics_source": "reviewed pinned PvPoke snapshot; independent game parity remains unverified",
+  "battle_js_blob": "eb0b855324b0b0738b493a04d63440677301bb62",
+  "little_rankings_blob": "cf1cdae1d2aa1f0b6ea1d0b9652aebc00f252cb7",
+  "little_rankings_commit": "6bfa75a925c01e5fea05b7ca28fa4a522c9df60b",
+  "little_rankings_actual_update": "2026-10-03T23:22:08Z",
+  "little_ranking_forms": 528,
+  "little_source_modelable_forms": 528,
+  "little_source_loadouts": 8671,
+  "training_mega_blob": "b598f971d661c5a46d2305c1c48f899833112f35",
+  "training_actual_update": "2026-09-18",
+  "training_current_meta_intake": "stale_excluded",
+  "special_public_historical_probe_cells": 576,
+  "special_public_historical_resolved_cells": 576,
+  "public_current_little_ladder_sample_verified": false,
+  "source_coverage_not_all_combination_coverage": true
+}

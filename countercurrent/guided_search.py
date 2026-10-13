@@ -53,9 +53,10 @@ def sample_opponents(catalog, settings, *, cancelled=None):
     check_cancelled(cancelled)
     scope = settings.get("experiment", settings)
     ruleset = ruleset_preflight(scope, catalog=catalog)
-    pool = source_pool(catalog, cancelled=cancelled, eligibility=ruleset["eligibility_mode"])
+    pool = source_pool(catalog, cancelled=cancelled, eligibility=ruleset["eligibility_mode"], ruleset=ruleset)
     opponents, coverage = search_candidates(catalog, {"max_candidates": count_requested,
-        "search_seed": seed, "eligibility_mode": ruleset["eligibility_mode"]}, prepared_pool=pool, cancelled=cancelled)
+        "search_seed": seed, "format_id": scope['format_id'], 'ruleset_id': ruleset['ruleset_id'],
+        'cp_cap': ruleset['cp_cap'], "eligibility_mode": ruleset["eligibility_mode"]}, prepared_pool=pool, cancelled=cancelled)
     scenarios = [{"id": f"source-sample-{seed}-{i + 1}", "basis": "hypothesis",
         "team": team_json(team), "weight": 1} for i, team in enumerate(opponents)]
     return scenarios, pool, {"method": "independent_source_species_balanced_sample",
@@ -66,13 +67,13 @@ def sample_opponents(catalog, settings, *, cancelled=None):
 
 def guided_evaluation(catalog, discovery, request, *, cache=None, progress=None, cancelled=None):
     from .validation import evaluate_frozen
-    obj(request, {"format_id", "scenario_count", "scenario_seed", "seeds", "opponent_policies", "ruleset_id", "eligibility_mode"},
+    obj(request, {"format_id", "scenario_count", "scenario_seed", "seeds", "opponent_policies", "ruleset_id", "cp_cap", "eligibility_mode"},
         {"format_id", "scenario_seed"})
     deps = dependencies(catalog)
     from .validation import freeze_discovery
     frozen = freeze_discovery(catalog, discovery)
     request = deepcopy(request)
-    for field in ("ruleset_id", "eligibility_mode"):
+    for field in ("ruleset_id", "cp_cap", "eligibility_mode"):
         if field in request and request[field] != frozen[field]:
             raise ValueError("Holdout ruleset and eligibility must match discovery")
         request[field] = frozen[field]
