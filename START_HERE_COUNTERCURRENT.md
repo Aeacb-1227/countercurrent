@@ -1,3 +1,7 @@
+# October 13 checkpoint
+
+User priority: Little Cup first, broad public data beyond a personal log, no ownership/familiar-species bias in global discovery, and progression beyond Ace. Mimikyu/Cramorant/Morpeko are connected to team search and tactical hypotheses. Little/Great/Ultra/Master scopes share the runner with separate stats and cache keys. Master discovery includes level 51 and legal one-buddy team allocations. See [implementation](docs/SPECIAL_AND_MULTILEAGUE_2026-10-13.md) and [Little Cup research](docs/LITTLE_CUP_RESEARCH_2026-10-13.md). Broader mechanics/human calibration, actual timeout results and Mega third-slot rules remain open. Historical checkpoints follow.
+
 # START HERE — Countercurrent project handoff
 
 **October 12 completion/bug-fix continuation:** [PR #86](https://github.com/Aeacb-1227/countercurrent/pull/86) fixes format/rules contradictions and source-release scope, retains every scored cell, connects static move-use commitments to joint search and frozen holdout/execution, and persists explicit rosters/selected teams with revision-safe local storage. See [completion checkpoint](docs/COMPLETION_CHECKPOINT_2026-10-12.md), [ruleset preflight](docs/RULESET_PREFLIGHT.md), [joint charge search](docs/JOINT_CHARGE_SEARCH.md) and [durable workspace](docs/DURABLE_WORKSPACE.md). Original contingent-strategy, future investment, independent mechanics/human/current-opponent evidence and supported-device acceptance work remain open.

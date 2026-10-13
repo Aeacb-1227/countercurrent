@@ -28,8 +28,6 @@ def _prepare(catalog, request):
     if type(request['schema_version']) is not int or request['schema_version'] != 1:
         raise ValueError('Charge-strategy request schema_version must be 1')
     ruleset = ruleset_preflight(request, catalog=catalog)
-    if type(request.get('cp_cap', 1500)) is not int or request.get('cp_cap', 1500) != 1500:
-        raise ValueError('Only the 1500-CP research adapter is supported')
     team = parse_team(catalog, request['team'])
     restricted = request['restricted_charged_moves']
     if (type(restricted) is not list or len(restricted) != 3 or
@@ -61,7 +59,7 @@ def _prepare(catalog, request):
     # Refuse unsupported equipment before any scored cell. This does not certify
     # release/cup legality; exceptional adapters remain unavailable.
     for build in (*team, *(build for _, opposing, *_ in scenarios for build in opposing)):
-        modeled_member(catalog, build, cpms)
+        modeled_member(catalog, build, cpms, ruleset=ruleset)
     return team, restricted, masks, scenarios, own_policies, opponent_policies, seeds, cap, planned, cpms
 
 
@@ -82,6 +80,7 @@ def compare_charge_strategies(catalog, request, *, cache=None, progress=None, ca
     request = deepcopy(request)
     check_cancelled(cancelled)
     team, restricted, masks, scenarios, policies, opposing_policies, seeds, cap, planned, cpms = _prepare(catalog, request)
+    ruleset = ruleset_preflight(request, catalog=catalog)
     deps = dependencies(catalog)
     full = tuple(build.charged_moves for build in team)
     total_weight = sum(s[2] for s in scenarios)
@@ -93,14 +92,14 @@ def compare_charge_strategies(catalog, request, *, cache=None, progress=None, ca
                 scenarios, opposing_policies, seeds, ('a', 'b')):
             check_cancelled(cancelled)
             key = {'dependencies': deps, 'own': team_json(team), 'opponent': team_json(opponent),
-                   'pa': policy, 'pb': opponent_policy, 'seed': seed, 'tie': tie, 'cap': cap}
+                   'pa': policy, 'pb': opponent_policy, 'seed': seed, 'tie': tie, 'cap': cap, 'ruleset_id': ruleset['ruleset_id']}
             if allowed != full:
                 key['charge_allowlists'] = allowed
             identity = digest(key)
             result = cached_battle_result(cache, identity, max_turns=cap)
             if result is None:
                 result = battle_cell(catalog, team, opponent, policy, opponent_policy, seed, tie, cap, cpms,
-                                     charge_allowlists=allowed if allowed != full else None)
+                                     charge_allowlists=allowed if allowed != full else None, ruleset=ruleset)
                 validate_battle_result(result, max_turns=cap)
                 if cache is not None:
                     cache.put(identity, result)

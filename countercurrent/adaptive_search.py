@@ -39,6 +39,8 @@ class MemoryCells:
 
 
 def satisfies(team, original, anchors, locks):
+    if sum(b.level is not None and b.level > 50 for b in team) > 1:
+        return False
     if any(team[i] != original[i] for i in locks):
         return False
     for anchor in anchors:
@@ -116,8 +118,6 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
     seed = count(request.get("search_seed", 0), 0, 2**31 - 1, "search_seed")
     budget = count(request.get("max_battles", 5000), 1, 100000, "max_battles")
-    if request.get("cp_cap", 1500) != 1500 or type(request.get("cp_cap", 1500)) is not int:
-        raise ValueError("Only the explicit 1500-CP research adapter is supported")
     count(request.get("max_turns", 900), 1, 1800, "max_turns")
     # Validate common battery fields before source enumeration. The experiment
     # evaluator still performs its complete validation at execution.
@@ -140,9 +140,9 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     targets = sorted({max(1, (limit * i + rounds - 1) // rounds) for i in range(1, rounds + 1)})
     deps = dependencies(catalog)
     cache = cache if cache is not None else MemoryCells()
-    pool = ((prepared_pool if prepared_pool is not None else source_pool(catalog, request.get("candidate_species"), cancelled=cancelled, eligibility=ruleset["eligibility_mode"]))
+    pool = ((prepared_pool if prepared_pool is not None else source_pool(catalog, request.get("candidate_species"), cancelled=cancelled, eligibility=ruleset["eligibility_mode"], ruleset=ruleset))
             if mode == "search" or "candidate_species" in request else ({}, []))
-    pool = filter_pool(catalog, pool, ruleset["eligibility_mode"])
+    pool = filter_pool(catalog, pool, ruleset["eligibility_mode"], ruleset)
     seeds_teams = []
     initial = {**request, "max_candidates": targets[0]}
     if mode == "search":
@@ -163,12 +163,15 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
             cpms = load_reference_cpm()
             for team in seeds_teams:
                 if (not satisfies(team, team, request.get("anchors", []), []) or
-                        any(b.species_id not in allowed or b.ivs != ivs.get(b.species_id) or
-                            b.level != levels.get(b.species_id) for b in team)):
+                        any(b.species_id not in allowed or
+                            (b.ivs != ivs.get(b.species_id) or b.level != levels.get(b.species_id)) and
+                            not (ruleset['league'] == 'master' and b.level == 51 and b.ivs == (15,15,15)
+                                 and b.species_id not in ivs and b.species_id not in levels)
+                            for b in team)):
                     raise ValueError("initial_teams must satisfy the declared pool, anchors and IV assumptions")
                 try:
                     for build in team:
-                        modeled_member(catalog, build, cpms)
+                        modeled_member(catalog, build, cpms, ruleset=ruleset)
                 except (ValueError, SpecialMechanicRequired) as exc:
                     raise ValueError("initial_teams contains an unsupported reference loadout") from exc
             targets = sorted({max(len(seeds_teams), target) for target in targets})

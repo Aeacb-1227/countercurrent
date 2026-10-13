@@ -21,8 +21,9 @@ from .experiment_cache import (ExperimentCache, cached_battle_result, dependenci
                                engine_fingerprint, validate_battle_result)
 from .team_coaching_contracts import TeamMember, source_species_key, validate_source_team_member
 from .trait_index import SPECIAL_STATE_FORMS
-from .rulesets import preflight_own_forms, eligibility_mode, filter_pool, require_released, ruleset_preflight
+from .rulesets import preflight_own_forms, eligibility_mode, filter_pool, require_released, ruleset_preflight, require_format_forms, little_eligible
 from .strategy_space import charge_masks, mask_json, strategy_mode
+from .special_adapters import SUPPORTED_ENTRY_FORMS, special_state
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
 from research_engine.ordinary_team_battle import Member, SideState, run_battle
 from research_engine.scenario_policy_battery import Policy
@@ -37,6 +38,8 @@ POLICIES = {
     "sacrifice": Policy("preserve", "cheap", "throw_ready", "sacrifice", False, "a"),
     "revealed_matchup_protect": Policy("protect", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
     "revealed_matchup_preserve": Policy("preserve", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
+    "disguise_first_protect": Policy("disguise_first", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
+    "disguise_fast_pressure": Policy("disguise_first", "disguise_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
     "typed_pressure_protect": Policy("protect", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
     "typed_pressure_preserve": Policy("preserve", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
     "bank_for_coverage_protect": Policy("protect", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
@@ -106,8 +109,8 @@ def parse_build(catalog, raw):
     level = raw.get("level")
     if "level" in raw:
         if (spread is None or type(level) not in (int, float) or not isfinite(level) or
-                not 1 <= level <= 50 or level * 2 != int(level * 2)):
-            raise ValueError("Explicit level requires IVs and a finite half-level in 1..50")
+                not 1 <= level <= 51 or level * 2 != int(level * 2)):
+            raise ValueError("Explicit level requires IVs and a finite half-level in 1..51")
     return Build(member.species_id, member.fast_move, tuple(sorted(member.charged_moves)),
                  tuple(spread) if spread is not None else None, float(level) if level is not None else None)
 
@@ -122,6 +125,8 @@ def parse_team(catalog, raw):
     team = tuple(parse_build(catalog, row) for row in raw)
     if len({species_key(catalog, b) for b in team}) != 3:
         raise ValueError("Duplicate Pokedex species, including alternate/shadow forms")
+    if sum(b.level is not None and b.level > 50 for b in team) > 1:
+        raise ValueError('At most one explicitly boosted >level-50 buddy per team')
     return team
 
 
@@ -129,20 +134,25 @@ def team_json(team):
     return [b.json() for b in team]
 
 
-def modeled_member(catalog, build, cpms):
+def modeled_member(catalog, build, cpms, *, ruleset=None):
+    ruleset = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
+    cp_cap = ruleset['cp_cap']
+    require_format_forms(catalog, [build.species_id], ruleset, context='Battle member')
     p = catalog.species[build.species_id]
-    if (build.species_id in SPECIAL_STATE_FORMS or p.get("formChange") or
+    state = special_state(catalog, build.species_id)
+    if state is None and (build.species_id in SPECIAL_STATE_FORMS or p.get("formChange") or
             p.get("extraChargedMoves") or "mega" in p.get("tags", ()) or
             p.get("nativeStatBuffs")):
         raise SpecialMechanicRequired("Special form requires independently verified state adapter")
     if build.level is not None and build.ivs is None:
         raise ValueError("An explicit level requires explicit IVs")
     stats = (battle_stats(p, build.ivs, build.level, cpms) if build.level is not None else
-             best_legal_level(p, build.ivs, cpms) if build.ivs is not None else
-             representative_stats(p, cpms))
-    if (stats is None or stats.cp > 1500 or stats.level > 50 or
+             battle_stats(p, build.ivs or (15, 15, 15), 50, cpms) if cp_cap is None else
+             best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap) if build.ivs is not None else
+             representative_stats(p, cpms, f'cp{cp_cap}'))
+    if (stats is None or cp_cap is not None and stats.cp > cp_cap or stats.level > ruleset['maximum_level'] or
             stats.level < p.get("levelFloor", 1)):
-        raise SpecialMechanicRequired("No valid <=1500 CP, <=level-50 reference build")
+        raise SpecialMechanicRequired(f"No valid CP-cap {cp_cap}, <=level-{ruleset['maximum_level']} build")
     fighter = Combatant(build.species_id, tuple(p["types"]), stats.attack,
                         stats.defense, stats.hp, stats.hp,
                         shadow="shadow" in p.get("tags", ()))
@@ -150,16 +160,19 @@ def modeled_member(catalog, build, cpms):
     charged = tuple(Move.from_gm(catalog.moves[m]) for m in build.charged_moves)
     if not fast.is_fast or any(not m.is_charged for m in charged):
         raise SpecialMechanicRequired("Selected source slots have no ordinary fast/charged energy route")
-    return Member(fighter, fast, charged)
+    dark_wheel = (Move.from_gm(catalog.moves['AURA_WHEEL_DARK'])
+                  if build.species_id == 'morpeko_full_belly' else None)
+    return Member(fighter, fast, charged, special_state=state, aura_wheel_dark=dark_wheel)
 
 
-def make_side(catalog, team, cpms):
-    return SideState(tuple(modeled_member(catalog, b, cpms) for b in team))
+def make_side(catalog, team, cpms, *, ruleset=None):
+    return SideState(tuple(modeled_member(catalog, b, cpms, ruleset=ruleset) for b in team))
 
 
-def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_all"):
+def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_all", ruleset=None):
     """Count every source loadout, reporting explicit model exclusions separately."""
     eligibility_mode({"eligibility_mode": eligibility})
+    ruleset = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
     ids = sorted(catalog.species) if species is None else species
     if (type(ids) is not list or not ids or
             any(type(s) is not str or s not in catalog.species for s in ids) or len(set(ids)) != len(ids)):
@@ -171,13 +184,15 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_al
         check_cancelled(cancelled)
         p = catalog.species[sid]
         ncharges = len(set(p["chargedMoves"]))
-        total = len(set(p["fastMoves"])) * (ncharges + ncharges * (ncharges - 1) // 2)
+        total = len(set(p["fastMoves"])) * (ncharges + ncharges * (ncharges - 1) // 2) * (2 if ruleset["league"] == "master" else 1)
         supported = []
         errors = Counter()
         # Avoid materializing Smeargle's enormous pool simply to reject its route.
         if eligibility == "source_released" and p.get("released") is not True:
             errors["source_unreleased_under_selected_eligibility"] = total
-        elif (sid in SPECIAL_STATE_FORMS or p.get("formChange") or
+        elif ruleset['league'] == 'little' and not little_eligible(p):
+            errors['outside_little_evolution_rules'] = total
+        elif sid not in SUPPORTED_ENTRY_FORMS and (sid in SPECIAL_STATE_FORMS or p.get("formChange") or
                 p.get("extraChargedMoves") or "mega" in p.get("tags", ()) or p.get("nativeStatBuffs")):
             errors["special_state_adapter_unverified"] = total
         else:
@@ -185,13 +200,16 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_al
                 charges = sorted(set(p["chargedMoves"]))
                 for pair in (*((m,) for m in charges), *combinations(charges, 2)):
                     check_cancelled(cancelled)
-                    build = Build(sid, fast, pair)
-                    try:
-                        modeled_member(catalog, build, cpms)
-                    except (ValueError, SpecialMechanicRequired) as exc:
-                        errors[str(exc)] += 1
-                    else:
-                        supported.append(build)
+                    profiles = [Build(sid, fast, pair)]
+                    if ruleset['league'] == 'master':
+                        profiles.append(Build(sid, fast, pair, (15, 15, 15), 51.0))
+                    for build in profiles:
+                        try:
+                            modeled_member(catalog, build, cpms, ruleset=ruleset)
+                        except (ValueError, SpecialMechanicRequired) as exc:
+                            errors[str(exc)] += 1
+                        else:
+                            supported.append(build)
         groups[p.get("dex", sid)].extend(supported)
         census.append({"species_id": sid, "source_loadouts": total,
                        "modelable_loadouts": len(supported), "exceptions": dict(errors),
@@ -199,7 +217,7 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_al
     return dict((k, v) for k, v in groups.items() if v), census
 
 
-def exact_build_pool(catalog, raw, species=None, *, cancelled=None):
+def exact_build_pool(catalog, raw, species=None, *, cancelled=None, ruleset=None):
     """Declared equipment/stat profiles; never expand them into source variants."""
     if type(raw) is not list or not 1 <= len(raw) <= 5000:
         raise ValueError("candidate_builds must contain 1..5000 distinct exact source builds")
@@ -214,7 +232,7 @@ def exact_build_pool(catalog, raw, species=None, *, cancelled=None):
         if build in seen or species is not None and build.species_id not in species:
             raise ValueError("candidate_builds must be distinct and within candidate_species when supplied")
         try:
-            modeled_member(catalog, build, cpms)
+            modeled_member(catalog, build, cpms, ruleset=ruleset)
         except SpecialMechanicRequired as exc:
             raise ValueError("Unsupported exact candidate build: " + str(exc)) from exc
         seen.add(build)
@@ -275,6 +293,7 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
         raise ValueError("prior_forms must contain distinct exact source form IDs")
     previous_forms = (*prior, *previous_forms)
     release_mode = eligibility_mode(request)
+    ruleset = ruleset_preflight({'format_id': 'great-hypothesis', **request}, catalog=catalog)
     anchors = request.get("anchors", [])
     if type(anchors) is not list or len(anchors) > 3:
         raise ValueError("anchors must be an array with at most three members")
@@ -282,10 +301,10 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
         if type(anchor) is not dict or type(anchor.get("species_id")) is not str or anchor["species_id"] not in catalog.species:
             raise ValueError("Anchor requires an exact source species/form")
     require_released(catalog, [a["species_id"] for a in anchors], release_mode, context="Anchor")
-    groups, census = (exact_build_pool(catalog, request["candidate_builds"], request.get("candidate_species"), cancelled=cancelled)
+    groups, census = (exact_build_pool(catalog, request["candidate_builds"], request.get("candidate_species"), cancelled=cancelled, ruleset=ruleset)
                       if "candidate_builds" in request else prepared_pool if prepared_pool is not None else
-                      source_pool(catalog, request.get("candidate_species"), cancelled=cancelled, eligibility=release_mode))
-    groups, census = filter_pool(catalog, (groups, census), release_mode)
+                      source_pool(catalog, request.get("candidate_species"), cancelled=cancelled, eligibility=release_mode, ruleset=ruleset))
+    groups, census = filter_pool(catalog, (groups, census), release_mode, ruleset)
     fixed = {}
     anchor_choices = []
     anchor_dex = []
@@ -309,7 +328,7 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
             if not {"fast_move", "charged_moves"} <= set(row):
                 raise ValueError("IV anchors require an exact moveset")
             build = parse_build(catalog, {k: v for k, v in row.items() if k not in {"slot", "lock_moves"}})
-            modeled_member(catalog, build, cpms)
+            modeled_member(catalog, build, cpms, ruleset=ruleset)
             options = ([b for b in groups.get(dex, ()) if b.species_id == sid and
                         b.fast_move == build.fast_move and b.charged_moves == build.charged_moves and
                         ("ivs" not in row or b.ivs == build.ivs) and
@@ -334,13 +353,27 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
             fixed[slot] = index
     others = {k: v for k, v in groups.items() if k not in anchor_dex}
     missing = 3 - len(anchor_choices)
-    space = (_elementary([len(v) for v in others.values()], missing) *
-             factorial(3 - len(fixed)))
+    # Count selections by species and by active Best Buddy availability.
+    # Two >50 builds cannot coexist, including explicitly supplied profiles.
+    def boost_count(options):
+        return sum(b.level is not None and b.level > 50 for b in options)
+    anchor_zero, anchor_one = 1, 0
     for options in anchor_choices:
-        space *= len(options)
+        boosted = boost_count(options); normal = len(options) - boosted
+        anchor_zero, anchor_one = anchor_zero * normal, anchor_one * normal + anchor_zero * boosted
+    dp = [[0, 0] for _ in range(missing + 1)]
+    dp[0][0] = 1
+    for options in others.values():
+        boosted = boost_count(options); normal = len(options) - boosted
+        for n in range(missing, 0, -1):
+            dp[n][1] += dp[n-1][1] * normal + dp[n-1][0] * boosted
+            dp[n][0] += dp[n-1][0] * normal
+    space = factorial(3-len(fixed)) * (anchor_zero * sum(dp[missing]) + anchor_one * dp[missing][0])
     if not space:
         raise ValueError("At least three distinct modeled species are needed")
     def order_teams(chosen):
+        if sum(b.level is not None and b.level > 50 for b in chosen) > 1:
+            return
         free = [i for i in range(3) if i not in fixed]
         for perm in permutations([chosen[i] for i in range(len(chosen)) if i not in fixed.values()]):
             team = [None] * 3
@@ -382,6 +415,8 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
                 dexes = rng.sample(list(others), missing)
                 chosen += tuple(rng.choice(others[k]) for k in dexes)
             ordered = list(order_teams(chosen))
+            if not ordered:
+                continue
             team = rng.choice(ordered)
             if team not in seen:
                 seen.add(team)
@@ -411,6 +446,7 @@ def review_candidates(catalog, request, *, cancelled=None, replacement_groups=No
     check_cancelled(cancelled)
     team = parse_team(catalog, request["team"])
     release_mode = eligibility_mode(request)
+    ruleset = ruleset_preflight({'format_id': 'great-hypothesis', **request}, catalog=catalog)
     require_released(catalog, [b.species_id for b in team], release_mode, context="Submitted team")
     limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
     locks = request.get("locked_slots", [])
@@ -448,8 +484,8 @@ def review_candidates(catalog, request, *, cancelled=None, replacement_groups=No
                     proposals.append((tuple(new), "charged_slot_add"))
         if "candidate_species" in request:
             groups = (replacement_groups if replacement_groups is not None else
-                      source_pool(catalog, request["candidate_species"], cancelled=cancelled, eligibility=release_mode)[0])
-            groups = filter_pool(catalog, (groups, []), release_mode)[0]
+                      source_pool(catalog, request["candidate_species"], cancelled=cancelled, eligibility=release_mode, ruleset=ruleset)[0])
+            groups = filter_pool(catalog, (groups, []), release_mode, ruleset)[0]
             for slot in range(3):
                 for choices in groups.values():
                     for build in choices:
@@ -465,6 +501,8 @@ def review_candidates(catalog, request, *, cancelled=None, replacement_groups=No
     seen = {team}
     for candidate, kind in proposals:
         check_cancelled(cancelled)
+        if sum(b.level is not None and b.level > 50 for b in candidate) > 1:
+            continue
         if candidate in seen or any(candidate[s] != team[s] for s in locks):
             continue
         seen.add(candidate)
@@ -521,10 +559,10 @@ def policy_names(value):
 
 
 def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
-                execution_profile=None, execution_seed=0, charge_allowlists=None):
+                execution_profile=None, execution_seed=0, charge_allowlists=None, ruleset=None):
     from dataclasses import replace
     try:
-        a, b = make_side(catalog, own, cpms), make_side(catalog, opponent, cpms)
+        a, b = make_side(catalog, own, cpms, ruleset=ruleset), make_side(catalog, opponent, cpms, ruleset=ruleset)
         trace = run_battle(a, b, replace(POLICIES[pa], cmp_tie=tie), POLICIES[pb],
                            chance_seed=seed, max_turns=cap, execution_a=execution_profile,
                            execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists)
@@ -560,8 +598,6 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     ruleset = ruleset_preflight(request, catalog=catalog)
     preflight_own_forms(catalog, request)
     charge_mode = strategy_mode(request)
-    if request.get("cp_cap", 1500) != 1500 or type(request.get("cp_cap", 1500)) is not int:
-        raise ValueError("Only the explicit 1500-CP research adapter is supported")
     if type(request["mode"]) is not str or request["mode"] not in {"search", "review"}:
         raise ValueError("mode must be search or review")
     if request["mode"] == "search" and any(k in request for k in ("team", "alternatives", "locked_slots")):
@@ -573,6 +609,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     if request["mode"] != "search" and "candidate_builds" in request:
         raise ValueError("candidate_builds applies only to single-pass experiment search mode")
     scenarios = parse_scenarios(catalog, request["scenarios"])
+    require_format_forms(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset, context='Opponent scenarios')
     require_released(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset["eligibility_mode"], context="Opponent scenarios")
     own_policies = policy_names(request.get("own_policies", ["protect_cheap", "bank_then_throw"]))
     opponent_policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
@@ -603,13 +640,14 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                 scenarios, own_policies, opponent_policies, seeds, ("a", "b"), masks):
             check_cancelled(cancelled)
             key_data = {"dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
-                        "pa": pa, "pb": pb, "seed": seed, "tie": tie, "cap": cap}
+                        "pa": pa, "pb": pb, "seed": seed, "tie": tie, "cap": cap,
+                        'ruleset_id': ruleset['ruleset_id']}
             if mask != full_mask:
                 key_data["charge_allowlists"] = mask
             key = digest(key_data)
             result = cached_battle_result(cache, key, max_turns=cap)
             if result is None:
-                result = battle_cell(catalog, team, opponent, pa, pb, seed, tie, cap, cpms,
+                result = battle_cell(catalog, team, opponent, pa, pb, seed, tie, cap, cpms, ruleset=ruleset,
                                      **({"charge_allowlists": mask} if mask != full_mask else {}))
                 validate_battle_result(result, max_turns=cap)
                 if cache is not None:

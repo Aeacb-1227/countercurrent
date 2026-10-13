@@ -90,7 +90,7 @@ class ReadyCollectionTests(unittest.TestCase):
         raw['specimens'][0]['cp'] += 1
         raw['specimens'][1]['ivs'] = None
         raw['specimens'][2]['cp'] = 1501
-        raw['specimens'][3]['level'] = 51
+        raw['specimens'][3]['level'] = 51.5
         _, _, checks = ready_specimen_pool(self.catalog, raw)
         self.assertEqual([r['status'] for r in checks[:4]], ['cp_ivs_level_source_conflict', 'missing_confirmed_inputs', 'outside_1500_cp_cap', 'unsupported_effective_level'])
         low = {'specimen_id': 'fictional-low', 'species_id': 'shedinja', 'fast_move': 'SHADOW_CLAW',

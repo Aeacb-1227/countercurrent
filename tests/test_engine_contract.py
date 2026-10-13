@@ -57,7 +57,7 @@ class VersionedContractTests(unittest.TestCase):
             self.assertEqual(main(['--capabilities']),0)
         result=json.loads(output.getvalue())
         self.assertEqual(result,capabilities(self.catalog))
-        self.assertEqual(result['supported_cp_caps'],[1500])
+        self.assertEqual(result['supported_cp_caps'],[500,1500,2500,None])
         self.assertFalse(result['evidence_gates']['eligible_for_strategic_ranking'])
         self.assertFalse(result['catalog']['presence_proves_model_support_or_live_legality'])
         self.assertIn('protect_cheap',result['policy_ids'])

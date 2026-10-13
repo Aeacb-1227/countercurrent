@@ -6,7 +6,7 @@ from battle_state_core import Combatant, Move, SpecialMechanicRequired
 from observable_policy import PolicyView, choose_charge, choose_replacement
 from ordinary_team_battle import Member, SideState, _policy_view, run_battle
 from scenario_policy_battery import Policy
-from special_mechanics_state import MorpekoState
+from special_mechanics_state import MorpekoState, AegislashState
 
 FAST = Move("FAST", "normal", 5, energy_gain=10, turns=2)
 FIRE = Move("FIRE", "fire", 80, energy_cost=40)
@@ -34,7 +34,7 @@ def opponent(kind="fire", *, fainted=False):
 class ObservablePolicyTests(unittest.TestCase):
     def test_schema_does_not_carry_hidden_opponent_state(self):
         self.assertEqual({f.name for f in fields(PolicyView)},
-                         {"own", "active", "opponent_types", "opponent_shields", "opponent_fast_type"})
+                         {"own", "active", "opponent_types", "opponent_shields", "opponent_fast_type", "opponent_disguise_intact"})
 
     def test_charge_changes_with_visible_type_and_public_shields(self):
         # Fire is cheaper, but Water has greater typed power/energy vs Fire.
@@ -89,10 +89,14 @@ class ObservablePolicyTests(unittest.TestCase):
         self.assertEqual((r.a.active, r.b.active), (1, 1))
         self.assertIsNone(_policy_view(a, b).opponent_types)
 
-    def test_special_routes_fail_explicitly(self):
+    def test_supported_special_routes_resolve(self):
         a = own()
         a = a.replace_member(replace(a.current, special_state=MorpekoState()))
-        with self.assertRaisesRegex(SpecialMechanicRequired, "ordinary form"):
+        self.assertEqual(run_battle(a, opponent(), ADAPT, BASE).reason, 'faint')
+
+    def test_unreviewed_observable_special_route_still_fails(self):
+        a = own().replace_member(replace(own().current, special_state=AegislashState()))
+        with self.assertRaises(SpecialMechanicRequired):
             run_battle(a, opponent(), ADAPT, BASE)
 
     def test_full_teams_resolve_and_caps_remain_uncertain(self):

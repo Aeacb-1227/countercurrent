@@ -35,6 +35,17 @@ function harness(fetcher) {
   return {context, element, run: code => vm.runInContext(code, context)};
 }
 
+test('league selection sends an explicit matching ruleset and format', () => {
+  const h = harness(() => new Promise(() => {}));
+  for (const [league, rules] of [['little', 'ordinary_little_500_v1'], ['ultra', 'ordinary_ultra_2500_v1'], ['master', 'ordinary_master_uncapped_v1']]) {
+    h.element('ruleset').value = rules;
+    h.element('ruleset').listeners.change();
+    const request = h.run('request({generated:true})');
+    assert.equal(request.ruleset_id, rules);
+    assert.equal(request.format_id, league + '-hypothesis');
+  }
+});
+
 test('double tapping holdout submits one job', async () => {
   let submissions = 0, release;
   const h = harness(async url => {

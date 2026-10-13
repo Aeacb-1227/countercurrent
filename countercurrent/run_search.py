@@ -194,6 +194,7 @@ def main(argv=None):
     source.add_argument("--anchor", action="append", help="Exact source form to retain; repeat for a core (moves/order free)")
     source.add_argument("--capabilities", action="store_true", help="Print supported request kinds, CP scope, policies and evidence gates without running battles")
     parser.add_argument("--format-id", help="Anchor-mode label (default great-hypothesis), not a legality check")
+    parser.add_argument('--ruleset-id', choices=['ordinary_little_500_v1', 'ordinary_great_1500_v1', 'ordinary_ultra_2500_v1', 'ordinary_master_uncapped_v1'], help='Anchor-mode explicit league rules; edit saved requests directly')
     parser.add_argument("--output-dir", help="NEW private directory outside Git; never overwrite a saved run")
     parser.add_argument("--db", default=str(Path.home() / ".cache/countercurrent/experiments.sqlite3"))
     parser.add_argument("--holdout", help="Optional explicit frozen-evaluation request on separate opponents")
@@ -212,6 +213,8 @@ def main(argv=None):
         parser.error("--output-dir is required for a saved search")
     if args.request and args.format_id is not None:
         parser.error("--format-id applies only to --anchor; edit a saved request's format_id explicitly")
+    if args.request and args.ruleset_id:
+        parser.error('--ruleset-id applies only to --anchor; edit a saved request directly')
     if args.owned_forms_only and not args.roster:
         parser.error("--owned-forms-only requires an explicitly supplied --roster")
     if args.opponent_evidence and args.holdout:
@@ -225,6 +228,10 @@ def main(argv=None):
                            "max_candidates": 12, "search_seed": 0},
             "rounds": 3, "beam_width": 3, "scenario_count": 4, "scenario_seed": 1701}}
         holdout_request = _read(args.holdout) if args.holdout else None
+        if args.ruleset_id:
+            request['request']['experiment']['ruleset_id'] = args.ruleset_id
+            if args.format_id is None:
+                request['request']['experiment']['format_id'] = args.ruleset_id.split('_')[1] + '-hypothesis'
         roster = _read(args.roster) if args.roster else None
         catalog = Catalog.pinned()
         if roster is not None:

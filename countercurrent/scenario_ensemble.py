@@ -158,10 +158,10 @@ def _deduplicate(rows):
     return result, aliases
 
 
-def _loadouts(catalog, member, pool_cache, cpms):
+def _loadouts(catalog, member, pool_cache, cpms, ruleset):
     sid = member["species_id"]
     if sid not in pool_cache:
-        groups, census = source_pool(catalog, [sid])
+        groups, census = source_pool(catalog, [sid], ruleset=ruleset)
         pool_cache[sid] = {"builds": [b for group in groups.values() for b in group], "census": census[0]}
         if not pool_cache[sid]["builds"]:
             raise ValueError("Observed form has no supported battle adapter: " + sid)
@@ -180,7 +180,7 @@ def _loadouts(catalog, member, pool_cache, cpms):
             build = Build(sid, base.fast_move, base.charged_moves,
                           tuple(spread) if spread is not None else None)
             try:
-                modeled_member(catalog, build, cpms)
+                modeled_member(catalog, build, cpms, ruleset=ruleset)
             except (ValueError, SpecialMechanicRequired) as exc:
                 raise ValueError("Invalid explicit/reference IV build for " + sid + ": " + str(exc)) from exc
             builds.append(build)
@@ -189,10 +189,10 @@ def _loadouts(catalog, member, pool_cache, cpms):
     return builds
 
 
-def _scenarios(catalog, rows, *, hypotheses, seed, pool_cache, cpms, evidence_kind):
+def _scenarios(catalog, rows, *, hypotheses, seed, pool_cache, cpms, evidence_kind, ruleset):
     scenarios, ledger = [], []
     for row in rows:
-        options = [_loadouts(catalog, member, pool_cache, cpms) for member in row["team"]]
+        options = [_loadouts(catalog, member, pool_cache, cpms, ruleset) for member in row["team"]]
         orders = [(0, 1, 2)] if row["backline_order_known"] else [(0, 1, 2), (0, 2, 1)]
         size = len(orders)
         for pool in options:
@@ -244,8 +244,11 @@ def prepare_ensemble(catalog: Catalog, request: dict) -> dict:
     text_id(request["format_id"])
     if request["evidence_kind"] not in ("hypothetical_fixture", "caller_declared_observations"):
         raise ValueError("evidence_kind must distinguish hypothetical_fixture from caller_declared_observations")
-    if request["league"] != "great":
-        raise ValueError("Scenario battle adapter currently supports league=great only")
+    from .rulesets import RULESETS, ruleset_preflight
+    if request['league'] not in {'little', 'great', 'ultra', 'master'}:
+        raise ValueError('Unsupported evidence league')
+    selected_rule = next(identity for identity, (league, _) in RULESETS.items() if league == request['league'])
+    ruleset = ruleset_preflight({'format_id': request['format_id'], 'ruleset_id': selected_rule}, catalog=catalog)
     as_of = _day(request["as_of"], "as_of")
     age_limit = count(request.get("max_age_days", 30), 0, 3650, "max_age_days")
     hypotheses = count(request.get("hypotheses_per_team", 2), 1, 30, "hypotheses_per_team")
@@ -285,9 +288,9 @@ def prepare_ensemble(catalog: Catalog, request: dict) -> dict:
         raise ValueError("More than 30 deduplicated observations per partition; use an explicit smaller evidence window")
     pool_cache, cpms = {}, load_reference_cpm()
     train, train_ledger = _scenarios(catalog, discovery, hypotheses=hypotheses, seed=seed,
-                                     pool_cache=pool_cache, cpms=cpms, evidence_kind=request["evidence_kind"])
+                                     pool_cache=pool_cache, cpms=cpms, evidence_kind=request["evidence_kind"], ruleset=ruleset)
     test, test_ledger = _scenarios(catalog, holdout, hypotheses=hypotheses, seed=seed,
-                                 pool_cache=pool_cache, cpms=cpms, evidence_kind=request["evidence_kind"])
+                                 pool_cache=pool_cache, cpms=cpms, evidence_kind=request["evidence_kind"], ruleset=ruleset)
     structural = deepcopy(train)
     probes = deepcopy(request.get("discovery_probes", []))
     adversarial = deepcopy(request.get("adversarial_scenarios", []))
@@ -309,7 +312,7 @@ def prepare_ensemble(catalog: Catalog, request: dict) -> dict:
         raise ValueError("Holdout hypotheses repeat exact discovery loadouts; use independent new-team evidence or a separate explicit sensitivity study")
     return {"schema_version": 1, "status": "declared_opponent_observations_with_explicit_hypotheses",
             "format_id": request["format_id"], "league": request["league"], "as_of": request["as_of"],
-            "evidence_kind": request["evidence_kind"],
+            "evidence_kind": request["evidence_kind"], 'ruleset': ruleset,
             "request_sha256": digest(request), "dependencies": dependencies(catalog),
             "discovery_scenarios": train, "holdout_scenarios": test,
             "battery_sections": {
@@ -346,6 +349,9 @@ def attach_ensemble(catalog, team_request, evidence_request):
     experiment = native.get("experiment", native)
     if experiment.get("format_id") != ensemble["format_id"]:
         raise ValueError("Opponent evidence format must match the team-search format_id")
+    from .rulesets import ruleset_preflight
+    if ruleset_preflight(experiment, catalog=catalog)['ruleset_id'] != ensemble['ruleset']['ruleset_id']:
+        raise ValueError('Opponent evidence ruleset must match the team-search ruleset')
     experiment["scenarios"] = ensemble["discovery_scenarios"]
     if kind == "guided":
         native.pop("scenario_count", None)

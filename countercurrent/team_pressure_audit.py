@@ -15,7 +15,8 @@ import hashlib
 import json
 from math import ceil
 
-from .catalog import Catalog, best_legal_level, load_reference_cpm, representative_stats
+from .catalog import Catalog, battle_stats, best_legal_level, load_reference_cpm, representative_stats
+from .rulesets import RULESET_ID, require_format_forms, ruleset_preflight
 from .team_coaching_contracts import TeamMember, validate_source_team_member, validate_distinct_source_species
 from .trait_index import SPECIAL_STATE_FORMS
 from research_engine.battle_state_core import (
@@ -50,7 +51,7 @@ def _ivs(value) -> tuple[int, int, int]:
     return tuple(value)
 
 
-def _member(raw: dict, catalog: Catalog, cpms):
+def _member(raw: dict, catalog: Catalog, cpms, ruleset):
     raw = _object(raw, {"species_id", "fast_move", "charged_moves", "ivs"},
                   required={"species_id", "fast_move", "charged_moves"})
     species_id = _str(raw["species_id"])
@@ -62,15 +63,19 @@ def _member(raw: dict, catalog: Catalog, cpms):
     member = TeamMember(species_id, fast, tuple(charges))
     validate_source_team_member(catalog, member)
     p = catalog.species[species_id]
+    cap = ruleset['cp_cap']
+    require_format_forms(catalog, [species_id], ruleset, context='Pressure-audit member')
     if "ivs" in raw:
         spread = _ivs(raw["ivs"])
-        stats = best_legal_level(p, spread, cpms, cp_cap=1500)
+        stats = (battle_stats(p, spread, 50, cpms) if cap is None else
+                 best_legal_level(p, spread, cpms, cp_cap=cap))
         if stats is None:
             raise ValueError("No eligible 1500-CP level for exact IVs")
         stats_origin = "explicit_ivs_max_cp_level"
     else:
-        stats = representative_stats(p, cpms)
-        if stats.cp > 1500 or stats.level > 50 or stats.level < p.get("levelFloor", 1):
+        stats = (battle_stats(p, (15,15,15), 50, cpms) if cap is None else
+                 representative_stats(p, cpms, f'cp{cap}'))
+        if cap is not None and stats.cp > cap or stats.level > 50 or stats.level < p.get("levelFloor", 1):
             raise ValueError("Published reference is not valid at the given CP cap")
         stats_origin = "pvpoke_published_reference_not_owner_ivs"
     fast_move = Move.from_gm(catalog.moves[fast])
@@ -120,11 +125,14 @@ def audit_team_request(catalog: Catalog, payload: dict) -> dict:
     Threats are not learned, weighted, selected, owned or implicitly verified
     by this function. All opponent IVs use published source reference spreads.
     """
-    payload = _object(payload, {"format_id", "cp_cap", "team", "threats"},
+    payload = _object(payload, {"format_id", "cp_cap", "ruleset_id", "team", "threats"},
                       required={"format_id", "team", "threats"})
     fmt = _str(payload["format_id"])
-    if payload.get("cp_cap", 1500) != 1500 or type(payload.get("cp_cap", 1500)) is not int:
-        raise ValueError("Only the 1500 CP source-stat audit is supported")
+    # Preserve the historical source-only label contract: the label is not
+    # live legality. An explicit ruleset controls the actual reference stats.
+    identity = payload.get('ruleset_id', RULESET_ID)
+    ruleset = ruleset_preflight({'format_id':'research-hypothesis','ruleset_id':identity,
+        **({'cp_cap':payload['cp_cap']} if 'cp_cap' in payload else {})},catalog=catalog)
     raw_team = payload["team"]
     raw_threats = payload["threats"]
     if type(raw_team) is not list or len(raw_team) != 3:
@@ -138,7 +146,7 @@ def audit_team_request(catalog: Catalog, payload: dict) -> dict:
         if source_id not in catalog.species:
             raise ValueError("Unknown pinned opponent form: " + source_id)
     cpms = load_reference_cpm()
-    team = tuple(_member(raw, catalog, cpms) for raw in raw_team)
+    team = tuple(_member(raw, catalog, cpms, ruleset) for raw in raw_team)
     validate_distinct_source_species(catalog, tuple(entry[0] for entry in team))
     fighter_team = tuple(
         _fighter(catalog.species[member.species_id], stats)
@@ -179,8 +187,11 @@ def audit_team_request(catalog: Catalog, payload: dict) -> dict:
     threat_output = []
     for opponent_id in raw_threats:
         p = catalog.species[opponent_id]
-        opp_stats = representative_stats(p, cpms)
-        if opp_stats.cp > 1500 or opp_stats.level > 50 or opp_stats.level < p.get("levelFloor", 1):
+        cap = ruleset['cp_cap']
+        require_format_forms(catalog, [opponent_id], ruleset, context='Pressure-audit threat')
+        opp_stats = (battle_stats(p, (15,15,15), 50, cpms) if cap is None else
+                     representative_stats(p, cpms, f'cp{cap}'))
+        if cap is not None and opp_stats.cp > cap or opp_stats.level > 50 or opp_stats.level < p.get("levelFloor", 1):
             raise ValueError("Invalid published opponent reference: " + opponent_id)
         opp = _fighter(p, opp_stats)
         dynamic_opponent = _dynamic(p)
@@ -251,7 +262,7 @@ def audit_team_request(catalog: Catalog, payload: dict) -> dict:
     return {
         "status": "source_only_static_team_pressure_audit",
         "format_id_unverified_live_rules": fmt,
-        "cp_cap": 1500,
+        "cp_cap": ruleset['cp_cap'], 'ruleset_id': ruleset['ruleset_id'],
         "source": "pinned_pvpoke_gamemaster_not_independent_live_niantic",
         "pinned_catalog_canonical_sha256": source_hash,
         "ownership_overlay_loaded": False,

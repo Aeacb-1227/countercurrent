@@ -31,6 +31,7 @@ class PolicyView:
     opponent_types: tuple[str, ...] | None
     opponent_shields: int
     opponent_fast_type: str | None = None
+    opponent_disguise_intact: bool = False
 
 
 def typed_power(member: OwnMember, move: Move, types: tuple[str, ...]) -> float:
@@ -47,7 +48,7 @@ def choose_charge(view: PolicyView) -> Move | None:
     # Public shield availability is not the opponent's unrevealed shield intent.
     # This hypothesis spends least energy while shields remain, without assuming
     # a successful bait. With no shields, maximize typed power per energy.
-    if view.opponent_shields or view.opponent_types is None:
+    if view.opponent_shields or view.opponent_disguise_intact or view.opponent_types is None:
         return ready[0]
     return max(ready, key=lambda m: typed_power(member, m, view.opponent_types) / m.energy_cost)
 
@@ -66,9 +67,23 @@ def choose_banked_charge(view: PolicyView) -> Move | None:
                        key=lambda move: (move.energy_cost, move.move_id))
     if not reachable:
         return None
-    target = (reachable[0] if view.opponent_shields or view.opponent_types is None else
+    target = (reachable[0] if view.opponent_shields or view.opponent_disguise_intact or view.opponent_types is None else
               max(reachable, key=lambda move: typed_power(member, move, view.opponent_types) / move.energy_cost))
     return target if target.energy_cost <= member.energy else None
+
+
+def choose_disguise_pressure(view: PolicyView) -> Move | None:
+    """Try fast pressure against a visible intact disguise; no HP lookahead.
+
+    The 4 typed-power/turn cutoff is a declared heuristic, not measured human
+    behavior. Energy capping ends the wait, and weak fast attacks pop cheaply.
+    """
+    member = view.own[view.active]
+    if (view.opponent_disguise_intact and view.opponent_types is not None
+            and member.energy + member.fast.energy_gain < ENERGY_CAP
+            and typed_power(member, member.fast, view.opponent_types) / member.fast.turns >= 4):
+        return None
+    return choose_charge(view)
 
 
 def choose_replacement(view: PolicyView) -> int | None:
