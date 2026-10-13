@@ -76,6 +76,6 @@ The broad survey used an earlier engine fingerprint and is not combined with the
 
 See [the exact-IV anchor request](../examples/little-cup-shadow-torchic-hundo.json) and [the preparation source documentation](LITTLE_CUP_RESEARCH_2026-10-13.md). The bundled request is the initial 12-case baseline, not the final 20-case comparison; its high discovery scores should not be treated as validated team strength.
 
-## Export status
+## Complete research files
 
-Completed reports and CSVs were written outside Git during the runs. The execution workspace disconnected before the final archive export command could start. Full trace/CSV archive persistence could not be confirmed. This checkpoint preserves the verified aggregate results, team, assumptions and hashes; it does not claim the full archive is available. The implementation and reproducible baseline requests are saved on GitHub. A new run or restored workspace is needed to deliver the complete trace/CSV export.
+The restored workspace preserved the completed run reports and CSVs. A verified 48-file archive, `Countercurrent_Little_Cup_Torchic_Data_2026-10-13.zip`, and a compact `Countercurrent_Little_Cup_Torchic_Results_2026-10-13.json` were saved for the user. The archive includes full battle traces, source and IV tables, effective requests, dependencies and counterprobe results, excluding private personal battle records. The implementation and reproducible baseline request are saved on GitHub.
