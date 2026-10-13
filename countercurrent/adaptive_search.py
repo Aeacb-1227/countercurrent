@@ -55,7 +55,8 @@ def satisfies(team, original, anchors, locks):
         required = set(anchor.get("charged_moves", []))
         if not required <= set(build.charged_moves):
             return False
-        if (anchor.get("lock_moves") or "ivs" in anchor) and required != set(build.charged_moves):
+        if (anchor.get("lock_moves") or ("ivs" in anchor and "charged_moves" in anchor and
+                                        "fast_move" in anchor)) and required != set(build.charged_moves):
             return False
         if "ivs" in anchor and build.ivs != tuple(anchor["ivs"]):
             return False

@@ -1,0 +1,423 @@
+{
+  "schema_version": 1,
+  "kind": "optimize",
+  "request": {
+    "experiment": {
+      "mode": "search",
+      "format_id": "little-hypothesis",
+      "ruleset_id": "ordinary_little_500_v1",
+      "eligibility_mode": "source_released",
+      "max_candidates": 200,
+      "max_battles": 100000,
+      "sampling": "balanced",
+      "search_seed": 151515,
+      "scenarios": [
+        {
+          "id": "little_preparation_structure_0",
+          "basis": "hypothesis",
+          "team": [
+            {
+              "species_id": "bronzor",
+              "fast_move": "TACKLE",
+              "charged_moves": [
+                "GYRO_BALL",
+                "PAYBACK"
+              ]
+            },
+            {
+              "species_id": "wynaut",
+              "fast_move": "COUNTER",
+              "charged_moves": [
+                "MIRROR_COAT"
+              ]
+            },
+            {
+              "species_id": "vulpix",
+              "fast_move": "EMBER",
+              "charged_moves": [
+                "WEATHER_BALL_FIRE",
+                "BODY_SLAM"
+              ]
+            }
+          ],
+          "weight": 1,
+          "source_ref": "Explicit hypothetical/adversarial complete team; October 3 PvPoke recommended moves; structures inspired by public preparations and historical common picks. Not observed October 13 ladder teams."
+        },
+        {
+          "id": "little_preparation_structure_1",
+          "basis": "hypothesis",
+          "team": [
+            {
+              "species_id": "wynaut",
+              "fast_move": "COUNTER",
+              "charged_moves": [
+                "MIRROR_COAT"
+              ]
+            },
+            {
+              "species_id": "bronzor",
+              "fast_move": "TACKLE",
+              "charged_moves": [
+                "GYRO_BALL",
+                "PAYBACK"
+              ]
+            },
+            {
+              "species_id": "deino",
+              "fast_move": "DRAGON_BREATH",
+              "charged_moves": [
+                "CRUNCH",
+                "BODY_SLAM"
+              ]
+            }
+          ],
+          "weight": 1,
+          "source_ref": "Explicit hypothetical/adversarial complete team; October 3 PvPoke recommended moves; structures inspired by public preparations and historical common picks. Not observed October 13 ladder teams."
+        },
+        {
+          "id": "little_preparation_structure_2",
+          "basis": "hypothesis",
+          "team": [
+            {
+              "species_id": "hoothoot",
+              "fast_move": "PECK",
+              "charged_moves": [
+                "SKY_ATTACK",
+                "NIGHT_SHADE"
+              ]
+            },
+            {
+              "species_id": "bronzor",
+              "fast_move": "TACKLE",
+              "charged_moves": [
+                "GYRO_BALL",
+                "PAYBACK"
+              ]
+            },
+            {
+              "species_id": "vulpix",
+              "fast_move": "EMBER",
+              "charged_moves": [
+                "WEATHER_BALL_FIRE",
+                "BODY_SLAM"
+              ]
+            }
+          ],
+          "weight": 1,
+          "source_ref": "Explicit hypothetical/adversarial complete team; October 3 PvPoke recommended moves; structures inspired by public preparations and historical common picks. Not observed October 13 ladder teams."
+        },
+        {
+          "id": "little_preparation_structure_3",
+          "basis": "hypothesis",
+          "team": [
+            {
+              "species_id": "bronzor",
+              "fast_move": "TACKLE",
+              "charged_moves": [
+                "GYRO_BALL",
+                "PAYBACK"
+              ]
+            },
+            {
+              "species_id": "dewpider",
+              "fast_move": "INFESTATION",
+              "charged_moves": [
+                "WATER_PULSE",
+                "MIRROR_COAT"
+              ]
+            },
+            {
+              "species_id": "pawniard",
+              "fast_move": "FURY_CUTTER",
+              "charged_moves": [
+                "NIGHT_SLASH",
+                "IRON_HEAD"
+              ]
+            }
+          ],
+          "weight": 1,
+          "source_ref": "Explicit hypothetical/adversarial complete team; October 3 PvPoke recommended moves; structures inspired by public preparations and historical common picks. Not observed October 13 ladder teams."
+        },
+        {
+          "id": "little_preparation_structure_4",
+          "basis": "hypothesis",
+          "team": [
+            {
+              "species_id": "vulpix",
+              "fast_move": "EMBER",
+              "charged_moves": [
+                "WEATHER_BALL_FIRE",
+                "BODY_SLAM"
+              ]
+            },
+            {
+              "species_id": "seel",
+              "fast_move": "LICK",
+              "charged_moves": [
+                "AQUA_TAIL",
+                "ICY_WIND"
+              ]
+            },
+            {
+              "species_id": "cottonee",
+              "fast_move": "CHARM",
+              "charged_moves": [
+                "ENERGY_BALL",
+                "SEED_BOMB"
+              ]
+            }
+          ],
+          "weight": 1,
+          "source_ref": "Explicit hypothetical/adversarial complete team; October 3 PvPoke recommended moves; structures inspired by public preparations and historical common picks. Not observed October 13 ladder teams."
+        },
+        {
+          "id": "little_preparation_structure_5",
+          "basis": "hypothesis",
+          "team": [
+            {
+              "species_id": "ducklett",
+              "fast_move": "WING_ATTACK",
+              "charged_moves": [
+                "BRAVE_BIRD",
+                "BUBBLE_BEAM"
+              ]
+            },
+            {
+              "species_id": "vulpix",
+              "fast_move": "EMBER",
+              "charged_moves": [
+                "WEATHER_BALL_FIRE",
+                "BODY_SLAM"
+              ]
+            },
+            {
+              "species_id": "deino",
+              "fast_move": "DRAGON_BREATH",
+              "charged_moves": [
+                "CRUNCH",
+                "BODY_SLAM"
+              ]
+            }
+          ],
+          "weight": 1,
+          "source_ref": "Explicit hypothetical/adversarial complete team; October 3 PvPoke recommended moves; structures inspired by public preparations and historical common picks. Not observed October 13 ladder teams."
+        },
+        {
+          "id": "little_preparation_structure_6",
+          "basis": "adversarial",
+          "team": [
+            {
+              "species_id": "nickit",
+              "fast_move": "SUCKER_PUNCH",
+              "charged_moves": [
+                "NIGHT_SLASH",
+                "PLAY_ROUGH"
+              ]
+            },
+            {
+              "species_id": "togepi",
+              "fast_move": "PECK",
+              "charged_moves": [
+                "PSYSHOCK",
+                "DAZZLING_GLEAM"
+              ]
+            },
+            {
+              "species_id": "bronzor",
+              "fast_move": "TACKLE",
+              "charged_moves": [
+                "GYRO_BALL",
+                "PAYBACK"
+              ]
+            }
+          ],
+          "weight": 1,
+          "source_ref": "Explicit hypothetical/adversarial complete team; October 3 PvPoke recommended moves; structures inspired by public preparations and historical common picks. Not observed October 13 ladder teams."
+        },
+        {
+          "id": "little_preparation_structure_7",
+          "basis": "adversarial",
+          "team": [
+            {
+              "species_id": "binacle",
+              "fast_move": "SCRATCH",
+              "charged_moves": [
+                "CROSS_CHOP",
+                "ANCIENT_POWER"
+              ]
+            },
+            {
+              "species_id": "hoothoot",
+              "fast_move": "PECK",
+              "charged_moves": [
+                "SKY_ATTACK",
+                "NIGHT_SHADE"
+              ]
+            },
+            {
+              "species_id": "wynaut",
+              "fast_move": "COUNTER",
+              "charged_moves": [
+                "MIRROR_COAT"
+              ]
+            }
+          ],
+          "weight": 1,
+          "source_ref": "Explicit hypothetical/adversarial complete team; October 3 PvPoke recommended moves; structures inspired by public preparations and historical common picks. Not observed October 13 ladder teams."
+        },
+        {
+          "id": "little_preparation_structure_8",
+          "basis": "adversarial",
+          "team": [
+            {
+              "species_id": "ledyba",
+              "fast_move": "BUG_BITE",
+              "charged_moves": [
+                "SILVER_WIND",
+                "SWIFT"
+              ]
+            },
+            {
+              "species_id": "meowth_galarian",
+              "fast_move": "SCRATCH",
+              "charged_moves": [
+                "NIGHT_SLASH",
+                "TRAILBLAZE"
+              ]
+            },
+            {
+              "species_id": "bronzor",
+              "fast_move": "TACKLE",
+              "charged_moves": [
+                "GYRO_BALL",
+                "PAYBACK"
+              ]
+            }
+          ],
+          "weight": 1,
+          "source_ref": "Explicit hypothetical/adversarial complete team; October 3 PvPoke recommended moves; structures inspired by public preparations and historical common picks. Not observed October 13 ladder teams."
+        },
+        {
+          "id": "little_preparation_structure_9",
+          "basis": "adversarial",
+          "team": [
+            {
+              "species_id": "shelmet",
+              "fast_move": "INFESTATION",
+              "charged_moves": [
+                "BODY_SLAM",
+                "BUG_BUZZ"
+              ]
+            },
+            {
+              "species_id": "skorupi_shadow",
+              "fast_move": "INFESTATION",
+              "charged_moves": [
+                "CROSS_POISON",
+                "AQUA_TAIL"
+              ]
+            },
+            {
+              "species_id": "vulpix_shadow",
+              "fast_move": "EMBER",
+              "charged_moves": [
+                "WEATHER_BALL_FIRE",
+                "BODY_SLAM"
+              ]
+            }
+          ],
+          "weight": 1,
+          "source_ref": "Explicit hypothetical/adversarial complete team; October 3 PvPoke recommended moves; structures inspired by public preparations and historical common picks. Not observed October 13 ladder teams."
+        },
+        {
+          "id": "little_preparation_structure_10",
+          "basis": "adversarial",
+          "team": [
+            {
+              "species_id": "impidimp",
+              "fast_move": "SUCKER_PUNCH",
+              "charged_moves": [
+                "FOUL_PLAY",
+                "PLAY_ROUGH"
+              ]
+            },
+            {
+              "species_id": "dewpider",
+              "fast_move": "INFESTATION",
+              "charged_moves": [
+                "WATER_PULSE",
+                "MIRROR_COAT"
+              ]
+            },
+            {
+              "species_id": "wynaut",
+              "fast_move": "COUNTER",
+              "charged_moves": [
+                "MIRROR_COAT"
+              ]
+            }
+          ],
+          "weight": 1,
+          "source_ref": "Explicit hypothetical/adversarial complete team; October 3 PvPoke recommended moves; structures inspired by public preparations and historical common picks. Not observed October 13 ladder teams."
+        },
+        {
+          "id": "little_preparation_structure_11",
+          "basis": "adversarial",
+          "team": [
+            {
+              "species_id": "zigzagoon_galarian",
+              "fast_move": "TAKE_DOWN",
+              "charged_moves": [
+                "SWIFT",
+                "DIG"
+              ]
+            },
+            {
+              "species_id": "barboach",
+              "fast_move": "MUD_SHOT",
+              "charged_moves": [
+                "AQUA_TAIL",
+                "MUD_BOMB"
+              ]
+            },
+            {
+              "species_id": "dratini",
+              "fast_move": "DRAGON_BREATH",
+              "charged_moves": [
+                "TWISTER",
+                "AQUA_TAIL"
+              ]
+            }
+          ],
+          "weight": 1,
+          "source_ref": "Explicit hypothetical/adversarial complete team; October 3 PvPoke recommended moves; structures inspired by public preparations and historical common picks. Not observed October 13 ladder teams."
+        }
+      ],
+      "own_policies": [
+        "protect_cheap",
+        "revealed_matchup_protect",
+        "bank_for_coverage_protect"
+      ],
+      "opponent_policies": [
+        "protect_cheap",
+        "preserve_expensive"
+      ],
+      "seeds": [
+        0,
+        1
+      ],
+      "anchors": [
+        {
+          "species_id": "torchic_shadow",
+          "ivs": [
+            15,
+            15,
+            15
+          ]
+        }
+      ]
+    },
+    "rounds": 2,
+    "beam_width": 6
+  }
+}

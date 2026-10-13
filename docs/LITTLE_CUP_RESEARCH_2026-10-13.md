@@ -40,3 +40,9 @@ Future observations must preserve actual dates, exact cup, complete teams, uncer
 ## First preparation batch
 
 The first actual broad run evaluated 200 complete teams and **418/528** modelable forms, leaving **110** unrepresented. Its final 57,600 cells resolved under the declared preparation battery. This is source-wide discovery with no roster or rank cutoff. Results and exact source/engine hashes are saved privately outside Git. The model produced uncommon candidates; they are hypotheses requiring move/order and separate counter-battery checks, not endorsed ladder teams. Subsequent continuation must use matching dependency hashes and retain earlier finalists.
+
+## Completed source survey and exact-IV anchor
+
+Two matched discovery batches represented all 528 source-eligible modelable forms cumulatively. The 200 retained finalists were reevaluated on eight separate hypothetical counterprobes with fixed policies (12,800 cells). This is preparation research, not authenticated ladder evidence or exhaustive partner/move/IV search. The archived source/loadout inventory has 8,671 entries. Stat-product tables compare all 4,096 IV spreads per form at level ceilings 50 and 51; they are arithmetic comparisons, not battle testing of every IV spread.
+
+The next focused search uses [a 15/15/15 Shadow Torchic anchor](../examples/little-cup-shadow-torchic-hundo.json). Its exact spread reaches 500 CP at level 16 in the pinned source. IV-only anchors now preserve the specimen while allowing all source moves and all team positions; providing exact moves plus IVs retains the previous equipment lock. Partners remain sourced globally without ownership filtering. Do not infer that a private specimen is currently level 16, has its Frustration removed, or is ready to enter.
