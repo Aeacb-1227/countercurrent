@@ -1,0 +1,47 @@
+name: Mega Halloween adversarial finalist holdout
+on:
+  push:
+    branches: [feature/mega-halloween-2026]
+    paths:
+      - .github/workflows/mega-halloween-holdout.yml
+  workflow_dispatch:
+jobs:
+  held-out-scenarios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify focused Mega mechanics and search
+        run: python -m unittest discover -s tests -p 'test_mega_halloween.py' -v
+      - name: Run independent anti-meta stress matrix
+        run: |
+          python -m countercurrent.run_search \
+            --request examples/mega-halloween-holdout-20261027.json \
+            --output-dir /tmp/countercurrent-mega-halloween-holdout \
+            --db /tmp/countercurrent-mega-halloween-holdout.sqlite3 \
+            --top 20
+      - name: Print team selection and unresolved model cells
+        if: success()
+        run: |
+          sed -n '1,180p' /tmp/countercurrent-mega-halloween-holdout/summary.md
+          python - <<'PY'
+          import json
+          o=json.load(open('/tmp/countercurrent-mega-halloween-holdout/report.json'))
+          print('Actual holdout candidate teams:',len(o['results']))
+          print('Actual holdout battle cells:',o.get('battery_cells'))
+          for i,row in enumerate(o['results'][:20],1):
+              print('Rank',i,'team:',[(m['species_id'],m.get('mega_level')) for m in row['team']],
+                    'bounds:',row.get('battery_utility_bounds'),
+                    'worst_policy:',row.get('robust_tested_policy_lower_bound'),
+                    'resolved:',str(row.get('resolved_cells'))+'/'+str(row.get('battery_cells')))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mega-halloween-adversarial-20261027
+          path: /tmp/countercurrent-mega-halloween-holdout/
+          if-no-files-found: ignore
+          retention-days: 14
