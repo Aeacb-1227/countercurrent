@@ -284,12 +284,14 @@ def ordinary_damage(
     move: Move,
     *,
     charge_multiplier: float = 1.0,
-    mega_move_multiplier: float = 1.0,
+    mega_move_multiplier: float | None = None,
 ) -> int:
     if move.damage_method:
         raise SpecialMechanicRequired(f"{move.move_id} uses special damageMethod {move.damage_method}")
-    if move.is_mega_move and mega_move_multiplier == 1.0:
+    if move.is_mega_move and mega_move_multiplier is None:
         raise SpecialMechanicRequired(f"{move.move_id} is a Mega+ move and requires explicit multiplier")
+    if mega_move_multiplier is None:
+        mega_move_multiplier = 1.0
     if (type(charge_multiplier) not in (int, float) or
             not isfinite(charge_multiplier) or charge_multiplier < 0 or
             type(mega_move_multiplier) not in (int, float) or
@@ -354,7 +356,7 @@ def resolve_charged_move(
     shield: bool = False,
     effect_applies: Optional[bool] = None,
     charge_multiplier: float = 1.0,
-    mega_move_multiplier: float = 1.0,
+    mega_move_multiplier: float | None = None,
 ) -> ChargedResolution:
     if not move.is_charged:
         raise ValueError("move is not charged")
