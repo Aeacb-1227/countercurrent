@@ -237,7 +237,7 @@ def prepare_ensemble(catalog: Catalog, request: dict) -> dict:
     """Freeze scoped records before candidate selection; sample independent hypotheses."""
     obj(request, {"schema_version", "format_id", "league", "as_of", "max_age_days",
                   "hypotheses_per_team", "sampling_seed", "holdout_from", "observations", "evidence_kind",
-                  "discovery_probes", "adversarial_scenarios"},
+                  "discovery_probes", "adversarial_scenarios", "ruleset_id"},
         {"schema_version", "format_id", "league", "as_of", "observations", "evidence_kind"})
     if type(request["schema_version"]) is not int or request["schema_version"] != 1:
         raise ValueError("Supported opponent evidence schema_version is 1")
@@ -247,7 +247,12 @@ def prepare_ensemble(catalog: Catalog, request: dict) -> dict:
     from .rulesets import RULESETS, ruleset_preflight
     if request['league'] not in {'little', 'great', 'ultra', 'master'}:
         raise ValueError('Unsupported evidence league')
-    selected_rule = next(identity for identity, (league, _) in RULESETS.items() if league == request['league'])
+    selected_rule = request.get('ruleset_id')
+    if selected_rule is None:
+        # Legacy ordinary evidence files retain their original scope.
+        selected_rule = next(identity for identity, (league, _) in RULESETS.items() if league == request['league'])
+    if selected_rule not in RULESETS or RULESETS[selected_rule][0] != request['league']:
+        raise ValueError('Evidence ruleset_id must match its declared league')
     ruleset = ruleset_preflight({'format_id': request['format_id'], 'ruleset_id': selected_rule}, catalog=catalog)
     as_of = _day(request["as_of"], "as_of")
     age_limit = count(request.get("max_age_days", 30), 0, 3650, "max_age_days")
