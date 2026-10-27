@@ -57,7 +57,7 @@ def ruleset_preflight(request, *, catalog=None):
     if league == 'little':
         source_cups -= {'little', 'littlecup'}
     if mega_enabled:
-        source_cups -= {'halloweenmega', 'megahalloween', 'halloweencupmega'}
+        source_cups -= {'mega', 'halloweenmega', 'megahalloween', 'halloweencupmega'}
     compact_league = next((name for name in ('great', 'ultra', 'master', 'little')
                            if compact.startswith(name+'league') or compact.startswith(name+'cup')), None)
     if (unsupported or compact in source_cups or tokens & source_cups or
