@@ -62,6 +62,8 @@ def satisfies(team, original, anchors, locks):
             return False
         if "level" in anchor and build.level != anchor["level"]:
             return False
+        if "mega_level" in anchor and build.mega_level != anchor["mega_level"]:
+            return False
     return True
 
 
@@ -245,7 +247,8 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
                 else:
                     candidate, kind = mutate(catalog, parent, pool[0], rng)
                     parent_id = digest(team_json(parent))
-                if candidate in seen or not satisfies(candidate, original, anchors, locks):
+                if (candidate in seen or not satisfies(candidate, original, anchors, locks) or
+                        sum('mega' in catalog.species[b.species_id].get('tags', ()) for b in candidate) > 1):
                     continue
                 seen.add(candidate)
                 teams.append(candidate)
