@@ -1,0 +1,46 @@
+name: Experimental Mega Halloween stress search
+on:
+  push:
+    branches: [feature/mega-halloween-2026]
+    paths:
+      - .github/workflows/mega-halloween-research.yml
+  workflow_dispatch:
+jobs:
+  source-hypothesis-search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify focused Mega rules
+        run: python -m unittest discover -s tests -p 'test_mega_halloween.py' -v
+      - name: Run reproducible full-team Mega Halloween stress battery
+        run: |
+          python -m countercurrent.run_search \
+            --request examples/mega-halloween-20261027.json \
+            --output-dir /tmp/countercurrent-mega-halloween-20261027 \
+            --db /tmp/countercurrent-mega-halloween-20261027.sqlite3 \
+            --top 20
+      - name: Display actual search summary and weakest probes
+        if: success()
+        run: |
+          sed -n '1,220p' /tmp/countercurrent-mega-halloween-20261027/summary.md
+          python - <<'PY'
+          import json
+          p='/tmp/countercurrent-mega-halloween-20261027/report.json'
+          obj=json.load(open(p))
+          print('Actual analyzed candidate teams:',len(obj['results']))
+          print('Battle cells:',obj.get('battery_cells'))
+          for rank,row in enumerate(obj['results'][:15],1):
+              print('Rank',rank,'team:',[(m['species_id'],m['fast_move'],m['charged_moves'],m.get('mega_level')) for m in row['team']],
+                    'bounds:',row.get('battery_utility_bounds'),'best policy:',row.get('best_tested_policy'))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mega-halloween-stress-20261027
+          path: /tmp/countercurrent-mega-halloween-20261027/
+          if-no-files-found: ignore
+          retention-days: 14
