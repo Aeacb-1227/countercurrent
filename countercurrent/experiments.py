@@ -127,6 +127,8 @@ def parse_team(catalog, raw):
         raise ValueError("Duplicate Pokedex species, including alternate/shadow forms")
     if sum(b.level is not None and b.level > 50 for b in team) > 1:
         raise ValueError('At most one explicitly boosted >level-50 buddy per team')
+    if sum('mega' in catalog.species[b.species_id].get('tags', ()) for b in team) > 1:
+        raise ValueError('At most one Mega-Evolved Pokemon per team')
     return team
 
 
@@ -140,9 +142,11 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
     require_format_forms(catalog, [build.species_id], ruleset, context='Battle member')
     p = catalog.species[build.species_id]
     state = special_state(catalog, build.species_id)
+    is_mega = 'mega' in p.get('tags', ())
+    if is_mega and not ruleset.get('mega_forms_supported'):
+        raise SpecialMechanicRequired("Mega forms require an explicit Mega ruleset")
     if state is None and (build.species_id in SPECIAL_STATE_FORMS or p.get("formChange") or
-            p.get("extraChargedMoves") or "mega" in p.get("tags", ()) or
-            p.get("nativeStatBuffs")):
+            (p.get("extraChargedMoves") and not is_mega) or p.get("nativeStatBuffs")):
         raise SpecialMechanicRequired("Special form requires independently verified state adapter")
     if build.level is not None and build.ivs is None:
         raise ValueError("An explicit level requires explicit IVs")
@@ -192,8 +196,12 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_al
             errors["source_unreleased_under_selected_eligibility"] = total
         elif ruleset['league'] == 'little' and not little_eligible(p):
             errors['outside_little_evolution_rules'] = total
+        elif 'mega' in p.get('tags', ()) and not ruleset.get('mega_forms_supported'):
+            errors['mega_form_not_permitted'] = total
+        elif ruleset.get('mega_forms_supported') and not set(p.get('types', ())) & set(ruleset['cup_allowed_types']):
+            errors['outside_mega_halloween_types'] = total
         elif sid not in SUPPORTED_ENTRY_FORMS and (sid in SPECIAL_STATE_FORMS or p.get("formChange") or
-                p.get("extraChargedMoves") or "mega" in p.get("tags", ()) or p.get("nativeStatBuffs")):
+                (p.get("extraChargedMoves") and 'mega' not in p.get('tags', ())) or p.get("nativeStatBuffs")):
             errors["special_state_adapter_unverified"] = total
         else:
             for fast in sorted(set(p["fastMoves"])):
@@ -388,7 +396,8 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
     if not space:
         raise ValueError("At least three distinct modeled species are needed")
     def order_teams(chosen):
-        if sum(b.level is not None and b.level > 50 for b in chosen) > 1:
+        if (sum(b.level is not None and b.level > 50 for b in chosen) > 1 or
+                sum('mega' in catalog.species[b.species_id].get('tags', ()) for b in chosen) > 1):
             return
         free = [i for i in range(3) if i not in fixed]
         for perm in permutations([chosen[i] for i in range(len(chosen)) if i not in fixed.values()]):
