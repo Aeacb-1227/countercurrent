@@ -149,10 +149,21 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
         raise SpecialMechanicRequired("Special form requires independently verified state adapter")
     if build.level is not None and build.ivs is None:
         raise ValueError("An explicit level requires explicit IVs")
-    stats = (battle_stats(p, build.ivs, build.level, cpms) if build.level is not None else
-             battle_stats(p, build.ivs or (15, 15, 15), 50, cpms) if cp_cap is None else
-             best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap) if build.ivs is not None else
-             representative_stats(p, cpms, f'cp{cp_cap}'))
+    if build.level is not None:
+        # Mega-specific temporary CP reduction in capped Mega leagues: retain
+        # the owner's level/IVs as the input specimen, and use the highest
+        # *effective* half-level at or below the CP cap in battle. Niantic has
+        # announced downscaling but not a complete public stat conversion;
+        # this is explicitly a level-equivalent modeling hypothesis.
+        natural = battle_stats(p, build.ivs, build.level, cpms)
+        stats = (best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap,
+                                  max_level=build.level)
+                 if is_mega_form(p) and ruleset['mega_allowed'] and
+                    cp_cap is not None and natural.cp > cp_cap else natural)
+    else:
+        stats = (battle_stats(p, build.ivs or (15, 15, 15), 50, cpms) if cp_cap is None else
+                 best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap) if build.ivs is not None else
+                 representative_stats(p, cpms, f'cp{cp_cap}'))
     if (stats is None or cp_cap is not None and stats.cp > cp_cap or stats.level > ruleset['maximum_level'] or
             stats.level < p.get("levelFloor", 1)):
         raise SpecialMechanicRequired(f"No valid CP-cap {cp_cap}, <=level-{ruleset['maximum_level']} build")
