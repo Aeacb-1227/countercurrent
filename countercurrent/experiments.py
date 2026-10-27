@@ -185,17 +185,22 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
                         shadow="shadow" in p.get("tags", ()))
     fast = Move.from_gm(catalog.moves[build.fast_move])
     charged = tuple(Move.from_gm(catalog.moves[m]) for m in build.charged_moves)
-    if super_max:
+    # Niantic grants these source-listed third attacks at every Mega level;
+    # Mega Level 4 increases the added attack's power by 30 percent.
+    mega_extra = is_mega and bool(p.get('extraChargedMoves'))
+    if mega_extra:
+        if 'supermega' not in p.get('tags', ()) or len(p['extraChargedMoves']) != 1:
+            raise SpecialMechanicRequired("Mega extra attack requires a reviewed source declaration")
         mega_move = Move.from_gm(catalog.moves[p['extraChargedMoves'][0]])
         if not mega_move.is_mega_move or not mega_move.is_charged or mega_move.damage_method:
-            raise SpecialMechanicRequired("Unverified Super Max extra attack mechanics")
-        charged += (replace(mega_move, power=mega_move.power * 1.3),)
+            raise SpecialMechanicRequired("Unverified Mega extra attack mechanics")
+        charged += (replace(mega_move, power=mega_move.power * (1.3 if super_max else 1)),)
     if not fast.is_fast or any(not m.is_charged for m in charged):
         raise SpecialMechanicRequired("Selected source slots have no ordinary fast/charged energy route")
     dark_wheel = (Move.from_gm(catalog.moves['AURA_WHEEL_DARK'])
                   if build.species_id == 'morpeko_full_belly' else None)
     return Member(fighter, fast, charged, special_state=state, aura_wheel_dark=dark_wheel,
-                  mega_third_enabled=super_max)
+                  mega_third_enabled=mega_extra)
 
 
 def make_side(catalog, team, cpms, *, ruleset=None):
