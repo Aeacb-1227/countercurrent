@@ -99,6 +99,10 @@ def ruleset_preflight(request, *, catalog=None):
             "allowed_types": sorted(CUP_TYPES[identity]) if identity in CUP_TYPES else None,
             "ordinary_mega_battle_forms_supported": mega_allowed,
             "mega_plus_special_move_route_supported": False,
+            "mega_temporary_cp_scaling_model": (
+                "highest_half_level_at_or_below_cap_hypothesis"
+                if mega_allowed and cap is not None else None),
+            "mega_cp_scaling_independently_verified": False,
             "mega_and_exceptional_state_adapters_supported": False,
             "charged_slots_per_member": [1, 2], "eligibility_mode": mode,
             "format_label": label, "format_label_selects_rules": False,
