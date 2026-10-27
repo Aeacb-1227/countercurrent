@@ -1,9 +1,9 @@
 """Reviewed partial official GBL rotation gate, without claiming live in-app verification.
 
 Schedule transcription is sourced from Niantic's Twilight Trails announcement.
-It is a *published forecast*, not real-time gameplay legality; the only
-dates included are unambiguous pre-DST 2026 schedule boundaries. A missing
-date or ambiguous future season is rejected, never replaced by an assumed
+It is a *published forecast*, not real-time gameplay legality; the reviewed
+windows include the November daylight-saving transition. A missing date
+or ambiguous future season is rejected, never replaced by an assumed
 league or the latest PvPoke/default cup.
 """
 from __future__ import annotations
@@ -11,13 +11,14 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 import json
 from typing import Any
 
 OFFICIAL_SOURCE = "https://pokemongo.com/news/go-battle-league-twilight-trails"
 REVIEWED_SOURCE_DATE = "2026-10-10"
-BOUNDARY_ZONE = "PDT (UTC-07:00); ends October 27, before autumn timezone transition"
-_GMT7 = timezone.utc  # boundaries below are explicitly 20:00 UTC
+BOUNDARY_ZONE = "America/Los_Angeles at 1 PM; observes DST Nov 1"
+_PACIFIC = ZoneInfo("America/Los_Angeles")
 
 # Exact OFFICIAL schedule names, plus narrow format and participation metadata.
 FORMATS = {
@@ -32,8 +33,9 @@ FORMATS = {
     "mega_color": ("Mega Color Cup: Great League Edition", 1500, True),
     "little": ("Little Cup", 500, False),
     "fantasy": ("Fantasy Cup: Great League Edition", 1500, False),
+    "mega_halloween": ("Mega Halloween Cup: Great League Edition", 1500, True),
 }
-SPECIAL_CUPS = {"willpower", "retro", "mega_color", "little", "fantasy"}
+SPECIAL_CUPS = {"willpower", "retro", "mega_color", "little", "fantasy", "mega_halloween"}
 _ROTATIONS = (
     ("2026-09-08", "2026-09-15", ("great_mega", "ultra_mega", "master_mega")),
     ("2026-09-15", "2026-09-22", ("great", "ultra_mega", "willpower")),
@@ -42,6 +44,7 @@ _ROTATIONS = (
     ("2026-10-06", "2026-10-13", ("great_mega", "ultra_mega", "master_mega")),
     ("2026-10-13", "2026-10-20", ("great", "ultra_mega", "little")),
     ("2026-10-20", "2026-10-27", ("ultra", "master_mega", "fantasy")),
+    ("2026-10-27", "2026-11-03", ("master", "mega_halloween")),
 )
 
 
@@ -59,9 +62,9 @@ class Rotation:
 
 
 def _start(day: str) -> datetime:
-    # The official page gives 1 PM PDT (GMT-7) for Sep/Oct boundaries.
-    # All transcribed windows here end before the Nov 2026 offset change.
-    return datetime.fromisoformat(day + "T20:00:00+00:00")
+    # Resolve the published 1 PM Pacific boundary with its actual DST offset.
+    return datetime.fromisoformat(day + "T13:00:00").replace(
+        tzinfo=_PACIFIC).astimezone(timezone.utc)
 
 
 SCHEDULE = tuple(Rotation(_start(s), _start(e), ids) for s, e, ids in _ROTATIONS)
@@ -106,7 +109,7 @@ def format_window(at: datetime) -> dict:
                     "cp_limit": cap,
                     "mega_eligible_official_schedule": mega,
                     "special_cup": fid in SPECIAL_CUPS,
-                    "special_cup_eligibility_not_implemented": fid in SPECIAL_CUPS,
+                    "special_cup_eligibility_not_implemented": fid in SPECIAL_CUPS and fid != "mega_halloween",
                     "live_releases_moves_and_runtime_not_verified": True,
                 })
             return {
