@@ -157,6 +157,9 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
     is_mega = 'mega' in p.get('tags', ())
     if is_mega and not ruleset.get('mega_forms_supported'):
         raise SpecialMechanicRequired("Mega forms require an explicit Mega ruleset")
+    if build.mega_level is not None and (
+            not is_mega or type(build.mega_level) is not int or build.mega_level not in (1, 2, 3, 4)):
+        raise ValueError("mega_level must be 1..4 on a Mega form")
     if state is None and (build.species_id in SPECIAL_STATE_FORMS or p.get("formChange") or
             (p.get("extraChargedMoves") and not is_mega) or p.get("nativeStatBuffs")):
         raise SpecialMechanicRequired("Special form requires independently verified state adapter")
@@ -214,7 +217,11 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_al
         check_cancelled(cancelled)
         p = catalog.species[sid]
         ncharges = len(set(p["chargedMoves"]))
-        total = len(set(p["fastMoves"])) * (ncharges + ncharges * (ncharges - 1) // 2) * (2 if ruleset["league"] == "master" else 1)
+        supermax_source = (
+            'mega' in p.get('tags', ()) and ruleset.get('mega_forms_supported') and
+            'supermega' in p.get('tags', ()) and len(p.get('extraChargedMoves', ())) == 1)
+        total = (len(set(p["fastMoves"])) * (ncharges + ncharges * (ncharges - 1) // 2)
+                 * (2 if ruleset["league"] == "master" else 1) * (2 if supermax_source else 1))
         supported = []
         errors = Counter()
         # Avoid materializing Smeargle's enormous pool simply to reject its route.
@@ -235,6 +242,8 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_al
                 for pair in (*((m,) for m in charges), *combinations(charges, 2)):
                     check_cancelled(cancelled)
                     profiles = [Build(sid, fast, pair)]
+                    if supermax_source:
+                        profiles.append(Build(sid, fast, pair, mega_level=4))
                     if ruleset['league'] == 'master':
                         profiles.append(Build(sid, fast, pair, (15, 15, 15), 51.0))
                     for build in profiles:
