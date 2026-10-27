@@ -55,6 +55,7 @@ class Member:
     blade_fast: Move | None = None
     aegislash_stats: AegislashFormStats | None = None
     mega_third_enabled: bool = False
+    mega_move_multiplier: float | None = None
 
     def __post_init__(self):
         if (not self.fast.is_fast or type(self.charged) is not tuple
@@ -67,9 +68,10 @@ class Member:
         extra = [i for i, move in enumerate(self.charged) if move.is_mega_move]
         if self.mega_third_enabled:
             if (len(self.charged) < 2 or len(self.charged) > 3 or
-                    extra != [len(self.charged) - 1]):
+                    extra != [len(self.charged) - 1] or
+                    self.mega_move_multiplier not in (1.0, 1.1, 1.2, 1.3)):
                 raise SpecialMechanicRequired("Super Max requires exactly one third-slot Mega+ attack")
-        elif len(self.charged) > 2 or extra:
+        elif len(self.charged) > 2 or extra or self.mega_move_multiplier is not None:
             raise SpecialMechanicRequired("third charged move requires a verified Mega route")
         if len({m.move_id for m in self.charged}) != len(self.charged):
             raise ValueError("duplicate charged attack slots")
@@ -342,6 +344,7 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
     outcome = resolve_charged_move(
         attacking, defending, move, shield=shield,
         charge_multiplier=.5 if policy_actor.undercharge else 1.0,
+        mega_move_multiplier=(actor.current.mega_move_multiplier if move.is_mega_move else None),
         effect_applies=applied,
     )
     actor = actor.replace_current(outcome.attacker)
