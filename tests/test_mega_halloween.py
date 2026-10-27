@@ -124,6 +124,26 @@ class MegaHalloweenTests(unittest.TestCase):
                 for b in team) == 1 for team in teams
         ))
 
+    def test_balanced_search_does_not_starve_at_two_unseen_megas(self):
+        # The first balanced candidate uses both non-Mega forms and one Mega.
+        # A naive minimum-exposure sampler then only sees another unused Mega
+        # and cannot legally fill the remaining two slots; it must reuse
+        # already exposed non-Mega partners for subsequent team hypotheses.
+        teams, coverage = search_candidates(self.catalog, {
+            **RULES, "candidate_builds":
+                [MEGA_SABLEYE, MEGA_GRENINJA, MIMIKYU, FORRETRESS],
+            "max_candidates": 8, "sampling": "balanced", "search_seed": 27,
+        })
+        self.assertEqual(len(teams), 8)
+        self.assertEqual(coverage["modelable_ordered_team_hypotheses"], 12)
+        used = {b.species_id for team in teams for b in team}
+        self.assertIn("sableye_mega", used)
+        self.assertIn("greninja_mega", used)
+        self.assertTrue(all(
+            sum("mega" in self.catalog.species[b.species_id].get("tags", ())
+                for b in team) == 1 for team in teams
+        ))
+
     def test_battle_cell_uses_mega_form_and_halloween_rules(self):
         request = {
             **RULES, "mode": "review",
