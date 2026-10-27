@@ -62,14 +62,24 @@ public shields. These are simple declared heuristics, not learned human policies
 or a production optimizer. Optional IV fields are available on each team member.
 
 The [ruleset preflight](docs/RULESET_PREFLIGHT.md) selects Little Cup, Great, Ultra
-and uncapped Master League battle builds and rejects contradictory league/Mega/cup labels. Scored
+and uncapped Master League battle builds, plus explicit Mega Great, Ultra, Master and Mega Halloween builds; contradictory league/Mega/cup labels still fail. Scored
 requests default to source-released forms; explicit `source_all` research
 retains source-wide eligibility. Source flags do not certify live move or form
 access.
 
 ## October 13 implementation
 
-[Special-state and multi-league support](docs/SPECIAL_AND_MULTILEAGUE_2026-10-13.md) connects Mimikyu, Cramorant and Morpeko to full-team search, including public Disguise counterplay hypotheses. Little Cup, Great, Ultra and uncapped Master scopes use separate statistics, eligibility and battle cache keys. Master discovery includes level 51 with one boosted buddy per team. Public training intake preserves source update dates, unknown ratings and stale-sample exclusions. Independent real-game/human calibration and Mega/third-slot mechanics remain incomplete.
+[Special-state and multi-league support](docs/SPECIAL_AND_MULTILEAGUE_2026-10-13.md) connects Mimikyu, Cramorant and Morpeko to full-team search, including public Disguise counterplay hypotheses. Little Cup, Great, Ultra and uncapped Master scopes use separate statistics, eligibility and battle cache keys. Master discovery includes level 51 with one boosted buddy per team. Public training intake preserves source update dates, unknown ratings and stale-sample exclusions. Independent real-game/human calibration and Mega+ third-slot mechanics remain incomplete. Ordinary Mega forms are supported in explicit Mega rulesets (including Mega Halloween) with one Mega per team; see [Mega format support](docs/MEGA_FORMAT_SUPPORT.md).
+
+## October 27 Mega support
+
+Ordinary Mega Evolution is now modeled from pinned form stats, typing, CP/IV
+levels and normal one/two Charged Attack equipment. New explicit Mega Great,
+Ultra, Master, and Mega Halloween rulesets impose at most one Mega per team;
+Mega Halloween additionally enforces Bug, Poison, Ghost, Dark or Fairy typing.
+See [implementation boundaries and example request](docs/MEGA_FORMAT_SUPPORT.md).
+**Mega+ extra Charged Attacks are not implemented**, and all research results
+remain bounded hypothetical comparisons, not certified ladder win rates.
 
 ## What works today
 

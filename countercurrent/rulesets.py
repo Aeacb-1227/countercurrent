@@ -12,7 +12,31 @@ RULESETS = {
     'ordinary_little_500_v1': ('little', 500),
     'ordinary_ultra_2500_v1': ('ultra', 2500),
     'ordinary_master_uncapped_v1': ('master', None),
+    'mega_great_1500_v1': ('great', 1500),
+    'mega_ultra_2500_v1': ('ultra', 2500),
+    'mega_master_uncapped_v1': ('master', None),
+    'mega_halloween_1500_v1': ('great', 1500),
 }
+MEGA_RULESETS = frozenset({
+    'mega_great_1500_v1', 'mega_ultra_2500_v1',
+    'mega_master_uncapped_v1', 'mega_halloween_1500_v1',
+})
+CUP_TYPES = {
+    'mega_halloween_1500_v1': frozenset({'bug', 'poison', 'ghost', 'dark', 'fairy'}),
+}
+
+
+def is_mega_form(pokemon):
+    """The pinned source marks Mega forms explicitly, including Super Mega forms."""
+    return 'mega' in pokemon.get('tags', ())
+
+
+def require_team_mega_limit(catalog, members, *, context):
+    """Apply independently to each player's three Pokémon, never across both sides."""
+    count = sum(is_mega_form(catalog.species[m['species_id'] if isinstance(m, dict) else m.species_id]) for m in members)
+    if count > 1:
+        raise ValueError(context + ' permits at most one Mega Evolution per team')
+
 ELIGIBILITY_MODES = ("source_released", "source_all")
 
 
@@ -37,10 +61,16 @@ def ruleset_preflight(request, *, catalog=None):
     if cap != expected or (cap is not None and type(cap) is not int):
         raise ValueError(f'Contradictory cp_cap for {identity}: expected {expected}')
     tokens = set(re.findall(r"[a-z0-9]+", label.lower()))
-    unsupported = tokens & {"mega", "willpower", "retro", "fantasy", "premier", "classic"}
+    mega_allowed = identity in MEGA_RULESETS
+    halloween = identity == 'mega_halloween_1500_v1'
+    unsupported = tokens & {"willpower", "retro", "fantasy", "premier", "classic", "color"}
+    if ('mega' in tokens) != mega_allowed:
+        unsupported.add('mega_format_label_mismatch')
+    if ('halloween' in tokens) != halloween:
+        unsupported.add('halloween_format_label_mismatch')
     if tokens & {'great', 'ultra', 'master', 'little'} - {league}:
         unsupported.add('contradictory_league')
-    if 'cup' in tokens and league != 'little':
+    if 'cup' in tokens and league != 'little' and not halloween:
         unsupported.add('cup')
     compact = "".join(re.findall(r"[a-z0-9]+", label.lower()))
     source_cups = {"".join(re.findall(r"[a-z0-9]+", cup["name"].lower()))
@@ -48,18 +78,31 @@ def ruleset_preflight(request, *, catalog=None):
                    if type(cup) is dict and type(cup.get("name")) is str and cup["name"] not in {"all", "custom", "gobattleleague"}}
     if league == 'little':
         source_cups -= {'little', 'littlecup'}
+    if mega_allowed:
+        # PvPoke also lists a source cup literally named 'mega'. The token
+        # names the supported mechanic here, not a separate unsupported cup.
+        source_cups.discard('mega')
     compact_league = next((name for name in ('great', 'ultra', 'master', 'little')
                            if compact.startswith(name+'league') or compact.startswith(name+'cup')), None)
-    if (unsupported or compact in source_cups or tokens & source_cups or
+    if (unsupported or (compact in source_cups and not halloween) or
+            (tokens & source_cups and not halloween) or
             compact_league is not None and compact_league != league):
         raise ValueError("Unsupported format rules: " + label +
-                         "; label contradicts the explicit ordinary ruleset or requests unsupported cup/Mega rules. "
-                         "Use an explicit ordinary research label for hypothetical probes.")
+                         "; label contradicts the explicit ruleset or requests unsupported cup rules. "
+                         "Use a matching explicit ruleset and research label.")
     mode = eligibility_mode(request)
     return {"ruleset_id": identity, "schema_version": 1, 'league': league,
             "cp_cap": cap, "maximum_level": 51, 'automatic_reference_maximum_level': 50, "team_size": 3,
             'maximum_explicit_boosted_buddies_per_team': 1,
             "duplicate_pokedex_species_allowed": False,
+            "mega_allowed": mega_allowed, "maximum_megas_per_team": 1 if mega_allowed else 0,
+            "allowed_types": sorted(CUP_TYPES[identity]) if identity in CUP_TYPES else None,
+            "ordinary_mega_battle_forms_supported": mega_allowed,
+            "mega_plus_special_move_route_supported": False,
+            "mega_temporary_cp_scaling_model": (
+                "highest_half_level_at_or_below_cap_hypothesis"
+                if mega_allowed and cap is not None else None),
+            "mega_cp_scaling_independently_verified": False,
             "mega_and_exceptional_state_adapters_supported": False,
             "charged_slots_per_member": [1, 2], "eligibility_mode": mode,
             "format_label": label, "format_label_selects_rules": False,
@@ -78,6 +121,16 @@ def require_format_forms(catalog, species_ids, ruleset, *, context):
         rejected = sorted({sid for sid in species_ids if not little_eligible(catalog.species[sid])})
         if rejected:
             raise ValueError(context + ' contains forms outside Little Cup evolution rules: ' + ', '.join(rejected))
+    if not ruleset['mega_allowed']:
+        rejected = sorted({sid for sid in species_ids if is_mega_form(catalog.species[sid])})
+        if rejected:
+            raise ValueError(context + ' contains Mega forms in a non-Mega ruleset: ' + ', '.join(rejected))
+    allowed_types = ruleset['allowed_types']
+    if allowed_types is not None:
+        rejected = sorted({sid for sid in species_ids
+                           if not set(catalog.species[sid]['types']).intersection(allowed_types)})
+        if rejected:
+            raise ValueError(context + ' contains forms outside the cup type restriction: ' + ', '.join(rejected))
 
 
 def require_released(catalog, species_ids, mode, *, context):
@@ -110,6 +163,7 @@ def preflight_own_forms(catalog, request):
                 raise ValueError(context + " requires exact source species/forms")
         require_released(catalog, [m["species_id"] for m in members], mode, context=context)
         require_format_forms(catalog, [m['species_id'] for m in members], ruleset, context=context)
+        require_team_mega_limit(catalog, members, context=context)
 
 
 def filter_pool(catalog, pool, mode, ruleset=None):
@@ -118,14 +172,22 @@ def filter_pool(catalog, pool, mode, ruleset=None):
     def allowed(sid):
         p = catalog.species[sid]
         return ((mode == 'source_all' or p.get('released') is True)
-                and (ruleset is None or ruleset['league'] != 'little' or little_eligible(p)))
+                and (ruleset is None or ruleset['league'] != 'little' or little_eligible(p))
+                and (ruleset is None or ruleset['mega_allowed'] or not is_mega_form(p))
+                and (ruleset is None or ruleset['allowed_types'] is None
+                     or bool(set(p['types']).intersection(ruleset['allowed_types']))))
     groups = {dex: [build for build in builds if allowed(build.species_id)]
               for dex, builds in groups.items()}
     for row in census:
         if not allowed(row['species_id']):
             row["modelable_loadouts"] = 0
+            p = catalog.species[row['species_id']]
             reason = ('source_unreleased_under_selected_eligibility'
-                      if mode != 'source_all' and catalog.species[row['species_id']].get('released') is not True
-                      else 'outside_little_evolution_rules')
+                      if mode != 'source_all' and p.get('released') is not True
+                      else 'outside_little_evolution_rules'
+                      if ruleset is not None and ruleset['league'] == 'little' and not little_eligible(p)
+                      else 'mega_not_allowed_by_ruleset'
+                      if ruleset is not None and not ruleset['mega_allowed'] and is_mega_form(p)
+                      else 'outside_cup_type_restriction')
             row["exceptions"] = {reason: row["source_loadouts"]}
     return {dex: builds for dex, builds in groups.items() if builds}, census

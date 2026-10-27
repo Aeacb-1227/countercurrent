@@ -194,7 +194,8 @@ def main(argv=None):
     source.add_argument("--anchor", action="append", help="Exact source form to retain; repeat for a core (moves/order free)")
     source.add_argument("--capabilities", action="store_true", help="Print supported request kinds, CP scope, policies and evidence gates without running battles")
     parser.add_argument("--format-id", help="Anchor-mode label (default great-hypothesis), not a legality check")
-    parser.add_argument('--ruleset-id', choices=['ordinary_little_500_v1', 'ordinary_great_1500_v1', 'ordinary_ultra_2500_v1', 'ordinary_master_uncapped_v1'], help='Anchor-mode explicit league rules; edit saved requests directly')
+    from .rulesets import RULESETS
+    parser.add_argument('--ruleset-id', choices=list(RULESETS), help='Anchor-mode explicit league or Mega/cup rules; edit saved requests directly')
     parser.add_argument("--output-dir", help="NEW private directory outside Git; never overwrite a saved run")
     parser.add_argument("--db", default=str(Path.home() / ".cache/countercurrent/experiments.sqlite3"))
     parser.add_argument("--holdout", help="Optional explicit frozen-evaluation request on separate opponents")
@@ -231,7 +232,11 @@ def main(argv=None):
         if args.ruleset_id:
             request['request']['experiment']['ruleset_id'] = args.ruleset_id
             if args.format_id is None:
-                request['request']['experiment']['format_id'] = args.ruleset_id.split('_')[1] + '-hypothesis'
+                request['request']['experiment']['format_id'] = (
+                    'mega-halloween-cup-hypothesis' if args.ruleset_id == 'mega_halloween_1500_v1'
+                    else args.ruleset_id.split('_')[1] + '-mega-hypothesis'
+                    if args.ruleset_id.startswith('mega_')
+                    else args.ruleset_id.split('_')[1] + '-hypothesis')
         roster = _read(args.roster) if args.roster else None
         catalog = Catalog.pinned()
         if roster is not None:

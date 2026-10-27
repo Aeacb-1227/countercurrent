@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "kind": "experiment",
+  "request": {
+    "mode": "search",
+    "format_id": "mega-halloween-cup-hypothesis",
+    "ruleset_id": "mega_halloween_1500_v1",
+    "eligibility_mode": "source_released",
+    "candidate_builds": [
+      {
+        "species_id": "gengar_mega",
+        "fast_move": "SHADOW_CLAW",
+        "charged_moves": [
+          "SHADOW_PUNCH",
+          "SHADOW_BALL"
+        ]
+      },
+      {
+        "species_id": "sableye_mega",
+        "fast_move": "SHADOW_CLAW",
+        "charged_moves": [
+          "FOUL_PLAY",
+          "DRAIN_PUNCH"
+        ]
+      },
+      {
+        "species_id": "beedrill_mega",
+        "fast_move": "POISON_JAB",
+        "charged_moves": [
+          "X_SCISSOR",
+          "DRILL_RUN"
+        ]
+      },
+      {
+        "species_id": "clodsire",
+        "fast_move": "POISON_STING",
+        "charged_moves": [
+          "EARTHQUAKE",
+          "STONE_EDGE"
+        ]
+      },
+      {
+        "species_id": "tinkaton",
+        "fast_move": "FAIRY_WIND",
+        "charged_moves": [
+          "GIGATON_HAMMER",
+          "BULLDOZE"
+        ]
+      },
+      {
+        "species_id": "mimikyu",
+        "fast_move": "SHADOW_CLAW",
+        "charged_moves": [
+          "SHADOW_SNEAK",
+          "PLAY_ROUGH"
+        ]
+      }
+    ],
+    "max_candidates": 60,
+    "search_seed": 0,
+    "own_policies": [
+      "protect_cheap"
+    ],
+    "opponent_policies": [
+      "protect_cheap",
+      "preserve_expensive"
+    ],
+    "seeds": [
+      0
+    ],
+    "max_battles": 2000,
+    "scenarios": [
+      {
+        "id": "hypothetical-mega-gengar-core",
+        "basis": "hypothesis",
+        "team": [
+          {
+            "species_id": "gengar_mega",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "SHADOW_PUNCH",
+              "SHADOW_BALL"
+            ]
+          },
+          {
+            "species_id": "clodsire",
+            "fast_move": "POISON_STING",
+            "charged_moves": [
+              "EARTHQUAKE",
+              "STONE_EDGE"
+            ]
+          },
+          {
+            "species_id": "tinkaton",
+            "fast_move": "FAIRY_WIND",
+            "charged_moves": [
+              "GIGATON_HAMMER",
+              "BULLDOZE"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "hypothetical-mega-sableye-core",
+        "basis": "adversarial",
+        "team": [
+          {
+            "species_id": "sableye_mega",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "FOUL_PLAY",
+              "DRAIN_PUNCH"
+            ]
+          },
+          {
+            "species_id": "mimikyu",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "SHADOW_SNEAK",
+              "PLAY_ROUGH"
+            ]
+          },
+          {
+            "species_id": "clodsire",
+            "fast_move": "POISON_STING",
+            "charged_moves": [
+              "EARTHQUAKE",
+              "STONE_EDGE"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

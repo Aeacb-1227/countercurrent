@@ -21,7 +21,9 @@ from .experiment_cache import (ExperimentCache, cached_battle_result, dependenci
                                engine_fingerprint, validate_battle_result)
 from .team_coaching_contracts import TeamMember, source_species_key, validate_source_team_member
 from .trait_index import SPECIAL_STATE_FORMS
-from .rulesets import preflight_own_forms, eligibility_mode, filter_pool, require_released, ruleset_preflight, require_format_forms, little_eligible
+from .rulesets import (preflight_own_forms, eligibility_mode, filter_pool, require_released,
+                       ruleset_preflight, require_format_forms, require_team_mega_limit,
+                       is_mega_form, little_eligible)
 from .strategy_space import charge_masks, mask_json, strategy_mode
 from .special_adapters import SUPPORTED_ENTRY_FORMS, special_state
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
@@ -127,6 +129,7 @@ def parse_team(catalog, raw):
         raise ValueError("Duplicate Pokedex species, including alternate/shadow forms")
     if sum(b.level is not None and b.level > 50 for b in team) > 1:
         raise ValueError('At most one explicitly boosted >level-50 buddy per team')
+    require_team_mega_limit(catalog, team, context='Team')
     return team
 
 
@@ -141,15 +144,26 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
     p = catalog.species[build.species_id]
     state = special_state(catalog, build.species_id)
     if state is None and (build.species_id in SPECIAL_STATE_FORMS or p.get("formChange") or
-            p.get("extraChargedMoves") or "mega" in p.get("tags", ()) or
+            (p.get("extraChargedMoves") and not is_mega_form(p)) or
             p.get("nativeStatBuffs")):
         raise SpecialMechanicRequired("Special form requires independently verified state adapter")
     if build.level is not None and build.ivs is None:
         raise ValueError("An explicit level requires explicit IVs")
-    stats = (battle_stats(p, build.ivs, build.level, cpms) if build.level is not None else
-             battle_stats(p, build.ivs or (15, 15, 15), 50, cpms) if cp_cap is None else
-             best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap) if build.ivs is not None else
-             representative_stats(p, cpms, f'cp{cp_cap}'))
+    if build.level is not None:
+        # Mega-specific temporary CP reduction in capped Mega leagues: retain
+        # the owner's level/IVs as the input specimen, and use the highest
+        # *effective* half-level at or below the CP cap in battle. Niantic has
+        # announced downscaling but not a complete public stat conversion;
+        # this is explicitly a level-equivalent modeling hypothesis.
+        natural = battle_stats(p, build.ivs, build.level, cpms)
+        stats = (best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap,
+                                  max_level=build.level)
+                 if is_mega_form(p) and ruleset['mega_allowed'] and
+                    cp_cap is not None and natural.cp > cp_cap else natural)
+    else:
+        stats = (battle_stats(p, build.ivs or (15, 15, 15), 50, cpms) if cp_cap is None else
+                 best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap) if build.ivs is not None else
+                 representative_stats(p, cpms, f'cp{cp_cap}'))
     if (stats is None or cp_cap is not None and stats.cp > cp_cap or stats.level > ruleset['maximum_level'] or
             stats.level < p.get("levelFloor", 1)):
         raise SpecialMechanicRequired(f"No valid CP-cap {cp_cap}, <=level-{ruleset['maximum_level']} build")
@@ -192,8 +206,12 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_al
             errors["source_unreleased_under_selected_eligibility"] = total
         elif ruleset['league'] == 'little' and not little_eligible(p):
             errors['outside_little_evolution_rules'] = total
+        elif is_mega_form(p) and not ruleset['mega_allowed']:
+            errors['mega_not_allowed_by_ruleset'] = total
+        elif ruleset['allowed_types'] is not None and not set(p['types']).intersection(ruleset['allowed_types']):
+            errors['outside_cup_type_restriction'] = total
         elif sid not in SUPPORTED_ENTRY_FORMS and (sid in SPECIAL_STATE_FORMS or p.get("formChange") or
-                p.get("extraChargedMoves") or "mega" in p.get("tags", ()) or p.get("nativeStatBuffs")):
+                (p.get("extraChargedMoves") and not is_mega_form(p)) or p.get("nativeStatBuffs")):
             errors["special_state_adapter_unverified"] = total
         else:
             for fast in sorted(set(p["fastMoves"])):
@@ -369,26 +387,44 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
             fixed[slot] = index
     others = {k: v for k, v in groups.items() if k not in anchor_dex}
     missing = 3 - len(anchor_choices)
-    # Count selections by species and by active Best Buddy availability.
-    # Two >50 builds cannot coexist, including explicitly supplied profiles.
-    def boost_count(options):
-        return sum(b.level is not None and b.level > 50 for b in options)
-    anchor_zero, anchor_one = 1, 0
+    # Count *legal* team selections before deciding exhaustive vs bounded search.
+    # A party has at most one boosted buddy AND at most one Mega. Both constraints
+    # apply independently; an explicitly level-51 Mega uses one slot of each.
+    def profile_counts(options):
+        counts = Counter()
+        for build in options:
+            counts[(int(build.level is not None and build.level > 50),
+                    int(is_mega_form(catalog.species[build.species_id])))] += 1
+        return counts
+
+    def combine_profiles(left, right):
+        result = Counter()
+        for (buddy_a, mega_a), left_count in left.items():
+            for (buddy_b, mega_b), right_count in right.items():
+                if buddy_a + buddy_b <= 1 and mega_a + mega_b <= 1:
+                    result[(buddy_a + buddy_b, mega_a + mega_b)] += left_count * right_count
+        return result
+
+    anchors_profile = Counter({(0, 0): 1})
     for options in anchor_choices:
-        boosted = boost_count(options); normal = len(options) - boosted
-        anchor_zero, anchor_one = anchor_zero * normal, anchor_one * normal + anchor_zero * boosted
-    dp = [[0, 0] for _ in range(missing + 1)]
-    dp[0][0] = 1
+        anchors_profile = combine_profiles(anchors_profile, profile_counts(options))
+    dp = [Counter() for _ in range(missing + 1)]
+    dp[0][(0, 0)] = 1
     for options in others.values():
-        boosted = boost_count(options); normal = len(options) - boosted
+        profiles = profile_counts(options)
         for n in range(missing, 0, -1):
-            dp[n][1] += dp[n-1][1] * normal + dp[n-1][0] * boosted
-            dp[n][0] += dp[n-1][0] * normal
-    space = factorial(3-len(fixed)) * (anchor_zero * sum(dp[missing]) + anchor_one * dp[missing][0])
+            dp[n].update(combine_profiles(dp[n-1], profiles))
+    space = factorial(3-len(fixed)) * sum(
+        anchor_count * other_count
+        for (buddy_a, mega_a), anchor_count in anchors_profile.items()
+        for (buddy_b, mega_b), other_count in dp[missing].items()
+        if buddy_a + buddy_b <= 1 and mega_a + mega_b <= 1
+    )
     if not space:
-        raise ValueError("At least three distinct modeled species are needed")
+        raise ValueError("At least three distinct modelable species satisfying the Mega/buddy limits are needed")
     def order_teams(chosen):
-        if sum(b.level is not None and b.level > 50 for b in chosen) > 1:
+        if (sum(b.level is not None and b.level > 50 for b in chosen) > 1 or
+                sum(is_mega_form(catalog.species[b.species_id]) for b in chosen) > 1):
             return
         free = [i for i in range(3) if i not in fixed]
         for perm in permutations([chosen[i] for i in range(len(chosen)) if i not in fixed.values()]):
@@ -517,7 +553,8 @@ def review_candidates(catalog, request, *, cancelled=None, replacement_groups=No
     seen = {team}
     for candidate, kind in proposals:
         check_cancelled(cancelled)
-        if sum(b.level is not None and b.level > 50 for b in candidate) > 1:
+        if (sum(b.level is not None and b.level > 50 for b in candidate) > 1 or
+                sum(is_mega_form(catalog.species[b.species_id]) for b in candidate) > 1):
             continue
         if candidate in seen or any(candidate[s] != team[s] for s in locks):
             continue
