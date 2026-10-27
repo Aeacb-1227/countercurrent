@@ -113,6 +113,32 @@ class MegaRulesetTests(unittest.TestCase):
         self.assertEqual(result["results"][0]["resolved_cells"], 2)
         self.assertFalse(result["eligible_for_strategic_ranking"])
 
+    def test_high_level_mega_is_temporarily_scaled_without_raising_owner_level(self):
+        from countercurrent.catalog import battle_stats, best_legal_level
+        from countercurrent.experiments import parse_build
+        from research_engine.battle_state_core import SpecialMechanicRequired
+        cpms = load_reference_cpm()
+        rules = ruleset_preflight(self.halloween(), catalog=self.catalog)
+        build = parse_build(self.catalog, {**GENGAR, "ivs": [15, 15, 15], "level": 50})
+        raw_stats = battle_stats(self.catalog.species["gengar_mega"], (15, 15, 15), 50, cpms)
+        self.assertGreater(raw_stats.cp, 1500)
+        effective = best_legal_level(self.catalog.species["gengar_mega"],
+                                      (15, 15, 15), cpms, cp_cap=1500, max_level=50)
+        self.assertIsNotNone(effective)
+        self.assertLessEqual(effective.cp, 1500)
+        self.assertLess(effective.level, 50)
+        member = modeled_member(self.catalog, build, cpms, ruleset=rules)
+        self.assertEqual(member.combatant.attack, effective.attack)
+        self.assertEqual(member.combatant.defense, effective.defense)
+        self.assertEqual(member.combatant.max_hp, effective.hp)
+        self.assertEqual(build.level, 50)  # Original team specimen is unchanged.
+        self.assertEqual(rules["mega_temporary_cp_scaling_model"],
+                         "highest_half_level_at_or_below_cap_hypothesis")
+        # Ordinary Pokémon are not downscaled merely because a Mega is eligible.
+        normal = parse_build(self.catalog, {**CLODSIRE, "ivs": [15, 15, 15], "level": 50})
+        with self.assertRaises(SpecialMechanicRequired):
+            modeled_member(self.catalog, normal, cpms, ruleset=rules)
+
     def test_generic_mega_great_and_ultra_scopes(self):
         for label, identity, cap in [
             ("great-mega-hypothesis", "mega_great_1500_v1", 1500),
