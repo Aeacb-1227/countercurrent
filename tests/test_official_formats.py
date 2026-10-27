@@ -17,11 +17,11 @@ def at(s):
 class OfficialFormatsTests(unittest.TestCase):
     def test_entire_curated_schedule_has_no_undeclared_gaps(self):
         audit = verify_rotation_integrity()
-        self.assertEqual(audit["windows"], 7)
+        self.assertEqual(audit["windows"], 8)
         self.assertTrue(audit["historical_date_boundaries_consistent"])
         self.assertFalse(audit["real_time_in_game_verified"])
         self.assertEqual(SCHEDULE[0].start, at("2026-09-08T20:00:00+00:00"))
-        self.assertEqual(SCHEDULE[-1].end, at("2026-10-27T20:00:00+00:00"))
+        self.assertEqual(SCHEDULE[-1].end, at("2026-11-03T21:00:00+00:00"))
         for a, b in zip(SCHEDULE, SCHEDULE[1:]):
             self.assertEqual(a.end, b.start)
 
@@ -71,7 +71,7 @@ class OfficialFormatsTests(unittest.TestCase):
             "2026-10-10T12:00:00Z",
             None,
             at("2026-09-08T19:59:59+00:00"),
-            at("2026-10-27T20:00:00+00:00"),
+            at("2026-11-03T21:00:00+00:00"),
             at("2027-01-01T00:00:00+00:00"),
         )
         for instant in invalid:
