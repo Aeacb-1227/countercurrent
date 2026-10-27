@@ -484,14 +484,36 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
             check_cancelled(cancelled)
             chosen = tuple(rng.choice(v) for v in anchor_choices)
             if sampling == "balanced":
+                # Never insist on a second unseen Mega when the only
+                # remaining zero-exposure forms are Mega forms. Filter by
+                # team resource feasibility BEFORE selecting least exposed
+                # source forms, then permit previously exposed partners.
                 used = set(anchor_dex)
                 extra = []
+                mega_used = sum('mega' in catalog.species[b.species_id].get('tags', ())
+                                for b in chosen)
+                buddy_used = sum(b.level is not None and b.level > 50 for b in chosen)
                 for _ in range(missing):
-                    available = [sid for sid in by_form if catalog.species[sid].get("dex", sid) not in used]
-                    minimum = min(exposure[sid] for sid in available)
-                    sid = rng.choice([sid for sid in available if exposure[sid] == minimum])
-                    extra.append(rng.choice(by_form[sid]))
-                    used.add(catalog.species[sid].get("dex", sid))
+                    eligible = {}
+                    for sid, builds in by_form.items():
+                        if catalog.species[sid].get('dex', sid) in used:
+                            continue
+                        legal = [b for b in builds
+                                 if mega_used + ('mega' in catalog.species[b.species_id].get('tags', ())) <= 1
+                                 and buddy_used + (b.level is not None and b.level > 50) <= 1]
+                        if legal:
+                            eligible[sid] = legal
+                    if not eligible:
+                        break
+                    minimum = min(exposure[sid] for sid in eligible)
+                    sid = rng.choice([sid for sid in eligible if exposure[sid] == minimum])
+                    build = rng.choice(eligible[sid])
+                    extra.append(build)
+                    used.add(catalog.species[sid].get('dex', sid))
+                    mega_used += 'mega' in catalog.species[build.species_id].get('tags', ())
+                    buddy_used += build.level is not None and build.level > 50
+                if len(extra) != missing:
+                    continue
                 chosen += tuple(extra)
             else:
                 dexes = rng.sample(list(others), missing)
