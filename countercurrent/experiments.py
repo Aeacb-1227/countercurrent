@@ -377,22 +377,31 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
             fixed[slot] = index
     others = {k: v for k, v in groups.items() if k not in anchor_dex}
     missing = 3 - len(anchor_choices)
-    # Count selections by species and by active Best Buddy availability.
-    # Two >50 builds cannot coexist, including explicitly supplied profiles.
-    def boost_count(options):
-        return sum(b.level is not None and b.level > 50 for b in options)
-    anchor_zero, anchor_one = 1, 0
+    # Count species-distinct choices subject to both team resource limits.
+    # DP states are (boosted_buddy_count, mega_count). This keeps the
+    # finite-space/exhaustiveness claims correct when Mega forms are present.
+    def category(build):
+        return (int(build.level is not None and build.level > 50),
+                int('mega' in catalog.species[build.species_id].get('tags', ())))
+    anchor_states = {(0, 0): 1}
     for options in anchor_choices:
-        boosted = boost_count(options); normal = len(options) - boosted
-        anchor_zero, anchor_one = anchor_zero * normal, anchor_one * normal + anchor_zero * boosted
-    dp = [[0, 0] for _ in range(missing + 1)]
-    dp[0][0] = 1
+        next_states = defaultdict(int)
+        for prior, count_prior in anchor_states.items():
+            for build in options:
+                state = tuple(x + y for x, y in zip(prior, category(build)))
+                if max(state) <= 1:
+                    next_states[state] += count_prior
+        anchor_states = next_states
+    dp = [defaultdict(int) for _ in range(missing + 1)]
+    dp[0].update(anchor_states)
     for options in others.values():
-        boosted = boost_count(options); normal = len(options) - boosted
         for n in range(missing, 0, -1):
-            dp[n][1] += dp[n-1][1] * normal + dp[n-1][0] * boosted
-            dp[n][0] += dp[n-1][0] * normal
-    space = factorial(3-len(fixed)) * (anchor_zero * sum(dp[missing]) + anchor_one * dp[missing][0])
+            for prior, count_prior in tuple(dp[n - 1].items()):
+                for build in options:
+                    state = tuple(x + y for x, y in zip(prior, category(build)))
+                    if max(state) <= 1:
+                        dp[n][state] += count_prior
+    space = factorial(3 - len(fixed)) * sum(dp[missing].values())
     if not space:
         raise ValueError("At least three distinct modeled species are needed")
     def order_teams(chosen):
