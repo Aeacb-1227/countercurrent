@@ -78,14 +78,18 @@ def ruleset_preflight(request, *, catalog=None):
                    if type(cup) is dict and type(cup.get("name")) is str and cup["name"] not in {"all", "custom", "gobattleleague"}}
     if league == 'little':
         source_cups -= {'little', 'littlecup'}
+    if mega_allowed:
+        # PvPoke also lists a source cup literally named 'mega'. The token
+        # names the supported mechanic here, not a separate unsupported cup.
+        source_cups.discard('mega')
     compact_league = next((name for name in ('great', 'ultra', 'master', 'little')
                            if compact.startswith(name+'league') or compact.startswith(name+'cup')), None)
     if (unsupported or (compact in source_cups and not halloween) or
             (tokens & source_cups and not halloween) or
             compact_league is not None and compact_league != league):
         raise ValueError("Unsupported format rules: " + label +
-                         "; label contradicts the explicit ordinary ruleset or requests unsupported cup/Mega rules. "
-                         "Use an explicit ordinary research label for hypothetical probes.")
+                         "; label contradicts the explicit ruleset or requests unsupported cup rules. "
+                         "Use a matching explicit ruleset and research label.")
     mode = eligibility_mode(request)
     return {"ruleset_id": identity, "schema_version": 1, 'league': league,
             "cp_cap": cap, "maximum_level": 51, 'automatic_reference_maximum_level': 50, "team_size": 3,
