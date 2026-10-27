@@ -1,4 +1,4 @@
-name: Experimental Mega Halloween stress search
+name: Experimental Mega Halloween stress search (corrected mechanics)
 on:
   push:
     branches: [feature/mega-halloween-2026]
