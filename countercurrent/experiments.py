@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter, defaultdict
 from copy import deepcopy
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from itertools import combinations, permutations, product
 import json
 from math import factorial, isfinite
@@ -82,6 +82,7 @@ class Build:
     charged_moves: tuple[str, ...]
     ivs: tuple[int, int, int] | None = None
     level: float | None = None
+    mega_level: int | None = None
 
     def json(self):
         out = {"species_id": self.species_id, "fast_move": self.fast_move,
@@ -90,11 +91,13 @@ class Build:
             out["ivs"] = list(self.ivs)
         if self.level is not None:
             out["level"] = self.level
+        if self.mega_level is not None:
+            out["mega_level"] = self.mega_level
         return out
 
 
 def parse_build(catalog, raw):
-    obj(raw, {"species_id", "fast_move", "charged_moves", "ivs", "level"},
+    obj(raw, {"species_id", "fast_move", "charged_moves", "ivs", "level", "mega_level"},
         {"species_id", "fast_move", "charged_moves"})
     charges = raw["charged_moves"]
     if type(charges) is not list or not 1 <= len(charges) <= 2:
@@ -111,8 +114,17 @@ def parse_build(catalog, raw):
         if (spread is None or type(level) not in (int, float) or not isfinite(level) or
                 not 1 <= level <= 51 or level * 2 != int(level * 2)):
             raise ValueError("Explicit level requires IVs and a finite half-level in 1..51")
+    mega_level = raw.get("mega_level")
+    is_mega = 'mega' in catalog.species[member.species_id].get('tags', ())
+    if mega_level is not None:
+        if not is_mega or type(mega_level) is not int or mega_level not in (1, 2, 3, 4):
+            raise ValueError("mega_level must be 1..4 for an exact Mega form")
+        if mega_level == 4 and ('supermega' not in catalog.species[member.species_id].get('tags', ()) or
+                                len(catalog.species[member.species_id].get('extraChargedMoves', ())) != 1):
+            raise ValueError("Super Max level requires one source-confirmed Mega+ attack")
     return Build(member.species_id, member.fast_move, tuple(sorted(member.charged_moves)),
-                 tuple(spread) if spread is not None else None, float(level) if level is not None else None)
+                 tuple(spread) if spread is not None else None, float(level) if level is not None else None,
+                 mega_level)
 
 
 def species_key(catalog, build):
@@ -150,11 +162,19 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
         raise SpecialMechanicRequired("Special form requires independently verified state adapter")
     if build.level is not None and build.ivs is None:
         raise ValueError("An explicit level requires explicit IVs")
-    stats = (battle_stats(p, build.ivs, build.level, cpms) if build.level is not None else
+    # Explicit Mega Level 4 adds two battle levels to the permanent specimen
+    # level. Source reference builds remain effective CP approximations; no
+    # temporary CP downscale from Niantic is assumed to be live.
+    super_max = is_mega and build.mega_level == 4
+    if super_max and ('supermega' not in p.get('tags', ()) or
+                      len(p.get('extraChargedMoves', ())) != 1):
+        raise SpecialMechanicRequired("Super Max extra move is unverified in the source")
+    effective_level = build.level + (2 if super_max else 0) if build.level is not None else None
+    stats = (battle_stats(p, build.ivs, effective_level, cpms) if effective_level is not None else
              battle_stats(p, build.ivs or (15, 15, 15), 50, cpms) if cp_cap is None else
              best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap) if build.ivs is not None else
              representative_stats(p, cpms, f'cp{cp_cap}'))
-    if (stats is None or cp_cap is not None and stats.cp > cp_cap or stats.level > ruleset['maximum_level'] or
+    if (stats is None or cp_cap is not None and stats.cp > cp_cap or stats.level > ruleset['maximum_level'] + (2 if super_max else 0) or
             stats.level < p.get("levelFloor", 1)):
         raise SpecialMechanicRequired(f"No valid CP-cap {cp_cap}, <=level-{ruleset['maximum_level']} build")
     fighter = Combatant(build.species_id, tuple(p["types"]), stats.attack,
@@ -162,11 +182,17 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
                         shadow="shadow" in p.get("tags", ()))
     fast = Move.from_gm(catalog.moves[build.fast_move])
     charged = tuple(Move.from_gm(catalog.moves[m]) for m in build.charged_moves)
+    if super_max:
+        mega_move = Move.from_gm(catalog.moves[p['extraChargedMoves'][0]])
+        if not mega_move.is_mega_move or not mega_move.is_charged or mega_move.damage_method:
+            raise SpecialMechanicRequired("Unverified Super Max extra attack mechanics")
+        charged += (replace(mega_move, power=mega_move.power * 1.3),)
     if not fast.is_fast or any(not m.is_charged for m in charged):
         raise SpecialMechanicRequired("Selected source slots have no ordinary fast/charged energy route")
     dark_wheel = (Move.from_gm(catalog.moves['AURA_WHEEL_DARK'])
                   if build.species_id == 'morpeko_full_belly' else None)
-    return Member(fighter, fast, charged, special_state=state, aura_wheel_dark=dark_wheel)
+    return Member(fighter, fast, charged, special_state=state, aura_wheel_dark=dark_wheel,
+                  mega_third_enabled=super_max)
 
 
 def make_side(catalog, team, cpms, *, ruleset=None):
