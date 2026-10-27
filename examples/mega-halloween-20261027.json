@@ -531,6 +531,6 @@
     "seeds": [
       0
     ],
-    "max_battles": 7000
+    "max_battles": 15000
   }
 }
