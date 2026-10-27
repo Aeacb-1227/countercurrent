@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter, defaultdict
 from copy import deepcopy
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass
 from itertools import combinations, permutations, product
 import json
 from math import factorial, isfinite
@@ -188,6 +188,7 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
     # Niantic grants these source-listed third attacks at every Mega level;
     # Mega Level 4 increases the added attack's power by 30 percent.
     mega_extra = is_mega and bool(p.get('extraChargedMoves'))
+    multiplier = None
     if mega_extra:
         if 'supermega' not in p.get('tags', ()) or len(p['extraChargedMoves']) != 1:
             raise SpecialMechanicRequired("Mega extra attack requires a reviewed source declaration")
@@ -198,13 +199,13 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
         # The pinned source's automatic Mega reference is Level 3.
         resolved_mega_level = build.mega_level if build.mega_level is not None else 3
         multiplier = 1 + .1 * (resolved_mega_level - 1)
-        charged += (replace(mega_move, power=mega_move.power * multiplier),)
+        charged += (mega_move,)
     if not fast.is_fast or any(not m.is_charged for m in charged):
         raise SpecialMechanicRequired("Selected source slots have no ordinary fast/charged energy route")
     dark_wheel = (Move.from_gm(catalog.moves['AURA_WHEEL_DARK'])
                   if build.species_id == 'morpeko_full_belly' else None)
     return Member(fighter, fast, charged, special_state=state, aura_wheel_dark=dark_wheel,
-                  mega_third_enabled=mega_extra)
+                  mega_third_enabled=mega_extra, mega_move_multiplier=multiplier)
 
 
 def make_side(catalog, team, cpms, *, ruleset=None):
