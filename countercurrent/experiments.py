@@ -199,6 +199,8 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
 
 
 def make_side(catalog, team, cpms, *, ruleset=None):
+    if sum('mega' in catalog.species[b.species_id].get('tags', ()) for b in team) > 1:
+        raise SpecialMechanicRequired("Only one Mega may participate on a team")
     return SideState(tuple(modeled_member(catalog, b, cpms, ruleset=ruleset) for b in team))
 
 
@@ -538,19 +540,19 @@ def review_candidates(catalog, request, *, cancelled=None, replacement_groups=No
             for fast in sorted(set(p["fastMoves"])):
                 if fast != b.fast_move:
                     new = list(team)
-                    new[slot] = Build(b.species_id, fast, b.charged_moves, b.ivs, b.level)
+                    new[slot] = Build(b.species_id, fast, b.charged_moves, b.ivs, b.level, b.mega_level)
                     proposals.append((tuple(new), "fast_move"))
             for index in range(len(b.charged_moves)):
                 for move in sorted(set(p["chargedMoves"]) - set(b.charged_moves)):
                     charges = list(b.charged_moves)
                     charges[index] = move
                     new = list(team)
-                    new[slot] = Build(b.species_id, b.fast_move, tuple(sorted(charges)), b.ivs, b.level)
+                    new[slot] = Build(b.species_id, b.fast_move, tuple(sorted(charges)), b.ivs, b.level, b.mega_level)
                     proposals.append((tuple(new), "charged_move"))
             if len(b.charged_moves) == 1:
                 for move in sorted(set(p["chargedMoves"]) - set(b.charged_moves)):
                     new = list(team)
-                    new[slot] = Build(b.species_id, b.fast_move, tuple(sorted((*b.charged_moves, move))), b.ivs, b.level)
+                    new[slot] = Build(b.species_id, b.fast_move, tuple(sorted((*b.charged_moves, move))), b.ivs, b.level, b.mega_level)
                     proposals.append((tuple(new), "charged_slot_add"))
         if "candidate_species" in request:
             groups = (replacement_groups if replacement_groups is not None else
@@ -571,7 +573,8 @@ def review_candidates(catalog, request, *, cancelled=None, replacement_groups=No
     seen = {team}
     for candidate, kind in proposals:
         check_cancelled(cancelled)
-        if sum(b.level is not None and b.level > 50 for b in candidate) > 1:
+        if (sum(b.level is not None and b.level > 50 for b in candidate) > 1 or
+                sum('mega' in catalog.species[b.species_id].get('tags', ()) for b in candidate) > 1):
             continue
         if candidate in seen or any(candidate[s] != team[s] for s in locks):
             continue
