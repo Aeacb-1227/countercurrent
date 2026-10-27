@@ -353,7 +353,7 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
     anchor_dex = []
     cpms = load_reference_cpm()
     for row in anchors:
-        obj(row, {"species_id", "fast_move", "charged_moves", "ivs", "level", "slot", "lock_moves"}, {"species_id"})
+        obj(row, {"species_id", "fast_move", "charged_moves", "ivs", "level", "mega_level", "slot", "lock_moves"}, {"species_id"})
         if type(row.get("lock_moves", False)) is not bool:
             raise ValueError("lock_moves must be an explicit boolean")
         if "level" in row and "ivs" not in row:
@@ -370,7 +370,7 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
         if sid not in {c["species_id"] for c in census}:
             raise ValueError("An anchor is outside candidate_species")
         if row.get("lock_moves") is True or ({"fast_move", "charged_moves"} <= set(row) and
-                                               ("ivs" in row or "level" in row)):
+                                               ("ivs" in row or "level" in row or "mega_level" in row)):
             if not {"fast_move", "charged_moves"} <= set(row):
                 raise ValueError("Locked move anchors require an exact moveset")
             build = parse_build(catalog, {k: v for k, v in row.items() if k not in {"slot", "lock_moves"}})
@@ -378,7 +378,8 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
             options = ([b for b in groups.get(dex, ()) if b.species_id == sid and
                         b.fast_move == build.fast_move and b.charged_moves == build.charged_moves and
                         ("ivs" not in row or b.ivs == build.ivs) and
-                        ("level" not in row or b.level == build.level)]
+                        ("level" not in row or b.level == build.level) and
+                         ("mega_level" not in row or b.mega_level == build.mega_level)]
                        if "candidate_builds" in request else [build])
         else:
             charges = row.get("charged_moves", [])
@@ -388,14 +389,14 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
             options = [b for b in groups.get(dex, ()) if b.species_id == sid and
                        (row.get("fast_move") is None or b.fast_move == row["fast_move"]) and
                        set(charges) <= set(b.charged_moves)]
-            if "ivs" in row or "level" in row:
+            if "ivs" in row or "level" in row or "mega_level" in row:
                 # Preserve a specimen independently of its move choice. Every
                 # generated equipment variant passes the ordinary build/stat
                 # validation, including exact-pool and cap constraints.
                 exact_options = []
                 for option in options:
                     build = parse_build(catalog, {**option.json(),
-                        **{k: row[k] for k in ("ivs", "level") if k in row}})
+                        **{k: row[k] for k in ("ivs", "level", "mega_level") if k in row}})
                     if "candidate_builds" in request and build != option:
                         continue
                     modeled_member(catalog, build, cpms, ruleset=ruleset)
