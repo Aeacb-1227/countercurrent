@@ -194,7 +194,11 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
         mega_move = Move.from_gm(catalog.moves[p['extraChargedMoves'][0]])
         if not mega_move.is_mega_move or not mega_move.is_charged or mega_move.damage_method:
             raise SpecialMechanicRequired("Unverified Mega extra attack mechanics")
-        charged += (replace(mega_move, power=mega_move.power * (1.3 if super_max else 1)),)
+        # PvPoke conformance: Mega Levels 1/2/3/4 apply x1.0/x1.1/x1.2/x1.3.
+        # The pinned source's automatic Mega reference is Level 3.
+        resolved_mega_level = build.mega_level if build.mega_level is not None else 3
+        multiplier = 1 + .1 * (resolved_mega_level - 1)
+        charged += (replace(mega_move, power=mega_move.power * multiplier),)
     if not fast.is_fast or any(not m.is_charged for m in charged):
         raise SpecialMechanicRequired("Selected source slots have no ordinary fast/charged energy route")
     dark_wheel = (Move.from_gm(catalog.moves['AURA_WHEEL_DARK'])
