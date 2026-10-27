@@ -91,6 +91,15 @@ class MegaHalloweenTests(unittest.TestCase):
         self.assertAlmostEqual(member.charged[-1].power,
                                self.catalog.moves["SURF_PLUS"]["power"] * 1.3)
         self.assertTrue(member.mega_third_enabled)
+        ordinary_mega = modeled_member(self.catalog,
+            parse_build(self.catalog, MEGA_GRENINJA), self.cpms, ruleset=self.rules)
+        self.assertTrue(ordinary_mega.mega_third_enabled)
+        self.assertEqual(ordinary_mega.charged[-1].move_id, "SURF_PLUS")
+        self.assertAlmostEqual(ordinary_mega.charged[-1].power,
+                               self.catalog.moves["SURF_PLUS"]["power"])
+        self.assertEqual(len(modeled_member(
+            self.catalog, parse_build(self.catalog, MEGA_SABLEYE),
+            self.cpms, ruleset=self.rules).charged), 2)
         with self.assertRaisesRegex(ValueError, "Super Max"):
             parse_build(self.catalog, dict(MEGA_SABLEYE, mega_level=4))
         with self.assertRaisesRegex(ValueError, "mega_level"):
