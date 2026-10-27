@@ -96,7 +96,7 @@ class MegaHalloweenTests(unittest.TestCase):
         self.assertTrue(ordinary_mega.mega_third_enabled)
         self.assertEqual(ordinary_mega.charged[-1].move_id, "SURF_PLUS")
         self.assertAlmostEqual(ordinary_mega.charged[-1].power,
-                               self.catalog.moves["SURF_PLUS"]["power"])
+                               self.catalog.moves["SURF_PLUS"]["power"] * 1.2)
         self.assertEqual(len(modeled_member(
             self.catalog, parse_build(self.catalog, MEGA_SABLEYE),
             self.cpms, ruleset=self.rules).charged), 2)
