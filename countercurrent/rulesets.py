@@ -33,7 +33,7 @@ def is_mega_form(pokemon):
 
 def require_team_mega_limit(catalog, members, *, context):
     """Apply independently to each player's three Pokémon, never across both sides."""
-    count = sum(is_mega_form(catalog.species[member.species_id]) for member in members)
+    count = sum(is_mega_form(catalog.species[m['species_id'] if isinstance(m, dict) else m.species_id]) for m in members)
     if count > 1:
         raise ValueError(context + ' permits at most one Mega Evolution per team')
 
@@ -155,8 +155,7 @@ def preflight_own_forms(catalog, request):
                 raise ValueError(context + " requires exact source species/forms")
         require_released(catalog, [m["species_id"] for m in members], mode, context=context)
         require_format_forms(catalog, [m['species_id'] for m in members], ruleset, context=context)
-        require_team_mega_limit(catalog, [type('Form', (), {'species_id': m['species_id']}) for m in members],
-                                context=context)
+        require_team_mega_limit(catalog, members, context=context)
 
 
 def filter_pool(catalog, pool, mode, ruleset=None):
