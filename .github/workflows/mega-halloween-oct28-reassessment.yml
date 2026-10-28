@@ -1,0 +1,54 @@
+name: Oct 28 Mega Halloween Cup reassessment
+on:
+  push:
+    branches:
+      - research/halloween-20261028-live-reassessment
+  workflow_dispatch:
+jobs:
+  reassessment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Evaluate all candidate teams and independently modeled opponent styles
+        run: |
+          python -m countercurrent.run_search --request examples/mega-halloween-oct28-reassessment.json --db /tmp/mega-halloween-oct28.sqlite3 --output-dir /tmp/mega-halloween-oct28 --top 25
+      - name: Publish compact ranking and model failure evidence
+        if: success()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('/tmp/mega-halloween-oct28/report.json').read_text())
+          rows=r['results']
+          spotlight={'mimikyu','tinkaton','clodsire','forretress','greninja_mega','sableye_mega','nidoqueen'}
+          core={'mimikyu','tinkaton','clodsire'}
+          def extract(row):
+              team=[m['species_id'] for m in row['team']]
+              s=row['scenario_bounds']
+              return {
+                'team':team,'moves':[{'fast':m['fast_move'],'charged':m['charged_moves']} for m in row['team']],
+                'value':round(row['battery_utility_bounds'][0],5),
+                'robust':round(row['robust_tested_policy_lower_bound'],5),
+                'spotlight':sum(m in spotlight for m in team),
+                'core':sum(m in core for m in team),
+                'worst':[[id,round(bounds[0],3)] for id,bounds in sorted(s.items(),key=lambda item:item[1][0])[:4]],
+                'policy':row['best_tested_policy'],
+                'resolution':f"{row['resolved_cells']}/{row['total_cells']}"
+              }
+          extracted=[extract(row) for row in rows]
+          print('REASSESSMENT_BEGIN',json.dumps({'candidate_count':len(rows),'opponents':len(r['request']['scenarios']),'cells':r['battery_cells'],'all_resolved':all(row['resolved_cells']==row['total_cells'] for row in rows),'scenarios':[{'id':s['id'],'weight':s.get('weight',1),'basis':s['basis']} for s in r['request']['scenarios']]}),flush=True)
+          print('TOP_ALL',flush=True)
+          for x in extracted[:30]:print(json.dumps(x,sort_keys=True),flush=True)
+          for cap in [0,1,2]:
+              print('TOP_SPOTLIGHT_CAP_'+str(cap),flush=True)
+              for x in [x for x in extracted if x['spotlight']<=cap][:20]:print(json.dumps(x,sort_keys=True),flush=True)
+          print('TOP_CORE_FREE',flush=True)
+          for x in [x for x in extracted if x['core']==0][:30]:print(json.dumps(x,sort_keys=True),flush=True)
+          print('THIEVUL_LINEUPS',flush=True)
+          for x in [x for x in extracted if 'thievul' in x['team']][:20]:print(json.dumps(x,sort_keys=True),flush=True)
+          print('REASSESSMENT_END',flush=True)
+          PY
