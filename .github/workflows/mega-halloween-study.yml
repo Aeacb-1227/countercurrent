@@ -1,0 +1,43 @@
+name: Mega Halloween 2026 team research
+on:
+  push:
+    branches:
+      - research/halloween-team-study-20261027
+  workflow_dispatch:
+jobs:
+  comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run exactly declared full-team research battery
+        run: |
+          python -m countercurrent.run_search --request examples/mega-halloween-study-20261027.json --db /tmp/mega-halloween-study.sqlite3 --output-dir /tmp/mega-halloween-study --top 15
+      - name: Show all candidate results and weakest modeled cases
+        if: success()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('/tmp/mega-halloween-study/report.json').read_text())
+          print('RESEARCH_RESULT_BEGIN',flush=True)
+          print('TOTAL_EVALUATED',len(r['results']), 'TOTAL_BATTERY_CELLS',r['battery_cells'],flush=True)
+          print('EXPERIMENT_RULES',json.dumps(r['ruleset'],sort_keys=True),flush=True)
+          print('MODEL_RESULTS',flush=True)
+          for i,row in enumerate(r['results'],1):
+              print(json.dumps({
+                'rank':i,'team':[b['species_id'] for b in row['team']],
+                'moves':[{'fast':b['fast_move'],'charged':b['charged_moves']} for b in row['team']],
+                'lower':row.get('robust_tested_policy_lower_bound'),
+                'bounds':row.get('battery_utility_bounds'),
+                'best_policy':row.get('best_tested_policy'),
+                'resolved':row.get('resolved_cells'),
+                'total':row.get('total_cells'),
+                'unresolved_reasons':row.get('unresolved_reasons'),
+                'scenarios':row.get('scenario_results',row.get('by_scenario',None))
+              },sort_keys=True,default=str),flush=True)
+          print('RESEARCH_RESULT_END',flush=True)
+          PY
