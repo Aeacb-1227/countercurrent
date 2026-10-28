@@ -3910,7 +3910,6 @@
     ],
     "max_candidates": 150,
     "own_policies": [
-      "protect_cheap",
       "revealed_matchup_protect",
       "bank_for_coverage_protect"
     ],
