@@ -1,0 +1,28 @@
+name: Oct 28 Halloween Cup quick crosscheck
+on:
+  push:
+    branches: [research/halloween-20261028-quick-crosscheck]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run 27 candidates against 28 modeled opponents
+        run: |
+          python -m countercurrent.run_search --request examples/mega-halloween-oct28-quick.json --output-dir /tmp/mega-halloween-quick-oct28 --db /tmp/mega-halloween-quick-oct28.sqlite3 --top 27
+      - name: Publish comparison
+        if: success()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('/tmp/mega-halloween-quick-oct28/report.json').read_text())
+          print('QUICK_OCT28_BEGIN',json.dumps({'teams':len(r['results']),'cells':r['battery_cells']}),flush=True)
+          for i,row in enumerate(r['results'],1):
+              print(json.dumps({'rank':i,'team':[x['species_id'] for x in row['team']],'value':row['battery_utility_bounds'][0],'robust':row['robust_tested_policy_lower_bound'],'policy':row['best_tested_policy'],'total':row['total_cells'],'resolved':row['resolved_cells'],'worst':sorted(row['scenario_bounds'].items(),key=lambda x:x[1][0])[:3]},sort_keys=True),flush=True)
+          print('QUICK_OCT28_END',flush=True)
+          PY
