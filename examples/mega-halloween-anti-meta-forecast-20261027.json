@@ -1335,32 +1335,6 @@
       ],
       [
         {
-          "species_id": "ferrothorn",
-          "fast_move": "BULLET_SEED",
-          "charged_moves": [
-            "POWER_WHIP",
-            "THUNDER"
-          ]
-        },
-        {
-          "species_id": "mimikyu",
-          "fast_move": "SHADOW_CLAW",
-          "charged_moves": [
-            "SHADOW_SNEAK",
-            "PLAY_ROUGH"
-          ]
-        },
-        {
-          "species_id": "clodsire",
-          "fast_move": "POISON_STING",
-          "charged_moves": [
-            "EARTHQUAKE",
-            "STONE_EDGE"
-          ]
-        }
-      ],
-      [
-        {
           "species_id": "tentacruel",
           "fast_move": "POISON_JAB",
           "charged_moves": [
@@ -4038,7 +4012,7 @@
         }
       ]
     ],
-    "max_candidates": 155,
+    "max_candidates": 154,
     "own_policies": [
       "protect_cheap",
       "revealed_matchup_protect"
