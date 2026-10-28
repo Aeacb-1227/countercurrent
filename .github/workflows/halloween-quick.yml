@@ -1,0 +1,37 @@
+name: Mega Halloween quick finalists
+on:
+  push:
+    branches:
+      - research/halloween-quick-finalists-20261027
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Simulate 16 finalists against 8 declared opponents
+        run: |
+          python -m countercurrent.run_search --request examples/halloween-quick-20261027.json --db /tmp/halloween-quick.sqlite3 --output-dir /tmp/halloween-quick --top 16
+      - name: Extract candidate ranking
+        if: success()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('/tmp/halloween-quick/report.json').read_text())
+          print('QUICK_RESULT_BEGIN')
+          for index,row in enumerate(r['results'],1):
+            print(json.dumps({
+              'rank':index,'team':[x['species_id'] for x in row['team']],
+              'bounds':row.get('battery_utility_bounds'),
+              'robust':row.get('robust_tested_policy_lower_bound'),
+              'policy':row.get('best_tested_policy'),
+              'resolved':row.get('resolved_cells'),
+              'total':row.get('total_cells'),
+              'unresolved_reasons':row.get('unresolved_reasons'),
+            },sort_keys=True))
+          print('QUICK_RESULT_END')
+          PY
