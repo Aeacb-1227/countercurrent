@@ -1,0 +1,68 @@
+name: Mega Halloween publication-informed anti-meta search
+on:
+  push:
+    branches: [research/halloween-anti-meta-forecast-20261027]
+  workflow_dispatch:
+jobs:
+  weighted-search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Model 155 legal lineups across published, adaptation, and adversarial scenarios
+        run: |
+          python -m countercurrent.run_search --request examples/mega-halloween-anti-meta-forecast-20261027.json --output-dir /tmp/mega-halloween-anti-meta --db /tmp/mega-halloween-anti-meta.sqlite3 --top 20
+      - name: Show winner frontiers and group robustness
+        if: success()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('/tmp/mega-halloween-anti-meta/report.json').read_text())
+          spotlight={'mimikyu','tinkaton','clodsire','greninja_mega','sableye_mega','forretress','nidoqueen'}
+          apex={'mimikyu','tinkaton','clodsire'}
+          scenarios=r['request']['scenarios']
+          groups={
+           'published':{x['id'] for x in scenarios[:6]},
+           'adaptation':{x['id'] for x in scenarios[6:10]},
+           'alternative':{x['id'] for x in scenarios[10:15]},
+           'counter_adversarial':{x['id'] for x in scenarios[15:]},
+          }
+          def info(row):
+              names=[x['species_id'] for x in row['team']]
+              per={g:round(sum(row['scenario_bounds'][sid][0] for sid in ids)/len(ids),4) for g,ids in groups.items()}
+              per['worst_scenario']=min(round(x[0],4) for x in row['scenario_bounds'].values())
+              return {
+                'team':names,
+                'main':round(row['battery_utility_bounds'][0],4),
+                'robust':round(row['robust_tested_policy_lower_bound'],4),
+                'spotlight_count':sum(x in spotlight for x in names),
+                'apex_count':sum(x in apex for x in names),
+                'group_means':per,
+                'policy':row['best_tested_policy'],
+                'resolved':row['resolved_cells'],
+                'total':row['total_cells'],
+                'unresolved_reasons':row['unresolved_reasons'],
+              }
+          rows=[info(x) for x in r['results']]
+          print('META_MODEL_HEADER',json.dumps({'candidates':len(rows),'cells':r['battery_cells'],'scenarios':len(scenarios),'all_resolved':all(x['resolved']==x['total'] for x in rows),'weights':{g:sum(x.get('weight',1) for x in scenarios if x['id'] in ids) for g,ids in groups.items()}},sort_keys=True),flush=True)
+          print('META_RESULTS_BEGIN',flush=True)
+          seen=set()
+          def show(label,sorted_rows,num):
+              print('GROUP',label,flush=True)
+              for row in sorted_rows[:num]:
+                  t='|'.join(row['team'])
+                  if (label,t) in seen:continue
+                  seen.add((label,t))
+                  print(json.dumps(row,sort_keys=True),flush=True)
+          sorted_all=sorted(rows,key=lambda x:(x['robust'],x['main']),reverse=True)
+          show('best_all',sorted_all,18)
+          for cap in [0,1,2]:
+              filt=[x for x in rows if x['spotlight_count']<=cap]
+              show('at_most_'+str(cap)+'_spotlight',sorted(filt,key=lambda x:(x['robust'],x['main']),reverse=True),20)
+          show('robust_groups_low_profile',sorted(rows,key=lambda x:(min(x['group_means'][g] for g in groups),-x['spotlight_count'],x['main']),reverse=True),20)
+          print('META_RESULTS_END',flush=True)
+          PY
