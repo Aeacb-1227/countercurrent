@@ -1,0 +1,39 @@
+name: Mega Halloween anti-meta holdout stress test
+on:
+  push:
+    branches: [research/halloween-anti-meta-holdout-20261027]
+  workflow_dispatch:
+jobs:
+  holdout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Evaluate held-out counter-adaptation opponent set
+        run: |
+          python -m countercurrent.run_search --request examples/mega-halloween-anti-meta-holdout-20261027.json --output-dir /tmp/halloween-holdout --db /tmp/halloween-holdout.sqlite3 --top 18
+      - name: Print holdout ranking and downside scenarios
+        if: success()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('/tmp/halloween-holdout/report.json').read_text())
+          print('ANTI_META_HOLDOUT_BEGIN',json.dumps({'teams':len(r['results']),'scenarios':len(r['request']['scenarios']),'cells':r['battery_cells']}),flush=True)
+          for i,row in enumerate(r['results'],1):
+              ss=row['scenario_bounds']
+              worst=sorted(ss.items(),key=lambda x:x[1][0])[:6]
+              print(json.dumps({
+                  'rank':i,'team':[p['species_id'] for p in row['team']],
+                  'utility':row['battery_utility_bounds'],
+                  'robust':row['robust_tested_policy_lower_bound'],
+                  'worst':worst,
+                  'policy':row['best_tested_policy'],
+                  'resolved':row['resolved_cells'],
+                  'total':row['total_cells']
+              },sort_keys=True),flush=True)
+          print('ANTI_META_HOLDOUT_END',flush=True)
+          PY
