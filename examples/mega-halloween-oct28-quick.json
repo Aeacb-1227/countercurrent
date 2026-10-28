@@ -1,0 +1,1598 @@
+{
+  "schema_version": 1,
+  "kind": "experiment",
+  "request": {
+    "mode": "review",
+    "format_id": "mega-halloween-cup-hypothesis",
+    "ruleset_id": "mega_halloween_1500_v1",
+    "eligibility_mode": "source_released",
+    "team": [
+      {
+        "species_id": "thievul",
+        "fast_move": "SUCKER_PUNCH",
+        "charged_moves": [
+          "NIGHT_SLASH",
+          "ICY_WIND"
+        ]
+      },
+      {
+        "species_id": "nidoqueen",
+        "fast_move": "MUD_SLAP",
+        "charged_moves": [
+          "EARTH_POWER",
+          "POISON_FANG"
+        ]
+      },
+      {
+        "species_id": "forretress",
+        "fast_move": "VOLT_SWITCH",
+        "charged_moves": [
+          "SAND_TOMB",
+          "ROCK_TOMB"
+        ]
+      }
+    ],
+    "alternatives": [
+      [
+        {
+          "species_id": "thievul",
+          "fast_move": "SUCKER_PUNCH",
+          "charged_moves": [
+            "NIGHT_SLASH",
+            "ICY_WIND"
+          ]
+        },
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        },
+        {
+          "species_id": "tinkaton",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "GIGATON_HAMMER",
+            "BULLDOZE"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "thievul",
+          "fast_move": "SUCKER_PUNCH",
+          "charged_moves": [
+            "NIGHT_SLASH",
+            "ICY_WIND"
+          ]
+        },
+        {
+          "species_id": "clodsire",
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "STONE_EDGE"
+          ]
+        },
+        {
+          "species_id": "forretress",
+          "fast_move": "VOLT_SWITCH",
+          "charged_moves": [
+            "SAND_TOMB",
+            "ROCK_TOMB"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "thievul",
+          "fast_move": "SUCKER_PUNCH",
+          "charged_moves": [
+            "NIGHT_SLASH",
+            "ICY_WIND"
+          ]
+        },
+        {
+          "species_id": "clodsire",
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "STONE_EDGE"
+          ]
+        },
+        {
+          "species_id": "azumarill",
+          "fast_move": "BUBBLE",
+          "charged_moves": [
+            "ICE_BEAM",
+            "PLAY_ROUGH"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "thievul",
+          "fast_move": "SUCKER_PUNCH",
+          "charged_moves": [
+            "NIGHT_SLASH",
+            "ICY_WIND"
+          ]
+        },
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        },
+        {
+          "species_id": "azumarill",
+          "fast_move": "BUBBLE",
+          "charged_moves": [
+            "ICE_BEAM",
+            "PLAY_ROUGH"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "thievul",
+          "fast_move": "SUCKER_PUNCH",
+          "charged_moves": [
+            "NIGHT_SLASH",
+            "ICY_WIND"
+          ]
+        },
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        },
+        {
+          "species_id": "mimikyu",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "SHADOW_SNEAK",
+            "PLAY_ROUGH"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "thievul",
+          "fast_move": "SUCKER_PUNCH",
+          "charged_moves": [
+            "NIGHT_SLASH",
+            "ICY_WIND"
+          ]
+        },
+        {
+          "species_id": "mawile",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "IRON_HEAD",
+            "POWER_UP_PUNCH"
+          ]
+        },
+        {
+          "species_id": "forretress",
+          "fast_move": "VOLT_SWITCH",
+          "charged_moves": [
+            "SAND_TOMB",
+            "ROCK_TOMB"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "thievul",
+          "fast_move": "SUCKER_PUNCH",
+          "charged_moves": [
+            "NIGHT_SLASH",
+            "ICY_WIND"
+          ]
+        },
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        },
+        {
+          "species_id": "sableye_mega",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "FOUL_PLAY",
+            "DAZZLING_GLEAM"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "thievul",
+          "fast_move": "SUCKER_PUNCH",
+          "charged_moves": [
+            "NIGHT_SLASH",
+            "ICY_WIND"
+          ]
+        },
+        {
+          "species_id": "tinkaton",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "GIGATON_HAMMER",
+            "BULLDOZE"
+          ]
+        },
+        {
+          "species_id": "forretress",
+          "fast_move": "VOLT_SWITCH",
+          "charged_moves": [
+            "SAND_TOMB",
+            "ROCK_TOMB"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "forretress",
+          "fast_move": "VOLT_SWITCH",
+          "charged_moves": [
+            "SAND_TOMB",
+            "ROCK_TOMB"
+          ]
+        },
+        {
+          "species_id": "greninja_mega",
+          "fast_move": "WATER_SHURIKEN",
+          "charged_moves": [
+            "HYDRO_CANNON",
+            "BRUTAL_SWING"
+          ]
+        },
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        },
+        {
+          "species_id": "forretress",
+          "fast_move": "VOLT_SWITCH",
+          "charged_moves": [
+            "SAND_TOMB",
+            "ROCK_TOMB"
+          ]
+        },
+        {
+          "species_id": "greninja_mega",
+          "fast_move": "WATER_SHURIKEN",
+          "charged_moves": [
+            "HYDRO_CANNON",
+            "BRUTAL_SWING"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        },
+        {
+          "species_id": "tinkaton",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "GIGATON_HAMMER",
+            "BULLDOZE"
+          ]
+        },
+        {
+          "species_id": "mimikyu",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "SHADOW_SNEAK",
+            "PLAY_ROUGH"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "tinkaton",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "GIGATON_HAMMER",
+            "BULLDOZE"
+          ]
+        },
+        {
+          "species_id": "mimikyu",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "SHADOW_SNEAK",
+            "PLAY_ROUGH"
+          ]
+        },
+        {
+          "species_id": "clodsire",
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "STONE_EDGE"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "marowak_alolan",
+          "fast_move": "FIRE_SPIN",
+          "charged_moves": [
+            "BONE_CLUB",
+            "SHADOW_BONE"
+          ]
+        },
+        {
+          "species_id": "tinkaton",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "GIGATON_HAMMER",
+            "BULLDOZE"
+          ]
+        },
+        {
+          "species_id": "mandibuzz",
+          "fast_move": "SNARL",
+          "charged_moves": [
+            "FOUL_PLAY",
+            "AERIAL_ACE"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "houndoom_mega",
+          "fast_move": "INCINERATE",
+          "charged_moves": [
+            "FOUL_PLAY",
+            "FLAMETHROWER"
+          ]
+        },
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        },
+        {
+          "species_id": "azumarill",
+          "fast_move": "BUBBLE",
+          "charged_moves": [
+            "ICE_BEAM",
+            "PLAY_ROUGH"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "golbat",
+          "fast_move": "WING_ATTACK",
+          "charged_moves": [
+            "POISON_FANG",
+            "SHADOW_BALL"
+          ]
+        },
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        },
+        {
+          "species_id": "azumarill",
+          "fast_move": "BUBBLE",
+          "charged_moves": [
+            "ICE_BEAM",
+            "PLAY_ROUGH"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "froslass",
+          "fast_move": "POWDER_SNOW",
+          "charged_moves": [
+            "AVALANCHE",
+            "SHADOW_BALL"
+          ]
+        },
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        },
+        {
+          "species_id": "tinkaton",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "GIGATON_HAMMER",
+            "BULLDOZE"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "forretress",
+          "fast_move": "VOLT_SWITCH",
+          "charged_moves": [
+            "SAND_TOMB",
+            "ROCK_TOMB"
+          ]
+        },
+        {
+          "species_id": "greninja",
+          "fast_move": "WATER_SHURIKEN",
+          "charged_moves": [
+            "HYDRO_CANNON",
+            "BRUTAL_SWING"
+          ]
+        },
+        {
+          "species_id": "clodsire",
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "STONE_EDGE"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "muk_alolan",
+          "fast_move": "POISON_JAB",
+          "charged_moves": [
+            "BRUTAL_SWING",
+            "ICE_PUNCH"
+          ]
+        },
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        },
+        {
+          "species_id": "forretress",
+          "fast_move": "VOLT_SWITCH",
+          "charged_moves": [
+            "SAND_TOMB",
+            "ROCK_TOMB"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "amoonguss",
+          "fast_move": "ASTONISH",
+          "charged_moves": [
+            "FOUL_PLAY",
+            "GRASS_KNOT"
+          ]
+        },
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        },
+        {
+          "species_id": "forretress",
+          "fast_move": "VOLT_SWITCH",
+          "charged_moves": [
+            "SAND_TOMB",
+            "ROCK_TOMB"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "runerigus",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "BRUTAL_SWING",
+            "SAND_TOMB"
+          ]
+        },
+        {
+          "species_id": "tinkaton",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "GIGATON_HAMMER",
+            "BULLDOZE"
+          ]
+        },
+        {
+          "species_id": "mimikyu",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "SHADOW_SNEAK",
+            "PLAY_ROUGH"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "araquanid_shadow",
+          "fast_move": "INFESTATION",
+          "charged_moves": [
+            "WATER_PULSE",
+            "MIRROR_COAT"
+          ]
+        },
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        },
+        {
+          "species_id": "tinkaton",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "GIGATON_HAMMER",
+            "BULLDOZE"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "houndoom_shadow",
+          "fast_move": "INCINERATE",
+          "charged_moves": [
+            "FOUL_PLAY",
+            "TRAILBLAZE"
+          ]
+        },
+        {
+          "species_id": "forretress",
+          "fast_move": "VOLT_SWITCH",
+          "charged_moves": [
+            "SAND_TOMB",
+            "ROCK_TOMB"
+          ]
+        },
+        {
+          "species_id": "clodsire",
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "STONE_EDGE"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "golbat_shadow",
+          "fast_move": "WING_ATTACK",
+          "charged_moves": [
+            "POISON_FANG",
+            "SHADOW_BALL"
+          ]
+        },
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        },
+        {
+          "species_id": "greninja_mega",
+          "fast_move": "WATER_SHURIKEN",
+          "charged_moves": [
+            "HYDRO_CANNON",
+            "BRUTAL_SWING"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "malamar_mega",
+          "fast_move": "PSYWAVE",
+          "charged_moves": [
+            "FOUL_PLAY",
+            "SUPER_POWER"
+          ]
+        },
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        },
+        {
+          "species_id": "azumarill",
+          "fast_move": "BUBBLE",
+          "charged_moves": [
+            "ICE_BEAM",
+            "PLAY_ROUGH"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "doublade",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "SACRED_SWORD",
+            "IRON_HEAD"
+          ]
+        },
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        },
+        {
+          "species_id": "greninja",
+          "fast_move": "WATER_SHURIKEN",
+          "charged_moves": [
+            "HYDRO_CANNON",
+            "BRUTAL_SWING"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "charjabug",
+          "fast_move": "VOLT_SWITCH",
+          "charged_moves": [
+            "X_SCISSOR",
+            "DISCHARGE"
+          ]
+        },
+        {
+          "species_id": "mimikyu",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "SHADOW_SNEAK",
+            "PLAY_ROUGH"
+          ]
+        },
+        {
+          "species_id": "tinkaton",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "GIGATON_HAMMER",
+            "BULLDOZE"
+          ]
+        }
+      ]
+    ],
+    "max_candidates": 27,
+    "own_policies": [
+      "revealed_matchup_protect",
+      "bank_for_coverage_protect"
+    ],
+    "opponent_policies": [
+      "protect_cheap",
+      "revealed_matchup_preserve"
+    ],
+    "seeds": [
+      0
+    ],
+    "max_turns": 900,
+    "max_battles": 10000,
+    "scenarios": [
+      {
+        "id": "oct28-01-published_core",
+        "basis": "hypothesis",
+        "weight": 9,
+        "team": [
+          {
+            "species_id": "tinkaton",
+            "fast_move": "FAIRY_WIND",
+            "charged_moves": [
+              "GIGATON_HAMMER",
+              "BULLDOZE"
+            ]
+          },
+          {
+            "species_id": "mimikyu",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "SHADOW_SNEAK",
+              "PLAY_ROUGH"
+            ]
+          },
+          {
+            "species_id": "clodsire",
+            "fast_move": "POISON_STING",
+            "charged_moves": [
+              "EARTHQUAKE",
+              "STONE_EDGE"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-02-published_reverse",
+        "basis": "hypothesis",
+        "weight": 7,
+        "team": [
+          {
+            "species_id": "mimikyu",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "SHADOW_SNEAK",
+              "PLAY_ROUGH"
+            ]
+          },
+          {
+            "species_id": "tinkaton",
+            "fast_move": "FAIRY_WIND",
+            "charged_moves": [
+              "GIGATON_HAMMER",
+              "BULLDOZE"
+            ]
+          },
+          {
+            "species_id": "clodsire",
+            "fast_move": "POISON_STING",
+            "charged_moves": [
+              "EARTHQUAKE",
+              "STONE_EDGE"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-03-published_greninja",
+        "basis": "hypothesis",
+        "weight": 9,
+        "team": [
+          {
+            "species_id": "forretress",
+            "fast_move": "VOLT_SWITCH",
+            "charged_moves": [
+              "SAND_TOMB",
+              "ROCK_TOMB"
+            ]
+          },
+          {
+            "species_id": "greninja_mega",
+            "fast_move": "WATER_SHURIKEN",
+            "charged_moves": [
+              "HYDRO_CANNON",
+              "BRUTAL_SWING"
+            ]
+          },
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-04-published_sableye",
+        "basis": "hypothesis",
+        "weight": 7,
+        "team": [
+          {
+            "species_id": "sableye_mega",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "FOUL_PLAY",
+              "DAZZLING_GLEAM"
+            ]
+          },
+          {
+            "species_id": "clodsire",
+            "fast_move": "POISON_STING",
+            "charged_moves": [
+              "EARTHQUAKE",
+              "STONE_EDGE"
+            ]
+          },
+          {
+            "species_id": "tinkaton",
+            "fast_move": "FAIRY_WIND",
+            "charged_moves": [
+              "GIGATON_HAMMER",
+              "BULLDOZE"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-05-published_umbreon",
+        "basis": "hypothesis",
+        "weight": 5,
+        "team": [
+          {
+            "species_id": "umbreon",
+            "fast_move": "SNARL",
+            "charged_moves": [
+              "FOUL_PLAY",
+              "LAST_RESORT"
+            ]
+          },
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          },
+          {
+            "species_id": "azumarill",
+            "fast_move": "BUBBLE",
+            "charged_moves": [
+              "ICE_BEAM",
+              "PLAY_ROUGH"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-06-published_carbink",
+        "basis": "hypothesis",
+        "weight": 4,
+        "team": [
+          {
+            "species_id": "carbink",
+            "fast_move": "ROCK_THROW",
+            "charged_moves": [
+              "ROCK_SLIDE",
+              "MOONBLAST"
+            ]
+          },
+          {
+            "species_id": "forretress",
+            "fast_move": "VOLT_SWITCH",
+            "charged_moves": [
+              "SAND_TOMB",
+              "ROCK_TOMB"
+            ]
+          },
+          {
+            "species_id": "morpeko_full_belly",
+            "fast_move": "THUNDER_SHOCK",
+            "charged_moves": [
+              "AURA_WHEEL_ELECTRIC",
+              "PSYCHIC_FANGS"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-07-prior_strong",
+        "basis": "adversarial",
+        "weight": 6,
+        "team": [
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          },
+          {
+            "species_id": "tinkaton",
+            "fast_move": "FAIRY_WIND",
+            "charged_moves": [
+              "GIGATON_HAMMER",
+              "BULLDOZE"
+            ]
+          },
+          {
+            "species_id": "mimikyu",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "SHADOW_SNEAK",
+              "PLAY_ROUGH"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-08-prior_thievul",
+        "basis": "adversarial",
+        "weight": 5,
+        "team": [
+          {
+            "species_id": "thievul",
+            "fast_move": "SUCKER_PUNCH",
+            "charged_moves": [
+              "NIGHT_SLASH",
+              "ICY_WIND"
+            ]
+          },
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          },
+          {
+            "species_id": "forretress",
+            "fast_move": "VOLT_SWITCH",
+            "charged_moves": [
+              "SAND_TOMB",
+              "ROCK_TOMB"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-09-prior_sableye",
+        "basis": "adversarial",
+        "weight": 4,
+        "team": [
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          },
+          {
+            "species_id": "mimikyu",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "SHADOW_SNEAK",
+              "PLAY_ROUGH"
+            ]
+          },
+          {
+            "species_id": "sableye_mega",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "FOUL_PLAY",
+              "DAZZLING_GLEAM"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-10-prior_tinkaton",
+        "basis": "adversarial",
+        "weight": 5,
+        "team": [
+          {
+            "species_id": "tinkaton",
+            "fast_move": "FAIRY_WIND",
+            "charged_moves": [
+              "GIGATON_HAMMER",
+              "BULLDOZE"
+            ]
+          },
+          {
+            "species_id": "clodsire",
+            "fast_move": "POISON_STING",
+            "charged_moves": [
+              "EARTHQUAKE",
+              "STONE_EDGE"
+            ]
+          },
+          {
+            "species_id": "sableye_mega",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "FOUL_PLAY",
+              "DAZZLING_GLEAM"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-11-prior_nidoqueen",
+        "basis": "adversarial",
+        "weight": 4,
+        "team": [
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          },
+          {
+            "species_id": "forretress",
+            "fast_move": "VOLT_SWITCH",
+            "charged_moves": [
+              "SAND_TOMB",
+              "ROCK_TOMB"
+            ]
+          },
+          {
+            "species_id": "greninja_mega",
+            "fast_move": "WATER_SHURIKEN",
+            "charged_moves": [
+              "HYDRO_CANNON",
+              "BRUTAL_SWING"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-12-counter_forretress",
+        "basis": "adversarial",
+        "weight": 4,
+        "team": [
+          {
+            "species_id": "mimikyu",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "SHADOW_SNEAK",
+              "PLAY_ROUGH"
+            ]
+          },
+          {
+            "species_id": "clodsire",
+            "fast_move": "POISON_STING",
+            "charged_moves": [
+              "EARTHQUAKE",
+              "STONE_EDGE"
+            ]
+          },
+          {
+            "species_id": "forretress",
+            "fast_move": "VOLT_SWITCH",
+            "charged_moves": [
+              "SAND_TOMB",
+              "ROCK_TOMB"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-13-mega_mawile",
+        "basis": "adversarial",
+        "weight": 3,
+        "team": [
+          {
+            "species_id": "mawile_mega",
+            "fast_move": "FAIRY_WIND",
+            "charged_moves": [
+              "PLAY_ROUGH",
+              "POWER_UP_PUNCH"
+            ]
+          },
+          {
+            "species_id": "mimikyu",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "SHADOW_SNEAK",
+              "PLAY_ROUGH"
+            ]
+          },
+          {
+            "species_id": "clodsire",
+            "fast_move": "POISON_STING",
+            "charged_moves": [
+              "EARTHQUAKE",
+              "STONE_EDGE"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-14-shadow_golbat",
+        "basis": "adversarial",
+        "weight": 3,
+        "team": [
+          {
+            "species_id": "golbat_shadow",
+            "fast_move": "WING_ATTACK",
+            "charged_moves": [
+              "POISON_FANG",
+              "SHADOW_BALL"
+            ]
+          },
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          },
+          {
+            "species_id": "greninja_mega",
+            "fast_move": "WATER_SHURIKEN",
+            "charged_moves": [
+              "HYDRO_CANNON",
+              "BRUTAL_SWING"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-15-shadow_houndoom",
+        "basis": "adversarial",
+        "weight": 3,
+        "team": [
+          {
+            "species_id": "houndoom_shadow",
+            "fast_move": "INCINERATE",
+            "charged_moves": [
+              "FOUL_PLAY",
+              "TRAILBLAZE"
+            ]
+          },
+          {
+            "species_id": "forretress",
+            "fast_move": "VOLT_SWITCH",
+            "charged_moves": [
+              "SAND_TOMB",
+              "ROCK_TOMB"
+            ]
+          },
+          {
+            "species_id": "clodsire",
+            "fast_move": "POISON_STING",
+            "charged_moves": [
+              "EARTHQUAKE",
+              "STONE_EDGE"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-16-shadow_araquanid",
+        "basis": "adversarial",
+        "weight": 3,
+        "team": [
+          {
+            "species_id": "araquanid_shadow",
+            "fast_move": "INFESTATION",
+            "charged_moves": [
+              "WATER_PULSE",
+              "MIRROR_COAT"
+            ]
+          },
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          },
+          {
+            "species_id": "tinkaton",
+            "fast_move": "FAIRY_WIND",
+            "charged_moves": [
+              "GIGATON_HAMMER",
+              "BULLDOZE"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-17-shadow_dusclops",
+        "basis": "adversarial",
+        "weight": 3,
+        "team": [
+          {
+            "species_id": "dusclops_shadow",
+            "fast_move": "HEX",
+            "charged_moves": [
+              "SHADOW_PUNCH",
+              "FIRE_PUNCH"
+            ]
+          },
+          {
+            "species_id": "forretress",
+            "fast_move": "VOLT_SWITCH",
+            "charged_moves": [
+              "SAND_TOMB",
+              "ROCK_TOMB"
+            ]
+          },
+          {
+            "species_id": "greninja_mega",
+            "fast_move": "WATER_SHURIKEN",
+            "charged_moves": [
+              "HYDRO_CANNON",
+              "BRUTAL_SWING"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-18-mega_malamar",
+        "basis": "adversarial",
+        "weight": 3,
+        "team": [
+          {
+            "species_id": "malamar_mega",
+            "fast_move": "PSYWAVE",
+            "charged_moves": [
+              "FOUL_PLAY",
+              "SUPER_POWER"
+            ]
+          },
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          },
+          {
+            "species_id": "azumarill",
+            "fast_move": "BUBBLE",
+            "charged_moves": [
+              "ICE_BEAM",
+              "PLAY_ROUGH"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-19-mega_houndoom",
+        "basis": "adversarial",
+        "weight": 3,
+        "team": [
+          {
+            "species_id": "houndoom_mega",
+            "fast_move": "INCINERATE",
+            "charged_moves": [
+              "FOUL_PLAY",
+              "FLAMETHROWER"
+            ]
+          },
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          },
+          {
+            "species_id": "azumarill",
+            "fast_move": "BUBBLE",
+            "charged_moves": [
+              "ICE_BEAM",
+              "PLAY_ROUGH"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-20-marowak_dark",
+        "basis": "adversarial",
+        "weight": 3,
+        "team": [
+          {
+            "species_id": "marowak_alolan",
+            "fast_move": "FIRE_SPIN",
+            "charged_moves": [
+              "BONE_CLUB",
+              "SHADOW_BONE"
+            ]
+          },
+          {
+            "species_id": "tinkaton",
+            "fast_move": "FAIRY_WIND",
+            "charged_moves": [
+              "GIGATON_HAMMER",
+              "BULLDOZE"
+            ]
+          },
+          {
+            "species_id": "mandibuzz",
+            "fast_move": "SNARL",
+            "charged_moves": [
+              "FOUL_PLAY",
+              "AERIAL_ACE"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-21-runerigus",
+        "basis": "adversarial",
+        "weight": 3,
+        "team": [
+          {
+            "species_id": "runerigus",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "BRUTAL_SWING",
+              "SAND_TOMB"
+            ]
+          },
+          {
+            "species_id": "forretress",
+            "fast_move": "VOLT_SWITCH",
+            "charged_moves": [
+              "SAND_TOMB",
+              "ROCK_TOMB"
+            ]
+          },
+          {
+            "species_id": "greninja",
+            "fast_move": "WATER_SHURIKEN",
+            "charged_moves": [
+              "HYDRO_CANNON",
+              "BRUTAL_SWING"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-22-alolan_muk",
+        "basis": "adversarial",
+        "weight": 3,
+        "team": [
+          {
+            "species_id": "muk_alolan",
+            "fast_move": "POISON_JAB",
+            "charged_moves": [
+              "BRUTAL_SWING",
+              "ICE_PUNCH"
+            ]
+          },
+          {
+            "species_id": "mimikyu",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "SHADOW_SNEAK",
+              "PLAY_ROUGH"
+            ]
+          },
+          {
+            "species_id": "tinkaton",
+            "fast_move": "FAIRY_WIND",
+            "charged_moves": [
+              "GIGATON_HAMMER",
+              "BULLDOZE"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-23-thievul_adaptation",
+        "basis": "adversarial",
+        "weight": 3,
+        "team": [
+          {
+            "species_id": "thievul",
+            "fast_move": "SUCKER_PUNCH",
+            "charged_moves": [
+              "NIGHT_SLASH",
+              "ICY_WIND"
+            ]
+          },
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          },
+          {
+            "species_id": "tinkaton",
+            "fast_move": "FAIRY_WIND",
+            "charged_moves": [
+              "GIGATON_HAMMER",
+              "BULLDOZE"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-24-shadow_skuntank",
+        "basis": "adversarial",
+        "weight": 3,
+        "team": [
+          {
+            "species_id": "skuntank_shadow",
+            "fast_move": "POISON_JAB",
+            "charged_moves": [
+              "CRUNCH",
+              "FLAMETHROWER"
+            ]
+          },
+          {
+            "species_id": "forretress",
+            "fast_move": "VOLT_SWITCH",
+            "charged_moves": [
+              "SAND_TOMB",
+              "ROCK_TOMB"
+            ]
+          },
+          {
+            "species_id": "greninja_mega",
+            "fast_move": "WATER_SHURIKEN",
+            "charged_moves": [
+              "HYDRO_CANNON",
+              "BRUTAL_SWING"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-25-shadow_ninetales",
+        "basis": "adversarial",
+        "weight": 2,
+        "team": [
+          {
+            "species_id": "ninetales_alolan_shadow",
+            "fast_move": "POWDER_SNOW",
+            "charged_moves": [
+              "WEATHER_BALL_ICE",
+              "CHILLING_WATER"
+            ]
+          },
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          },
+          {
+            "species_id": "mimikyu",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "SHADOW_SNEAK",
+              "PLAY_ROUGH"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-26-amoonguss",
+        "basis": "adversarial",
+        "weight": 3,
+        "team": [
+          {
+            "species_id": "amoonguss",
+            "fast_move": "ASTONISH",
+            "charged_moves": [
+              "FOUL_PLAY",
+              "GRASS_KNOT"
+            ]
+          },
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          },
+          {
+            "species_id": "mandibuzz",
+            "fast_move": "SNARL",
+            "charged_moves": [
+              "FOUL_PLAY",
+              "AERIAL_ACE"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-27-golbat",
+        "basis": "adversarial",
+        "weight": 3,
+        "team": [
+          {
+            "species_id": "golbat",
+            "fast_move": "WING_ATTACK",
+            "charged_moves": [
+              "POISON_FANG",
+              "SHADOW_BALL"
+            ]
+          },
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          },
+          {
+            "species_id": "azumarill",
+            "fast_move": "BUBBLE",
+            "charged_moves": [
+              "ICE_BEAM",
+              "PLAY_ROUGH"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "oct28-28-doublade",
+        "basis": "adversarial",
+        "weight": 3,
+        "team": [
+          {
+            "species_id": "doublade",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "SACRED_SWORD",
+              "IRON_HEAD"
+            ]
+          },
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          },
+          {
+            "species_id": "greninja",
+            "fast_move": "WATER_SHURIKEN",
+            "charged_moves": [
+              "HYDRO_CANNON",
+              "BRUTAL_SWING"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
