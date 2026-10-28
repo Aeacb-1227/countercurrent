@@ -35,3 +35,27 @@ jobs:
             },sort_keys=True))
           print('QUICK_RESULT_END')
           PY
+
+      - name: Run post-selection adversarial sensitivity battery
+        run: |
+          python -m countercurrent.run_search --request examples/mega-halloween-stress-20261027.json --db /tmp/halloween-stress.sqlite3 --output-dir /tmp/halloween-stress --top 10
+      - name: Print complete stress ranking and scenario failure counts
+        if: success()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('/tmp/halloween-stress/report.json').read_text())
+          print('STRESS_RESULT_BEGIN')
+          print('CELLS',r['battery_cells'])
+          for rank,row in enumerate(r['results'],1):
+              print(json.dumps({
+                  'rank':rank,'team':[x['species_id'] for x in row['team']],
+                  'bounds':row['battery_utility_bounds'],
+                  'robust':row['robust_tested_policy_lower_bound'],
+                  'policy':row['best_tested_policy'],
+                  'scenario_bounds':row['scenario_bounds'],
+                  'resolved':row['resolved_cells'],'total':row['total_cells']
+              },sort_keys=True))
+          print('STRESS_RESULT_END')
+          PY
