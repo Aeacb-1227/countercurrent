@@ -24,7 +24,8 @@
       "own_policies": [
         "protect_cheap",
         "bank_then_throw",
-        "bank_for_coverage_protect"
+        "bank_for_coverage_protect",
+        "catch_guard_protect"
       ],
       "opponent_policies": [
         "protect_cheap",

@@ -7,6 +7,10 @@ Scores are typed move-power proxies, never damage or win probabilities.
 from __future__ import annotations
 
 from dataclasses import dataclass
+if __package__:
+    from .public_battle_history import PublicSnapshot, catch_candidates
+else:
+    from public_battle_history import PublicSnapshot, catch_candidates
 
 if __package__:
     from .battle_state_core import ENERGY_CAP, Move, STAB, type_effectiveness
@@ -22,6 +26,7 @@ class OwnMember:
     energy: int
     fast: Move
     charged: tuple[Move, ...]
+    mega_move_multiplier: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -32,10 +37,12 @@ class PolicyView:
     opponent_shields: int
     opponent_fast_type: str | None = None
     opponent_disguise_intact: bool = False
+    public_opponent: PublicSnapshot | None = None
 
 
 def typed_power(member: OwnMember, move: Move, types: tuple[str, ...]) -> float:
-    return (move.power * (STAB if move.move_type in member.types else 1)
+    return (move.power * (member.mega_move_multiplier if move.is_mega_move else 1)
+            * (STAB if move.move_type in member.types else 1)
             * type_effectiveness(move.move_type, types))
 
 
@@ -84,6 +91,25 @@ def choose_disguise_pressure(view: PolicyView) -> Move | None:
             and typed_power(member, member.fast, view.opponent_types) / member.fast.turns >= 4):
         return None
     return choose_charge(view)
+
+
+def choose_catch_guard(view: PolicyView, *, already_delayed=False):
+    """One-fast delay hypothesis on a known two-member catch opportunity.
+
+    Public cooldown uncertainty, low own HP and energy-cap pressure abstain
+    from delaying. This bounded guard can help or lose; it does not predict
+    a human probability, survival or an optimal game tree.
+    """
+    move = choose_banked_charge(view)
+    if move is None or already_delayed:
+        return move
+    member = view.own[view.active]
+    public = view.public_opponent
+    if (not catch_candidates(public) or public.switch_remaining_range != (0, 0)
+            or member.hp * 2 <= member.max_hp
+            or member.energy + member.fast.energy_gain >= ENERGY_CAP):
+        return move
+    return None
 
 
 def choose_replacement(view: PolicyView) -> int | None:

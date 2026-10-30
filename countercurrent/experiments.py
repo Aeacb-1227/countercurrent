@@ -46,6 +46,8 @@ POLICIES = {
     "typed_pressure_preserve": Policy("preserve", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
     "bank_for_coverage_protect": Policy("protect", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
     "bank_for_coverage_preserve": Policy("preserve", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "catch_guard_protect": Policy("protect", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "catch_guard_preserve": Policy("preserve", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
 }
 _LOADED_ENGINE_SHA256 = engine_fingerprint()
 
@@ -875,7 +877,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                    "Own policy is selected on this battery; an independent later holdout is required.",
                    "Named policies are sensitivity hypotheses, not calibrated human frequencies.",
                    "All-subsets mode selects one static move-use commitment across the complete battery; contingent strategies remain unsearched. Full-equipment mode preserves fixed-policy behavior.",
-                   "Typed-pressure policies adapt affordable charges and forced replacements; bank-for-coverage policies wait for reachable typed-power/energy targets. Revealed-matchup policies also switch on observed fast typing. No opponent-state lookahead or hidden-state inference.",
+                   "Typed-pressure, coverage-banking and revealed-matchup policies remain baselines. Optional catch guards use versioned public HP/reveal history and inferred energy/cooldown ranges for one bounded delay. No calibrated human catch probabilities or full contingent game-tree lookahead.",
                    "Reference IVs and selected scenario moves are explicit assumptions; hidden teams are not inferred.",
                    "Search is bounded; coverage and unsupported forms are reported. No optimality claim.",
                    "2026 real-game trajectory parity and current release/move legality remain unverified."],

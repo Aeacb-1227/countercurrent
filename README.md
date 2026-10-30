@@ -78,8 +78,16 @@ levels and normal one/two Charged Attack equipment. New explicit Mega Great,
 Ultra, Master, and Mega Halloween rulesets impose at most one Mega per team;
 Mega Halloween additionally enforces Bug, Poison, Ghost, Dark or Fairy typing.
 See [implementation boundaries and example request](docs/MEGA_FORMAT_SUPPORT.md).
-**Mega+ extra Charged Attacks are not implemented**, and all research results
-remain bounded hypothetical comparisons, not certified ladder win rates.
+**Source-declared Mega+ extra Charged Attacks are now connected** through the
+experimental adapter, strategy search and frozen replay; see the
+[October 30 integration](docs/MEGA_INTEGRATION_2026-10-30.md). All research
+results remain bounded hypothetical comparisons, not certified ladder win rates.
+
+The [public-history catch guard](docs/CATCH_GUARD_2026-10-30.md) is an optional
+policy in the shared full-team scorer. It uses observed reveals/HP bars and
+inferred ranges to test a bounded delay against a low-HP sacrifice. Existing
+baselines remain available; learned human likelihoods and full game-tree
+planning remain unfinished.
 
 ## What works today
 
