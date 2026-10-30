@@ -4,6 +4,41 @@ from itertools import combinations, product
 MODES = ('full_equipment', 'all_subsets')
 
 
+def battle_charge_moves(catalog, team, *, ruleset):
+    """Resolve attacks actually available in battle, including source Mega extras.
+
+    Use the battle adapter so strategy search cannot invent or omit an attack
+    independently of the mechanics route. Imports are local to avoid a cycle.
+    """
+    from .catalog import load_reference_cpm
+    from .experiments import modeled_member
+    from research_engine.battle_state_core import SpecialMechanicRequired
+    cpms = load_reference_cpm()
+    resolved = []
+    for build in team:
+        if not catalog.species[build.species_id].get('extraChargedMoves'):
+            resolved.append(build.charged_moves)
+            continue
+        try:
+            member = modeled_member(catalog, build, cpms, ruleset=ruleset)
+        except SpecialMechanicRequired:
+            # Preserve review's explicit unknown-result contract. The battle
+            # adapter still rejects this route and contributes unscored bounds;
+            # ordinary declared slots here are only a finite workload inventory.
+            resolved.append(build.charged_moves)
+        else:
+            resolved.append(tuple(sorted(m.move_id for m in member.charged)))
+    return tuple(resolved)
+
+
+def mask_count_bound(mode, ruleset):
+    if mode != 'all_subsets':
+        return 1
+    # At most one Mega per team: seven subsets on that member, three on
+    # each ordinary two-charge partner. Ordinary formats retain 27.
+    return 63 if ruleset.get('mega_forms_supported') or ruleset.get('mega_allowed') else 27
+
+
 def strategy_mode(request):
     mode = request.get('charge_strategy_mode', 'full_equipment')
     if type(mode) is not str or mode not in MODES:
@@ -17,23 +52,24 @@ def strategy_mode(request):
     return mode
 
 
-def validate_allowlists(team, raw):
+def validate_allowlists(team, raw, *, equipped=None):
     if (type(raw) is not list or len(raw) != 3 or
             any(type(row) is not list or not row or any(type(mid) is not str for mid in row) or
                 len(set(row)) != len(row) for row in raw)):
         raise ValueError('charge_allowlists must contain three nonempty distinct move-ID arrays')
     allowed = tuple(tuple(sorted(row)) for row in raw)
-    if any(not set(row) <= set(build.charged_moves) for row, build in zip(allowed, team)):
+    full = equipped if equipped is not None else tuple(build.charged_moves for build in team)
+    if any(not set(row) <= set(moves) for row, moves in zip(allowed, full)):
         raise ValueError('Allowed charged moves must be equipped in their corresponding member slot')
     return allowed
 
 
-def charge_masks(team, mode='full_equipment', fixed=None):
+def charge_masks(team, mode='full_equipment', fixed=None, *, equipped=None):
     if type(mode) is not str or mode not in MODES:
         raise ValueError('Unsupported charged-move strategy mode')
     if fixed is not None:
-        return (validate_allowlists(team, fixed),)
-    full = tuple(build.charged_moves for build in team)
+        return (validate_allowlists(team, fixed, equipped=equipped),)
+    full = equipped if equipped is not None else tuple(build.charged_moves for build in team)
     if mode == 'full_equipment':
         return (full,)
     return tuple(product(*(tuple(subset for size in range(1, len(moves)+1)

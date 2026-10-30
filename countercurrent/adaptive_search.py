@@ -19,7 +19,7 @@ from .experiments import (check_cancelled, count, experiment_request, obj,
 from research_engine.battle_state_core import SpecialMechanicRequired
 from .search_proposals import neighborhoods, proposal_strategy, recombine, select_parents
 from .rulesets import preflight_own_forms, filter_pool, require_released, ruleset_preflight
-from .strategy_space import charge_masks, strategy_mode
+from .strategy_space import battle_charge_moves, charge_masks, mask_count_bound, strategy_mode
 
 
 class MemoryCells:
@@ -191,8 +191,11 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
             raise ValueError("initial_teams applies only to search mode")
         teams, initial_coverage = review_candidates(catalog, initial, cancelled=cancelled,
                                                     replacement_groups=pool[0])
-    mask_bound = 27 if charge_mode == "all_subsets" else 1
-    planned = (sum(len(charge_masks(t, charge_mode)) for t in teams) * unit
+    mask_bound = mask_count_bound(charge_mode, ruleset)
+    def team_masks(team):
+        return charge_masks(team, charge_mode,
+                            equipped=battle_charge_moves(catalog, team, ruleset=ruleset))
+    planned = (sum(len(team_masks(t)) for t in teams) * unit
                if initial_coverage.get("exhaustive_in_declared_modelable_pool") else sum(targets) * unit * mask_bound)
     if planned > budget:
         raise ValueError(f"Optimization plans at most {planned} cell visits, exceeding max_battles={budget}")
@@ -299,7 +302,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         "all_evaluated_candidates_retained": len(report["results"]) == len(seen),
         "neighborhood_bound_per_parent_per_round": limit * 4 if strategy == "mixed" else None,
         "rounds_completed": len(history), "stop_reason": stop, "cell_visits_including_cache_reuse": visits,
-        "planned_cell_visit_bound": planned, "unique_declared_cells": sum(len(charge_masks(t, charge_mode)) for t in teams) * unit,
+        "planned_cell_visit_bound": planned, "unique_declared_cells": sum(len(team_masks(t)) for t in teams) * unit,
         "charge_strategy_mode": charge_mode, "mask_bound_per_team_for_unexhausted_rounds": mask_bound,
         "holdout_used_for_selection": False, "global_optimality_verified": False}
     report["limits"].append("Teams and policies were selected repeatedly on discovery data; frozen later evaluation is still required.")

@@ -16,7 +16,7 @@ from .catalog import Catalog
 from .experiment_cache import ExperimentCache, dependencies, digest
 from .experiments import count, experiment_request, obj, parse_scenarios, parse_team, policy_names, team_json, text_id
 from .rulesets import ruleset_preflight
-from .strategy_space import mask_json, validate_allowlists
+from .strategy_space import battle_charge_moves, mask_json, validate_allowlists
 
 
 def freeze_discovery(catalog, discovery):
@@ -42,7 +42,8 @@ def freeze_discovery(catalog, discovery):
         seen.add(identity)
         saved = {"team_id": identity, "team": row["team"], "policy": row["best_tested_policy"]}
         if "best_tested_charge_allowlists" in row:
-            allowed = validate_allowlists(team, row["best_tested_charge_allowlists"])
+            allowed = validate_allowlists(team, row["best_tested_charge_allowlists"],
+                equipped=battle_charge_moves(catalog, team, ruleset=ruleset))
             sid = digest({"policy": row["best_tested_policy"], "charge_allowlists": mask_json(allowed)})
             if (row.get("best_tested_strategy_id") != sid or not any(
                     s.get("strategy_id") == sid and s.get("policy") == row["best_tested_policy"] and

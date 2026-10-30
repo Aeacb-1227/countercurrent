@@ -22,7 +22,7 @@ from .experiment_cache import (ExperimentCache, cached_battle_result, dependenci
 from .team_coaching_contracts import TeamMember, source_species_key, validate_source_team_member
 from .trait_index import SPECIAL_STATE_FORMS
 from .rulesets import preflight_own_forms, eligibility_mode, filter_pool, require_released, ruleset_preflight, require_format_forms, little_eligible
-from .strategy_space import charge_masks, mask_json, strategy_mode
+from .strategy_space import battle_charge_moves, charge_masks, mask_json, strategy_mode
 from .special_adapters import SUPPORTED_ENTRY_FORMS, special_state
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
 from research_engine.ordinary_team_battle import Member, SideState, run_battle
@@ -728,7 +728,9 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     budget = count(request.get("max_battles", 5000), 1, 100000, "max_battles")
     candidates, coverage = (search_candidates(catalog, request, cancelled=cancelled, prepared_pool=prepared_pool) if request["mode"] == "search"
                             else review_candidates(catalog, request, cancelled=cancelled))
-    masks_by_team = [charge_masks(team, charge_mode, request.get("charge_allowlists")) for team in candidates]
+    full_masks = [battle_charge_moves(catalog, team, ruleset=ruleset) for team in candidates]
+    masks_by_team = [charge_masks(team, charge_mode, request.get("charge_allowlists"), equipped=full)
+                     for team, full in zip(candidates, full_masks)]
     estimated = sum(len(masks) for masks in masks_by_team) * len(scenarios) * len(own_policies) * len(opponent_policies) * len(seeds) * 2
     if estimated > budget:
         raise ValueError(f"Battery requires {estimated} cells, exceeding max_battles={budget}; reduce the declared battery")
@@ -738,8 +740,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     cells_per_scenario = len(own_policies) * len(opponent_policies) * len(seeds) * 2
     all_cells, rows = [], []
     done = 0
-    for team, masks in zip(candidates, masks_by_team):
-        full_mask = tuple(b.charged_moves for b in team)
+    for team, masks, full_mask in zip(candidates, masks_by_team, full_masks):
         cells = []
         for (sid, opponent, weight, basis), pa, pb, seed, tie, mask in product(
                 scenarios, own_policies, opponent_policies, seeds, ("a", "b"), masks):
@@ -811,6 +812,8 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                                   "human_execution_quality_verified": False},
                      "failure_examples": failures[:2],
                      "eligible_for_strategic_ranking": False})
+        if full_mask != tuple(b.charged_moves for b in team):
+            rows[-1]['battle_charged_moves'] = mask_json(full_mask)
         if charge_mode == "all_subsets" or "charge_allowlists" in request:
             rows[-1].update(best_tested_charge_allowlists=selected["charge_allowlists"],
                             best_tested_strategy_id=selected["strategy_id"], strategy_results=strategy_rows,
