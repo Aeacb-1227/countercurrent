@@ -9,8 +9,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 if __package__:
     from .public_battle_history import PublicSnapshot, catch_candidates
+    from .public_energy import PublicMoveOptions
 else:
     from public_battle_history import PublicSnapshot, catch_candidates
+    from public_energy import PublicMoveOptions
 
 if __package__:
     from .battle_state_core import ENERGY_CAP, Move, STAB, type_effectiveness
@@ -38,6 +40,7 @@ class PolicyView:
     opponent_fast_type: str | None = None
     opponent_disguise_intact: bool = False
     public_opponent: PublicSnapshot | None = None
+    opponent_move_options: PublicMoveOptions | None = None
 
 
 def typed_power(member: OwnMember, move: Move, types: tuple[str, ...]) -> float:

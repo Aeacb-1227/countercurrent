@@ -97,7 +97,10 @@ class PublicSnapshot:
 class PublicHistory:
     """Pure observation consumer; counts are public, exact opposing HP is not."""
 
-    def __init__(self):
+    def __init__(self, *, initial_energy_known_zero=False):
+        if type(initial_energy_known_zero) is not bool:
+            raise ValueError('Fresh-battle energy knowledge must be an explicit boolean')
+        self._initial_energy_known_zero = initial_energy_known_zero
         self._members = []
         self._active = None
         self._entry = 0
@@ -131,7 +134,8 @@ class PublicHistory:
                 raise ValueError('Public team exceeds three distinct identities')
             index = len(self._members)
             self._members.append(PublicMember(index, species_id, types, hp_percent_range, turn,
-                                               fainted=high == 0))
+                                               fainted=high == 0,
+                                               energy_range=(0, 0) if self._initial_energy_known_zero else (0, 100)))
             self._events.append(PublicObservation(turn, 'reveal', index, (species_id,)))
         previous = self._members[index]
         if previous.fainted and high > 0:
@@ -185,7 +189,10 @@ class PublicHistory:
         cooldown = ((0, max(0, 90 - turn)) if self._ready_at is None else
                     (max(0, self._ready_at - turn),) * 2)
         result = PublicSnapshot(1, turn, self._active, self._entry, self._remaining,
-                                tuple(self._members), cooldown, tuple(self._events))
+                                tuple(self._members), cooldown, tuple(self._events),
+                                energy_basis=('known_zero_at_fresh_battle_start_then_observed_completed_moves'
+                                              if self._initial_energy_known_zero else
+                                              'inferred_from_observed_completed_moves_with_unknown_initial_energy'))
         self._turn = turn
         return result
 

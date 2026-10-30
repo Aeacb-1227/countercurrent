@@ -26,6 +26,7 @@ from .rulesets import (preflight_own_forms, eligibility_mode, filter_pool, requi
                        is_mega_form, little_eligible)
 from .strategy_space import battle_charge_moves, charge_masks, mask_json, strategy_mode
 from .special_adapters import SUPPORTED_ENTRY_FORMS, special_state
+from .public_knowledge import public_move_options
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
 from research_engine.ordinary_team_battle import Member, SideState, run_battle
 from research_engine.scenario_policy_battery import Policy
@@ -48,6 +49,8 @@ POLICIES = {
     "bank_for_coverage_preserve": Policy("preserve", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
     "catch_guard_protect": Policy("protect", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
     "catch_guard_preserve": Policy("preserve", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "public_endgame_protect": Policy("protect", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "public_endgame_preserve": Policy("preserve", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),
 }
 _LOADED_ENGINE_SHA256 = engine_fingerprint()
 
@@ -688,9 +691,17 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
     from dataclasses import replace
     try:
         a, b = make_side(catalog, own, cpms, ruleset=ruleset), make_side(catalog, opponent, cpms, ruleset=ruleset)
+        knowledge = None
+        if any(POLICIES[p].charge == 'public_endgame' for p in (pa, pb)):
+            knowledge = {}
+            for species_id in {build.species_id for build in (*own, *opponent)}:
+                options = public_move_options(catalog, species_id)
+                if options is not None:
+                    knowledge[species_id] = options
         trace = run_battle(a, b, replace(POLICIES[pa], cmp_tie=tie), POLICIES[pb],
                            chance_seed=seed, max_turns=cap, execution_a=execution_profile,
-                           execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists)
+                           execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
+                           public_moves=knowledge, fresh_battle=True)
     except SpecialMechanicRequired as exc:
         return {"status": "unsupported", "reason": str(exc), "utility": None,
                 "events": [], "eligible_for_strategic_ranking": False}
@@ -878,6 +889,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                    "Named policies are sensitivity hypotheses, not calibrated human frequencies.",
                    "All-subsets mode selects one static move-use commitment across the complete battery; contingent strategies remain unsearched. Full-equipment mode preserves fixed-policy behavior.",
                    "Typed-pressure, coverage-banking and revealed-matchup policies remain baselines. Optional catch guards use versioned public HP/reveal history and inferred energy/cooldown ranges for one bounded delay. No calibrated human catch probabilities or full contingent game-tree lookahead.",
+                   "Optional public-endgame policies compare source-wide charge affordability during a one-fast delay and prefer a ready throw when a charge is possible. Fresh battles explicitly start energy at zero; arbitrary-state observations remain uncertain. These branches do not forecast damage, survival or optimal counterplay.",
                    "Reference IVs and selected scenario moves are explicit assumptions; hidden teams are not inferred.",
                    "Search is bounded; coverage and unsupported forms are reported. No optimality claim.",
                    "2026 real-game trajectory parity and current release/move legality remain unverified."],
