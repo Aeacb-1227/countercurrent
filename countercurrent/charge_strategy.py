@@ -13,6 +13,7 @@ from .experiments import (POLICIES, _LOADED_ENGINE_SHA256, _bounds, battle_cell,
                           check_cancelled, count, modeled_member, obj,
                           parse_scenarios, parse_team, policy_names, team_json, text_id)
 from .rulesets import require_released, ruleset_preflight
+from .strategy_space import battle_charge_moves
 
 
 def _subsets(moves):
@@ -36,8 +37,9 @@ def _prepare(catalog, request):
                 for row in restricted)):
         raise ValueError('restricted_charged_moves must contain three nonempty arrays of distinct exact move IDs')
     restricted = tuple(tuple(sorted(row)) for row in restricted)
-    for build, allowed in zip(team, restricted):
-        if not set(allowed) <= set(build.charged_moves):
+    full = battle_charge_moves(catalog, team, ruleset=ruleset)
+    for moves, allowed in zip(full, restricted):
+        if not set(allowed) <= set(moves):
             raise ValueError('Restricted moves must be equipped in their corresponding member slot')
     scenarios = parse_scenarios(catalog, request['scenarios'])
     require_released(catalog, [b.species_id for b in (*team, *(b for _, t, *_ in scenarios for b in t))], ruleset['eligibility_mode'], context='Charge-strategy battery')
@@ -51,7 +53,7 @@ def _prepare(catalog, request):
         count(seed, 0, 2**31 - 1, 'chance seed')
     cap = count(request.get('max_turns', 900), 1, 1800, 'max_turns')
     budget = count(request.get('max_cells', 20000), 1, 100000, 'max_cells')
-    masks = tuple(product(*(_subsets(build.charged_moves) for build in team)))
+    masks = tuple(product(*(_subsets(moves) for moves in full)))
     planned = len(masks) * len(own_policies) * len(scenarios) * len(opponent_policies) * len(seeds) * 2
     if planned > budget:
         raise ValueError(f'Complete charge-strategy battery requires {planned} cells, exceeding max_cells={budget}')
@@ -82,7 +84,7 @@ def compare_charge_strategies(catalog, request, *, cache=None, progress=None, ca
     team, restricted, masks, scenarios, policies, opposing_policies, seeds, cap, planned, cpms = _prepare(catalog, request)
     ruleset = ruleset_preflight(request, catalog=catalog)
     deps = dependencies(catalog)
-    full = tuple(build.charged_moves for build in team)
+    full = battle_charge_moves(catalog, team, ruleset=ruleset)
     total_weight = sum(s[2] for s in scenarios)
     cells_per_scenario = len(opposing_policies) * len(seeds) * 2
     rows, done = [], 0
@@ -141,6 +143,7 @@ def compare_charge_strategies(catalog, request, *, cache=None, progress=None, ca
     return {'status': 'experimental_charge_strategy_comparison', 'schema_version': 1,
             'run_id': digest({'request': request, 'dependencies': deps}),
             'dependencies': deps, 'request': request, 'team': team_json(team),
+            'battle_charged_moves': [list(moves) for moves in full],
             'restricted_charged_moves': [list(row) for row in restricted],
             'equipped_move_subsets': len(masks), 'evaluated_strategies': len(rows),
             'cell_visits_including_cache_reuse': done, 'strategy_results': rows,

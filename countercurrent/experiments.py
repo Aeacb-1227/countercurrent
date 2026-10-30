@@ -24,7 +24,7 @@ from .trait_index import SPECIAL_STATE_FORMS
 from .rulesets import (preflight_own_forms, eligibility_mode, filter_pool, require_released,
                        ruleset_preflight, require_format_forms, require_team_mega_limit,
                        is_mega_form, little_eligible)
-from .strategy_space import charge_masks, mask_json, strategy_mode
+from .strategy_space import battle_charge_moves, charge_masks, mask_json, strategy_mode
 from .special_adapters import SUPPORTED_ENTRY_FORMS, special_state
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
 from research_engine.ordinary_team_battle import Member, SideState, run_battle
@@ -84,6 +84,7 @@ class Build:
     charged_moves: tuple[str, ...]
     ivs: tuple[int, int, int] | None = None
     level: float | None = None
+    mega_level: int | None = None
 
     def json(self):
         out = {"species_id": self.species_id, "fast_move": self.fast_move,
@@ -92,11 +93,13 @@ class Build:
             out["ivs"] = list(self.ivs)
         if self.level is not None:
             out["level"] = self.level
+        if self.mega_level is not None:
+            out["mega_level"] = self.mega_level
         return out
 
 
 def parse_build(catalog, raw):
-    obj(raw, {"species_id", "fast_move", "charged_moves", "ivs", "level"},
+    obj(raw, {"species_id", "fast_move", "charged_moves", "ivs", "level", "mega_level"},
         {"species_id", "fast_move", "charged_moves"})
     charges = raw["charged_moves"]
     if type(charges) is not list or not 1 <= len(charges) <= 2:
@@ -113,8 +116,17 @@ def parse_build(catalog, raw):
         if (spread is None or type(level) not in (int, float) or not isfinite(level) or
                 not 1 <= level <= 51 or level * 2 != int(level * 2)):
             raise ValueError("Explicit level requires IVs and a finite half-level in 1..51")
+    mega_level = raw.get("mega_level")
+    is_mega = 'mega' in catalog.species[member.species_id].get('tags', ())
+    if mega_level is not None:
+        if not is_mega or type(mega_level) is not int or mega_level not in (1, 2, 3, 4):
+            raise ValueError("mega_level must be 1..4 for an exact Mega form")
+        if mega_level == 4 and ('supermega' not in catalog.species[member.species_id].get('tags', ()) or
+                                len(catalog.species[member.species_id].get('extraChargedMoves', ())) != 1):
+            raise ValueError("Super Max level requires one source-confirmed Mega+ attack")
     return Build(member.species_id, member.fast_move, tuple(sorted(member.charged_moves)),
-                 tuple(spread) if spread is not None else None, float(level) if level is not None else None)
+                 tuple(spread) if spread is not None else None, float(level) if level is not None else None,
+                 mega_level)
 
 
 def species_key(catalog, build):
@@ -143,28 +155,39 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
     require_format_forms(catalog, [build.species_id], ruleset, context='Battle member')
     p = catalog.species[build.species_id]
     state = special_state(catalog, build.species_id)
+    is_mega = 'mega' in p.get('tags', ())
+    if is_mega and not ruleset.get('mega_forms_supported'):
+        raise SpecialMechanicRequired("Mega forms require an explicit Mega ruleset")
+    if build.mega_level is not None and (
+            not is_mega or type(build.mega_level) is not int or build.mega_level not in (1, 2, 3, 4)):
+        raise ValueError("mega_level must be 1..4 on a Mega form")
     if state is None and (build.species_id in SPECIAL_STATE_FORMS or p.get("formChange") or
             (p.get("extraChargedMoves") and not is_mega_form(p)) or
             p.get("nativeStatBuffs")):
         raise SpecialMechanicRequired("Special form requires independently verified state adapter")
     if build.level is not None and build.ivs is None:
         raise ValueError("An explicit level requires explicit IVs")
+    super_max = is_mega and build.mega_level == 4
+    if super_max and ('supermega' not in p.get('tags', ()) or len(p.get('extraChargedMoves', ())) != 1):
+        raise SpecialMechanicRequired("Super Max extra move is unverified in the source")
+    bonus = 2 if super_max else 0
     if build.level is not None:
         # Mega-specific temporary CP reduction in capped Mega leagues: retain
         # the owner's level/IVs as the input specimen, and use the highest
         # *effective* half-level at or below the CP cap in battle. Niantic has
         # announced downscaling but not a complete public stat conversion;
         # this is explicitly a level-equivalent modeling hypothesis.
-        natural = battle_stats(p, build.ivs, build.level, cpms)
+        effective_level = build.level + bonus
+        natural = battle_stats(p, build.ivs, effective_level, cpms)
         stats = (best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap,
-                                  max_level=build.level)
+                                  max_level=effective_level)
                  if is_mega_form(p) and ruleset['mega_allowed'] and
                     cp_cap is not None and natural.cp > cp_cap else natural)
     else:
-        stats = (battle_stats(p, build.ivs or (15, 15, 15), 50, cpms) if cp_cap is None else
+        stats = (battle_stats(p, build.ivs or (15, 15, 15), 50 + bonus, cpms) if cp_cap is None else
                  best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap) if build.ivs is not None else
                  representative_stats(p, cpms, f'cp{cp_cap}'))
-    if (stats is None or cp_cap is not None and stats.cp > cp_cap or stats.level > ruleset['maximum_level'] or
+    if (stats is None or cp_cap is not None and stats.cp > cp_cap or stats.level > ruleset['maximum_level'] + bonus or
             stats.level < p.get("levelFloor", 1)):
         raise SpecialMechanicRequired(f"No valid CP-cap {cp_cap}, <=level-{ruleset['maximum_level']} build")
     fighter = Combatant(build.species_id, tuple(p["types"]), stats.attack,
@@ -172,14 +195,32 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
                         shadow="shadow" in p.get("tags", ()))
     fast = Move.from_gm(catalog.moves[build.fast_move])
     charged = tuple(Move.from_gm(catalog.moves[m]) for m in build.charged_moves)
+    # Niantic grants these source-listed third attacks at every Mega level;
+    # Mega Level 4 increases the added attack's power by 30 percent.
+    mega_extra = is_mega and bool(p.get('extraChargedMoves'))
+    multiplier = None
+    if mega_extra:
+        if 'supermega' not in p.get('tags', ()) or len(p['extraChargedMoves']) != 1:
+            raise SpecialMechanicRequired("Mega extra attack requires a reviewed source declaration")
+        mega_move = Move.from_gm(catalog.moves[p['extraChargedMoves'][0]])
+        if not mega_move.is_mega_move or not mega_move.is_charged or mega_move.damage_method:
+            raise SpecialMechanicRequired("Unverified Mega extra attack mechanics")
+        # PvPoke conformance: Mega Levels 1/2/3/4 apply x1.0/x1.1/x1.2/x1.3.
+        # The pinned source's automatic Mega reference is Level 3.
+        resolved_mega_level = build.mega_level if build.mega_level is not None else 3
+        multiplier = 1 + .1 * (resolved_mega_level - 1)
+        charged += (mega_move,)
     if not fast.is_fast or any(not m.is_charged for m in charged):
         raise SpecialMechanicRequired("Selected source slots have no ordinary fast/charged energy route")
     dark_wheel = (Move.from_gm(catalog.moves['AURA_WHEEL_DARK'])
                   if build.species_id == 'morpeko_full_belly' else None)
-    return Member(fighter, fast, charged, special_state=state, aura_wheel_dark=dark_wheel)
+    return Member(fighter, fast, charged, special_state=state, aura_wheel_dark=dark_wheel,
+                  mega_third_enabled=mega_extra, mega_move_multiplier=multiplier)
 
 
 def make_side(catalog, team, cpms, *, ruleset=None):
+    if sum('mega' in catalog.species[b.species_id].get('tags', ()) for b in team) > 1:
+        raise SpecialMechanicRequired("Only one Mega may participate on a team")
     return SideState(tuple(modeled_member(catalog, b, cpms, ruleset=ruleset) for b in team))
 
 
@@ -198,7 +239,11 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_al
         check_cancelled(cancelled)
         p = catalog.species[sid]
         ncharges = len(set(p["chargedMoves"]))
-        total = len(set(p["fastMoves"])) * (ncharges + ncharges * (ncharges - 1) // 2) * (2 if ruleset["league"] == "master" else 1)
+        supermax_source = (
+            'mega' in p.get('tags', ()) and ruleset.get('mega_forms_supported') and
+            'supermega' in p.get('tags', ()) and len(p.get('extraChargedMoves', ())) == 1)
+        total = (len(set(p["fastMoves"])) * (ncharges + ncharges * (ncharges - 1) // 2)
+                 * (2 if ruleset["league"] == "master" else 1) * (2 if supermax_source else 1))
         supported = []
         errors = Counter()
         # Avoid materializing Smeargle's enormous pool simply to reject its route.
@@ -218,9 +263,11 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_al
                 charges = sorted(set(p["chargedMoves"]))
                 for pair in (*((m,) for m in charges), *combinations(charges, 2)):
                     check_cancelled(cancelled)
-                    profiles = [Build(sid, fast, pair)]
+                    levels = (None, 4) if supermax_source else (None,)
+                    profiles = [Build(sid, fast, pair, mega_level=mega) for mega in levels]
                     if ruleset['league'] == 'master':
-                        profiles.append(Build(sid, fast, pair, (15, 15, 15), 51.0))
+                        profiles.extend(Build(sid, fast, pair, (15, 15, 15), 51.0, mega)
+                                        for mega in levels)
                     for build in profiles:
                         try:
                             modeled_member(catalog, build, cpms, ruleset=ruleset)
@@ -328,7 +375,7 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
     anchor_dex = []
     cpms = load_reference_cpm()
     for row in anchors:
-        obj(row, {"species_id", "fast_move", "charged_moves", "ivs", "level", "slot", "lock_moves"}, {"species_id"})
+        obj(row, {"species_id", "fast_move", "charged_moves", "ivs", "level", "mega_level", "slot", "lock_moves"}, {"species_id"})
         if type(row.get("lock_moves", False)) is not bool:
             raise ValueError("lock_moves must be an explicit boolean")
         if "level" in row and "ivs" not in row:
@@ -345,7 +392,7 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
         if sid not in {c["species_id"] for c in census}:
             raise ValueError("An anchor is outside candidate_species")
         if row.get("lock_moves") is True or ({"fast_move", "charged_moves"} <= set(row) and
-                                               ("ivs" in row or "level" in row)):
+                                               ("ivs" in row or "level" in row or "mega_level" in row)):
             if not {"fast_move", "charged_moves"} <= set(row):
                 raise ValueError("Locked move anchors require an exact moveset")
             build = parse_build(catalog, {k: v for k, v in row.items() if k not in {"slot", "lock_moves"}})
@@ -353,7 +400,8 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
             options = ([b for b in groups.get(dex, ()) if b.species_id == sid and
                         b.fast_move == build.fast_move and b.charged_moves == build.charged_moves and
                         ("ivs" not in row or b.ivs == build.ivs) and
-                        ("level" not in row or b.level == build.level)]
+                        ("level" not in row or b.level == build.level) and
+                         ("mega_level" not in row or b.mega_level == build.mega_level)]
                        if "candidate_builds" in request else [build])
         else:
             charges = row.get("charged_moves", [])
@@ -363,14 +411,14 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
             options = [b for b in groups.get(dex, ()) if b.species_id == sid and
                        (row.get("fast_move") is None or b.fast_move == row["fast_move"]) and
                        set(charges) <= set(b.charged_moves)]
-            if "ivs" in row or "level" in row:
+            if "ivs" in row or "level" in row or "mega_level" in row:
                 # Preserve a specimen independently of its move choice. Every
                 # generated equipment variant passes the ordinary build/stat
                 # validation, including exact-pool and cap constraints.
                 exact_options = []
                 for option in options:
                     build = parse_build(catalog, {**option.json(),
-                        **{k: row[k] for k in ("ivs", "level") if k in row}})
+                        **{k: row[k] for k in ("ivs", "level", "mega_level") if k in row}})
                     if "candidate_builds" in request and build != option:
                         continue
                     modeled_member(catalog, build, cpms, ruleset=ruleset)
@@ -454,14 +502,36 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
             check_cancelled(cancelled)
             chosen = tuple(rng.choice(v) for v in anchor_choices)
             if sampling == "balanced":
+                # Never insist on a second unseen Mega when the only
+                # remaining zero-exposure forms are Mega forms. Filter by
+                # team resource feasibility BEFORE selecting least exposed
+                # source forms, then permit previously exposed partners.
                 used = set(anchor_dex)
                 extra = []
+                mega_used = sum('mega' in catalog.species[b.species_id].get('tags', ())
+                                for b in chosen)
+                buddy_used = sum(b.level is not None and b.level > 50 for b in chosen)
                 for _ in range(missing):
-                    available = [sid for sid in by_form if catalog.species[sid].get("dex", sid) not in used]
-                    minimum = min(exposure[sid] for sid in available)
-                    sid = rng.choice([sid for sid in available if exposure[sid] == minimum])
-                    extra.append(rng.choice(by_form[sid]))
-                    used.add(catalog.species[sid].get("dex", sid))
+                    eligible = {}
+                    for sid, builds in by_form.items():
+                        if catalog.species[sid].get('dex', sid) in used:
+                            continue
+                        legal = [b for b in builds
+                                 if mega_used + ('mega' in catalog.species[b.species_id].get('tags', ())) <= 1
+                                 and buddy_used + (b.level is not None and b.level > 50) <= 1]
+                        if legal:
+                            eligible[sid] = legal
+                    if not eligible:
+                        break
+                    minimum = min(exposure[sid] for sid in eligible)
+                    sid = rng.choice([sid for sid in eligible if exposure[sid] == minimum])
+                    build = rng.choice(eligible[sid])
+                    extra.append(build)
+                    used.add(catalog.species[sid].get('dex', sid))
+                    mega_used += 'mega' in catalog.species[build.species_id].get('tags', ())
+                    buddy_used += build.level is not None and build.level > 50
+                if len(extra) != missing:
+                    continue
                 chosen += tuple(extra)
             else:
                 dexes = rng.sample(list(others), missing)
@@ -520,19 +590,19 @@ def review_candidates(catalog, request, *, cancelled=None, replacement_groups=No
             for fast in sorted(set(p["fastMoves"])):
                 if fast != b.fast_move:
                     new = list(team)
-                    new[slot] = Build(b.species_id, fast, b.charged_moves, b.ivs, b.level)
+                    new[slot] = Build(b.species_id, fast, b.charged_moves, b.ivs, b.level, b.mega_level)
                     proposals.append((tuple(new), "fast_move"))
             for index in range(len(b.charged_moves)):
                 for move in sorted(set(p["chargedMoves"]) - set(b.charged_moves)):
                     charges = list(b.charged_moves)
                     charges[index] = move
                     new = list(team)
-                    new[slot] = Build(b.species_id, b.fast_move, tuple(sorted(charges)), b.ivs, b.level)
+                    new[slot] = Build(b.species_id, b.fast_move, tuple(sorted(charges)), b.ivs, b.level, b.mega_level)
                     proposals.append((tuple(new), "charged_move"))
             if len(b.charged_moves) == 1:
                 for move in sorted(set(p["chargedMoves"]) - set(b.charged_moves)):
                     new = list(team)
-                    new[slot] = Build(b.species_id, b.fast_move, tuple(sorted((*b.charged_moves, move))), b.ivs, b.level)
+                    new[slot] = Build(b.species_id, b.fast_move, tuple(sorted((*b.charged_moves, move))), b.ivs, b.level, b.mega_level)
                     proposals.append((tuple(new), "charged_slot_add"))
         if "candidate_species" in request:
             groups = (replacement_groups if replacement_groups is not None else
@@ -676,7 +746,9 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     budget = count(request.get("max_battles", 5000), 1, 100000, "max_battles")
     candidates, coverage = (search_candidates(catalog, request, cancelled=cancelled, prepared_pool=prepared_pool) if request["mode"] == "search"
                             else review_candidates(catalog, request, cancelled=cancelled))
-    masks_by_team = [charge_masks(team, charge_mode, request.get("charge_allowlists")) for team in candidates]
+    full_masks = [battle_charge_moves(catalog, team, ruleset=ruleset) for team in candidates]
+    masks_by_team = [charge_masks(team, charge_mode, request.get("charge_allowlists"), equipped=full)
+                     for team, full in zip(candidates, full_masks)]
     estimated = sum(len(masks) for masks in masks_by_team) * len(scenarios) * len(own_policies) * len(opponent_policies) * len(seeds) * 2
     if estimated > budget:
         raise ValueError(f"Battery requires {estimated} cells, exceeding max_battles={budget}; reduce the declared battery")
@@ -686,8 +758,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     cells_per_scenario = len(own_policies) * len(opponent_policies) * len(seeds) * 2
     all_cells, rows = [], []
     done = 0
-    for team, masks in zip(candidates, masks_by_team):
-        full_mask = tuple(b.charged_moves for b in team)
+    for team, masks, full_mask in zip(candidates, masks_by_team, full_masks):
         cells = []
         for (sid, opponent, weight, basis), pa, pb, seed, tie, mask in product(
                 scenarios, own_policies, opponent_policies, seeds, ("a", "b"), masks):
@@ -759,6 +830,8 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                                   "human_execution_quality_verified": False},
                      "failure_examples": failures[:2],
                      "eligible_for_strategic_ranking": False})
+        if full_mask != tuple(b.charged_moves for b in team):
+            rows[-1]['battle_charged_moves'] = mask_json(full_mask)
         if charge_mode == "all_subsets" or "charge_allowlists" in request:
             rows[-1].update(best_tested_charge_allowlists=selected["charge_allowlists"],
                             best_tested_strategy_id=selected["strategy_id"], strategy_results=strategy_rows,

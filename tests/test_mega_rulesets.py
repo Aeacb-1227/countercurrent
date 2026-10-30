@@ -1,7 +1,7 @@
 """Regression tests for ordinary Mega forms and Mega Halloween eligibility.
 
 Source form stats and normal two-charge moves work in the existing simulator.
-Mega+ third-slot moves remain intentionally unsupported.
+Source-declared Mega+ attacks use the connected additional-attack route.
 """
 from copy import deepcopy
 import unittest
@@ -47,7 +47,7 @@ class MegaRulesetTests(unittest.TestCase):
         rules = ruleset_preflight(self.halloween(), catalog=self.catalog)
         self.assertEqual(rules["maximum_megas_per_team"], 1)
         self.assertEqual(rules["allowed_types"], ["bug", "dark", "fairy", "ghost", "poison"])
-        self.assertFalse(rules["mega_plus_special_move_route_supported"])
+        self.assertTrue(rules["mega_plus_special_move_route_supported"])
 
     def test_ordinary_leagues_still_reject_mega_forms(self):
         raw = request()
@@ -86,9 +86,9 @@ class MegaRulesetTests(unittest.TestCase):
         ref = representative_stats(self.catalog.species["beedrill_mega"],
                                    load_reference_cpm(), "cp1500")
         self.assertLessEqual(ref.cp, 1500)
-        self.assertEqual(len(member.charged), 2)
-        # The + attack is source-extra, not silently added as a free third slot.
-        self.assertNotIn("FELL_STINGER_PLUS", [move.move_id for move in member.charged])
+        self.assertEqual(len(member.charged), 3)
+        self.assertIn("FELL_STINGER_PLUS", [move.move_id for move in member.charged])
+        self.assertEqual(len(BEEDRILL['charged_moves']), 2)
 
     def test_explicit_small_search_space_does_not_count_two_mega_teams(self):
         raw = self.halloween()

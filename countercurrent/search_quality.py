@@ -10,7 +10,7 @@ from .catalog import Catalog
 from .engine_contract import normalize_request
 from .search_proposals import proposal_strategy
 from .rulesets import ruleset_preflight
-from .strategy_space import charge_masks, strategy_mode
+from .strategy_space import battle_charge_moves, charge_masks, mask_count_bound, strategy_mode
 from .experiments import (check_cancelled, count, experiment_request, obj, parse_scenarios,
                           policy_names, search_candidates, source_pool)
 
@@ -93,10 +93,11 @@ def benchmark_request(catalog, request, *, candidate_budgets=None, search_seeds=
     chance = _controls(experiment.get("seeds", [0, 1]), "chance seeds", 0, 2**31 - 1, maximum=20)
     unit = len(scenarios) * len(own) * len(opposing) * len(chance) * 2
     per_run_cap = count(experiment.get("max_battles", 5000), 1, 100000, "max_battles")
-    reference_cells = sum(len(charge_masks(t, charge_mode)) for t in teams) * unit
+    reference_cells = sum(len(charge_masks(t, charge_mode,
+        equipped=battle_charge_moves(catalog, t, ruleset=ruleset))) for t in teams) * unit
     bounds = {budget: (reference_cells if budget >= len(teams) else sum(
         sorted({max(1, (budget * i + rounds - 1) // rounds) for i in range(1, rounds + 1)})) * unit *
-        (27 if charge_mode == "all_subsets" else 1)) for budget in budgets}
+        mask_count_bound(charge_mode, ruleset)) for budget in budgets}
     planned = reference_cells + sum(bounds.values()) * len(seeds)
     if max([reference_cells, *bounds.values()]) > per_run_cap or planned > cap:
         raise ValueError(f"Benchmark plans at most {planned} cell visits; exceeds per-run max_battles or max_cell_visits={cap}")

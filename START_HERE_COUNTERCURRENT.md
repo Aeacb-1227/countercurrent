@@ -1,4 +1,20 @@
-# October 30 checkpoint — current resume priority
+# October 30 integrated Mega checkpoint — current resume priority
+
+The reconciled Mega implementation in [PR #96](https://github.com/Aeacb-1227/countercurrent/pull/96)
+retains all four Mega formats and main's disclosed capped effective-level model,
+and adds source-declared automatic extra attacks, correct complete move-use
+commitments and frozen replay. Master discovery keeps the level-50/51 ×
+ordinary/Super-Max profile product. Read [the integration checkpoint](docs/MEGA_INTEGRATION_2026-10-30.md).
+The integrated tree passed 706 core, 196 research and 19 frontend checks,
+syntax and offline workflows locally. Live parity and source review #99 remain
+separate open gates.
+
+Current code priority: continue the existing public-information/history boundary
+and bounded legal catch/endgame policies, connecting their actual decisions to
+full-team search and frozen replay. Preserve the earlier policy baselines;
+do not describe an uncalibrated tactical hypothesis as a learned human probability.
+
+## Earlier October 30 resume audit
 
 Audit and finish existing work before adding a new opponent policy. Main was verified at `8ee10f3c62eace176be1f239b5cb9efb355999f1` (303 exact Git blobs; 691 core, 196 research and 19 frontend checks passed locally, plus syntax/offline workflows).
 

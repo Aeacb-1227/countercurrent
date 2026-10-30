@@ -15,6 +15,7 @@ from .experiments import (_LOADED_ENGINE_SHA256, _bounds, battle_cell, check_can
                           parse_scenarios, parse_team, policy_names, text_id)
 from .validation import freeze_discovery
 from .rulesets import ruleset_preflight
+from .strategy_space import battle_charge_moves, mask_json
 from research_engine.execution_inputs import ExecutionProfile
 
 
@@ -76,6 +77,8 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
         own = parse_team(catalog, frozen_row['team'])
         policy = frozen_row['policy']
         allowed = frozen_row.get('charge_allowlists')
+        full = mask_json(battle_charge_moves(catalog, own, ruleset=ruleset))
+        restricted = allowed is not None and allowed != full
         ideal, disturbed = [], {identity: [] for identity, _ in profiles}
         deltas, examples = {identity: [] for identity, _ in profiles}, {identity: [] for identity, _ in profiles}
         for (sid, opponent, weight, basis), opponent_policy, game_seed, tie in product(
@@ -84,7 +87,7 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
             base_key = {'dependencies': deps, 'own': frozen_row['team'],
                         'opponent': [b.json() for b in opponent], 'pa': policy, 'pb': opponent_policy,
                         'seed': game_seed, 'tie': tie, 'cap': cap, 'ruleset_id': ruleset['ruleset_id']}
-            if allowed is not None and allowed != [list(b.charged_moves) for b in own]:
+            if restricted:
                 base_key['charge_allowlists'] = allowed
             def cell(profile=None, execution_seed=0):
                 nonlocal done
@@ -97,7 +100,7 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
                 if value is None:
                     value = battle_cell(catalog, own, opponent, policy, opponent_policy,
                         game_seed, tie, cap, cpms, execution_profile=profile, execution_seed=execution_seed, ruleset=ruleset,
-                        **({'charge_allowlists': tuple(tuple(moves) for moves in allowed)} if allowed is not None else {}))
+                        **({'charge_allowlists': tuple(tuple(moves) for moves in allowed)} if restricted else {}))
                     validate_battle_result(value, max_turns=cap)
                     if cache is not None:
                         cache.put(identity, value)

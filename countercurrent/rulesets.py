@@ -98,12 +98,16 @@ def ruleset_preflight(request, *, catalog=None):
             "mega_allowed": mega_allowed, "maximum_megas_per_team": 1 if mega_allowed else 0,
             "allowed_types": sorted(CUP_TYPES[identity]) if identity in CUP_TYPES else None,
             "ordinary_mega_battle_forms_supported": mega_allowed,
-            "mega_plus_special_move_route_supported": False,
+            "mega_plus_special_move_route_supported": mega_allowed,
             "mega_temporary_cp_scaling_model": (
                 "highest_half_level_at_or_below_cap_hypothesis"
                 if mega_allowed and cap is not None else None),
             "mega_cp_scaling_independently_verified": False,
             "mega_and_exceptional_state_adapters_supported": False,
+            "mega_forms_supported": mega_allowed,
+            "mega_limit_per_team": 1 if mega_allowed else 0,
+            "cup_allowed_types": sorted(CUP_TYPES[identity]) if identity in CUP_TYPES else None,
+            "mega_supermax_battle_level_bonus": 2 if mega_allowed else None,
             "charged_slots_per_member": [1, 2], "eligibility_mode": mode,
             "format_label": label, "format_label_selects_rules": False,
             "release_basis": "pinned_source_boolean_flag" if mode == "source_released" else "unrestricted_source_research",
