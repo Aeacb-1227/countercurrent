@@ -1,3 +1,13 @@
+# October 30 public-energy endgame checkpoint
+
+Implementation [4e4a5ef](https://github.com/Aeacb-1227/countercurrent/commit/4e4a5efab1817a1ad5f54fe03b0cfafda3dc7dfd) after PR #100 adds optional `public_endgame_protect` / `public_endgame_preserve` policies to the shared scorer. They compare coverage banking and one-fast catch delay against every source-declared possible opposing charge, using public energy and conservative fast-phase bounds. Fresh battle starts explicitly know zero initial energy; arbitrary-state observations retain uncertainty. Earlier policies and ordinary agent batteries remain available unchanged.
+
+Read [the implementation, acceptance cases and next work](docs/PUBLIC_ENERGY_ENDGAME_2026-10-30.md). Controlled full-team fixtures show a catch avoided, a charge-race loss repaired and a conservative wrong read that still loses. Saved/cache, static commitments and frozen/execution replay are checked. This is not a learned human predictor or a damage/survival model. Continue explicit damage/stat/CMP hypotheses and bounded contingent throw/farm/wait/switch counterplay; source review #99 and independent game/device acceptance remain open.
+
+Verified locally: 712 core, 224 research and 19 frontend tests (955 total), JavaScript syntax and 12 bundled offline commands. A fictional saved comparison resolved all 48 cells; all four own policies tied there. Exact source/run fingerprints and negative controls are in the checkpoint.
+
+Earlier checkpoints follow.
+
 # October 30 public-history and catch-policy checkpoint
 
 The Mega integration was merged through [PR #96](https://github.com/Aeacb-1227/countercurrent/pull/96), including all four Mega formats, capped effective-level hypotheses, automatic attacks and consistent strategy replay. Main CI passed on merge `70a82502484613d62586353497efb062769db2fa`.

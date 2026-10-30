@@ -89,6 +89,12 @@ inferred ranges to test a bounded delay against a low-HP sacrifice. Existing
 baselines remain available; learned human likelihoods and full game-tree
 planning remain unfinished.
 
+The optional [public-energy endgame comparison](docs/PUBLIC_ENERGY_ENDGAME_2026-10-30.md)
+checks whether an opposing charge could become affordable during a catch delay.
+It can throw a ready alternative instead of banking through a possible charge
+race. Public energy, source uncertainty and negative counterexamples remain
+explicit; survival forecasting and human calibration remain unfinished.
+
 ## What works today
 
 - [Multi-round full-team optimization](docs/ADAPTIVE_SEARCH.md) in the dashboard:
