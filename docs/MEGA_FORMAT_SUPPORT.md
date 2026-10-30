@@ -4,10 +4,12 @@ Countercurrent models **ordinary Mega-Evolved battle forms** as pinned PvPoke
 forms with their own typing, base stats, CP/IV/level, ordinary fast and charged
 moves, and the existing ordinary turn-by-turn 3v3 battle engine.
 
-This is **not** an implementation of Mega+ / Super Mega extra attack slots.
-The source's `extraChargedMoves` remain unavailable in the ordinary one/two
-charged-move equipment path. Dynamic Mega+ moves continue to fail closed in
-`research_engine/battle_state_core.py` and `ordinary_team_battle.py`.
+The [October 30 integration](MEGA_INTEGRATION_2026-10-30.md) adds source-declared
+Mega additional attacks and Mega Levels 1–4 to the experimental adapter.
+Ordinary equipment still contains one/two Charged Attacks; an eligible source
+extra is resolved separately and included in complete move-use strategies,
+workload counts and frozen replay. Undeclared or unsupported special routes
+still fail closed. Independent live-game parity remains unverified.
 
 ## Explicit rulesets
 
@@ -83,5 +85,5 @@ Pinned Mega form reference builds are statistics, not a promise of an
 exact independently verified live server CP-scaling result.
 Search automatically explores Mega forms; user ownership is a separate overlay.
 Independent live mechanics parity, actual cup participation, battle-policy
-calibration, Mega+ attack handling, and comprehensive Mega roster validation
+calibration, independent Mega+ attack verification, and comprehensive Mega roster validation
 are still outstanding.
