@@ -1,9 +1,9 @@
 """Reviewed partial official GBL rotation gate, without claiming live in-app verification.
 
 Schedule transcription is sourced from Niantic's Twilight Trails announcement.
-It is a *published forecast*, not real-time gameplay legality; the reviewed
-windows include the November daylight-saving transition. A missing date
-or ambiguous future season is rejected, never replaced by an assumed
+It is a *published forecast*, not real-time gameplay legality; the only
+dates included are reviewed through November 3, including the PST switch. A missing
+date or ambiguous future season is rejected, never replaced by an assumed
 league or the latest PvPoke/default cup.
 """
 from __future__ import annotations
@@ -11,14 +11,12 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from zoneinfo import ZoneInfo
 import json
 from typing import Any
 
 OFFICIAL_SOURCE = "https://pokemongo.com/news/go-battle-league-twilight-trails"
-REVIEWED_SOURCE_DATE = "2026-10-10"
-BOUNDARY_ZONE = "America/Los_Angeles at 1 PM; observes DST Nov 1"
-_PACIFIC = ZoneInfo("America/Los_Angeles")
+REVIEWED_SOURCE_DATE = "2026-10-27"
+BOUNDARY_ZONE = "1 PM Los Angeles time: PDT (UTC-07:00) through October 27; PST (UTC-08:00) November 3"
 
 # Exact OFFICIAL schedule names, plus narrow format and participation metadata.
 FORMATS = {
@@ -62,9 +60,10 @@ class Rotation:
 
 
 def _start(day: str) -> datetime:
-    # Resolve the published 1 PM Pacific boundary with its actual DST offset.
-    return datetime.fromisoformat(day + "T13:00:00").replace(
-        tzinfo=_PACIFIC).astimezone(timezone.utc)
+    # One PM Pacific time. Daylight Saving Time ends on November 1, 2026.
+    # No interval is silently extended beyond the two explicitly reviewed offsets.
+    hour = "21" if day >= "2026-11-01" else "20"
+    return datetime.fromisoformat(day + "T" + hour + ":00:00+00:00")
 
 
 SCHEDULE = tuple(Rotation(_start(s), _start(e), ids) for s, e, ids in _ROTATIONS)

@@ -18,7 +18,7 @@ from .experiments import (check_cancelled, count, experiment_request, obj,
                           search_candidates, source_pool, species_key, team_json)
 from research_engine.battle_state_core import SpecialMechanicRequired
 from .search_proposals import neighborhoods, proposal_strategy, recombine, select_parents
-from .rulesets import preflight_own_forms, filter_pool, require_released, ruleset_preflight
+from .rulesets import preflight_own_forms, filter_pool, require_released, ruleset_preflight, is_mega_form
 from .strategy_space import battle_charge_moves, charge_masks, mask_count_bound, strategy_mode
 
 
@@ -38,8 +38,10 @@ class MemoryCells:
         self.cells[key] = value
 
 
-def satisfies(team, original, anchors, locks):
+def satisfies(team, original, anchors, locks, catalog=None):
     if sum(b.level is not None and b.level > 50 for b in team) > 1:
+        return False
+    if catalog is not None and sum(is_mega_form(catalog.species[b.species_id]) for b in team) > 1:
         return False
     if any(team[i] != original[i] for i in locks):
         return False
@@ -165,7 +167,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
             levels = {a["species_id"]: a["level"] for a in request.get("anchors", []) if "level" in a}
             cpms = load_reference_cpm()
             for team in seeds_teams:
-                if (not satisfies(team, team, request.get("anchors", []), []) or
+                if (not satisfies(team, team, request.get("anchors", []), [], catalog) or
                         any(b.species_id not in allowed or
                             (b.ivs != ivs.get(b.species_id) or b.level != levels.get(b.species_id)) and
                             not (ruleset['league'] == 'master' and b.level == 51 and b.ivs == (15,15,15)
@@ -250,8 +252,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
                 else:
                     candidate, kind = mutate(catalog, parent, pool[0], rng)
                     parent_id = digest(team_json(parent))
-                if (candidate in seen or not satisfies(candidate, original, anchors, locks) or
-                        sum('mega' in catalog.species[b.species_id].get('tags', ()) for b in candidate) > 1):
+                if candidate in seen or not satisfies(candidate, original, anchors, locks, catalog):
                     continue
                 seen.add(candidate)
                 teams.append(candidate)

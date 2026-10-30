@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "kind": "experiment",
+  "request": {
+    "mode": "review",
+    "format_id": "mega-halloween-cup-hypothesis",
+    "ruleset_id": "mega_halloween_1500_v1",
+    "eligibility_mode": "source_released",
+    "team": [
+      {
+        "species_id": "thievul",
+        "fast_move": "SUCKER_PUNCH",
+        "charged_moves": [
+          "NIGHT_SLASH",
+          "ICY_WIND"
+        ]
+      },
+      {
+        "species_id": "nidoqueen",
+        "fast_move": "MUD_SLAP",
+        "charged_moves": [
+          "EARTH_POWER",
+          "POISON_FANG"
+        ]
+      },
+      {
+        "species_id": "forretress",
+        "fast_move": "VOLT_SWITCH",
+        "charged_moves": [
+          "SAND_TOMB",
+          "ROCK_TOMB"
+        ]
+      }
+    ],
+    "alternatives": [
+      [
+        {
+          "species_id": "thievul",
+          "fast_move": "SUCKER_PUNCH",
+          "charged_moves": [
+            "NIGHT_SLASH",
+            "ICY_WIND"
+          ]
+        },
+        {
+          "species_id": "nidoqueen",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "EARTH_POWER",
+            "POISON_FANG"
+          ]
+        },
+        {
+          "species_id": "tinkaton",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "GIGATON_HAMMER",
+            "BULLDOZE"
+          ]
+        }
+      ],
+      [
+        {
+          "species_id": "tinkaton",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "GIGATON_HAMMER",
+            "BULLDOZE"
+          ]
+        },
+        {
+          "species_id": "mimikyu",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "SHADOW_SNEAK",
+            "PLAY_ROUGH"
+          ]
+        },
+        {
+          "species_id": "clodsire",
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "STONE_EDGE"
+          ]
+        }
+      ]
+    ],
+    "max_candidates": 3,
+    "own_policies": [
+      "protect_cheap",
+      "revealed_matchup_protect"
+    ],
+    "opponent_policies": [
+      "protect_cheap",
+      "revealed_matchup_protect"
+    ],
+    "seeds": [
+      0
+    ],
+    "max_turns": 900,
+    "max_battles": 150,
+    "scenarios": [
+      {
+        "id": "mirror-1",
+        "basis": "adversarial",
+        "team": [
+          {
+            "species_id": "thievul",
+            "fast_move": "SUCKER_PUNCH",
+            "charged_moves": [
+              "NIGHT_SLASH",
+              "ICY_WIND"
+            ]
+          },
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          },
+          {
+            "species_id": "forretress",
+            "fast_move": "VOLT_SWITCH",
+            "charged_moves": [
+              "SAND_TOMB",
+              "ROCK_TOMB"
+            ]
+          }
+        ],
+        "weight": 1
+      },
+      {
+        "id": "mirror-2",
+        "basis": "adversarial",
+        "team": [
+          {
+            "species_id": "thievul",
+            "fast_move": "SUCKER_PUNCH",
+            "charged_moves": [
+              "NIGHT_SLASH",
+              "ICY_WIND"
+            ]
+          },
+          {
+            "species_id": "nidoqueen",
+            "fast_move": "MUD_SLAP",
+            "charged_moves": [
+              "EARTH_POWER",
+              "POISON_FANG"
+            ]
+          },
+          {
+            "species_id": "tinkaton",
+            "fast_move": "FAIRY_WIND",
+            "charged_moves": [
+              "GIGATON_HAMMER",
+              "BULLDOZE"
+            ]
+          }
+        ],
+        "weight": 1
+      },
+      {
+        "id": "mirror-3",
+        "basis": "adversarial",
+        "team": [
+          {
+            "species_id": "tinkaton",
+            "fast_move": "FAIRY_WIND",
+            "charged_moves": [
+              "GIGATON_HAMMER",
+              "BULLDOZE"
+            ]
+          },
+          {
+            "species_id": "mimikyu",
+            "fast_move": "SHADOW_CLAW",
+            "charged_moves": [
+              "SHADOW_SNEAK",
+              "PLAY_ROUGH"
+            ]
+          },
+          {
+            "species_id": "clodsire",
+            "fast_move": "POISON_STING",
+            "charged_moves": [
+              "EARTHQUAKE",
+              "STONE_EDGE"
+            ]
+          }
+        ],
+        "weight": 1
+      }
+    ]
+  }
+}

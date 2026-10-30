@@ -55,6 +55,20 @@ class OfficialFormatsTests(unittest.TestCase):
         self.assertFalse(out["formats"][0]["mega_eligible_official_schedule"])
         self.assertFalse(out["formats"][2]["mega_eligible_official_schedule"])
 
+    def test_october_27_halloween_and_november_dst_close(self):
+        old = format_window(at("2026-10-27T19:59:59+00:00"))
+        new = format_window(at("2026-10-27T20:00:00+00:00"))
+        self.assertEqual(old["formats"][-1]["format_id"], "fantasy")
+        self.assertEqual([x["format_id"] for x in new["formats"]],
+                         ["master", "mega_halloween"])
+        self.assertTrue(new["formats"][-1]["mega_eligible_official_schedule"])
+        self.assertFalse(new["formats"][-1]["special_cup_eligibility_not_implemented"])
+        self.assertEqual(new["window_end_exclusive_utc"], "2026-11-03T21:00:00+00:00")
+        self.assertEqual(format_window(at("2026-11-03T20:59:59+00:00"))["formats"][-1]["format_id"],
+                         "mega_halloween")
+        with self.assertRaises(ValueError):
+            format_window(at("2026-11-03T21:00:00+00:00"))
+
     def test_tz_conversion_is_instant_based_and_not_user_locale_guessed(self):
         same = (
             at("2026-10-13T20:00:00+00:00"),

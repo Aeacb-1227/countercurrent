@@ -1,3 +1,31 @@
+# October 30 integrated Mega checkpoint — current resume priority
+
+The reconciled Mega implementation in [PR #96](https://github.com/Aeacb-1227/countercurrent/pull/96)
+retains all four Mega formats and main's disclosed capped effective-level model,
+and adds source-declared automatic extra attacks, correct complete move-use
+commitments and frozen replay. Master discovery keeps the level-50/51 ×
+ordinary/Super-Max profile product. Read [the integration checkpoint](docs/MEGA_INTEGRATION_2026-10-30.md).
+The integrated tree passed 706 core, 196 research and 19 frontend checks,
+syntax and offline workflows locally. Live parity and source review #99 remain
+separate open gates.
+
+Current code priority: continue the existing public-information/history boundary
+and bounded legal catch/endgame policies, connecting their actual decisions to
+full-team search and frozen replay. Preserve the earlier policy baselines;
+do not describe an uncalibrated tactical hypothesis as a learned human probability.
+
+## Earlier October 30 resume audit
+
+Audit and finish existing work before adding a new opponent policy. Main was verified at `8ee10f3c62eace176be1f239b5cb9efb355999f1` (303 exact Git blobs; 691 core, 196 research and 19 frontend checks passed locally, plus syntax/offline workflows).
+
+**Resume open [PR #96](https://github.com/Aeacb-1227/countercurrent/pull/96) first.** Commit [8c38709](https://github.com/Aeacb-1227/countercurrent/commit/8c38709076b024ec549016ff20b0a9cc10606b38) fixes automatic Mega extra attacks being omitted from move-use commitments, workload counts and frozen/execution replay. Its final local checks passed 696 core, 196 research and 19 frontend tests (911 total), syntax and offline workflows. The code remains on the feature branch. Reconcile main's existing multiple-Mega-format interfaces and capped-Mega scaling hypotheses before merging; do not overwrite these with older branch files. Review source update [#99](https://github.com/Aeacb-1227/countercurrent/issues/99) separately.
+
+Read the [October 30 audit and implementation sequence](https://github.com/Aeacb-1227/countercurrent/blob/8c38709076b024ec549016ff20b0a9cc10606b38/docs/RESUME_AUDIT_2026-10-30.md). It records 50 newly retrieved public opponent reports with missing actual battle dates/identities, the October 31 forecast boundary, the preliminary Mega Chandelure screen, the reproduced repair and concrete catch/endgame acceptance fixtures.
+
+The existing public-information timeline and throw/hold, switch/stay, shield/cast/backline evidence components are not yet connected to the 3v3 scorer. Resume that foundation: observed HP/faint/re-entry history, switch availability and energy beliefs, then bounded legal throw/wait/farm/catch-response evaluation and full-team integration. The oracle catch stress policy is not a human predictor. Calibrated “most likely” claims require independent decision evidence; conditional tactical hypotheses can be developed while that evidence is gathered.
+
+Earlier dated checkpoints below describe their historical priorities and acceptance evidence.
+
 # October 13 checkpoint
 
 User priority: Little Cup first, broad public data beyond a personal log, no ownership/familiar-species bias in global discovery, and progression beyond Ace. Mimikyu/Cramorant/Morpeko are connected to team search and tactical hypotheses. Little/Great/Ultra/Master scopes share the runner with separate stats and cache keys. Master discovery includes level 51 and legal one-buddy team allocations. See [implementation](docs/SPECIAL_AND_MULTILEAGUE_2026-10-13.md) and [Little Cup research](docs/LITTLE_CUP_RESEARCH_2026-10-13.md). Broader mechanics/human calibration, actual timeout results and Mega third-slot rules remain open. Historical checkpoints follow.

@@ -6,7 +6,7 @@ or independently observed battle outcomes.
 import unittest
 from datetime import datetime
 
-from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
+from countercurrent.catalog import Catalog, battle_stats, best_legal_level, load_reference_cpm
 from countercurrent.experiments import (
     experiment_request, make_side, modeled_member, parse_build, parse_team,
     search_candidates, source_pool,
@@ -54,11 +54,11 @@ class MegaHalloweenTests(unittest.TestCase):
         parse_team(self.catalog, [MEGA_SABLEYE, MIMIKYU, FORRETRESS])
         with self.assertRaisesRegex(ValueError, "one Mega"):
             parse_team(self.catalog, [MEGA_SABLEYE, MEGA_GRENINJA, MIMIKYU])
-        with self.assertRaisesRegex(ValueError, "outside Mega Halloween Cup types"):
+        with self.assertRaisesRegex(ValueError, "cup type restriction"):
             modeled_member(self.catalog,
                            parse_build(self.catalog, build("charizard", "FIRE_SPIN", "BLAST_BURN")),
                            self.cpms, ruleset=self.rules)
-        with self.assertRaisesRegex(ValueError, "Mega forms unsupported"):
+        with self.assertRaisesRegex(ValueError, "non-Mega ruleset"):
             modeled_member(self.catalog, parse_build(self.catalog, MEGA_SABLEYE),
                            self.cpms, ruleset=ruleset_preflight({"format_id": "great-hypothesis"}, catalog=self.catalog))
 
@@ -69,7 +69,7 @@ class MegaHalloweenTests(unittest.TestCase):
         self.assertGreater(loaded["sableye_mega"]["modelable_loadouts"], 0)
         self.assertGreater(loaded["greninja_mega"]["modelable_loadouts"], 0)
         self.assertEqual(loaded["charizard"]["modelable_loadouts"], 0)
-        self.assertIn("outside_mega_halloween_types", loaded["charizard"]["exceptions"])
+        self.assertIn("outside_cup_type_restriction", loaded["charizard"]["exceptions"])
         greninja = [v for choices in groups.values() for v in choices
                     if v.species_id == "greninja_mega"]
         self.assertTrue(any(x.mega_level == 4 for x in greninja))
@@ -106,10 +106,30 @@ class MegaHalloweenTests(unittest.TestCase):
             parse_build(self.catalog, dict(MEGA_SABLEYE, mega_level=4))
         with self.assertRaisesRegex(ValueError, "mega_level"):
             parse_build(self.catalog, dict(MIMIKYU, mega_level=4))
-        # An explicitly over-levelled specimen cannot bypass the CP cap.
-        with self.assertRaises(SpecialMechanicRequired):
-            modeled_member(self.catalog, parse_build(self.catalog, dict(specimen, level=50)),
-                           self.cpms, ruleset=self.rules)
+        # A high-level Mega retains its supplied specimen while using the
+        # capped effective-level hypothesis already supported on main.
+        high = parse_build(self.catalog, dict(specimen, level=50))
+        scaled = modeled_member(self.catalog, high, self.cpms, ruleset=self.rules)
+        self.assertEqual(high.level, 50)
+        expected = best_legal_level(self.catalog.species['greninja_mega'],
+                                   (4, 11, 15), self.cpms, cp_cap=1500, max_level=52)
+        self.assertEqual((scaled.combatant.attack, scaled.combatant.defense, scaled.combatant.max_hp),
+                         (expected.attack, expected.defense, expected.hp))
+
+    def test_supermax_master_preserves_buddy_and_mega_level_product(self):
+        rules = ruleset_preflight({'format_id': 'master-mega-hypothesis',
+                                  'ruleset_id': 'mega_master_uncapped_v1'}, catalog=self.catalog)
+        groups, census = source_pool(self.catalog, ['greninja_mega'], ruleset=rules)
+        builds = [b for group in groups.values() for b in group]
+        self.assertEqual({(b.level, b.mega_level) for b in builds},
+                         {(None, None), (None, 4), (51.0, None), (51.0, 4)})
+        self.assertEqual(census[0]['source_loadouts'],
+                         census[0]['modelable_loadouts'] + sum(census[0]['exceptions'].values()))
+        buddy = next(b for b in builds if b.level == 51 and b.mega_level == 4)
+        member = modeled_member(self.catalog, buddy, self.cpms, ruleset=rules)
+        expected = battle_stats(self.catalog.species['greninja_mega'], (15, 15, 15), 53, self.cpms)
+        self.assertEqual(member.combatant.attack, expected.attack)
+        self.assertEqual(buddy.level, 51)
 
     def test_finite_search_space_never_places_two_megas(self):
         builds = [MEGA_SABLEYE, MEGA_GRENINJA, MIMIKYU, FORRETRESS]

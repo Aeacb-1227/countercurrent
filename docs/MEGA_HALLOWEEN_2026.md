@@ -16,7 +16,7 @@ Official announcement: https://pokemongo.com/news/go-battle-league-twilight-trai
 
 ## Important remaining evidence gates
 
-- **Niantic's planned temporary Mega CP scaling is not confirmed as deployed or specified precisely.** The simulator refuses to invent a scaling formula. It computes ordinary Mega-form CP at effective level, and rejects explicit specimens exceeding cap. If the live game applies a special CP override, actual eligibility can differ drastically.
+- **Temporary Mega CP scaling is a disclosed hypothesis, not independently verified game parity.** The integrated adapter preserves main's highest-legal-half-level model for capped Mega formats. Explicit specimen levels and IVs stay recorded unchanged; a declared Super Max bonus is applied before any effective-level cap. Ordinary non-Mega specimens are not downscaled. Multiple Mega league routes and the one-active-buddy constraint are preserved.
 - PvPoke Game Master snapshot is pinned to October 10, 2026; later Mega level unlocks, added Mega+ attacks, move changes or temporary events need reviewed updates. In particular, the announced November 1 Mega Sableye third attack must not be fabricated by this snapshot.
 - Source `released` is not verified today; obtaining a low-level Mega specimen, normal move access, any temporary in-app bans and full 2026 game-state mechanics are independent questions.
 - `mega_level=4` may be selected from the source-level input where declared, but other Mega level thresholds are not simulated as strategic traits. Automatic capped battle reference stats do not describe a specific owned specimen's real level.
