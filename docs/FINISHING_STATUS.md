@@ -1,3 +1,5 @@
+**October 30 implementation update:** Mega extra attacks and move-use replay are integrated across the supported Mega formats (PR #96). [Public battle history and optional catch guards](CATCH_GUARD_2026-10-30.md) now enter the shared full-team scorer, agent examples and frozen/execution workflows. The first guard is a bounded one-fast-delay hypothesis with explicit negative controls; full survival/game-tree planning and empirical human calibration remain unfinished. Preserve the existing policy baselines and continue that work before claiming a learned opponent predictor. Older dated details below describe their checkpoints.
+
 # What remains before the planned engine is complete
 
 Updated October 12, 2026. This is an implementation/acceptance checklist, not a

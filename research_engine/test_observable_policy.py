@@ -34,7 +34,7 @@ def opponent(kind="fire", *, fainted=False):
 class ObservablePolicyTests(unittest.TestCase):
     def test_schema_does_not_carry_hidden_opponent_state(self):
         self.assertEqual({f.name for f in fields(PolicyView)},
-                         {"own", "active", "opponent_types", "opponent_shields", "opponent_fast_type", "opponent_disguise_intact"})
+                         {"own", "active", "opponent_types", "opponent_shields", "opponent_fast_type", "opponent_disguise_intact", "public_opponent"})
 
     def test_charge_changes_with_visible_type_and_public_shields(self):
         # Fire is cheaper, but Water has greater typed power/energy vs Fire.

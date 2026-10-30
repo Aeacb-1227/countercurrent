@@ -1,3 +1,13 @@
+# October 30 public-history and catch-policy checkpoint
+
+The Mega integration was merged through [PR #96](https://github.com/Aeacb-1227/countercurrent/pull/96), including all four Mega formats, capped effective-level hypotheses, automatic attacks and consistent strategy replay. Main CI passed on merge `70a82502484613d62586353497efb062769db2fa`.
+
+The next increment adds immutable version-1 public battle history and optional `catch_guard_protect` / `catch_guard_preserve` policies through the shared scorer. It tracks first sightings, public HP-bar ranges, remaining counts, seen attacks and conservative energy/cooldown ranges. The guard considers one fast-move delay against a known low-HP sacrifice, with locked/unknown cooldown, low own HP and energy-cap controls. Earlier policies remain available; normal agent examples include the guard alongside their baselines.
+
+Read [the exact policy scope and next work](docs/CATCH_GUARD_2026-10-30.md). Synthetic full-team fixtures show both a catch avoided and a wrong read that loses a charge race. This is a bounded conditional hypothesis, not a calibrated “most likely” prediction. Next: feasible-energy and lethal-race branches, richer throw/wait/farm comparison, opponent counterplay and held-out human evidence. Source review #99 and independent game/device acceptance remain open.
+
+Earlier checkpoints follow.
+
 # October 30 integrated Mega checkpoint — current resume priority
 
 The reconciled Mega implementation in [PR #96](https://github.com/Aeacb-1227/countercurrent/pull/96)
