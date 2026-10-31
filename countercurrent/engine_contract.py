@@ -105,7 +105,7 @@ def capabilities(catalog):
                                "human_execution_model_verified": False,
                                "eligible_for_strategic_ranking": False},
             "notes": ["Mega forms require explicit Mega rulesets; ordinary leagues reject them, and special cups except Mega Halloween remain unsupported.",
-                      "Default eligibility excludes source-unreleased forms; source_all is explicit unrestricted research. Source flags do not prove live legality.",
+                      "Default eligibility excludes forms whose pinned PvPoke released flag is not true. The ruleset manifest cites that snapshot. source_all is explicit research. The flag does not prove live legality.",
                       "Automatic opponent teams are hypothetical source samples, not live meta.",
                       "Utility bounds are not confidence intervals or ladder win probabilities.",
                       "Legacy native request files remain accepted; version 1 wraps their strict engine schemas."]}

@@ -21,6 +21,7 @@ from .experiment_cache import (ExperimentCache, cached_battle_result, dependenci
                                engine_fingerprint, validate_battle_result)
 from .team_coaching_contracts import TeamMember, source_species_key, validate_source_team_member
 from .trait_index import SPECIAL_STATE_FORMS
+from .legality import form_admitted, team_source_legality
 from .rulesets import (preflight_own_forms, eligibility_mode, filter_pool, require_released,
                        ruleset_preflight, require_format_forms, require_team_mega_limit,
                        is_mega_form, little_eligible)
@@ -226,7 +227,7 @@ def make_side(catalog, team, cpms, *, ruleset=None):
     return SideState(tuple(modeled_member(catalog, b, cpms, ruleset=ruleset) for b in team))
 
 
-def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_all", ruleset=None):
+def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_released", ruleset=None):
     """Count every source loadout, reporting explicit model exclusions separately."""
     eligibility_mode({"eligibility_mode": eligibility})
     ruleset = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
@@ -249,8 +250,9 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_al
         supported = []
         errors = Counter()
         # Avoid materializing Smeargle's enormous pool simply to reject its route.
-        if eligibility == "source_released" and p.get("released") is not True:
-            errors["source_unreleased_under_selected_eligibility"] = total
+        admitted, release_reason = form_admitted(p, eligibility)
+        if not admitted:
+            errors[release_reason] = total
         elif ruleset['league'] == 'little' and not little_eligible(p):
             errors['outside_little_evolution_rules'] = total
         elif is_mega_form(p) and not ruleset['mega_allowed']:
@@ -818,6 +820,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         failures = [c for c in best_cells if c["result"]["utility"] == 0]
         identifier = digest(team_json(team))
         rows.append({"team_id": identifier, "team": team_json(team),
+                     "source_legality": team_source_legality(catalog, team, ruleset["eligibility_mode"]),
                      "best_tested_policy": best, "policy_results": policies,
                      "cells": cells,
                      "battery_utility_bounds": bounds,
@@ -880,7 +883,8 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                    "Typed-pressure, coverage-banking and revealed-matchup policies remain baselines. Optional catch guards use versioned public HP/reveal history and inferred energy/cooldown ranges for one bounded delay. No calibrated human catch probabilities or full contingent game-tree lookahead.",
                    "Reference IVs and selected scenario moves are explicit assumptions; hidden teams are not inferred.",
                    "Search is bounded; coverage and unsupported forms are reported. No optimality claim.",
-                   "2026 real-game trajectory parity and current release/move legality remain unverified."],
+                   "2026 real-game trajectory parity remains unverified.",
+                   "Default recommendations use the pinned PvPoke released boolean cited on ruleset.release_manifest. That snapshot is not live Niantic legality, current TM access, or cup certification."],
     }
 
 
