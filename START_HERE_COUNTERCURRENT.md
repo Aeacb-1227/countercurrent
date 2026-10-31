@@ -1,3 +1,14 @@
+# Shield-phase charged-move commitments
+
+`charge_strategy_mode: shield_phases` ranks a build by one battery-wide pair of
+move subsets: moves usable while public shields, intact Disguise, or no living
+target remain, and moves usable otherwise. Static subsets stay inside that
+space, so the selected lower bound cannot fall below them merely because a
+fixed policy throws an added move. `full_equipment` remains the default and can
+still show that loss. Bait counts, per-opponent plans, catches, farms, endgames,
+damage forecasts, and optimal human play are not searched. See
+[joint charge search](docs/JOINT_CHARGE_SEARCH.md).
+
 # October 30 public-history and catch-policy checkpoint
 
 The Mega integration was merged through [PR #96](https://github.com/Aeacb-1227/countercurrent/pull/96), including all four Mega formats, capped effective-level hypotheses, automatic attacks and consistent strategy replay. Main CI passed on merge `70a82502484613d62586353497efb062769db2fa`.

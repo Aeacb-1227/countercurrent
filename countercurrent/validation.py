@@ -16,7 +16,7 @@ from .catalog import Catalog
 from .experiment_cache import ExperimentCache, dependencies, digest
 from .experiments import count, experiment_request, obj, parse_scenarios, parse_team, policy_names, team_json, text_id
 from .rulesets import ruleset_preflight
-from .strategy_space import battle_charge_moves, mask_json, validate_allowlists
+from .strategy_space import battle_charge_moves, mask_json, phase_json, validate_allowlists, validate_phases
 
 
 def freeze_discovery(catalog, discovery):
@@ -41,7 +41,19 @@ def freeze_discovery(catalog, discovery):
             raise ValueError("Frozen policy was not in the discovery battery")
         seen.add(identity)
         saved = {"team_id": identity, "team": row["team"], "policy": row["best_tested_policy"]}
-        if "best_tested_charge_allowlists" in row:
+        if "best_tested_charge_phases" in row and "best_tested_charge_allowlists" in row:
+            raise ValueError("Frozen move-use strategy cannot carry both a static allowlist and shield phases")
+        if "best_tested_charge_phases" in row:
+            phases = validate_phases(team, row["best_tested_charge_phases"],
+                                     equipped=battle_charge_moves(catalog, team, ruleset=ruleset))
+            listed = phase_json(phases)
+            sid = digest({"policy": row["best_tested_policy"], "charge_phases": listed})
+            if (row.get("best_tested_strategy_id") != sid or not any(
+                    s.get("strategy_id") == sid and s.get("policy") == row["best_tested_policy"] and
+                    s.get("charge_phases") == listed for s in row.get("strategy_results", []))):
+                raise ValueError("Frozen shield-phase strategy was not in the declared discovery results")
+            saved["charge_phases"] = listed
+        elif "best_tested_charge_allowlists" in row:
             allowed = validate_allowlists(team, row["best_tested_charge_allowlists"],
                 equipped=battle_charge_moves(catalog, team, ruleset=ruleset))
             sid = digest({"policy": row["best_tested_policy"], "charge_allowlists": mask_json(allowed)})
@@ -132,7 +144,8 @@ def evaluate_frozen(catalog, discovery, request, *, cache=None, progress=None, c
             raise InterruptedError("Holdout cancelled")
         result = experiment_request(catalog, {**request, "mode": "review", "team": row["team"],
                                     "alternatives": [], "max_candidates": 1, "own_policies": [row["policy"]],
-                                    **({"charge_allowlists": row["charge_allowlists"]} if "charge_allowlists" in row else {})},
+                                    **({"charge_allowlists": row["charge_allowlists"]} if "charge_allowlists" in row else {}),
+                                    **({"charge_phases": row["charge_phases"]} if "charge_phases" in row else {})},
                                     cache=cache, cancelled=cancelled,
                                     progress=(lambda done, total, index=index:
                                               progress(index * total + done, planned)) if progress else None)

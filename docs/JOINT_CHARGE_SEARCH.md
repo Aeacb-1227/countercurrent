@@ -6,7 +6,13 @@ Native experiment, adaptive and guided requests now support:
 {"charge_strategy_mode": "all_subsets"}
 ```
 
-This evaluates every nonempty charged-move subset on each equipped member,
+and, separately:
+
+```json
+{"charge_strategy_mode": "shield_phases"}
+```
+
+`all_subsets` evaluates every nonempty charged-move subset on each equipped member,
 combined with every declared own policy. A trio with two charged attacks each
 has 27 masks. A trio with one two-attack member and two single-attack members
 has three. Equipment, stats, anchors and positions remain as declared; an
@@ -21,12 +27,13 @@ the selected commitment. Per-policy selected results and the separate
 `full_equipment_policy_results` expose losses caused by fixed move selection.
 
 The default `full_equipment` retains the lower-cost existing computation.
-The dashboard's Advanced controls can select **Test either or both attacks**;
+The dashboard's Advanced controls can select **Test either or both attacks** or **Test shield-phase attack commitments**;
 this raises its declared cell ceiling to 100,000. Headless requests must provide
 an adequate `max_battles`. No battery component is silently dropped to fit.
-Each experiment counts actual masks. Adaptive unexhausted rounds use a declared
-conservative 27-mask bound; completely affordable finite team spaces use their
-actual mask counts. This can reject a nonexhausted budget that a lucky sample
+Each experiment counts actual commitments. Adaptive unexhausted rounds use a
+declared conservative bound: 27 static masks, or 729 shield-phase pairs, and
+63 or 3969 when a Mega extra attack is in the format. Completely affordable
+finite team spaces use their actual commitment counts. This can reject a nonexhausted budget that a lucky sample
 would happen to fit, rather than beginning work with an unsafe underestimate.
 
 Run the bundled fictional comparison:
@@ -50,8 +57,32 @@ trajectory. Caller-supplied reports still require current dependency hashes;
 these checks are not authentication of their origin.
 
 The internal exact replay request uses `charge_allowlists`, three arrays of
-nonempty equipped move IDs, with one review candidate. It cannot accompany
-search mode, alternatives or all-subsets reselection.
+nonempty equipped move IDs, with one review candidate. A non-static shield-phase
+winner is replayed with `charge_phases` instead. Neither field can accompany
+search mode, alternatives, or strategy reselection, and they cannot be combined.
+
+## Shield-phase commitments
+
+`shield_phases` evaluates two nonempty subsets for every equipped member: the
+moves the named policy may throw while public shields remain, Disguise is
+intact, or the opposing active has fainted, and the moves it may throw
+otherwise. A two-move member has nine phase pairs. Three two-move members have
+729. One three-move Mega and two ordinary two-move partners have 3969. The
+default `full_equipment` path is unchanged and can still show the original
+fixed-policy loss.
+
+Every static subset remains in this space as the phase pair that repeats it.
+The selected lower-bound objective therefore cannot fall below the best static
+commitment solely because a policy can throw an added move. Raw full-equipment
+policy losses stay in `full_equipment_policy_results`. One pair is chosen for
+the whole battery. Frozen holdout and execution replay that pair and do not
+reselect it. A caller can also pin `charge_phases` on one review team.
+
+This is still not a bait-count, catch, farm, or endgame search, and it is not
+optimal human play. On an exact objective tie, a static commitment is kept.
+A phase split is selected only when its tested bounds are better. Among static
+ties, the wider move-use commitment is preferred, then policy name, then
+strategy id.
 
 ## Interpretation and outstanding work
 

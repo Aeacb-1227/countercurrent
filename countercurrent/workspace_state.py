@@ -11,7 +11,7 @@ from .experiment_cache import canonical, digest
 from .experiments import Build, obj, parse_team, text_id
 from .job_history import timestamp
 from .roster import load_roster_json
-from .strategy_space import validate_allowlists
+from .strategy_space import validate_allowlists, validate_phases
 from .today_log import _private_path
 
 KINDS = ('roster', 'teams')
@@ -35,7 +35,7 @@ def validate_value(kind, value, *, catalog=None):
     seen = set()
     for row in value:
         obj(row, {'team_id', 'format_id', 'team', 'title', 'notes', 'source_run_id',
-                  'source_dependencies', 'charge_allowlists', 'policy'}, {'team_id', 'format_id', 'team'})
+                  'source_dependencies', 'charge_allowlists', 'charge_phases', 'policy'}, {'team_id', 'format_id', 'team'})
         for field in ('team_id', 'format_id', 'source_run_id', 'policy'):
             if field in row: text_id(row[field])
         for field in ('title', 'notes'):
@@ -66,7 +66,10 @@ def validate_value(kind, value, *, catalog=None):
         if row['team_id'] != digest([b.json() for b in builds]) or identity in seen:
             raise ValueError('Duplicate or inconsistent saved team identity')
         seen.add(identity)
+        if 'charge_allowlists' in row and 'charge_phases' in row:
+            raise ValueError('Saved selection cannot carry both a static allowlist and shield phases')
         if 'charge_allowlists' in row:validate_allowlists(builds,row['charge_allowlists'])
+        if 'charge_phases' in row:validate_phases(builds,row['charge_phases'])
         if 'source_dependencies' in row:
             deps=row['source_dependencies']
             if type(deps) is not dict or set(deps)!={'catalog_sha256','cpm_sha256','engine_sha256'} or any(
