@@ -91,6 +91,7 @@ advantage or a calibrated likelihood of catching.
 
 Saved-adapter/cache, frozen-policy and zero-error execution tests retain the
 new policy and identical deterministic trajectories. Existing policies remain
-available. The next increment should compare throw/wait/farm options across
-feasible energy and opponent-action branches, using independent decision data
-before assigning a numerical probability to "most likely."
+available. The following increment scores throw, wait, farm, catch and pivot
+from a versioned belief over this same public history. See
+[opponent belief](OPPONENT_BELIEF_2026-10-31.md). It is opt-in and still does
+not assign a numerical probability to "most likely."

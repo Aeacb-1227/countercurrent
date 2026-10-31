@@ -1,3 +1,7 @@
+# October 31 opponent-belief checkpoint
+
+Optional `belief_action_protect` and `belief_action_preserve` score throw, wait, farm, catch and pivot from a version-1 belief built only from the public battle history. Energy stays an interval. Seen move costs are kept. Unseen moves and unseen backline species are not filled in. The policies are requestable and are not part of the default battery or the agent examples. `eligible_for_strategic_ranking` remains false while issue #29 is open. A synthetic bad-lead, pivot and closer fixture reports regret against the exhaustive policy battery on a frozen later split. Real GBL logs, human execution rates and current meta teams are marked blocked rather than invented. Read [the belief note](docs/OPPONENT_BELIEF_2026-10-31.md).
+
 # Shield-phase charged-move commitments
 
 `charge_strategy_mode: shield_phases` ranks a build by one battery-wide pair of

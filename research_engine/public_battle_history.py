@@ -3,6 +3,8 @@
 Only the active visible Pokémon enters this interface. No SideState, hidden
 bench, exact opposing stats/energy or queued input is retained. Observation
 order within the same turn is explicit; a snapshot never backfills a reveal.
+Seen move energy amounts stay on the member after the recent-event window
+drops the original event. They are observed amounts, not a completed movepool.
 """
 from collections import deque
 from dataclasses import dataclass, replace
@@ -11,6 +13,17 @@ from dataclasses import dataclass, replace
 def _integer(value, lo, hi, name):
     if type(value) is not int or not lo <= value <= hi:
         raise ValueError('Invalid public ' + name)
+
+
+def _move_amounts(pairs, seen, label):
+    if type(pairs) is not tuple or tuple(sorted(pairs)) != pairs:
+        raise ValueError('Public ' + label + ' records must be sorted immutable pairs')
+    if len(pairs) != len(seen) or {move_id for move_id, _ in pairs} != set(seen):
+        raise ValueError('Public ' + label + ' records must match seen move identities')
+    for move_id, amount in pairs:
+        if type(move_id) is not str or not move_id:
+            raise ValueError('Public ' + label + ' move identity is invalid')
+        _integer(amount, 1, 100, label)
 
 
 @dataclass(frozen=True)
@@ -24,6 +37,8 @@ class PublicMember:
     energy_range: tuple[int, int] = (0, 100)
     fast_moves_seen: tuple[str, ...] = ()
     charged_moves_seen: tuple[str, ...] = ()
+    fast_move_gains: tuple[tuple[str, int], ...] = ()
+    charged_move_costs: tuple[tuple[str, int], ...] = ()
 
     def __post_init__(self):
         _integer(self.seen_index, 0, 2, 'first-sighting index')
@@ -39,6 +54,8 @@ class PublicMember:
         for values in (self.types, self.fast_moves_seen, self.charged_moves_seen):
             if type(values) is not tuple or any(type(v) is not str or not v for v in values):
                 raise ValueError('Public identities/moves must be immutable string tuples')
+        _move_amounts(self.fast_move_gains, self.fast_moves_seen, 'fast energy gain')
+        _move_amounts(self.charged_move_costs, self.charged_moves_seen, 'charged energy cost')
 
 
 @dataclass(frozen=True)
@@ -170,13 +187,25 @@ class PublicHistory:
         low, high = member.energy_range
         if kind == 'fast':
             energy = (min(100, low + amount), min(100, high + amount))
-            member = replace(member, fast_moves_seen=tuple(sorted(set(member.fast_moves_seen) | {move_id})))
+            gains = dict(member.fast_move_gains)
+            if move_id in gains and gains[move_id] != amount:
+                raise ValueError('Observed fast energy gain changed')
+            gains[move_id] = amount
+            member = replace(member, energy_range=energy,
+                             fast_moves_seen=tuple(sorted(set(member.fast_moves_seen) | {move_id})),
+                             fast_move_gains=tuple(sorted(gains.items())))
         else:
             if high < amount:
                 raise ValueError('Revealed charge contradicts inferred energy range')
             energy = (max(0, low - amount), high - amount)
-            member = replace(member, charged_moves_seen=tuple(sorted(set(member.charged_moves_seen) | {move_id})))
-        self._members[self._active] = replace(member, energy_range=energy)
+            costs = dict(member.charged_move_costs)
+            if move_id in costs and costs[move_id] != amount:
+                raise ValueError('Observed charged energy cost changed')
+            costs[move_id] = amount
+            member = replace(member, energy_range=energy,
+                             charged_moves_seen=tuple(sorted(set(member.charged_moves_seen) | {move_id})),
+                             charged_move_costs=tuple(sorted(costs.items())))
+        self._members[self._active] = member
         self._events.append(PublicObservation(turn, kind, self._active, (move_id, amount)))
         self._turn = turn
 

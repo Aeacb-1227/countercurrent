@@ -38,6 +38,7 @@ class PolicyView:
     opponent_fast_type: str | None = None
     opponent_disguise_intact: bool = False
     public_opponent: PublicSnapshot | None = None
+    own_switch_remaining: int | None = None
 
 
 def typed_power(member: OwnMember, move: Move, types: tuple[str, ...]) -> float:

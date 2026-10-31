@@ -61,6 +61,15 @@ class VersionedContractTests(unittest.TestCase):
         self.assertFalse(result['evidence_gates']['eligible_for_strategic_ranking'])
         self.assertFalse(result['catalog']['presence_proves_model_support_or_live_legality'])
         self.assertIn('protect_cheap',result['policy_ids'])
+        self.assertIn('belief_action_protect', result['policy_ids'])
+        self.assertFalse(result['belief_action_default'])
+        self.assertEqual(result['opponent_belief_schema_version'], 1)
+        self.assertEqual(result['blocked_pending_owner_evidence'], [
+            'issue_29_independent_mechanics_validation',
+            'permissioned_real_gbl_logs',
+            'human_execution_rates',
+            'human_decision_calibration',
+            'current_meta_teams'])
 
     def test_versioned_saved_owned_search_retains_the_envelope(self):
         raw=json.loads((ROOT/'examples/core-search.json').read_text())

@@ -85,9 +85,10 @@ results remain bounded hypothetical comparisons, not certified ladder win rates.
 
 The [public-history catch guard](docs/CATCH_GUARD_2026-10-30.md) is an optional
 policy in the shared full-team scorer. It uses observed reveals/HP bars and
-inferred ranges to test a bounded delay against a low-HP sacrifice. Existing
-baselines remain available; learned human likelihoods and full game-tree
-planning remain unfinished.
+inferred ranges to test a bounded delay against a low-HP sacrifice. An optional
+[belief-action policy](docs/OPPONENT_BELIEF_2026-10-31.md) can score throw, wait,
+farm, catch and pivot from that same history. Existing baselines remain the
+default; learned human likelihoods and full game-tree planning remain unfinished.
 
 ## What works today
 
