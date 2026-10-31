@@ -74,8 +74,8 @@ class LocalAppTests(unittest.TestCase):
             self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
             self.assertNotIn(b"__SESSION_TOKEN__", body)
         result = self.api("/api/catalog")
-        self.assertEqual(len(result["species"]), 1751)
-        self.assertEqual(len(result["moves"]), 352)
+        self.assertEqual(len(result["species"]), 1752)
+        self.assertEqual(len(result["moves"]), 354)
 
     def test_roster_validation_reports_specimen_source_conflicts(self):
         result=self.api("/api/roster-validate", {"roster":{"flags":[],"specimens":[

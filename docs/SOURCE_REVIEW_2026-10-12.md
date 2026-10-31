@@ -1,5 +1,9 @@
 # Reviewed Zoroark source update — October 12, 2026
 
+The live pin moved on October 31, 2026. This page remains the record of the
+Zoroark promotion. The later review's previous hash is the promoted hash
+below. See [SOURCE_REVIEW_2026-10-31.md](SOURCE_REVIEW_2026-10-31.md).
+
 GitHub [issue #41](https://github.com/Aeacb-1227/countercurrent/issues/41)
 reported one upstream species record change. This review promotes that exact
 snapshot for the existing experimental research engine. It does not certify

@@ -96,7 +96,7 @@ planning remain unfinished.
   locks; mix in fresh source candidates, reuse battle cells and freeze policies
   before later evaluation. Bounded experimental search, not certified strategy.
 
-- Complete imported PvPoke source snapshot dated October 4, 2026: 1,751 Pokémon/form records and 352 moves, including released and unreleased source entries.
+- Complete imported PvPoke source snapshot timestamped 2026-10-29 05:02:09 and reviewed 2026-10-31: 1,752 Pokémon/form records and 354 moves, including released and unreleased source entries. The October 12 and October 4 pins remain in Git. See [the October 31 source review](docs/SOURCE_REVIEW_2026-10-31.md).
 - Fast, fail-closed source validation, provenance audit, signed-off review boundary for updates, versioned diff reports. The scheduled checker also detects changes to PvPoke's `Pokemon.js` implementation supplying the separately pinned CPM table; this is a **review signal only**, not a confirmed CPM or live Niantic change.
 - Move-pool enumeration preserving source Elite, legacy, form-change, and special-extra-move distinctions.
 - Exact-IV stat/CP arithmetic using pinned CP multipliers and level bounds; scan every allowed IV spread, *without assuming the owner's IVs*.

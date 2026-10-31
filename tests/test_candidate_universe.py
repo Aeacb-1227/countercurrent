@@ -49,7 +49,7 @@ class SourceCandidateCensusTests(unittest.TestCase):
         self.assertEqual(len(report["listed_move_sets"]),28)
         self.assertEqual(sum(len(x["charged_moves"])==1
                              for x in report["listed_move_sets"]),7)
-        self.assertEqual(report["source_species_scanned"],1751)
+        self.assertEqual(report["source_species_scanned"],1752)
 
     def test_dynamic_extra_move_is_flagged_never_ordinary_slot(self):
         report=source_candidate_census(self.catalog,species_id="beedrill_mega",
@@ -65,7 +65,7 @@ class SourceCandidateCensusTests(unittest.TestCase):
         self.assertEqual(report["listed_species"],[])
         self.assertEqual(report["status"],"unranked_source_candidate_census_only")
         totals=report["totals"]
-        self.assertEqual(totals["species_and_form_entries"],1751)
+        self.assertEqual(totals["species_and_form_entries"],1752)
         self.assertGreater(totals["source_released_flag_false"],0)
         self.assertGreater(totals["all_source_declared_slot_candidates"],0)
         self.assertEqual(totals["one_charge_slot_candidates"]+
@@ -76,7 +76,7 @@ class SourceCandidateCensusTests(unittest.TestCase):
         result=run(["candidate-universe","--species","cramorant"])
         self.assertEqual(len(result["listed_species"]),1)
         self.assertEqual(result["listed_species"][0]["species_id"],"cramorant")
-        self.assertEqual(result["source_species_scanned"],1751)
+        self.assertEqual(result["source_species_scanned"],1752)
         with self.assertRaisesRegex(ValueError,"Unknown source-declared"):
             run(["candidate-universe","--species","not_a_species"])
         with self.assertRaisesRegex(ValueError,"Listing sets requires"):

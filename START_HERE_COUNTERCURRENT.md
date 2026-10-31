@@ -512,7 +512,7 @@ Always refresh main, CI and open issues before more work.
 - [Phase trace comparator](docs/PHASE_TRACE_PARITY.md): capture all six simulated
   Pokémon/energy/shield/switch states and report deviations from reference
   trajectories, but no independent game-footage parity yet
-- [Trait Explorer](docs/TRAIT_TAXONOMY.md): all 1,751 pinned source forms,
+- [Trait Explorer](docs/TRAIT_TAXONOMY.md): all 1,752 pinned source forms,
   separate move-independent species traits from exact-moveset energy/debuff/
   coverage traits, near misses, revision- and query-bound paging and
   honest bounded partial searches rather than arbitrary rank cutoffs
@@ -695,8 +695,9 @@ or claim that a roster subset is the user's whole collection.
 
 ## What exists, as of this handoff
 
-- Pinned PvPoke October 4, 2026 Game Master: **1,751 Pokémon/form records,
-  352 moves**. Versioned CPM table, source integrity audit,
+- Pinned PvPoke Game Master timestamped 2026-10-29 05:02:09, reviewed
+  2026-10-31: **1,752 Pokémon/form records, 354 moves**. The October 12
+  Zoroark pin is the recorded predecessor. Versioned CPM table, source integrity audit,
   source/rules diff reporting, scheduled GitHub review issues.
   The separate pinned CPM-source JavaScript blob is also monitored for
   review-only provenance changes, not automatic multiplier promotion.
