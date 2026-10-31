@@ -25,7 +25,8 @@ from .legality import form_admitted, team_source_legality
 from .rulesets import (preflight_own_forms, eligibility_mode, filter_pool, require_released,
                        ruleset_preflight, require_format_forms, require_team_mega_limit,
                        is_mega_form, little_eligible)
-from .strategy_space import battle_charge_moves, charge_masks, mask_json, strategy_mode
+from .strategy_space import (battle_charge_moves, charge_masks, describe_commitment, mask_json,
+                            strategy_mode)
 from .special_adapters import SUPPORTED_ENTRY_FORMS, special_state
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
@@ -687,13 +688,17 @@ def policy_names(value):
 
 
 def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
-                execution_profile=None, execution_seed=0, charge_allowlists=None, ruleset=None):
+                execution_profile=None, execution_seed=0, charge_allowlists=None,
+                charge_phases=None, ruleset=None):
     from dataclasses import replace
+    if charge_allowlists is not None and charge_phases is not None:
+        raise ValueError('charge allowlists and shield-phase commitments cannot be combined')
     try:
         a, b = make_side(catalog, own, cpms, ruleset=ruleset), make_side(catalog, opponent, cpms, ruleset=ruleset)
         trace = run_battle(a, b, replace(POLICIES[pa], cmp_tie=tie), POLICIES[pb],
                            chance_seed=seed, max_turns=cap, execution_a=execution_profile,
-                           execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists)
+                           execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
+                           charge_phases_a=charge_phases)
     except SpecialMechanicRequired as exc:
         return {"status": "unsupported", "reason": str(exc), "utility": None,
                 "events": [], "eligible_for_strategic_ranking": False}
@@ -721,7 +726,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     request = deepcopy(request)
     obj(request, {"mode", "format_id", "cp_cap", "team", "alternatives", "anchors", "locked_slots",
                   "candidate_species", "candidate_builds", "max_candidates", "search_seed", "scenarios", "own_policies",
-                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists"},
+                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases"},
         {"mode", "format_id", "scenarios"})
     ruleset = ruleset_preflight(request, catalog=catalog)
     preflight_own_forms(catalog, request)
@@ -752,7 +757,8 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     candidates, coverage = (search_candidates(catalog, request, cancelled=cancelled, prepared_pool=prepared_pool) if request["mode"] == "search"
                             else review_candidates(catalog, request, cancelled=cancelled))
     full_masks = [battle_charge_moves(catalog, team, ruleset=ruleset) for team in candidates]
-    masks_by_team = [charge_masks(team, charge_mode, request.get("charge_allowlists"), equipped=full)
+    masks_by_team = [charge_masks(team, charge_mode, request.get("charge_allowlists"), equipped=full,
+                                  fixed_phases=request.get("charge_phases"))
                      for team, full in zip(candidates, full_masks)]
     estimated = sum(len(masks) for masks in masks_by_team) * len(scenarios) * len(own_policies) * len(opponent_policies) * len(seeds) * 2
     if estimated > budget:
@@ -763,56 +769,72 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     cells_per_scenario = len(own_policies) * len(opponent_policies) * len(seeds) * 2
     all_cells, rows = [], []
     done = 0
+    record_labels = (charge_mode in ("all_subsets", "shield_phases") or
+                     "charge_allowlists" in request or "charge_phases" in request)
     for team, masks, full_mask in zip(candidates, masks_by_team, full_masks):
         cells = []
         for (sid, opponent, weight, basis), pa, pb, seed, tie, mask in product(
                 scenarios, own_policies, opponent_policies, seeds, ("a", "b"), masks):
             check_cancelled(cancelled)
+            described = describe_commitment(mask, full_mask)
             key_data = {"dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
                         "pa": pa, "pb": pb, "seed": seed, "tie": tie, "cap": cap,
-                        'ruleset_id': ruleset['ruleset_id']}
-            if mask != full_mask:
-                key_data["charge_allowlists"] = mask
+                        'ruleset_id': ruleset['ruleset_id'], **described["cache"]}
             key = digest(key_data)
             result = cached_battle_result(cache, key, max_turns=cap)
             if result is None:
                 result = battle_cell(catalog, team, opponent, pa, pb, seed, tie, cap, cpms, ruleset=ruleset,
-                                     **({"charge_allowlists": mask} if mask != full_mask else {}))
+                                     **described["kwargs"])
                 validate_battle_result(result, max_turns=cap)
                 if cache is not None:
                     cache.put(key, result)
             cells.append({"scenario_id": sid, "own_policy": pa, "opponent_policy": pb,
                           "seed": seed, "cmp_tie": tie, "weight": weight / scenario_total / cells_per_scenario,
-                          "result": result, **({"charge_allowlists": mask_json(mask)}
-                                              if charge_mode == "all_subsets" or "charge_allowlists" in request else {})})
+                          "result": result, **(described["label"] if record_labels else {})})
             done += 1
             if progress is not None:
                 progress(done, estimated)
         strategy_rows = []
         for pa, mask in product(own_policies, masks):
-            indexes = [i for i, c in enumerate(cells) if c["own_policy"] == pa and
-                       c.get("charge_allowlists", mask_json(full_mask)) == mask_json(mask)]
+            described = describe_commitment(mask, full_mask)
+            if record_labels:
+                indexes = [i for i, c in enumerate(cells) if c["own_policy"] == pa and
+                           all(c.get(key) == value for key, value in described["label"].items())]
+            else:
+                indexes = [i for i, c in enumerate(cells) if c["own_policy"] == pa]
             chosen = [cells[i] for i in indexes]
             adversarial = {pb: _bounds([c for c in chosen if c["opponent_policy"] == pb])
                            for pb in opponent_policies}
-            strategy_rows.append({"strategy_id": digest({"policy": pa, "charge_allowlists": mask_json(mask)}),
-                                  "policy": pa, "charge_allowlists": mask_json(mask),
+            strategy_rows.append({"strategy_id": digest({"policy": pa, **described["identity"]}),
+                                  "policy": pa, **described["identity"],
                                   "cell_indexes": indexes,
                                   "battery_utility_bounds": _bounds(chosen),
                                   "opponent_policy_bounds": adversarial,
                                   "worst_opponent_policy_lower_bound": min(b[0] for b in adversarial.values())})
         def strategy_objective(row):
+            # A phase split is reported only when its tested bounds are better.
+            # All-subsets rows are static, so the extra key does not reorder them.
+            contingent = "charge_phases" in row
+            if contingent:
+                width = sum(len(set(slot["shielded"]) | set(slot["open"])) for slot in row["charge_phases"])
+            else:
+                width = sum(map(len, row["charge_allowlists"]))
             return (row["worst_opponent_policy_lower_bound"], row["battery_utility_bounds"][0],
-                    sum(map(len, row["charge_allowlists"])), row["policy"], row["strategy_id"])
+                    0 if contingent else 1, width, row["policy"], row["strategy_id"])
         selected = max(strategy_rows, key=strategy_objective)
         policies, fixed_policies = {}, {}
         fields = ("battery_utility_bounds", "opponent_policy_bounds", "worst_opponent_policy_lower_bound")
         for pa in own_policies:
             best_for_policy = max((r for r in strategy_rows if r["policy"] == pa), key=strategy_objective)
             policies[pa] = {k: best_for_policy[k] for k in fields}
-            if charge_mode == "all_subsets":
+            if "charge_phases" in best_for_policy:
+                policies[pa]["charge_phases"] = best_for_policy["charge_phases"]
+            elif charge_mode == "all_subsets":
                 policies[pa]["charge_allowlists"] = best_for_policy["charge_allowlists"]
-            full_row = next((r for r in strategy_rows if r["policy"] == pa and r["charge_allowlists"] == mask_json(full_mask)), None)
+            elif charge_mode == "shield_phases":
+                policies[pa]["charge_allowlists"] = best_for_policy["charge_allowlists"]
+            full_row = next((r for r in strategy_rows if r["policy"] == pa and
+                             r.get("charge_allowlists") == mask_json(full_mask) and "charge_phases" not in r), None)
             if full_row:
                 fixed_policies[pa] = {k: full_row[k] for k in fields}
         best = selected["policy"]
@@ -838,13 +860,30 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                      "eligible_for_strategic_ranking": False})
         if full_mask != tuple(b.charged_moves for b in team):
             rows[-1]['battle_charged_moves'] = mask_json(full_mask)
-        if charge_mode == "all_subsets" or "charge_allowlists" in request:
-            rows[-1].update(best_tested_charge_allowlists=selected["charge_allowlists"],
-                            best_tested_strategy_id=selected["strategy_id"], strategy_results=strategy_rows,
-                            full_equipment_policy_results=fixed_policies)
-            rows[-1]["playbook"]["charge_allowlists"] = selected["charge_allowlists"]
-        all_cells.append([c for c in cells if c.get("charge_allowlists", mask_json(full_mask)) == mask_json(full_mask)]
-                         if charge_mode == "all_subsets" else cells)
+        if record_labels:
+            recorded = {"best_tested_strategy_id": selected["strategy_id"], "strategy_results": strategy_rows,
+                        "full_equipment_policy_results": fixed_policies}
+            if "charge_phases" in selected:
+                recorded["best_tested_charge_phases"] = selected["charge_phases"]
+                rows[-1]["playbook"]["charge_phases"] = selected["charge_phases"]
+            else:
+                recorded["best_tested_charge_allowlists"] = selected["charge_allowlists"]
+                rows[-1]["playbook"]["charge_allowlists"] = selected["charge_allowlists"]
+            rows[-1].update(recorded)
+            if charge_mode == "shield_phases":
+                static_rows = [r for r in strategy_rows if "charge_phases" not in r]
+                if static_rows:
+                    best_static = max(static_rows, key=strategy_objective)
+                    rows[-1]["shield_phase_objective_not_worse_than_static"] = (
+                        strategy_objective(selected)[:2] >= strategy_objective(best_static)[:2])
+        if charge_mode == "all_subsets":
+            full_cells = [c for c in cells if c.get("charge_allowlists") == mask_json(full_mask)]
+        elif charge_mode == "shield_phases":
+            full_label = describe_commitment(tuple((moves, moves) for moves in full_mask), full_mask)["label"]
+            full_cells = [c for c in cells if all(c.get(key) == value for key, value in full_label.items())]
+        else:
+            full_cells = cells
+        all_cells.append(full_cells)
     if request["mode"] == "review":
         baseline = all_cells[0]
         for row, cells in zip(rows, all_cells):
@@ -880,7 +919,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                    "Utility is win=1, tie=0.5, loss=0; unresolved cells span 0..1. Bounds are not confidence intervals.",
                    "Own policy is selected on this battery; an independent later holdout is required.",
                    "Named policies are sensitivity hypotheses, not calibrated human frequencies.",
-                   "All-subsets mode selects one static move-use commitment across the complete battery; contingent strategies remain unsearched. Full-equipment mode preserves fixed-policy behavior.",
+                   "All-subsets mode selects one static move-use commitment across the complete battery. Shield-phase mode adds one shielded subset and one open subset per member, still as one battery-wide commitment. Bait counts, catches, farms, endgames and optimal human play remain unsearched. Full-equipment mode preserves fixed-policy behavior.",
                    "Typed-pressure, coverage-banking and revealed-matchup policies remain baselines. Optional catch guards use versioned public HP/reveal history and inferred energy/cooldown ranges for one bounded delay. No calibrated human catch probabilities or full contingent game-tree lookahead.",
                    "Reference IVs and selected scenario moves are explicit assumptions; hidden teams are not inferred.",
                    "Search is bounded; coverage and unsupported forms are reported. No optimality claim.",

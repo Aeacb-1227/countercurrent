@@ -81,8 +81,12 @@ full equipped team, restricted move-use comparator, exhaustive nonempty masks
 and fixed-policy paired changes. Every strategy is retained; one commitment
 is selected across the complete battery. A fixed-policy loss after adding a
 move does not prove weaker optimal equipment. Native searches can set `charge_strategy_mode: all_subsets` to jointly select
-static move-use masks and named policies with team candidates. Budgets include
-all strategies, and holdout/execution freeze the selected commitment. See
+static move-use masks and named policies with team candidates. `shield_phases`
+adds one shielded subset and one open subset per member; it still selects one
+commitment for the whole battery and does not search bait counts or optimal
+human play. The default `full_equipment` score can still fall when a second
+charged move is added. Budgets include all strategies, and holdout/execution
+freeze the selected commitment. See
 [docs/JOINT_CHARGE_SEARCH.md](docs/JOINT_CHARGE_SEARCH.md). Finite-policy exactness
 is not optimal human play.
 

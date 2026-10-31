@@ -95,13 +95,19 @@ contingent decisions, lookahead, energy/endgame planning, bait/shield/catch
 responses or human play. Acquisition costs, personal collection feasibility,
 current release/cup legality and independent mechanics parity remain separate
 open gates. Normal search can jointly optimize static masks with `charge_strategy_mode:
-all_subsets`; GitHub #83 remains open for contingent planning and stronger
-independent strategy acceptance.
+all_subsets`. `charge_strategy_mode: shield_phases` on this request, or on a
+normal experiment, also tests one shielded subset and one open subset per
+member. The shielded subset is used while public shields remain, Disguise is
+intact, or no living target is present. The open subset is used otherwise.
+Equal phases reuse the static-mask battle. GitHub #83 remains open for bait
+counts, catches, farms, endgames, per-opponent plans, and independent
+strategy acceptance.
 No tested score permanently excludes a species, loadout or untested team.
 
 ## Joint engine integration
 
-`charge_strategy_mode: all_subsets` now connects static move-use commitments to
-ordinary team search and frozen holdout/execution. The separate comparator
-remains available for explicit restricted-equipment comparisons. See
-[JOINT_CHARGE_SEARCH](JOINT_CHARGE_SEARCH.md); contingent planning remains open.
+`charge_strategy_mode: all_subsets` connects static move-use commitments to
+ordinary team search and frozen holdout/execution. `shield_phases` is the
+narrower public-shield extension above. The default remains `full_equipment`,
+which can still rank a two-move build below its one-move restriction. See
+[JOINT_CHARGE_SEARCH](JOINT_CHARGE_SEARCH.md).

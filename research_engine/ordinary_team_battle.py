@@ -29,10 +29,12 @@ else:
     )
 if __package__:
     from .scenario_policy_battery import Policy
+    from .charge_phases import active_allowlists
     from .observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_disguise_pressure, choose_catch_guard, choose_replacement, choose_matchup_replacement, choose_matchup_switch
     from .public_battle_history import PublicHistory
 else:
     from scenario_policy_battery import Policy
+    from charge_phases import active_allowlists
     from observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_disguise_pressure, choose_catch_guard, choose_replacement, choose_matchup_replacement, choose_matchup_switch
     from public_battle_history import PublicHistory
 if __package__:
@@ -436,6 +438,24 @@ def _fast_completions(a: SideState, b: SideState) -> tuple[SideState, SideState]
     return a, b
 
 
+def _phase_allowlists(commitment, opponent: SideState):
+    state = opponent.current.special_state
+    disguise = (isinstance(state, MimikyuState) and not state.busted
+                and opponent.current.combatant.hp > 0)
+    return active_allowlists(commitment, shields=opponent.shields, disguise_intact=disguise,
+                             opponent_alive=opponent.current.combatant.hp > 0)
+
+
+def _validate_phase_commitments(side: SideState, value):
+    if value is None:
+        return
+    if (type(value) is not tuple or len(value) != 3 or
+            any(type(row) is not tuple or len(row) != 2 for row in value)):
+        raise ValueError("charge phases must be three shielded/open move pairs")
+    _validate_charge_allowlists(side, tuple(row[0] for row in value))
+    _validate_charge_allowlists(side, tuple(row[1] for row in value))
+
+
 def _validate_charge_allowlists(side: SideState, value):
     if value is None:
         return
@@ -462,6 +482,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                execution_seed_a: int = 0, execution_seed_b: int = 0,
                charge_allowlists_a: tuple[tuple[str, ...], ...] | None = None,
                charge_allowlists_b: tuple[tuple[str, ...], ...] | None = None,
+               charge_phases_a=None, charge_phases_b=None,
                public_observer=None) -> BattleRecord:
     """Run one explicit policy pairing, returning incomplete on event/turn cap.
 
@@ -473,8 +494,13 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         raise ValueError("turn/event caps must be integer counts")
     if type(allow_oracle_policies) is not bool:
         raise ValueError("allow_oracle_policies must be an explicit boolean")
+    if ((charge_phases_a is not None and charge_allowlists_a is not None) or
+            (charge_phases_b is not None and charge_allowlists_b is not None)):
+        raise ValueError("charge phases and charge allowlists cannot be combined")
     _validate_charge_allowlists(a, charge_allowlists_a)
     _validate_charge_allowlists(b, charge_allowlists_b)
+    _validate_phase_commitments(a, charge_phases_a)
+    _validate_phase_commitments(b, charge_phases_b)
     oracle_assumptions = _oracle_assumptions(policy_a, policy_b)
     if oracle_assumptions and not allow_oracle_policies:
         raise ValueError(
@@ -509,12 +535,18 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         if any(len({m.combatant.species_id for m in side.members}) != 3 for side in (a, b)):
             raise SpecialMechanicRequired("revealed-move identity requires distinct visible species")
 
+    def lists_a():
+        return _phase_allowlists(charge_phases_a, b) if charge_phases_a is not None else charge_allowlists_a
+
+    def lists_b():
+        return _phase_allowlists(charge_phases_b, a) if charge_phases_b is not None else charge_allowlists_b
+
     def view_a():
-        return _policy_view(a, b, seen_by_a.get(b.current.combatant.species_id), charge_allowlists_a,
+        return _policy_view(a, b, seen_by_a.get(b.current.combatant.species_id), lists_a(),
                             history_a.snapshot(turns) if history_a else None)
 
     def view_b():
-        return _policy_view(b, a, seen_by_b.get(a.current.combatant.species_id), charge_allowlists_b,
+        return _policy_view(b, a, seen_by_b.get(a.current.combatant.species_id), lists_b(),
                             history_b.snapshot(turns) if history_b else None)
 
     def observe_completed_fast():
@@ -568,11 +600,12 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         vb = view_b() if policy_b.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard"} or policy_b.switch == "revealed_matchup" else None
         key_a = (a.active, va.public_opponent.active_entry) if policy_a.charge == 'catch_guard' else None
         key_b = (b.active, vb.public_opponent.active_entry) if policy_b.charge == 'catch_guard' else None
-        ca = _charged_choice(a, policy_a, va, charge_allowlists_a[a.active]
-                             if charge_allowlists_a is not None else None,
+        allowed_a, allowed_b = lists_a(), lists_b()
+        ca = _charged_choice(a, policy_a, va, allowed_a[a.active]
+                             if allowed_a is not None else None,
                              catch_delayed=key_a in delayed_a) if not a.pending_fast else None
-        cb = _charged_choice(b, policy_b, vb, charge_allowlists_b[b.active]
-                             if charge_allowlists_b is not None else None,
+        cb = _charged_choice(b, policy_b, vb, allowed_b[b.active]
+                             if allowed_b is not None else None,
                              catch_delayed=key_b in delayed_b) if not b.pending_fast else None
         for side, policy, view, choice, key, memory, label in (
                 (a, policy_a, va, ca, key_a, delayed_a, 'a'),
@@ -594,7 +627,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         # A catch is a declared attempt at the opponent's chosen throw boundary.
         # The switch changes the target before the committed throw resolves.
         if cb and not a.pending_fast and policy_a.switch == "catch":
-            ta = _voluntary_target(a, b, policy_a, policy_b, turns, va, charge_allowlists_b)
+            ta = _voluntary_target(a, b, policy_a, policy_b, turns, va, lists_b())
             if ea is not None and not ea.switch(ta, turns):
                 ta = None
             if ta is not None:
@@ -605,7 +638,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 caught_a = True
                 events.append(f"a:catch_attempt:{ta}")
         if ca and not b.pending_fast and policy_b.switch == "catch":
-            tb = _voluntary_target(b, a, policy_b, policy_a, turns, vb, charge_allowlists_a)
+            tb = _voluntary_target(b, a, policy_b, policy_a, turns, vb, lists_a())
             if eb is not None and not eb.switch(tb, turns):
                 tb = None
             if tb is not None:
@@ -620,9 +653,9 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         # Non-oracle swaps are selected from each side's pre-resolution state,
         # independently of whether the opponent chose to throw. Own ready charge
         # still has priority over own voluntary swap under these policy rules.
-        ta = (_voluntary_target(a, b, policy_a, policy_b, turns, va, charge_allowlists_b)
+        ta = (_voluntary_target(a, b, policy_a, policy_b, turns, va, lists_b())
               if ca is None and not a.pending_fast and policy_a.switch != "catch" else None)
-        tb = (_voluntary_target(b, a, policy_b, policy_a, turns, vb, charge_allowlists_a)
+        tb = (_voluntary_target(b, a, policy_b, policy_a, turns, vb, lists_a())
               if cb is None and not b.pending_fast and policy_b.switch != "catch" else None)
         if ea is not None and not ea.switch(ta, turns):
             ta = None
