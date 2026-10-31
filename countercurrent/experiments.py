@@ -21,6 +21,7 @@ from .experiment_cache import (ExperimentCache, cached_battle_result, dependenci
                                engine_fingerprint, validate_battle_result)
 from .team_coaching_contracts import TeamMember, source_species_key, validate_source_team_member
 from .trait_index import SPECIAL_STATE_FORMS
+from .legality import form_admitted, team_source_legality
 from .rulesets import (preflight_own_forms, eligibility_mode, filter_pool, require_released,
                        ruleset_preflight, require_format_forms, require_team_mega_limit,
                        is_mega_form, little_eligible)
@@ -28,6 +29,7 @@ from .strategy_space import (battle_charge_moves, charge_masks, describe_commitm
                             strategy_mode)
 from .special_adapters import SUPPORTED_ENTRY_FORMS, special_state
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
+from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from research_engine.ordinary_team_battle import Member, SideState, run_battle
 from research_engine.scenario_policy_battery import Policy
 
@@ -208,10 +210,10 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
         mega_move = Move.from_gm(catalog.moves[p['extraChargedMoves'][0]])
         if not mega_move.is_mega_move or not mega_move.is_charged or mega_move.damage_method:
             raise SpecialMechanicRequired("Unverified Mega extra attack mechanics")
-        # PvPoke conformance: Mega Levels 1/2/3/4 apply x1.0/x1.1/x1.2/x1.3.
+        # PvPoke DamageCalculator.MEGA_BONUS[level - 1], not binary64 1.1/1.2/1.3.
         # The pinned source's automatic Mega reference is Level 3.
         resolved_mega_level = build.mega_level if build.mega_level is not None else 3
-        multiplier = 1 + .1 * (resolved_mega_level - 1)
+        multiplier = MEGA_BONUS[resolved_mega_level - 1]
         charged += (mega_move,)
     if not fast.is_fast or any(not m.is_charged for m in charged):
         raise SpecialMechanicRequired("Selected source slots have no ordinary fast/charged energy route")
@@ -227,7 +229,7 @@ def make_side(catalog, team, cpms, *, ruleset=None):
     return SideState(tuple(modeled_member(catalog, b, cpms, ruleset=ruleset) for b in team))
 
 
-def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_all", ruleset=None):
+def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_released", ruleset=None):
     """Count every source loadout, reporting explicit model exclusions separately."""
     eligibility_mode({"eligibility_mode": eligibility})
     ruleset = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
@@ -250,8 +252,9 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_al
         supported = []
         errors = Counter()
         # Avoid materializing Smeargle's enormous pool simply to reject its route.
-        if eligibility == "source_released" and p.get("released") is not True:
-            errors["source_unreleased_under_selected_eligibility"] = total
+        admitted, release_reason = form_admitted(p, eligibility)
+        if not admitted:
+            errors[release_reason] = total
         elif ruleset['league'] == 'little' and not little_eligible(p):
             errors['outside_little_evolution_rules'] = total
         elif is_mega_form(p) and not ruleset['mega_allowed']:
@@ -840,6 +843,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         failures = [c for c in best_cells if c["result"]["utility"] == 0]
         identifier = digest(team_json(team))
         rows.append({"team_id": identifier, "team": team_json(team),
+                     "source_legality": team_source_legality(catalog, team, ruleset["eligibility_mode"]),
                      "best_tested_policy": best, "policy_results": policies,
                      "cells": cells,
                      "battery_utility_bounds": bounds,
@@ -919,7 +923,8 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                    "Typed-pressure, coverage-banking and revealed-matchup policies remain baselines. Optional catch guards use versioned public HP/reveal history and inferred energy/cooldown ranges for one bounded delay. No calibrated human catch probabilities or full contingent game-tree lookahead.",
                    "Reference IVs and selected scenario moves are explicit assumptions; hidden teams are not inferred.",
                    "Search is bounded; coverage and unsupported forms are reported. No optimality claim.",
-                   "2026 real-game trajectory parity and current release/move legality remain unverified."],
+                   "2026 real-game trajectory parity remains unverified.",
+                   "Default recommendations use the pinned PvPoke released boolean cited on ruleset.release_manifest. That snapshot is not live Niantic legality, current TM access, or cup certification."],
     }
 
 

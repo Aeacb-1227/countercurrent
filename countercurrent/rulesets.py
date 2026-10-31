@@ -6,6 +6,8 @@ availability. Free-text labels never select a different battle implementation.
 from copy import deepcopy
 import re
 
+from .legality import form_admitted, release_manifest
+
 RULESET_ID = "ordinary_great_1500_v1"
 RULESETS = {
     RULESET_ID: ('great', 1500),
@@ -45,6 +47,13 @@ def eligibility_mode(request):
     if type(mode) is not str or mode not in ELIGIBILITY_MODES:
         raise ValueError("eligibility_mode must be source_released or explicit source_all research")
     return mode
+
+
+def _cited_source(catalog):
+    """A release citation needs the pinned Game Master, not a species-only stand-in."""
+    if catalog is None:
+        return False
+    return type(getattr(catalog, "raw", None)) is dict and type(getattr(catalog, "species", None)) is dict
 
 
 def ruleset_preflight(request, *, catalog=None):
@@ -112,6 +121,7 @@ def ruleset_preflight(request, *, catalog=None):
             "format_label": label, "format_label_selects_rules": False,
             "release_basis": "pinned_source_boolean_flag" if mode == "source_released" else "unrestricted_source_research",
             "move_access_basis": "source_declared_slots_not_current_TM_or_event_access",
+            "release_manifest": release_manifest(catalog, mode) if _cited_source(catalog) else None,
             "live_format_legality_verified": False}
 
 
@@ -138,11 +148,17 @@ def require_format_forms(catalog, species_ids, ruleset, *, context):
 
 
 def require_released(catalog, species_ids, mode, *, context):
-    if mode == "source_all":
-        return
-    rejected = sorted({sid for sid in species_ids if catalog.species[sid].get("released") is not True})
-    if rejected:
-        raise ValueError(context + " contains source-unreleased forms: " + ", ".join(rejected) +
+    missing, unreleased = [], []
+    for sid in sorted(set(species_ids)):
+        admitted, reason = form_admitted(catalog.species[sid], mode)
+        if admitted:
+            continue
+        (missing if reason == "source_release_flag_missing_or_not_boolean" else unreleased).append(sid)
+    if missing:
+        raise ValueError(context + " contains forms without a boolean source release flag: " +
+                         ", ".join(missing))
+    if unreleased:
+        raise ValueError(context + " contains source-unreleased forms: " + ", ".join(unreleased) +
                          "; use eligibility_mode=source_all only for explicit research")
 
 
@@ -175,7 +191,8 @@ def filter_pool(catalog, pool, mode, ruleset=None):
     groups, census = deepcopy(pool)
     def allowed(sid):
         p = catalog.species[sid]
-        return ((mode == 'source_all' or p.get('released') is True)
+        admitted, _reason = form_admitted(p, mode)
+        return (admitted
                 and (ruleset is None or ruleset['league'] != 'little' or little_eligible(p))
                 and (ruleset is None or ruleset['mega_allowed'] or not is_mega_form(p))
                 and (ruleset is None or ruleset['allowed_types'] is None
@@ -186,8 +203,8 @@ def filter_pool(catalog, pool, mode, ruleset=None):
         if not allowed(row['species_id']):
             row["modelable_loadouts"] = 0
             p = catalog.species[row['species_id']]
-            reason = ('source_unreleased_under_selected_eligibility'
-                      if mode != 'source_all' and p.get('released') is not True
+            admitted, release_reason = form_admitted(p, mode)
+            reason = (release_reason if not admitted
                       else 'outside_little_evolution_rules'
                       if ruleset is not None and ruleset['league'] == 'little' and not little_eligible(p)
                       else 'mega_not_allowed_by_ruleset'

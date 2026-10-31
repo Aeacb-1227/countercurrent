@@ -101,8 +101,19 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
              "Reference IVs are assumptions unless an exact IV spread is recorded. Ownership is not established.", ""]
     if report.get("ruleset"):
         rules = report["ruleset"]
-        lines += [f"Applied ruleset: {rules['ruleset_id']} ({rules['cp_cap']} CP); eligibility: {rules['eligibility_mode']}.",
-                  "Source-release flags and move pools do not certify live availability or current cup legality.", ""]
+        lines += [f"Applied ruleset: {rules['ruleset_id']} ({rules['cp_cap']} CP); eligibility: {rules['eligibility_mode']}."]
+        manifest = rules.get("release_manifest") or {}
+        citation = manifest.get("citation") or {}
+        if citation.get("upstream_timestamp") and citation.get("catalog_sha256"):
+            lines.append(
+                "Release filter cites PvPoke Game Master snapshot "
+                f"{citation['upstream_timestamp']} ({citation.get('local_path', 'data/pvpoke/gamemaster.json')}), "
+                f"catalog sha256 {citation['catalog_sha256']}. "
+                "The released boolean and declared move lists are that snapshot's fields. "
+                "Live Niantic legality, current TM access, and cup certification remain unverified.")
+        else:
+            lines.append("Source-release flags and move pools do not certify live availability or current cup legality.")
+        lines.append("")
     if report.get("opponent_generation"):
         lines += ["Opponents: automatic synthetic source sample, not observed live meta.", ""]
     if report.get("opponent_evidence"):

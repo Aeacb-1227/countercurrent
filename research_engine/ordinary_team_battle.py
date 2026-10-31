@@ -19,11 +19,13 @@ if __package__:
     from .battle_state_core import (
         Combatant, Move, SpecialMechanicRequired, cmp_order, effect_probability,
         resolve_charged_move, resolve_simultaneous_fast_moves, ordinary_damage,
+        MEGA_BONUS,
     )
 else:
     from battle_state_core import (
         Combatant, Move, SpecialMechanicRequired, cmp_order, effect_probability,
         resolve_charged_move, resolve_simultaneous_fast_moves, ordinary_damage,
+        MEGA_BONUS,
     )
 if __package__:
     from .scenario_policy_battery import Policy
@@ -72,9 +74,14 @@ class Member:
         extra = [i for i, move in enumerate(self.charged) if move.is_mega_move]
         if self.mega_third_enabled:
             if (len(self.charged) < 2 or len(self.charged) > 3 or
-                    extra != [len(self.charged) - 1] or
-                    self.mega_move_multiplier not in (1.0, 1.1, 1.2, 1.3)):
+                    extra != [len(self.charged) - 1]):
                 raise SpecialMechanicRequired("Super Max requires exactly one third-slot Mega+ attack")
+            # Nominal 1.1/1.2/1.3 are not the pinned single-precision bonuses.
+            if (type(self.mega_move_multiplier) is bool or
+                    type(self.mega_move_multiplier) not in (int, float) or
+                    self.mega_move_multiplier not in MEGA_BONUS):
+                raise SpecialMechanicRequired(
+                    "Mega Level multiplier must be the pinned PvPoke float32 bonus")
         elif len(self.charged) > 2 or extra or self.mega_move_multiplier is not None:
             raise SpecialMechanicRequired("third charged move requires a verified Mega route")
         if len({m.move_id for m in self.charged}) != len(self.charged):
