@@ -13,9 +13,9 @@ class CatalogTests(unittest.TestCase):
         cls.catalog = Catalog.pinned()
         cls.cpms = load_reference_cpm()
 
-    def test_pinned_2026_10_04_snapshot_shape(self):
-        self.assertEqual(len(self.catalog.species), 1751)
-        self.assertEqual(len(self.catalog.moves), 352)
+    def test_pinned_snapshot_shape(self):
+        self.assertEqual(len(self.catalog.species), 1752)
+        self.assertEqual(len(self.catalog.moves), 354)
         self.assertEqual(len(self.cpms), 109)
 
     def test_species_with_elite_coverage_is_not_filtered_out(self):

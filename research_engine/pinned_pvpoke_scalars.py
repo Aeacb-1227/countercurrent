@@ -2,7 +2,9 @@
 
 Transcribed from ``DamageCalculator.js`` at PvPoke commit
 ``c15fb6f7e8613169740d904d6f96baa1824de480``, the commit named by
-``data/pvpoke/review-2026-10-12.json`` for the checked-in Game Master:
+``data/pvpoke/review-2026-10-12.json``. The checked-in Game Master is the
+later promotion in ``data/pvpoke/review-2026-10-31.json``. That promotion
+did not replace these damage constants:
 
 https://github.com/pvpoke/pvpoke/blob/c15fb6f7e8613169740d904d6f96baa1824de480/src/js/battle/DamageCalculator.js
 

@@ -1,13 +1,22 @@
 # Countercurrent data provenance
 
-## Pinned references (2026-10-09 initial import)
+## Pinned references
 
 | Dataset | File | Reference | Observed upstream blob |
 | --- | --- | --- | --- |
-| Species, form, moveset, moves | `data/pvpoke/gamemaster.json` | [PvPoke source](https://github.com/pvpoke/pvpoke/blob/master/src/data/gamemaster.min.json) | `12efea0394f67726db8b2a1f80e8aedd5e4a7a93` |
+| Species, form, moveset, moves | `data/pvpoke/gamemaster.json` | [PvPoke source](https://github.com/pvpoke/pvpoke/blob/6477226670913974993c1f7c936331d55cd7d893/src/data/gamemaster.min.json) | `9374876be31f1575a10b6478d7966206527cc7dd` |
 | Half-level CP multipliers, 1.0 through 55.0 | `data/reference/cpms_pvpoke.json` | [PvPoke Pokémon implementation](https://github.com/pvpoke/pvpoke/blob/master/src/js/pokemon/Pokemon.js) | `a6a0bfbae03a81b6a0772252908ff1865e9ebdfc` |
 
-The table above records the 2026-10-09 initial import. The checked-in Game Master is the later reviewed promotion in `data/pvpoke/review-2026-10-12.json`: internal timestamp **2026-10-10 00:17:18**, 1,751 species/form records, 352 move records, sha256 `b0d532faaba5e81f449ff5af4943ffb419bcaa119e7f75ddaa16334ccb326f55`, upstream commit `c15fb6f7e8613169740d904d6f96baa1824de480`. Source format follows PvPoke conventions. PvPoke is MIT-licensed; original license reproduced in `third_party/PVPOKE_LICENSE.txt`.
+The table is the checked-in Game Master, not the 2026-10-09 import blob. Internal timestamp **2026-10-29 05:02:09**; 1,752 species/form records and 354 move records. Raw SHA-256 `2ab858404ba403a8555cf16aab3e1a426b2688d4e911b8bd1b7531cef6ec7c5a`. Reviewed field differences, announcement limits and rollback are in [SOURCE_REVIEW_2026-10-31.md](SOURCE_REVIEW_2026-10-31.md).
+
+Earlier pins stay in Git and are not the live file:
+
+- 2026-10-09 import blob `12efea0394f67726db8b2a1f80e8aedd5e4a7a93`.
+- Reviewed promotion `data/pvpoke/review-2026-10-12.json`: internal timestamp **2026-10-10 00:17:18**, 1,751 species/form records, 352 move records, sha256 `b0d532faaba5e81f449ff5af4943ffb419bcaa119e7f75ddaa16334ccb326f55`, upstream commit `c15fb6f7e8613169740d904d6f96baa1824de480`.
+
+Source format follows PvPoke conventions. PvPoke is MIT-licensed; original license reproduced in `third_party/PVPOKE_LICENSE.txt`.
+
+The October 21 and October 23 `Pokemon.js` blobs differ from `a6a0bfbae03a81b6a0772252908ff1865e9ebdfc`, but the extracted 109-value `cpms` array matches this file. The extra JavaScript is Minior form-level code and is not imported. The multiplier pin did not move.
 
 **These are reference snapshots, not first-party Niantic certification.** PvPoke's `released` field is retained as a third-party declaration. Move pools indicate what the source model treats as selectable; they do not establish an Elite TM, legacy, field availability, or cup rule independent of the source.
 

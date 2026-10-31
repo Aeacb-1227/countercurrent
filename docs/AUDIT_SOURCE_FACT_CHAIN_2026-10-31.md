@@ -1,13 +1,19 @@
 # Source fact chain — October 31, 2026
 
 **Status: partial audit. Issues #67 and #29 stay open.** This pass checks the
-checked-in PvPoke snapshot against the damage and stat code in that snapshot's
-commit. It does not certify live Pokémon GO, and it does not promote a newer
-Game Master.
+then-checked-in PvPoke snapshot against the damage and stat code in that
+snapshot's commit. It does not certify live Pokémon GO. It did not itself
+promote a newer Game Master.
+
+The checked-in file is now the later reviewed promotion in
+`data/pvpoke/review-2026-10-31.json`. The identity test follows that pin and
+still requires its `previous_sha256` to be the October 12 promotion below.
+Damage scalars stay the constants transcribed from commit `c15fb6f`. The same
+stat and damage loops run on every form in the current pin.
 
 ## What was compared
 
-The checked-in `data/pvpoke/gamemaster.json` matches
+The Game Master at this pass matched
 `data/pvpoke/review-2026-10-12.json`: sha256
 `b0d532faaba5e81f449ff5af4943ffb419bcaa119e7f75ddaa16334ccb326f55`, timestamp
 `2026-10-10 00:17:18`, upstream commit `c15fb6f7e8613169740d904d6f96baa1824de480`.
@@ -25,8 +31,10 @@ scalar literals locally instead of importing them from the implementation.
 
 ## Confirmed and aligned
 
-- All 1,751 forms match an independent CP/HP/Attack/Defense calculation at
-  the source `cp1500` spread and at level 25 with IVs 7/8/9. Shadow forms
+- Every form matches an independent CP/HP/Attack/Defense calculation at
+  the source `cp1500` spread and at level 25 with IVs 7/8/9. The original
+  pass covered the 1,751-form October 12 pin. The current pin has 1,752
+  forms and 354 moves, and the same test covers that file. Shadow forms
   keep raw stats in catalog and in `reference_stats.attack`; the adapter's
   effective stats apply the pinned 1.2 and 0.83333331 factors once.
 - The static-feature STAB constant was binary64 `1.2`. `getStab` uses the

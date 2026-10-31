@@ -1,0 +1,418 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-10-31",
+  "decision": "promote_exact_cumulative_pvpoke_snapshot_for_experimental_research",
+  "eligible_for_strategic_ranking": false,
+  "independent_game_parity_verified": false,
+  "live_format_legality_verified": false,
+  "cpm_values_updated": false,
+  "minior_form_change_battle_adapter_added": false,
+  "search_priority_used_for_candidate_exclusion": false,
+  "previous_sha256": "b0d532faaba5e81f449ff5af4943ffb419bcaa119e7f75ddaa16334ccb326f55",
+  "previous_catalog_dependency_sha256": "d2b3fa840a422070892be82085c9649ae21671c4a0ab620a40d9e40e90261fe1",
+  "previous_source_timestamp": "2026-10-10 00:17:18",
+  "previous_git_blob_sha": "6cf01349ad07c99d1a037e6c2cc25c4d7ae060f0",
+  "promoted_sha256": "2ab858404ba403a8555cf16aab3e1a426b2688d4e911b8bd1b7531cef6ec7c5a",
+  "promoted_catalog_dependency_sha256": "14d2243ccadec1fb9886cc0e27f78785fc52ee361ff0a75d706b77f787e4c503",
+  "promoted_git_blob_sha": "9374876be31f1575a10b6478d7966206527cc7dd",
+  "source_timestamp": "2026-10-29 05:02:09",
+  "species_count": 1752,
+  "move_count": 354,
+  "upstream_commit": "6477226670913974993c1f7c936331d55cd7d893",
+  "upstream_commit_url": "https://github.com/pvpoke/pvpoke/commit/6477226670913974993c1f7c936331d55cd7d893",
+  "upstream_file": "https://raw.githubusercontent.com/pvpoke/pvpoke/6477226670913974993c1f7c936331d55cd7d893/src/data/gamemaster.min.json",
+  "cpm_pin": {
+    "file": "data/reference/cpms_pvpoke.json",
+    "sha256": "4182d2ee3e7469712b01355f0ee413800df9f89809b6980fe9d4ee6a051d1ecb",
+    "upstream_blob_sha": "a6a0bfbae03a81b6a0772252908ff1865e9ebdfc",
+    "value_count": 109,
+    "decision": "retain_pinned_multipliers_and_blob"
+  },
+  "diff": {
+    "pokemon": {
+      "added": [
+        "chandelure_mega"
+      ],
+      "removed": [],
+      "modified": [
+        "brambleghast",
+        "bramblin",
+        "minior_core",
+        "minior_meteor"
+      ]
+    },
+    "moves": {
+      "added": [
+        "KOWTOW_CLEAVE",
+        "OMINOUS_WIND_PLUS"
+      ],
+      "removed": [],
+      "modified": [
+        "OMINOUS_WIND"
+      ]
+    },
+    "sections": {
+      "added": [],
+      "removed": [],
+      "modified": [
+        "cups",
+        "formats"
+      ]
+    }
+  },
+  "restore_previous": {
+    "timestamp": "2026-10-10 00:17:18",
+    "remove_species": [
+      "chandelure_mega"
+    ],
+    "pokemon": {
+      "brambleghast": {
+        "set": {
+          "released": false
+        }
+      },
+      "bramblin": {
+        "set": {
+          "released": false
+        }
+      },
+      "minior_core": {
+        "set": {
+          "released": false
+        },
+        "pop": [
+          "formChange",
+          "originalFormId",
+          "searchPriority"
+        ]
+      },
+      "minior_meteor": {
+        "set": {
+          "defaultIVs": {
+            "cp500": [
+              12.5,
+              4,
+              11,
+              15
+            ],
+            "cp1500": [
+              45.5,
+              4,
+              14,
+              13
+            ],
+            "cp2500": [
+              50,
+              15,
+              15,
+              15
+            ],
+            "cp1500l40": [
+              39.5,
+              13,
+              14,
+              14
+            ]
+          }
+        },
+        "pop": [
+          "formChange",
+          "originalFormId"
+        ]
+      }
+    },
+    "remove_moves": [
+      "KOWTOW_CLEAVE",
+      "OMINOUS_WIND_PLUS"
+    ],
+    "moves": {
+      "OMINOUS_WIND": {
+        "set": {
+          "archetype": "Boost"
+        }
+      }
+    },
+    "remove_cups": [
+      "fable",
+      "halloweenmega"
+    ],
+    "cups": {
+      "battlefrontiermaster": {
+        "set": {
+          "exclude": [
+            {
+              "filterType": "id",
+              "values": [
+                "rayquaza_mega",
+                "groudon_primal",
+                "kyogre_primal",
+                "metagross_mega",
+                "heracross_mega",
+                "delphox_mega",
+                "dragonite_mega",
+                "tyranitar_mega",
+                "salamence_mega",
+                "garchomp_mega",
+                "mewtwo_mega_y",
+                "mewtwo_mega_x",
+                "gyarados_mega",
+                "greninja_mega",
+                "chesnaught_mega",
+                "charizard_mega_y",
+                "swampert_mega",
+                "latios_mega",
+                "latias_mega",
+                "kyogre",
+                "xerneas",
+                "yveltal",
+                "palkia_origin"
+              ]
+            }
+          ]
+        }
+      },
+      "championshipseries": {
+        "set": {
+          "exclude": [
+            {
+              "filterType": "tag",
+              "values": [
+                "mega"
+              ]
+            },
+            {
+              "filterType": "id",
+              "values": [
+                "mimikyu"
+              ]
+            }
+          ]
+        }
+      },
+      "laic2027": {
+        "set": {
+          "exclude": [
+            {
+              "filterType": "type",
+              "values": [
+                "dark",
+                "fairy",
+                "fire",
+                "steel"
+              ]
+            },
+            {
+              "filterType": "tag",
+              "values": [
+                "legendary",
+                "mythical",
+                "ultrabeast"
+              ]
+            },
+            {
+              "filterType": "id",
+              "values": [
+                "altaria",
+                "annihilape",
+                "araquanid",
+                "chansey",
+                "clodsire",
+                "corsola_galarian",
+                "dusclops",
+                "furret",
+                "jellicent",
+                "kingdra",
+                "medicham",
+                "oranguru",
+                "snorlax",
+                "wobbuffet",
+                "sableye_mega"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "formats": [
+      {
+        "title": "P!P Championship Series",
+        "cup": "championshipseries",
+        "cp": 1500,
+        "meta": "championshipseries",
+        "showCup": true,
+        "showFormat": true,
+        "showMeta": true,
+        "hideRankings": true
+      },
+      {
+        "title": "Mega Great League",
+        "cup": "mega",
+        "cp": 1500,
+        "meta": "megagreat",
+        "showCup": true,
+        "showFormat": true,
+        "showMeta": true,
+        "rules": [
+          "Pokemon must be at or below 1,500 CP to enter.",
+          "Mega Evolutions are eligible."
+        ]
+      },
+      {
+        "title": "Mega Ultra League",
+        "cup": "mega",
+        "cp": 2500,
+        "meta": "megaultra",
+        "showCup": true,
+        "showFormat": true,
+        "showMeta": true,
+        "rules": [
+          "Pokemon must be at or below 2,500 CP to enter.",
+          "Mega Evolutions are eligible."
+        ]
+      },
+      {
+        "title": "Mega Master League",
+        "cup": "mega",
+        "cp": 10000,
+        "meta": "mega",
+        "showCup": true,
+        "showFormat": true,
+        "showMeta": true,
+        "rules": [
+          "No CP limit.",
+          "Mega Evolutions are eligible."
+        ]
+      },
+      {
+        "title": "Mega Color Cup",
+        "cup": "colormega",
+        "cp": 1500,
+        "meta": "colormega",
+        "showCup": true,
+        "showFormat": true,
+        "showMeta": true,
+        "rules": [
+          "Pokemon must be at or below 1,500 CP to enter.",
+          "Mega-Evolved Pok\u00e9mon are eligible.",
+          "Only Grass-, Fire-, Water-, Electric-type Pok\u00e9mon are eligible."
+        ]
+      },
+      {
+        "title": "Little Cup",
+        "cup": "little",
+        "cp": 500,
+        "meta": "little",
+        "showCup": true,
+        "showFormat": true,
+        "showMeta": true,
+        "rules": [
+          "Pok\u00e9mon must be at or below 500 CP to enter.",
+          "Only Pok\u00e9mon that are able to evolve and have not evolved even once are eligible."
+        ]
+      },
+      {
+        "title": "LAIC 2027 Championship Series Cup",
+        "cup": "laic2027",
+        "cp": 1500,
+        "meta": "laic2027",
+        "showCup": true,
+        "showFormat": true,
+        "showMeta": true,
+        "rules": [
+          "Pokemon must be at or below 1,500 CP to enter.",
+          "Allowed Types: All besides those explicitly prohibited.",
+          "Allowed Categories: Shadow Pokemon, Mega Evolution and Primal Reversion Pokemon. All Mega Evolution Pok\u00e9mon are eligible even if they would otherwise be prohibited by a species, typing, or category.",
+          "Prohibited Types: Dark, Fairy, Fire, Steel.",
+          "Prohibited Categories: Legendary, Mythical, Ultra Beasts.",
+          "Prohibited Pokemon: Altaria, Annihilape, Araquanid, Chansey, Clodsire, Corsola (Galarian), Dusclops, Furret, Jellicent, Kingdra, Medicham, Oranguru, Snorlax, Wobbuffet, Mega Sableye."
+        ]
+      },
+      {
+        "title": "Battle Frontier (Spectral)",
+        "cup": "spectral",
+        "cp": 1500,
+        "meta": "spectral",
+        "showCup": true,
+        "showFormat": true,
+        "showMeta": true
+      },
+      {
+        "title": "Battle Frontier (Cauldron)",
+        "cup": "cauldron",
+        "cp": 2500,
+        "meta": "cauldron",
+        "showCup": true,
+        "showFormat": true,
+        "showMeta": true
+      },
+      {
+        "title": "Battle Frontier (Master)",
+        "cup": "battlefrontiermaster",
+        "cp": 10000,
+        "meta": "battlefrontiermaster",
+        "showCup": true,
+        "showFormat": true,
+        "showMeta": true
+      },
+      {
+        "title": "Devon Trail Cup",
+        "cup": "trail",
+        "cp": 1500,
+        "meta": "trail",
+        "showCup": true,
+        "showFormat": true,
+        "showMeta": true
+      },
+      {
+        "title": "Gymbreakers Invitational Season 7",
+        "cup": "gymbreakers",
+        "cp": 1500,
+        "meta": "gymbreakers",
+        "showCup": true,
+        "showFormat": true,
+        "showMeta": true
+      },
+      {
+        "title": "Master Premier Cup",
+        "cup": "premier",
+        "cp": 10000,
+        "meta": "premiermaster",
+        "showCup": true,
+        "showFormat": false,
+        "showMeta": true,
+        "hideRankings": true,
+        "rules": [
+          "No CP limit.",
+          "Legendary Pok\u00e9mon, Mythical Pok\u00e9mon, and Ultra Beasts are not eligible."
+        ]
+      },
+      {
+        "title": "Little Cup",
+        "cup": "little",
+        "cp": 500,
+        "meta": "little",
+        "showCup": false,
+        "showFormat": false,
+        "showMeta": false
+      },
+      {
+        "title": "Catch Cup",
+        "cup": "catch",
+        "cp": 1500,
+        "meta": "great",
+        "showCup": false,
+        "showFormat": false,
+        "showMeta": false
+      },
+      {
+        "title": "Custom",
+        "cup": "custom",
+        "cp": 1500,
+        "meta": "great",
+        "showCup": true,
+        "showFormat": true,
+        "showMeta": false
+      }
+    ]
+  }
+}

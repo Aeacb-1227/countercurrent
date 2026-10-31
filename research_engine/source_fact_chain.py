@@ -13,7 +13,8 @@ from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parent.parent
 GAMMASTER_PATH = _ROOT / "data" / "pvpoke" / "gamemaster.json"
-REVIEW_PATH = _ROOT / "data" / "pvpoke" / "review-2026-10-12.json"
+REVIEW_PATH = _ROOT / "data" / "pvpoke" / "review-2026-10-31.json"
+PREDECESSOR_REVIEW_PATH = _ROOT / "data" / "pvpoke" / "review-2026-10-12.json"
 CPM_PATH = _ROOT / "data" / "reference" / "cpms_pvpoke.json"
 
 # Files that carry a derived value from the pinned source into a battle.
@@ -22,9 +23,12 @@ DEPENDENCY_CHAIN = (
     {"from": "data/pvpoke/gamemaster.json",
      "to": "countercurrent.catalog.Catalog",
      "carries": "species, moves, cups, settings, release flags"},
-    {"from": "data/pvpoke/review-2026-10-12.json",
+    {"from": "data/pvpoke/review-2026-10-31.json",
      "to": "data/pvpoke/gamemaster.json",
      "carries": "reviewed promotion checksum and upstream commit"},
+    {"from": "data/pvpoke/review-2026-10-12.json",
+     "to": "data/pvpoke/review-2026-10-31.json",
+     "carries": "predecessor Zoroark promotion checksum"},
     {"from": "data/reference/cpms_pvpoke.json",
      "to": "countercurrent.catalog.battle_stats",
      "carries": "half-level CP multipliers"},
@@ -106,8 +110,11 @@ UNVERIFIED_BOUNDARIES = (
     {"id": "no_new_gamemaster_promotion",
      "blocks": ("67",),
      "reason": (
-         "This pass does not promote source newer than the reviewed "
-         "2026-10-12 snapshot. Issue #41 stays the promotion record.")},
+         "The fact-chain pass audited the then-checked-in 2026-10-12 snapshot "
+         "and did not itself promote newer source. Issue #41 remains that "
+         "Zoroark record. A later reviewed promotion, "
+         "data/pvpoke/review-2026-10-31.json, is now the checked-in Game "
+         "Master. That promotion is not live-game certification.")},
 )
 
 

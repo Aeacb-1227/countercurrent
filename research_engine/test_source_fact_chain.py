@@ -23,9 +23,9 @@ from live_battle_data_adapter import (
 from ordinary_team_battle import MEGA_BONUS as MEMBER_BONUS, Member
 from phase_trace_parity import capture_phase
 from source_fact_chain import (
-    CPM_PATH, DEPENDENCY_CHAIN, GAMMASTER_PATH, REVIEW_PATH,
-    UNVERIFIED_BOUNDARIES, dependency_files_exist, load_pinned_gamemaster,
-    slot_census,
+    CPM_PATH, DEPENDENCY_CHAIN, GAMMASTER_PATH, PREDECESSOR_REVIEW_PATH,
+    REVIEW_PATH, UNVERIFIED_BOUNDARIES, dependency_files_exist,
+    load_pinned_gamemaster, slot_census,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -129,6 +129,7 @@ class SourceFactChainTests(unittest.TestCase):
         cls.cpms = load_reference_cpm()
         cls.adapter = LiveBattleDataAdapter(cls.raw, cls.cpms)
         cls.review = json.loads(REVIEW_PATH.read_text(encoding="utf-8"))
+        cls.predecessor = json.loads(PREDECESSOR_REVIEW_PATH.read_text(encoding="utf-8"))
 
     def test_dependency_files_and_reviewed_snapshot_identity(self):
         self.assertGreaterEqual(len(DEPENDENCY_CHAIN), 8)
@@ -137,8 +138,11 @@ class SourceFactChainTests(unittest.TestCase):
         self.assertEqual(self.census["sha256"], self.review["promoted_sha256"])
         self.assertEqual(self.raw["timestamp"], self.review["source_timestamp"])
         self.assertEqual(self.review["upstream_commit"],
+                         "6477226670913974993c1f7c936331d55cd7d893")
+        self.assertEqual(self.review["previous_sha256"], self.predecessor["promoted_sha256"])
+        self.assertEqual(self.predecessor["upstream_commit"],
                          "c15fb6f7e8613169740d904d6f96baa1824de480")
-        self.assertEqual((self.census["species_count"], self.census["move_count"]), (1751, 352))
+        self.assertEqual((self.census["species_count"], self.census["move_count"]), (1752, 354))
         self.assertFalse(self.review["independent_game_parity_verified"])
 
     def test_transcribed_scalars_match_the_modules_that_consume_them(self):
