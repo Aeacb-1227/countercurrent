@@ -70,16 +70,41 @@ References: [Official Pokémon GO turn-system announcement]
 and [independent footage-linked mechanics review]
 (https://github.com/mglerner/gopvpsim/blob/main/docs/validations/2026-09-03_new_turn_system_ground_truth.md).
 
+## October 31 source-backed increment
+
+`research_engine/test_2026_source_turn_boundaries.py` exercises the pinned
+fast moves BITE, ACID, AIR_SLASH, CONFUSION, and INCINERATE (durations 1
+through 5). Each credits its source energy once on the final turn, and a
+near-cap start does not exceed 100. CLOSE_COMBAT's self Defense drop is
+applied before a one-turn fast that was already pending, including when that
+fast faints the charger. Both sides' end-of-charge swaps leave the switch
+clock at 90 and clear recorded stages. A quick swap in the same one-turn
+window ends at 89. A forced replacement at the turn cap stays at 0. A higher
+underlying Attack's charge is recorded first, and a knockout cancels the
+second charge. `eligible_for_strategic_ranking` stays false.
+
+`source_fact_chain.UNVERIFIED_BOUNDARIES` names what this did not establish.
+A five-turn fast started on the charge turn still blocks that side's
+zero-turn swap. A Charged Attack that faints the fast user still suppresses
+that fast. Neither behavior was changed. CMP order, the 90-turn cooldown
+length, and stage reset are locked as current engine behavior; the 2026
+announcement does not state them, and no real-game recording is in the tree.
+
 ## Still unverified / unsolved
 
 - Complete freedom and timing parity in **post-Charged Attack swap windows**:
-  an experimental first-bench after-charge policy now exists on both sides,
-  but queued Fast Attack interactions, player-selected targets and complete
-  live replay parity are still unverified.
-- Fast move sneak/leak timing, including all 1–5-turn combinations, charge
-  timing, shields, precise energy credit and mutual knockouts.
-- CMP tie lock, incoming swaps with a pending Fast Attack, faint/forced
-  switch with pending damage, and switch clock reset edge cases.
+  an experimental first-bench after-charge policy now exists on both sides.
+  A still-pending fast blocks that side's swap; the 2026 announcement does
+  not settle that case. Player-selected targets and live replay parity are
+  still unverified.
+- Fast durations 1–5 now credit source energy once on the final turn, and a
+  pending one-turn fast is applied after a charged self-debuff, including a
+  lethal fast. Shields, every fast-versus-charge alignment, and mutual
+  knockouts are not covered.
+- CMP for unequal Attack is the existing engine order and is not stated by
+  the 2026 announcement. Incoming swaps with a pending Fast Attack,
+  faint/forced switch with pending damage, and switch-clock edge cases remain
+  open. The 90-turn cooldown length is unchanged and was not restated.
 - Super Max third Charged Attacks, form-changing species (including
   Aegislash, Mimikyu, Morpeko and Cramorant), priority of special effects.
 - Recorded complete **3v3** turn traces reviewed independently against the

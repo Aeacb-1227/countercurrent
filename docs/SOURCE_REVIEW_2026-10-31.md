@@ -140,7 +140,8 @@ multiplier. PvPoke's 40 energy and 0.1 chance stay source data. The source
 `released` flag stays false; this review does not flip it. Default
 `source_released` searches exclude the form. `source_all` with an explicit
 Mega ruleset can model it through the existing Mega extra-move path, including
-the existing uncertified level multipliers 1.0/1.1/1.2/1.3. The Global
+the existing pinned `MEGA_BONUS` table. Those single-precision values are not
+binary64 1.1/1.2/1.3, and they are not a Niantic capture. The Global
 Challenge bonus is not modeled.
 
 ## CPM decision

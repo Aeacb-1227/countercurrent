@@ -22,10 +22,19 @@ import json
 import re
 from typing import Any, Dict, Iterable, Iterator, List, Mapping, MutableMapping, Optional, Sequence, Tuple
 
+if __package__:
+    from .pinned_pvpoke_scalars import (
+        SHADOW_ATTACK as SHADOW_ATTACK_MULTIPLIER,
+        SHADOW_DEFENSE as SHADOW_DEFENSE_MULTIPLIER,
+        STAB as STAB_MULTIPLIER,
+    )
+else:
+    from pinned_pvpoke_scalars import (
+        SHADOW_ATTACK as SHADOW_ATTACK_MULTIPLIER,
+        SHADOW_DEFENSE as SHADOW_DEFENSE_MULTIPLIER,
+        STAB as STAB_MULTIPLIER,
+    )
 
-SHADOW_ATTACK_MULTIPLIER = 1.2
-SHADOW_DEFENSE_MULTIPLIER = 0.83333331
-STAB_MULTIPLIER = 1.2
 CP_CAP = 1500
 
 DYNAMIC_SPECIES_IDS = {

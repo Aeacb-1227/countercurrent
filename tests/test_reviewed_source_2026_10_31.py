@@ -14,6 +14,7 @@ import unittest
 from countercurrent.catalog import Catalog, load_reference_cpm, representative_stats
 from countercurrent.experiment_cache import dependencies
 from countercurrent.experiments import Build, modeled_member, source_pool
+from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from countercurrent.rulesets import ruleset_preflight
 from countercurrent.source_cup_filters import source_cup_filter_audit
 from countercurrent.source_monitor import changes, validate
@@ -197,13 +198,13 @@ class ReviewedOctober31SourceTests(unittest.TestCase):
         member = modeled_member(self.catalog, build, self.cpms, ruleset=halloween)
         self.assertEqual([move.move_id for move in member.charged],
                          ['SHADOW_BALL', 'ENERGY_BALL', 'OMINOUS_WIND_PLUS'])
-        self.assertEqual(member.mega_move_multiplier, 1.2)
+        self.assertEqual(member.mega_move_multiplier, MEGA_BONUS[2])
         self.assertEqual(member.charged[-1].power, 50)
         self.assertEqual(member.charged[-1].buff_apply_chance, 0.1)
         level4 = modeled_member(self.catalog, Build(
             'chandelure_mega', 'INCINERATE', ('SHADOW_BALL', 'ENERGY_BALL'), mega_level=4),
             self.cpms, ruleset=halloween)
-        self.assertEqual(level4.mega_move_multiplier, 1.3)
+        self.assertEqual(level4.mega_move_multiplier, MEGA_BONUS[3])
 
     def test_new_cup_names_are_auditable_and_do_not_replace_the_halloween_ruleset(self):
         ruleset_preflight({

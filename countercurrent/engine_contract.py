@@ -2,6 +2,7 @@
 from .experiment_cache import dependencies
 from .experiments import POLICIES, obj
 from .rulesets import ELIGIBILITY_MODES, RULESET_ID, RULESETS
+from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from .special_adapters import SUPPORTED_ENTRY_FORMS
 
 SCHEMA_VERSION = 1
@@ -75,7 +76,10 @@ def capabilities(catalog):
             "mega_ruleset_support": {"ordinary_mega_forms": True, "maximum_per_team": 1,
                                      "halloween_types": ["bug", "poison", "ghost", "dark", "fairy"],
                                      "mega_plus_third_move": True,
-                                     "mega_level_multipliers": [1, 1.1, 1.2, 1.3],
+                                     "mega_level_multipliers": list(MEGA_BONUS),
+                                     "mega_level_multiplier_source": (
+                                         "pvpoke DamageCalculator.js c15fb6f7 float32; "
+                                         "not live-game certified"),
                                      "independent_game_parity_verified": False},
             'uncapped_master_reference': '15/15/15 at levels 50 and 51; at most one active boosted buddy',
             "supported_ruleset_ids": list(RULESETS), "eligibility_modes": list(ELIGIBILITY_MODES),
@@ -105,7 +109,7 @@ def capabilities(catalog):
                                "human_execution_model_verified": False,
                                "eligible_for_strategic_ranking": False},
             "notes": ["Mega forms require explicit Mega rulesets; ordinary leagues reject them, and special cups except Mega Halloween remain unsupported.",
-                      "Default eligibility excludes source-unreleased forms; source_all is explicit unrestricted research. Source flags do not prove live legality.",
+                      "Default eligibility excludes forms whose pinned PvPoke released flag is not true. The ruleset manifest cites that snapshot. source_all is explicit research. The flag does not prove live legality.",
                       "Automatic opponent teams are hypothetical source samples, not live meta.",
                       "Utility bounds are not confidence intervals or ladder win probabilities.",
                       "Legacy native request files remain accepted; version 1 wraps their strict engine schemas."]}

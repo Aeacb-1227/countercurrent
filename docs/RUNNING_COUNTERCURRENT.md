@@ -131,7 +131,7 @@ The October 4 source census includes 1,751 forms and 1,012,531 unique ordinary
 one/two-charge loadouts. The new ordinary adapter can construct 54,404 reference
 loadouts across 1,015 Pokedex species. It records 81 forms with no modelable
 reference loadout, with reasons; some other forms have partial loadout exclusions.
-No source `released` flag is used as an independently verified release exclusion.
+Scored search now defaults to the pinned source `released` flag. That exclusion is the snapshot's boolean, cited on the ruleset manifest, and is not an independently verified live-game ban. See [source-declared release filter](RELEASE_LEGALITY.md).
 
 Special state routes, Mega routes, extra charge slots, native stat-stage source
 routes, invalid reference levels, and move-specific unsupported mechanics remain
