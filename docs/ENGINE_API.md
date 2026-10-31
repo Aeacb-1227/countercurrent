@@ -10,7 +10,7 @@ python -m countercurrent.run_search --capabilities
 
 Python: `countercurrent.engine_contract.capabilities(catalog)`. HTTP: authenticated `GET /api/capabilities`. This performs no battles and does not create a cache or run directory.
 
-Capabilities include request versions/kinds, policy IDs, catalog counts, dependency hashes, the supported 1500-CP adapter, maximum reference level, delivery/collection features and evidence gates. A catalog form can be present without a supported state adapter or verified live legality. Format labels do not enable new leagues or certify cups.
+Capabilities include request versions/kinds, policy IDs, catalog counts, dependency hashes, the supported 1500-CP adapter, maximum reference level, delivery/collection features and evidence gates. A catalog form can be present without a supported state adapter or verified live legality. Format labels do not enable new leagues or certify cups. Default search eligibility is `source_released`: the pinned PvPoke `released` boolean, cited on the ruleset manifest. See [source-declared release filter](RELEASE_LEGALITY.md).
 
 ## A versioned request
 

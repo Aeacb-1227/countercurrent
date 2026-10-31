@@ -161,7 +161,9 @@ def _deduplicate(rows):
 def _loadouts(catalog, member, pool_cache, cpms, ruleset):
     sid = member["species_id"]
     if sid not in pool_cache:
-        groups, census = source_pool(catalog, [sid], ruleset=ruleset)
+        # Declared observations stay expandable when the source flag is false.
+        # Scoring still applies the team-search eligibility mode.
+        groups, census = source_pool(catalog, [sid], ruleset=ruleset, eligibility="source_all")
         pool_cache[sid] = {"builds": [b for group in groups.values() for b in group], "census": census[0]}
         if not pool_cache[sid]["builds"]:
             raise ValueError("Observed form has no supported battle adapter: " + sid)
@@ -342,7 +344,8 @@ def prepare_ensemble(catalog: Catalog, request: dict) -> dict:
                        "Unknown IVs use pinned source references unless explicit IV hypotheses are supplied.",
                        "Complete-team/reveal, source, reporting, recency and selection biases remain; no representative meta probability is inferred.",
                        "Source family/recording/creator/duplicate declarations prevent known split overlap, not undeclared copies or falsified evidence.",
-                       "Source slots and supported adapters do not establish live availability, format legality or game parity."]}
+                       "Source slots and supported adapters do not establish live availability, format legality or game parity.",
+                       "Declared observed forms are expanded even when the source released flag is false. Team-search scoring still applies its eligibility mode."]}
 
 
 def attach_ensemble(catalog, team_request, evidence_request):

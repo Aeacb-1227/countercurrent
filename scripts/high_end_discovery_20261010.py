@@ -166,7 +166,8 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     catalog=Catalog.pinned()
     print("RESEARCH_STAGE load full source, enumerate modelable loadouts",flush=True)
-    all_groups, census=source_pool(catalog)
+    # Research inventory. select_loadouts applies the released flag afterward.
+    all_groups, census=source_pool(catalog, eligibility="source_all")
     allowed=select_loadouts(catalog,all_groups)
     fine_ids={s for s in FOCUSED_IDS if s in catalog.species}
     focus={dex:[b for b in opts if b["species_id"] in fine_ids]

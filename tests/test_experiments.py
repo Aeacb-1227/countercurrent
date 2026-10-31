@@ -11,6 +11,7 @@ from countercurrent.experiment_cache import ExperimentCache, dependencies, diges
 from countercurrent.experiments import (
     Build, experiment_request, parse_team, review_candidates, search_candidates, source_pool,
 )
+from countercurrent.rulesets import ruleset_preflight
 
 
 def team():
@@ -227,6 +228,7 @@ class ExperimentTests(unittest.TestCase):
             species[b["species_id"]] = p
         tiny = SimpleNamespace(species=species, moves=base.moves)
         teams, coverage = search_candidates(tiny, {"max_candidates": 6})
+        self.assertIsNone(ruleset_preflight({"format_id": "great-hypothesis"}, catalog=tiny)["release_manifest"])
         self.assertEqual(len(teams), 6)
         self.assertEqual(len(set(teams)), 6)
         self.assertEqual(coverage["modelable_ordered_team_hypotheses"], 6)
