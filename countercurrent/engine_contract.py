@@ -2,6 +2,7 @@
 from .experiment_cache import dependencies
 from .experiments import POLICIES, obj
 from .rulesets import ELIGIBILITY_MODES, RULESET_ID, RULESETS
+from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from .special_adapters import SUPPORTED_ENTRY_FORMS
 
 SCHEMA_VERSION = 1
@@ -75,7 +76,10 @@ def capabilities(catalog):
             "mega_ruleset_support": {"ordinary_mega_forms": True, "maximum_per_team": 1,
                                      "halloween_types": ["bug", "poison", "ghost", "dark", "fairy"],
                                      "mega_plus_third_move": True,
-                                     "mega_level_multipliers": [1, 1.1, 1.2, 1.3],
+                                     "mega_level_multipliers": list(MEGA_BONUS),
+                                     "mega_level_multiplier_source": (
+                                         "pvpoke DamageCalculator.js c15fb6f7 float32; "
+                                         "not live-game certified"),
                                      "independent_game_parity_verified": False},
             'uncapped_master_reference': '15/15/15 at levels 50 and 51; at most one active boosted buddy',
             "supported_ruleset_ids": list(RULESETS), "eligibility_modes": list(ELIGIBILITY_MODES),

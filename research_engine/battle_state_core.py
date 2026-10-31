@@ -16,14 +16,17 @@ from enum import Enum
 from math import floor, isfinite
 from typing import Any, Mapping, Optional, Sequence, Tuple
 
+if __package__:
+    from .pinned_pvpoke_scalars import (
+        DEEP_RESISTED, MEGA_BONUS, PVP_BONUS, RESISTED, SHADOW_ATTACK,
+        SHADOW_DEFENSE, STAB, SUPER_EFFECTIVE,
+    )
+else:
+    from pinned_pvpoke_scalars import (
+        DEEP_RESISTED, MEGA_BONUS, PVP_BONUS, RESISTED, SHADOW_ATTACK,
+        SHADOW_DEFENSE, STAB, SUPER_EFFECTIVE,
+    )
 
-PVP_BONUS = 1.2999999523162841796875
-SUPER_EFFECTIVE = 1.60000002384185791015625
-RESISTED = 0.625
-DEEP_RESISTED = 0.390625
-STAB = 1.2000000476837158203125
-SHADOW_ATTACK = 1.2
-SHADOW_DEFENSE = 0.83333331
 ENERGY_CAP = 100
 MAX_STAGE = 4
 SWITCH_CLOCK_TURNS = 90  # 45 seconds at 0.5 sec/turn
@@ -153,6 +156,20 @@ class Move:
             raise ValueError("Malformed Game Master move power")
         if "isMegaMove" in m and type(m["isMegaMove"]) is not bool:
             raise ValueError("Malformed Game Master Mega move flag")
+        chance_raw = m.get("buffApplyChance")
+        # The pinned Game Master stores chances as decimal strings such as "1"
+        # and ".125". Booleans must not become 1.0 through float(True).
+        if chance_raw is None or chance_raw == "":
+            chance = 0.0
+        elif type(chance_raw) is bool or type(chance_raw) not in (int, float, str):
+            raise ValueError("Malformed Game Master buff chance")
+        else:
+            try:
+                chance = float(chance_raw)
+            except (TypeError, ValueError):
+                raise ValueError("Malformed Game Master buff chance") from None
+            if not isfinite(chance) or not 0.0 <= chance <= 1.0:
+                raise ValueError("Malformed Game Master buff chance")
         def vec(v) -> Tuple[int,int]:
             if v is None:
                 return (0, 0)
@@ -165,7 +182,7 @@ class Move:
             power=float(m.get("power") or 0), energy_cost=int(m.get("energy") or 0),
             energy_gain=int(m.get("energyGain") or 0),
             turns=int(m["turns"]) if "turns" in m else 1,
-            buff_apply_chance=float(m.get("buffApplyChance") or 0),
+            buff_apply_chance=chance,
             buff_target=m.get("buffTarget"), buffs=vec(m.get("buffs")),
             buffs_self=vec(m.get("buffsSelf")), buffs_opponent=vec(m.get("buffsOpponent")),
             damage_method=m.get("damageMethod"), is_mega_move=bool(m.get("isMegaMove")),

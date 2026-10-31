@@ -7,7 +7,7 @@
 | Species, form, moveset, moves | `data/pvpoke/gamemaster.json` | [PvPoke source](https://github.com/pvpoke/pvpoke/blob/master/src/data/gamemaster.min.json) | `12efea0394f67726db8b2a1f80e8aedd5e4a7a93` |
 | Half-level CP multipliers, 1.0 through 55.0 | `data/reference/cpms_pvpoke.json` | [PvPoke Pokémon implementation](https://github.com/pvpoke/pvpoke/blob/master/src/js/pokemon/Pokemon.js) | `a6a0bfbae03a81b6a0772252908ff1865e9ebdfc` |
 
-Game Master internal timestamp: **2026-10-04 00:17:21**; 1,751 species/form records and 352 move records. Source format follows PvPoke conventions. PvPoke is MIT-licensed; original license reproduced in `third_party/PVPOKE_LICENSE.txt`.
+The table above records the 2026-10-09 initial import. The checked-in Game Master is the later reviewed promotion in `data/pvpoke/review-2026-10-12.json`: internal timestamp **2026-10-10 00:17:18**, 1,751 species/form records, 352 move records, sha256 `b0d532faaba5e81f449ff5af4943ffb419bcaa119e7f75ddaa16334ccb326f55`, upstream commit `c15fb6f7e8613169740d904d6f96baa1824de480`. Source format follows PvPoke conventions. PvPoke is MIT-licensed; original license reproduced in `third_party/PVPOKE_LICENSE.txt`.
 
 **These are reference snapshots, not first-party Niantic certification.** PvPoke's `released` field is retained as a third-party declaration. Move pools indicate what the source model treats as selectable; they do not establish an Elite TM, legacy, field availability, or cup rule independent of the source.
 
