@@ -34,10 +34,10 @@ class Policy:
     def __post_init__(self):
         allowed = {
             "shield": {"preserve", "lethal", "protect", "disguise_first"},
-            "charge": {"cheap", "expensive", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard"},
+            "charge": {"cheap", "expensive", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "belief_action"},
             "farm": {"throw_ready", "overfarm_one"},
             "switch": {"stay", "swap_first", "catch", "sacrifice",
-                       "after_charge_first", "revealed_matchup"},
+                       "after_charge_first", "revealed_matchup", "belief_action"},
             "cmp_tie": {"a", "b"},
             "replacement": {"first", "typed_pressure", "revealed_matchup"},
         }
@@ -81,6 +81,8 @@ def policies(*, undercharge: bool = True) -> tuple[Policy, ...]:
 
     A downstream legal-action scheduler must skip an intent when its preconditions fail and
     must separately branch chance buffs, shields, catches and CMP events at the state level.
+    belief_action is an opt-in named policy. It is accepted by Policy and omitted here so
+    this product stays the declared shield/charge/farm/switch/CMP grid.
     """
     if type(undercharge) is not bool:
         raise ValueError("undercharge branch selection must be a boolean")

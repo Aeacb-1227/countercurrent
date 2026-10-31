@@ -248,6 +248,36 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--open-browser", result.stdout)
 
+    def test_android_launcher_uses_python3_when_python_is_absent(self):
+        import os
+        import shutil
+        import subprocess
+        import sys
+        script = Path(__file__).resolve().parents[1] / "scripts/start-android.sh"
+        with tempfile.TemporaryDirectory() as directory:
+            os.symlink(sys.executable, os.path.join(directory, "python3"))
+            os.symlink(shutil.which("dirname"), os.path.join(directory, "dirname"))
+            env = os.environ.copy()
+            env["PATH"] = directory
+            result = subprocess.run(["/bin/sh", str(script), "--help"], cwd=directory, env=env,
+                                    capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--open-browser", result.stdout)
+
+    def test_android_launcher_explains_a_missing_interpreter(self):
+        import os
+        import shutil
+        import subprocess
+        script = Path(__file__).resolve().parents[1] / "scripts/start-android.sh"
+        with tempfile.TemporaryDirectory() as directory:
+            os.symlink(shutil.which("dirname"), os.path.join(directory, "dirname"))
+            env = os.environ.copy()
+            env["PATH"] = directory
+            result = subprocess.run(["/bin/sh", str(script), "--help"], cwd=directory, env=env,
+                                    capture_output=True, text=True, timeout=20)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Python is missing", result.stdout)
+
     def test_android_opener_passes_url_as_an_argument(self):
         from countercurrent.app import open_dashboard
         with patch("countercurrent.app.shutil.which", return_value="/termux/termux-open-url"), \

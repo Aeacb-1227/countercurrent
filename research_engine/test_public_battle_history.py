@@ -151,6 +151,23 @@ class PublicHistoryTests(unittest.TestCase):
         self.assertEqual(new.winner, 'b')
         self.assertTrue(any('a:catch_guard_wait:' in e for e in new.events))
 
+    def test_move_costs_survive_after_the_recent_event_window_drops_them(self):
+        h = PublicHistory()
+        h.observe_active('a', ('normal',), (100, 100), 3, 0)
+        h.observe_fast('FAST', 1, 1)
+        h.observe_charge('CHARGE', 35, 1)
+        for turn in range(2, 80):
+            h.observe_fast('FAST', 1, turn)
+        snap = h.snapshot(79)
+        self.assertEqual(snap.members[0].fast_move_gains, (('FAST', 1),))
+        self.assertEqual(snap.members[0].charged_move_costs, (('CHARGE', 35),))
+        self.assertFalse(any(event.kind == 'charged' and event.detail[0] == 'CHARGE'
+                             for event in snap.recent_observations))
+        before = h.snapshot(79)
+        with self.assertRaises(ValueError):
+            h.observe_fast('FAST', 2, 80)
+        self.assertEqual(h.snapshot(79), before)
+
     def test_exporting_public_history_does_not_change_a_legacy_trajectory(self):
         a = SideState(tuple(member('a' + str(i), 100, 100) for i in range(3)), shields=0)
         b = SideState(tuple(member('b' + str(i), 100, 100) for i in range(3)), shields=0)

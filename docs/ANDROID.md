@@ -78,6 +78,7 @@ another port with `sh "$HOME/countercurrent-main/scripts/start-android.sh" --por
 - **Permission denied in Downloads:** grant Termux storage permission in Android
   Settings, then run `termux-setup-storage` again. Unzip into Termux's home as
   above; the app's private records do not belong in shared Downloads.
+- **python: command not found:** the launcher uses `python` when it is on PATH and otherwise `python3`. Install Termux's Python package if neither name exists. Python 3.12 or newer is required.
 - **Browser cannot connect:** restart the launcher in Termux. Android may stop a
   background process. The loopback address refers to the device running the
   server; a dashboard started in a ChatGPT workspace cannot be reached at that

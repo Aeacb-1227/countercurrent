@@ -31,11 +31,13 @@ if __package__:
     from .scenario_policy_battery import Policy
     from .charge_phases import active_allowlists
     from .observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_disguise_pressure, choose_catch_guard, choose_replacement, choose_matchup_replacement, choose_matchup_switch
+    from .opponent_belief import choose_belief_action
     from .public_battle_history import PublicHistory
 else:
     from scenario_policy_battery import Policy
     from charge_phases import active_allowlists
     from observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_disguise_pressure, choose_catch_guard, choose_replacement, choose_matchup_replacement, choose_matchup_switch
+    from opponent_belief import choose_belief_action
     from public_battle_history import PublicHistory
 if __package__:
     from .special_mechanics_state import (
@@ -221,7 +223,7 @@ def _policy_view(side: SideState, other: SideState, revealed_fast_type: str | No
                       revealed_fast_type if other.current.combatant.hp > 0 else None,
                       isinstance(other.current.special_state, MimikyuState)
                       and not other.current.special_state.busted and other.current.combatant.hp > 0,
-                      public_opponent)
+                      public_opponent, side.switch_clock)
 
 
 def _charged_choice(side: SideState, policy: Policy,
@@ -232,6 +234,16 @@ def _charged_choice(side: SideState, policy: Policy,
     ready = sorted((m for m in charged
                     if side.current.combatant.energy >= m.energy_cost),
                    key=lambda m: (m.energy_cost, m.move_id))
+    if policy.charge == 'belief_action':
+        if view is None or view.public_opponent is None:
+            raise ValueError('belief action requires an observable policy view')
+        decision = choose_belief_action(view, already_delayed=catch_delayed)
+        if decision.chosen.kind != 'throw':
+            return None
+        chosen = next((move for move in charged if move.move_id == decision.chosen.move_id), None)
+        if chosen is None or chosen.energy_cost > side.current.combatant.energy:
+            raise ValueError('belief throw is not an equipped allowed move')
+        return chosen
     if not ready:
         return None
     fast_gain = _fast(side).energy_gain
@@ -290,7 +302,9 @@ def _forced(side: SideState, policy: Policy | None = None,
 
 def _voluntary_target(side: SideState, other: SideState, policy: Policy,
                       other_policy: Policy, turns: int, view: PolicyView | None = None,
-                      other_charge_allowlists: tuple[tuple[str, ...], ...] | None = None) -> Optional[int]:
+                      other_charge_allowlists: tuple[tuple[str, ...], ...] | None = None,
+                      other_already_delayed: bool = False,
+                      other_prepared_view: PolicyView | None = None) -> Optional[int]:
     options = [i for i in side.remaining if i != side.active]
     if not options or side.switch_clock:
         return None
@@ -302,9 +316,11 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
         return options[0]
     if policy.switch == "catch" and _charged_choice(
             other, other_policy,
+            other_prepared_view if other_prepared_view is not None else
             _policy_view(other, side, charge_allowlists=other_charge_allowlists)
-            if other_policy.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard"} else None,
-            other_charge_allowlists[other.active] if other_charge_allowlists is not None else None) is not None:
+            if other_policy.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "belief_action"} else None,
+            other_charge_allowlists[other.active] if other_charge_allowlists is not None else None,
+            catch_delayed=other_already_delayed) is not None:
         return options[0]
     if policy.switch == "sacrifice" and side.shields == 0:
         return min(options, key=lambda i: side.members[i].combatant.hp)
@@ -516,7 +532,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     # Starting or queued moves are not observations. Even arbitrary initial
     # states begin with no knowledge of the opponent's equipped Fast Attack.
     seen_by_a, seen_by_b = {}, {}
-    track_public = public_observer is not None or any(p.charge == 'catch_guard' for p in (policy_a, policy_b))
+    track_public = public_observer is not None or any(
+        p.charge in {'catch_guard', 'belief_action'} for p in (policy_a, policy_b))
     history_a = PublicHistory() if track_public else None  # What A has seen of B.
     history_b = PublicHistory() if track_public else None
     delayed_a, delayed_b = set(), set()
@@ -596,10 +613,11 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         phase("ready")
         if state_observer is not None:
             state_observer(a, b, turns)
-        va = view_a() if policy_a.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard"} or policy_a.switch == "revealed_matchup" else None
-        vb = view_b() if policy_b.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard"} or policy_b.switch == "revealed_matchup" else None
-        key_a = (a.active, va.public_opponent.active_entry) if policy_a.charge == 'catch_guard' else None
-        key_b = (b.active, vb.public_opponent.active_entry) if policy_b.charge == 'catch_guard' else None
+        observable = {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "belief_action"}
+        va = view_a() if policy_a.charge in observable or policy_a.switch == "revealed_matchup" else None
+        vb = view_b() if policy_b.charge in observable or policy_b.switch == "revealed_matchup" else None
+        key_a = (a.active, va.public_opponent.active_entry) if policy_a.charge in {'catch_guard', 'belief_action'} else None
+        key_b = (b.active, vb.public_opponent.active_entry) if policy_b.charge in {'catch_guard', 'belief_action'} else None
         allowed_a, allowed_b = lists_a(), lists_b()
         ca = _charged_choice(a, policy_a, va, allowed_a[a.active]
                              if allowed_a is not None else None,
@@ -617,6 +635,33 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                                  if m.seen_index != view.public_opponent.active_seen_index
                                  and not m.fainted and m.hp_percent_range[1] <= 10)
                 events.append(f'{label}:catch_guard_wait:entry={key[1]}:known_catchers={known}:turn={turns}')
+        belief_switch_a = belief_switch_b = None
+        for side, policy, view, key, memory, label in (
+                (a, policy_a, va, key_a, delayed_a, 'a'),
+                (b, policy_b, vb, key_b, delayed_b, 'b')):
+            if policy.charge != 'belief_action' or side.pending_fast:
+                continue
+            decision = choose_belief_action(view, already_delayed=key in memory)
+            chosen = decision.chosen
+            if chosen.reason != 'continue_fast':
+                extra = ''
+                if chosen.move_id:
+                    extra += ':move=' + chosen.move_id
+                if chosen.switch_to is not None:
+                    extra += ':switch_to=' + str(chosen.switch_to)
+                events.append(
+                    f'{label}:belief_action:{chosen.kind}:reason={chosen.reason}'
+                    f':version={decision.schema_version}:catch={decision.belief.opponent_catch}'
+                    f':proven={len(decision.belief.proven_charged_move_ids)}:turn={turns}{extra}')
+            if chosen.kind == 'wait':
+                memory.add(key)
+            if chosen.kind in {'pivot', 'catch'}:
+                if side.switch_clock or chosen.switch_to not in side.remaining:
+                    raise ValueError('belief switch is not legal in the current battle state')
+                if label == 'a':
+                    belief_switch_a = chosen.switch_to
+                else:
+                    belief_switch_b = chosen.switch_to
         # Input errors affect commands, never game rules or hidden-information views.
         # Pending fast actions preserve a delayed intent across completion boundaries.
         if ea is not None and not a.pending_fast and not ea.charge(ca.move_id if ca else None, a.active, turns):
@@ -627,7 +672,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         # A catch is a declared attempt at the opponent's chosen throw boundary.
         # The switch changes the target before the committed throw resolves.
         if cb and not a.pending_fast and policy_a.switch == "catch":
-            ta = _voluntary_target(a, b, policy_a, policy_b, turns, va, lists_b())
+            ta = _voluntary_target(a, b, policy_a, policy_b, turns, va, lists_b(),
+                                   other_already_delayed=key_b in delayed_b, other_prepared_view=vb)
             if ea is not None and not ea.switch(ta, turns):
                 ta = None
             if ta is not None:
@@ -638,7 +684,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 caught_a = True
                 events.append(f"a:catch_attempt:{ta}")
         if ca and not b.pending_fast and policy_b.switch == "catch":
-            tb = _voluntary_target(b, a, policy_b, policy_a, turns, vb, lists_a())
+            tb = _voluntary_target(b, a, policy_b, policy_a, turns, vb, lists_a(),
+                                   other_already_delayed=key_a in delayed_a, other_prepared_view=va)
             if eb is not None and not eb.switch(tb, turns):
                 tb = None
             if tb is not None:
@@ -653,10 +700,16 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         # Non-oracle swaps are selected from each side's pre-resolution state,
         # independently of whether the opponent chose to throw. Own ready charge
         # still has priority over own voluntary swap under these policy rules.
-        ta = (_voluntary_target(a, b, policy_a, policy_b, turns, va, lists_b())
-              if ca is None and not a.pending_fast and policy_a.switch != "catch" else None)
-        tb = (_voluntary_target(b, a, policy_b, policy_a, turns, vb, lists_a())
-              if cb is None and not b.pending_fast and policy_b.switch != "catch" else None)
+        if policy_a.charge == 'belief_action':
+            ta = belief_switch_a if ca is None and not a.pending_fast else None
+        else:
+            ta = (_voluntary_target(a, b, policy_a, policy_b, turns, va, lists_b())
+                  if ca is None and not a.pending_fast and policy_a.switch != "catch" else None)
+        if policy_b.charge == 'belief_action':
+            tb = belief_switch_b if cb is None and not b.pending_fast else None
+        else:
+            tb = (_voluntary_target(b, a, policy_b, policy_a, turns, vb, lists_a())
+                  if cb is None and not b.pending_fast and policy_b.switch != "catch" else None)
         if ea is not None and not ea.switch(ta, turns):
             ta = None
         if eb is not None and not eb.switch(tb, turns):

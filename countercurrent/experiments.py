@@ -51,6 +51,8 @@ POLICIES = {
     "bank_for_coverage_preserve": Policy("preserve", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
     "catch_guard_protect": Policy("protect", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
     "catch_guard_preserve": Policy("preserve", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "belief_action_protect": Policy("protect", "belief_action", "throw_ready", "belief_action", False, "a", "typed_pressure"),
+    "belief_action_preserve": Policy("preserve", "belief_action", "throw_ready", "belief_action", False, "a", "typed_pressure"),
 }
 _LOADED_ENGINE_SHA256 = engine_fingerprint()
 
@@ -921,6 +923,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                    "Named policies are sensitivity hypotheses, not calibrated human frequencies.",
                    "All-subsets mode selects one static move-use commitment across the complete battery. Shield-phase mode adds one shielded subset and one open subset per member, still as one battery-wide commitment. Bait counts, catches, farms, endgames and optimal human play remain unsearched. Full-equipment mode preserves fixed-policy behavior.",
                    "Typed-pressure, coverage-banking and revealed-matchup policies remain baselines. Optional catch guards use versioned public HP/reveal history and inferred energy/cooldown ranges for one bounded delay. No calibrated human catch probabilities or full contingent game-tree lookahead.",
+                   "Optional belief_action_protect and belief_action_preserve score throw, wait, farm, catch and pivot from a version-1 public-history belief. They run only when requested. Uncertain energy, unseen moves and unseen backline species stay unknown. No human probability or strategic ranking is claimed.",
                    "Reference IVs and selected scenario moves are explicit assumptions; hidden teams are not inferred.",
                    "Search is bounded; coverage and unsupported forms are reported. No optimality claim.",
                    "2026 real-game trajectory parity remains unverified.",
