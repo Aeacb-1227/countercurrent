@@ -27,6 +27,7 @@ from .rulesets import (preflight_own_forms, eligibility_mode, filter_pool, requi
 from .strategy_space import battle_charge_moves, charge_masks, mask_json, strategy_mode
 from .special_adapters import SUPPORTED_ENTRY_FORMS, special_state
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
+from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from research_engine.ordinary_team_battle import Member, SideState, run_battle
 from research_engine.scenario_policy_battery import Policy
 
@@ -207,10 +208,10 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
         mega_move = Move.from_gm(catalog.moves[p['extraChargedMoves'][0]])
         if not mega_move.is_mega_move or not mega_move.is_charged or mega_move.damage_method:
             raise SpecialMechanicRequired("Unverified Mega extra attack mechanics")
-        # PvPoke conformance: Mega Levels 1/2/3/4 apply x1.0/x1.1/x1.2/x1.3.
+        # PvPoke DamageCalculator.MEGA_BONUS[level - 1], not binary64 1.1/1.2/1.3.
         # The pinned source's automatic Mega reference is Level 3.
         resolved_mega_level = build.mega_level if build.mega_level is not None else 3
-        multiplier = 1 + .1 * (resolved_mega_level - 1)
+        multiplier = MEGA_BONUS[resolved_mega_level - 1]
         charged += (mega_move,)
     if not fast.is_fast or any(not m.is_charged for m in charged):
         raise SpecialMechanicRequired("Selected source slots have no ordinary fast/charged energy route")
