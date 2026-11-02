@@ -150,6 +150,20 @@ class SurvivalForecastTests(unittest.TestCase):
         self.assertIsNone(result.hp_loss_upper)
         self.assertFalse(result.survives_bound)
 
+    def test_deliberate_undercharge_does_not_inherit_a_full_power_ko(self):
+        charge = replace(CHEAP, power=80)
+        view = fixture(enemy_hp=(40, 41), own_charged=(charge, NUKE),
+                       own_fast=replace(FAST, power=0))
+        self.assertEqual(analyze_survival(view, protect=False).reason, 'ready_knockout')
+        own = replace(view.own[0], charge_multiplier=.5)
+        half = replace(view, own=(own,))
+        self.assertFalse(outgoing_bounds(half, charge).unshielded_knockout_guaranteed)
+        self.assertNotEqual(analyze_survival(half, protect=False).reason, 'ready_knockout')
+        self.assertEqual(outgoing_bounds(view, own.fast), outgoing_bounds(half, own.fast))
+        a, b = team('a', own=True, hp=100, energy=30), team('b', own=False, hp=100, energy=0)
+        projected = _policy_view(a, b, own_charge_multiplier=.5)
+        self.assertEqual(projected.own[0].charge_multiplier, .5)
+
     def test_disguise_and_its_defense_drop_are_part_of_the_wait(self):
         view = fixture(own_hp=200, enemy_energy=100,
                        fast=replace(ENEMY_FAST, power=20, turns=1),

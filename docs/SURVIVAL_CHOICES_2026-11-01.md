@@ -23,7 +23,8 @@ their original batteries. Changed batteries require a new search history.
 ## Information and source envelopes
 
 The view contains exact **own** stats/HP/energy/equipment/shields/Disguise and
-public opponent typing, rounded HP, shields, first-sighting moves, energy and
+the intended full/undercharged multiplier, and public opponent typing,
+rounded HP, shields, first-sighting moves, energy and
 stage intervals. Only the visible species' source options enter it. No opposing
 build, exact HP/IVs/stats/energy, hidden bench, pending phase or chosen input is
 available to the chooser.

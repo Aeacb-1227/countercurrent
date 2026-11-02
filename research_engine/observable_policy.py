@@ -31,6 +31,7 @@ class OwnMember:
     mega_move_multiplier: float = 1.0
     combatant: Combatant | None = None  # Own exact stats only.
     disguise_intact: bool = False
+    charge_multiplier: float = 1.0
 
 
 @dataclass(frozen=True)

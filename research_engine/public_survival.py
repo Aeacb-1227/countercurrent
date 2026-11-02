@@ -198,6 +198,7 @@ def outgoing_bounds(view, move):
                            defense, options.max_hp_range[1], options.max_hp_range[1],
                            defense_stage=stage, shadow=options.shadow)
         values.append(ordinary_damage(own.combatant, target, move,
+            charge_multiplier=own.charge_multiplier if move.is_charged else 1.0,
             mega_move_multiplier=own.mega_move_multiplier if move.is_mega_move else None))
     if move.is_charged and view.opponent_disguise_intact:
         values = [1, 1]

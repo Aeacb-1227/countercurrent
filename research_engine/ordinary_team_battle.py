@@ -201,7 +201,8 @@ def _oracle_assumptions(policy_a: Policy, policy_b: Policy) -> tuple[str, ...]:
 
 def _policy_view(side: SideState, other: SideState, revealed_fast_type: str | None = None,
                  charge_allowlists: tuple[tuple[str, ...], ...] | None = None,
-                 public_opponent=None, public_moves=None, public_combat=None) -> PolicyView:
+                 public_opponent=None, public_moves=None, public_combat=None,
+                 own_charge_multiplier=1.0) -> PolicyView:
     # Legacy views contain current visible typing, shields and observed fast
     # type. Optional history adds only public bars/reveals and inferred ranges;
     # no exact opposing HP/IVs/energy, hidden loadout, bench or intent crosses.
@@ -222,7 +223,8 @@ def _policy_view(side: SideState, other: SideState, revealed_fast_type: str | No
                                      m.combatant.max_hp, m.combatant.energy,
                                      _fast(replace(side, active=i)), charges(m, i),
                                      m.mega_move_multiplier or 1.0, m.combatant,
-                                     isinstance(m.special_state, MimikyuState) and not m.special_state.busted)
+                                     isinstance(m.special_state, MimikyuState) and not m.special_state.busted,
+                                     own_charge_multiplier)
                       for i, m in enumerate(side.members)),
                       side.active,
                       other.current.combatant.types if other.current.combatant.hp > 0 else None,
@@ -602,11 +604,13 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
 
     def view_a():
         return _policy_view(a, b, seen_by_a.get(b.current.combatant.species_id), lists_a(),
-                            history_a.snapshot(turns) if history_a else None, public_moves, public_combat)
+                            history_a.snapshot(turns) if history_a else None, public_moves, public_combat,
+                            .5 if policy_a.undercharge else 1.0)
 
     def view_b():
         return _policy_view(b, a, seen_by_b.get(a.current.combatant.species_id), lists_b(),
-                            history_b.snapshot(turns) if history_b else None, public_moves, public_combat)
+                            history_b.snapshot(turns) if history_b else None, public_moves, public_combat,
+                            .5 if policy_b.undercharge else 1.0)
 
     def observe_completed_fast():
         if a.current.combatant.hp > 0 and b.current.combatant.hp > 0:
