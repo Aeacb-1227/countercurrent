@@ -89,6 +89,15 @@ inferred ranges to test a bounded delay against a low-HP sacrifice. Existing
 baselines remain available; learned human likelihoods and full game-tree
 planning remain unfinished.
 
+The optional [public-energy endgame comparison](docs/PUBLIC_ENERGY_ENDGAME_2026-10-30.md)
+checks whether an opposing charge could become affordable during a catch delay.
+It can throw a ready alternative instead of banking through a possible charge
+race. Public energy, source uncertainty and negative counterexamples remain
+explicit. The [survival-aware decision path](docs/SURVIVAL_CHOICES_2026-11-01.md)
+now compares ready throws, complete coverage waits and fast finishes using
+public damage/stat bounds. It is conditional on the visible opponent staying;
+adaptive countersearch, optimal play and human/game validation remain open.
+
 ## What works today
 
 - [Multi-round full-team optimization](docs/ADAPTIVE_SEARCH.md) in the dashboard:
@@ -163,8 +172,9 @@ explicit assumptions; personal skill and human error rates are not inferred.
 
 [Coverage-banking hypotheses](docs/COVERAGE_BANKING.md) can wait for a better
 reachable attack using own energy/equipment and public opponent typing/shields.
-They are optional matched-battery alternatives; survival and endgame lookahead
-remain unfinished.
+They remain comparison baselines alongside the completed bounded
+[survival-aware throw/bank/farm path](docs/SURVIVAL_CHOICES_2026-11-01.md).
+Full-team contingent optimization remains unfinished.
 
 For an explicitly supplied ready collection, [current-specimen search](docs/READY_COLLECTION.md)
 evaluates actual equipped moves, IVs, CP and effective levels directly. It

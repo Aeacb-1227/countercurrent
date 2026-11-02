@@ -9,13 +9,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 if __package__:
     from .public_battle_history import PublicSnapshot, catch_candidates
+    from .public_energy import PublicMoveOptions
 else:
     from public_battle_history import PublicSnapshot, catch_candidates
+    from public_energy import PublicMoveOptions
 
 if __package__:
-    from .battle_state_core import ENERGY_CAP, Move, STAB, type_effectiveness
+    from .battle_state_core import ENERGY_CAP, Combatant, Move, STAB, type_effectiveness
 else:
-    from battle_state_core import ENERGY_CAP, Move, STAB, type_effectiveness
+    from battle_state_core import ENERGY_CAP, Combatant, Move, STAB, type_effectiveness
 
 
 @dataclass(frozen=True)
@@ -27,6 +29,9 @@ class OwnMember:
     fast: Move
     charged: tuple[Move, ...]
     mega_move_multiplier: float = 1.0
+    combatant: Combatant | None = None  # Own exact stats only.
+    disguise_intact: bool = False
+    charge_multiplier: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -38,6 +43,9 @@ class PolicyView:
     opponent_fast_type: str | None = None
     opponent_disguise_intact: bool = False
     public_opponent: PublicSnapshot | None = None
+    opponent_move_options: PublicMoveOptions | None = None
+    opponent_combat_options: object = None
+    own_shields: int = 0
 
 
 def typed_power(member: OwnMember, move: Move, types: tuple[str, ...]) -> float:

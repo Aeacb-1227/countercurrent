@@ -28,6 +28,7 @@ from .rulesets import (preflight_own_forms, eligibility_mode, filter_pool, requi
 from .strategy_space import (battle_charge_moves, charge_masks, describe_commitment, mask_json,
                             strategy_mode)
 from .special_adapters import SUPPORTED_ENTRY_FORMS, special_state
+from .public_knowledge import public_move_options, public_combat_options
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from research_engine.ordinary_team_battle import Member, SideState, run_battle
@@ -35,6 +36,8 @@ from research_engine.scenario_policy_battery import Policy
 
 
 POLICIES = {
+    "survival_protect": Policy("protect", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "survival_preserve": Policy("preserve", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
     "protect_cheap": Policy("protect", "cheap", "throw_ready", "stay", False, "a"),
     "preserve_expensive": Policy("preserve", "expensive", "throw_ready", "stay", False, "a"),
     "bank_then_throw": Policy("protect", "expensive", "overfarm_one", "stay", False, "a"),
@@ -51,6 +54,8 @@ POLICIES = {
     "bank_for_coverage_preserve": Policy("preserve", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
     "catch_guard_protect": Policy("protect", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
     "catch_guard_preserve": Policy("preserve", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "public_endgame_protect": Policy("protect", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "public_endgame_preserve": Policy("preserve", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),
 }
 _LOADED_ENGINE_SHA256 = engine_fingerprint()
 
@@ -695,10 +700,26 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
         raise ValueError('charge allowlists and shield-phase commitments cannot be combined')
     try:
         a, b = make_side(catalog, own, cpms, ruleset=ruleset), make_side(catalog, opponent, cpms, ruleset=ruleset)
+        knowledge = None
+        if any(POLICIES[p].charge in {'public_endgame', 'survival'} for p in (pa, pb)):
+            knowledge = {}
+            for species_id in {build.species_id for build in (*own, *opponent)}:
+                options = public_move_options(catalog, species_id)
+                if options is not None:
+                    knowledge[species_id] = options
+        combat_knowledge = None
+        if any(POLICIES[p].charge == 'survival' for p in (pa, pb)):
+            effective_rules = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
+            combat_knowledge = {}
+            for species_id in {build.species_id for build in (*own, *opponent)}:
+                options = public_combat_options(catalog, species_id, cpms, effective_rules)
+                if options is not None:
+                    combat_knowledge[species_id] = options
         trace = run_battle(a, b, replace(POLICIES[pa], cmp_tie=tie), POLICIES[pb],
                            chance_seed=seed, max_turns=cap, execution_a=execution_profile,
                            execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
-                           charge_phases_a=charge_phases)
+                           charge_phases_a=charge_phases, public_moves=knowledge,
+                           public_combat=combat_knowledge, fresh_battle=True)
     except SpecialMechanicRequired as exc:
         return {"status": "unsupported", "reason": str(exc), "utility": None,
                 "events": [], "eligible_for_strategic_ranking": False}
@@ -921,6 +942,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                    "Named policies are sensitivity hypotheses, not calibrated human frequencies.",
                    "All-subsets mode selects one static move-use commitment across the complete battery. Shield-phase mode adds one shielded subset and one open subset per member, still as one battery-wide commitment. Bait counts, catches, farms, endgames and optimal human play remain unsearched. Full-equipment mode preserves fixed-policy behavior.",
                    "Typed-pressure, coverage-banking and revealed-matchup policies remain baselines. Optional catch guards use versioned public HP/reveal history and inferred energy/cooldown ranges for one bounded delay. No calibrated human catch probabilities or full contingent game-tree lookahead.",
+                   "Survival policies compare whole coverage waits, ready throws and fast finishes using source-wide public stat/damage bounds, energy, shields, stages, Disguise and possible losing CMP. Forecasts assume the visible opponent stays; unknown facts or computation limits do not certify safety. No hidden opposing build or intent is used.",
                    "Reference IVs and selected scenario moves are explicit assumptions; hidden teams are not inferred.",
                    "Search is bounded; coverage and unsupported forms are reported. No optimality claim.",
                    "2026 real-game trajectory parity remains unverified.",

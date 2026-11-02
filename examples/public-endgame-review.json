@@ -1,0 +1,80 @@
+{
+  "mode": "review",
+  "format_id": "great-public-endgame-hypothesis",
+  "team": [
+    {
+      "species_id": "quagsire",
+      "fast_move": "MUD_SHOT",
+      "charged_moves": [
+        "AQUA_TAIL",
+        "STONE_EDGE"
+      ]
+    },
+    {
+      "species_id": "melmetal",
+      "fast_move": "THUNDER_SHOCK",
+      "charged_moves": [
+        "ROCK_SLIDE",
+        "SUPER_POWER"
+      ]
+    },
+    {
+      "species_id": "altaria",
+      "fast_move": "DRAGON_BREATH",
+      "charged_moves": [
+        "SKY_ATTACK",
+        "DRAGON_PULSE"
+      ]
+    }
+  ],
+  "max_candidates": 1,
+  "search_seed": 0,
+  "scenarios": [
+    {
+      "id": "fictional-mirror",
+      "basis": "hypothesis",
+      "team": [
+        {
+          "species_id": "quagsire",
+          "fast_move": "MUD_SHOT",
+          "charged_moves": [
+            "AQUA_TAIL",
+            "STONE_EDGE"
+          ]
+        },
+        {
+          "species_id": "melmetal",
+          "fast_move": "THUNDER_SHOCK",
+          "charged_moves": [
+            "ROCK_SLIDE",
+            "SUPER_POWER"
+          ]
+        },
+        {
+          "species_id": "altaria",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "SKY_ATTACK",
+            "DRAGON_PULSE"
+          ]
+        }
+      ]
+    }
+  ],
+  "own_policies": [
+    "typed_pressure_protect",
+    "bank_for_coverage_protect",
+    "catch_guard_protect",
+    "public_endgame_protect"
+  ],
+  "opponent_policies": [
+    "protect_cheap",
+    "preserve_expensive",
+    "public_endgame_preserve"
+  ],
+  "seeds": [
+    0,
+    1
+  ],
+  "alternatives": []
+}

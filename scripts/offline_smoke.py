@@ -21,6 +21,8 @@ def main():
             ['countercurrent.scenario_ensemble', '--request', 'examples/opponent-evidence-hypothesis.json'],
             ['countercurrent.run_search', '--request', 'examples/review.json', '--holdout', 'examples/holdout.json',
              '--output-dir', str(root / 'saved'), '--db', str(root / 'cache.sqlite3')],
+            ['countercurrent.run_search', '--request', 'examples/public-endgame-review.json',
+             '--output-dir', str(root / 'public-endgame'), '--db', str(root / 'cache.sqlite3')],
             ['countercurrent.run_search', '--request', 'examples/joint-charge-review.json', '--holdout', 'examples/holdout.json',
              '--output-dir', str(root / 'joint'), '--db', str(root / 'cache.sqlite3')],
             ['countercurrent.execution_sensitivity', '--discovery', str(root / 'joint/report.json'),
@@ -29,6 +31,8 @@ def main():
             ['countercurrent.execution_sensitivity', '--discovery', str(root / 'saved/report.json'),
              '--request', 'examples/execution-hypothesis.json', '--output-dir', str(root / 'execution'),
              '--db', str(root / 'cache.sqlite3')],
+            ['countercurrent.run_search', '--request', 'examples/survival-review.json',
+             '--output-dir', str(root / 'survival'), '--db', str(root / 'cache.sqlite3')],
             ['countercurrent.charge_strategy', '--request', 'examples/charge-strategy-hypothesis.json',
              '--output-dir', str(root / 'charge-strategy'), '--db', str(root / 'cache.sqlite3')],
             ['countercurrent.ready_collection', '--request', 'examples/ready-collection-hypothesis.json',
@@ -44,7 +48,7 @@ def main():
             print('Passed ' + args[0])
         if json.loads((root / 'roster-export.json').read_text()) != json.loads((root / 'roster-restored.json').read_text()):
             raise ValueError('Workspace export/import changed roster facts')
-        for name in ('saved', 'execution', 'charge-strategy', 'ready', 'joint', 'joint-execution'):
+        for name in ('saved', 'public-endgame', 'survival', 'execution', 'charge-strategy', 'ready', 'joint', 'joint-execution'):
             manifest = json.loads((root / name / 'manifest.json').read_text())
             if manifest['state'] != 'complete':
                 raise ValueError(name + ' did not reach complete state')

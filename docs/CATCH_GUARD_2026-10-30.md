@@ -15,8 +15,10 @@ opposing HP/stats/energy, unseen equipment and queued choices never enter them.
 The experimental observer assumes it recognizes a Fast Attack when it completes
 and a Charged Attack when it is revealed. This is a declared observation profile,
 not an implemented video reader or a calibrated model of human counting errors.
-HP bars are rounded to one-percentage-point ranges. Initial opposing energy is
-unknown in [0, 100]; observed gains/spending narrow that range. A completed
+HP bars are rounded to one-percentage-point ranges. Arbitrary-state observers
+start opposing energy unknown in [0, 100]. The later [public-energy increment](PUBLIC_ENERGY_ENDGAME_2026-10-30.md)
+lets the shared fresh-battle scorer explicitly declare zero initial energy;
+observed gains/spending update the declared range. A completed
 charge proves sufficient pre-throw energy; it never reveals future equipment.
 
 The initial switch cooldown is unknown in [0, 90] turns and shrinks as the
@@ -91,6 +93,7 @@ advantage or a calibrated likelihood of catching.
 
 Saved-adapter/cache, frozen-policy and zero-error execution tests retain the
 new policy and identical deterministic trajectories. Existing policies remain
-available. The next increment should compare throw/wait/farm options across
-feasible energy and opponent-action branches, using independent decision data
-before assigning a numerical probability to "most likely."
+available. The later [public-energy increment](PUBLIC_ENERGY_ENDGAME_2026-10-30.md) adds
+source-wide charge feasibility before one-fast catch delay or coverage banking.
+Damage/survival hypotheses, broader throw/wait/farm/switch counterplay and
+independent decision data remain necessary before a "most likely" claim.

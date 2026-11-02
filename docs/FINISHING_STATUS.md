@@ -1,3 +1,5 @@
+**November 1 survival decision completion:** The bounded [public survival-aware throw/bank/farm path](SURVIVAL_CHOICES_2026-11-01.md) is complete through the shared Python/CLI/API scorer, source-wide IV/level envelopes, public stage history, feasible action sequences, whole-bank/fast-finish/CMP checks and frozen downstream workflows. Missing facts or computation exhaustion remain unknown. Three-member fixtures show both a repaired lethal bank and a conservative wrong read that loses. This closes that bounded software capability; visible-opponent switching/countersearch, broader contingent plans and independent game/human validation remain open.
+
 **October 30 implementation update:** Mega extra attacks and move-use replay are integrated across the supported Mega formats (PR #96). [Public battle history and optional catch guards](CATCH_GUARD_2026-10-30.md) now enter the shared full-team scorer, agent examples and frozen/execution workflows. The first guard is a bounded one-fast-delay hypothesis with explicit negative controls; full survival/game-tree planning and empirical human calibration remain unfinished. Preserve the existing policy baselines and continue that work before claiming a learned opponent predictor. Older dated details below describe their checkpoints.
 
 # What remains before the planned engine is complete
@@ -19,8 +21,9 @@ queried without battles. Scores never remove untested species/combinations.
 
 The [coverage-banking hypotheses](COVERAGE_BANKING.md) choose reachable future
 charged targets using own energy/moves and public typing/shields. Existing
-policies remain available. Full survival/opponent-state/endgame lookahead,
-contingent strategies and calibration are still unfinished.
+policies remain available. The bounded [survival-aware path](SURVIVAL_CHOICES_2026-11-01.md)
+now compares complete waits and fast finishes against the visible opponent.
+Full-team contingent strategies, adaptive counterplay and calibration remain unfinished.
 
 The [ready-specimen workflow](READY_COLLECTION.md) searches explicitly supplied
 current equipment/IV/CP/level profiles directly with the shared evaluator. It

@@ -1,3 +1,22 @@
+# November 1: survival-aware throw/bank/farm path completed
+
+The shared scorer exposes `survival_protect` / `survival_preserve`, using public
+source stat/damage envelopes and incoming action sequences to compare ready
+throws, the whole coverage wait, fast finishes and a bounded catch delay. All
+earlier policies remain; a separate open-search preset adds both new policies.
+
+Read [completed scope, runnable example and acceptance](docs/SURVIVAL_CHOICES_2026-11-01.md).
+The visible-opponent-stays bound includes unknown fast phases, energy costs,
+shields, stage effects, Disguise and possible losing CMP. Missing facts or
+computational exhaustion remain unknown. Controlled full-team cases show both
+a repaired lethal bank and a conservative wrong read that still loses. Morpeko
+public history now records actual Dark Aura Wheel when it resolves.
+
+This completes the bounded survival decision software path, not adaptive
+countersearch, optimal human play or independent game/human validation. PR #101
+records the reconciled implementation and final checks; #110's wrong-button
+work and #107's belief work remain separate. Changed batteries need a new history.
+
 # Shield-phase charged-move commitments
 
 `charge_strategy_mode: shield_phases` ranks a build by one battery-wide pair of
