@@ -15,9 +15,9 @@ else:
     from public_energy import PublicMoveOptions
 
 if __package__:
-    from .battle_state_core import ENERGY_CAP, Move, STAB, type_effectiveness
+    from .battle_state_core import ENERGY_CAP, Combatant, Move, STAB, type_effectiveness
 else:
-    from battle_state_core import ENERGY_CAP, Move, STAB, type_effectiveness
+    from battle_state_core import ENERGY_CAP, Combatant, Move, STAB, type_effectiveness
 
 
 @dataclass(frozen=True)
@@ -29,6 +29,8 @@ class OwnMember:
     fast: Move
     charged: tuple[Move, ...]
     mega_move_multiplier: float = 1.0
+    combatant: Combatant | None = None  # Own exact stats only.
+    disguise_intact: bool = False
 
 
 @dataclass(frozen=True)
@@ -41,6 +43,8 @@ class PolicyView:
     opponent_disguise_intact: bool = False
     public_opponent: PublicSnapshot | None = None
     opponent_move_options: PublicMoveOptions | None = None
+    opponent_combat_options: object = None
+    own_shields: int = 0
 
 
 def typed_power(member: OwnMember, move: Move, types: tuple[str, ...]) -> float:

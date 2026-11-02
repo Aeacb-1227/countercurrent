@@ -1,12 +1,32 @@
-# October 30 public-energy endgame checkpoint
+# November 1: survival-aware throw/bank/farm path completed
 
-Implementation [4e4a5ef](https://github.com/Aeacb-1227/countercurrent/commit/4e4a5efab1817a1ad5f54fe03b0cfafda3dc7dfd) after PR #100 adds optional `public_endgame_protect` / `public_endgame_preserve` policies to the shared scorer. They compare coverage banking and one-fast catch delay against every source-declared possible opposing charge, using public energy and conservative fast-phase bounds. Fresh battle starts explicitly know zero initial energy; arbitrary-state observations retain uncertainty. Earlier policies and ordinary agent batteries remain available unchanged.
+The shared scorer exposes `survival_protect` / `survival_preserve`, using public
+source stat/damage envelopes and incoming action sequences to compare ready
+throws, the whole coverage wait, fast finishes and a bounded catch delay. All
+earlier policies remain; a separate open-search preset adds both new policies.
 
-Read [the implementation, acceptance cases and next work](docs/PUBLIC_ENERGY_ENDGAME_2026-10-30.md). Controlled full-team fixtures show a catch avoided, a charge-race loss repaired and a conservative wrong read that still loses. Saved/cache, static commitments and frozen/execution replay are checked. This is not a learned human predictor or a damage/survival model. Continue explicit damage/stat/CMP hypotheses and bounded contingent throw/farm/wait/switch counterplay; source review #99 and independent game/device acceptance remain open.
+Read [completed scope, runnable example and acceptance](docs/SURVIVAL_CHOICES_2026-11-01.md).
+The visible-opponent-stays bound includes unknown fast phases, energy costs,
+shields, stage effects, Disguise and possible losing CMP. Missing facts or
+computational exhaustion remain unknown. Controlled full-team cases show both
+a repaired lethal bank and a conservative wrong read that still loses. Morpeko
+public history now records actual Dark Aura Wheel when it resolves.
 
-Verified locally: 712 core, 224 research and 19 frontend tests (955 total), JavaScript syntax and 12 bundled offline commands. A fictional saved comparison resolved all 48 cells; all four own policies tied there. Exact source/run fingerprints and negative controls are in the checkpoint.
+This completes the bounded survival decision software path, not adaptive
+countersearch, optimal human play or independent game/human validation. PR #101
+records the reconciled implementation and final checks; #110's wrong-button
+work and #107's belief work remain separate. Changed batteries need a new history.
 
-Earlier checkpoints follow.
+# Shield-phase charged-move commitments
+
+`charge_strategy_mode: shield_phases` ranks a build by one battery-wide pair of
+move subsets: moves usable while public shields, intact Disguise, or no living
+target remain, and moves usable otherwise. Static subsets stay inside that
+space, so the selected lower bound cannot fall below them merely because a
+fixed policy throws an added move. `full_equipment` remains the default and can
+still show that loss. Bait counts, per-opponent plans, catches, farms, endgames,
+damage forecasts, and optimal human play are not searched. See
+[joint charge search](docs/JOINT_CHARGE_SEARCH.md).
 
 # October 30 public-history and catch-policy checkpoint
 
@@ -522,7 +542,7 @@ Always refresh main, CI and open issues before more work.
 - [Phase trace comparator](docs/PHASE_TRACE_PARITY.md): capture all six simulated
   Pokémon/energy/shield/switch states and report deviations from reference
   trajectories, but no independent game-footage parity yet
-- [Trait Explorer](docs/TRAIT_TAXONOMY.md): all 1,751 pinned source forms,
+- [Trait Explorer](docs/TRAIT_TAXONOMY.md): all 1,752 pinned source forms,
   separate move-independent species traits from exact-moveset energy/debuff/
   coverage traits, near misses, revision- and query-bound paging and
   honest bounded partial searches rather than arbitrary rank cutoffs
@@ -705,8 +725,9 @@ or claim that a roster subset is the user's whole collection.
 
 ## What exists, as of this handoff
 
-- Pinned PvPoke October 4, 2026 Game Master: **1,751 Pokémon/form records,
-  352 moves**. Versioned CPM table, source integrity audit,
+- Pinned PvPoke Game Master timestamped 2026-10-29 05:02:09, reviewed
+  2026-10-31: **1,752 Pokémon/form records, 354 moves**. The October 12
+  Zoroark pin is the recorded predecessor. Versioned CPM table, source integrity audit,
   source/rules diff reporting, scheduled GitHub review issues.
   The separate pinned CPM-source JavaScript blob is also monitored for
   review-only provenance changes, not automatic multiplier promotion.

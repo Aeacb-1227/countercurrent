@@ -218,7 +218,7 @@ class TraitIndexTests(unittest.TestCase):
         })
         self.assertTrue(out["has_more_matching_results"])
         self.assertEqual(out["page_size"], 5)
-        self.assertEqual(out["all_source_species_form_entries"], 1751)
+        self.assertEqual(out["all_source_species_form_entries"], 1752)
         self.assertFalse(out["owned_collection_consulted"])
         self.assertFalse(out["live_legality_independently_verified"])
         self.assertEqual(out["strategic_rankings"], [])

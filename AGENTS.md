@@ -81,8 +81,12 @@ full equipped team, restricted move-use comparator, exhaustive nonempty masks
 and fixed-policy paired changes. Every strategy is retained; one commitment
 is selected across the complete battery. A fixed-policy loss after adding a
 move does not prove weaker optimal equipment. Native searches can set `charge_strategy_mode: all_subsets` to jointly select
-static move-use masks and named policies with team candidates. Budgets include
-all strategies, and holdout/execution freeze the selected commitment. See
+static move-use masks and named policies with team candidates. `shield_phases`
+adds one shielded subset and one open subset per member; it still selects one
+commitment for the whole battery and does not search bait counts or optimal
+human play. The default `full_equipment` score can still fall when a second
+charged move is added. Budgets include all strategies, and holdout/execution
+freeze the selected commitment. See
 [docs/JOINT_CHARGE_SEARCH.md](docs/JOINT_CHARGE_SEARCH.md). Finite-policy exactness
 is not optimal human play.
 
@@ -108,4 +112,4 @@ or live legality beyond the supplied facts.
 
 For catch/endgame work, read [the public-history guard scope](docs/CATCH_GUARD_2026-10-30.md). Optional `catch_guard_protect` / `catch_guard_preserve` can be compared alongside prior policies; current agent examples retain the baselines and include the guard. Keep the whole declared battery and selected policy frozen downstream. The guard uses public observation history and inferred ranges, not hidden throw intentions or a calibrated human likelihood. A changed example policy battery requires a new search history.
 
-Optional `public_endgame_protect` / `public_endgame_preserve` add source-wide charge-feasibility checks before a catch delay or continued coverage banking. Read [the energy-window checkpoint](docs/PUBLIC_ENERGY_ENDGAME_2026-10-30.md) and use `examples/public-endgame-review.json` for a fictional comparison retaining prior policies. Fresh battles explicitly declare zero initial energy; arbitrary-state/partial observations remain unknown. Feasible charges are hypotheses, not throw probabilities or lethal forecasts. Ordinary agent batteries are unchanged. Next: damage/survival/CMP hypotheses and bounded throw/farm/wait/switch counterplay, retaining negative controls.
+Optional `public_endgame_protect` / `public_endgame_preserve` retain source-wide charge-feasibility comparisons. The completed bounded survival path adds `survival_protect` / `survival_preserve`; read [its scope and acceptance](docs/SURVIVAL_CHOICES_2026-11-01.md) and reproduce `examples/survival-review.json`. Source-wide IV/level/damage bounds, energy, shields, stages, Disguise and possible losing CMP govern whole-bank waits and fast finishes. No hidden opposing build or intent enters the chooser. Forecasts assume the visible opponent stays; missing facts or state/horizon limits remain unknown. Use `examples/agent-survival-open.json` for a single-pass open search adding both alongside every earlier policy and opponent; quick/standard/broad budgets fit without dropping cells. Established three-round agent examples retain their original batteries. Changed batteries need a new search history. Preserve frozen commitments and negative controls; no human probabilities or full-team optimality claim.

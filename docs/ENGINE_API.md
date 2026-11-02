@@ -10,7 +10,7 @@ python -m countercurrent.run_search --capabilities
 
 Python: `countercurrent.engine_contract.capabilities(catalog)`. HTTP: authenticated `GET /api/capabilities`. This performs no battles and does not create a cache or run directory.
 
-Capabilities include request versions/kinds, policy IDs, catalog counts, dependency hashes, the supported 1500-CP adapter, maximum reference level, delivery/collection features and evidence gates. A catalog form can be present without a supported state adapter or verified live legality. Format labels do not enable new leagues or certify cups.
+Capabilities include request versions/kinds, policy IDs, catalog counts, dependency hashes, the supported 1500-CP adapter, maximum reference level, delivery/collection features and evidence gates. A catalog form can be present without a supported state adapter or verified live legality. Format labels do not enable new leagues or certify cups. Default search eligibility is `source_released`: the pinned PvPoke `released` boolean, cited on the ruleset manifest. See [source-declared release filter](RELEASE_LEGALITY.md).
 
 ## A versioned request
 
@@ -155,4 +155,4 @@ Every cached/fresh cell validates 0/0.5/1 utility, terminal reason/winner/HP con
 
 ## Public-energy endgame policies
 
-`public_endgame_protect` and `public_endgame_preserve` are optional named policies through the shared scorer. The version-1 request envelope is unchanged. They compare source-wide opposing charge feasibility against a one-fast delay, preserve missing source/energy uncertainty and save versioned decision reasons in battle events. Fresh full battles explicitly know initial zero energy; arbitrary-state observations keep unknown initial energy. Joint move-use commitments, frozen holdout and execution replay preserve the chosen policy. See [scope and fictional reproduction](PUBLIC_ENERGY_ENDGAME_2026-10-30.md); damage/survival forecasting, human probabilities and general contingent lookahead remain open.
+`public_endgame_protect` and `public_endgame_preserve` retain the affordability-only baseline. The completed bounded `survival_protect` / `survival_preserve` path also compares whole-bank survival, fast-only finishes and ready KO damage bounds with public stat/energy/stage information, shields, Disguise and possible losing CMP. The version-1 request envelope is unchanged. Python, saved CLI, generic asynchronous API, joint commitments and frozen holdout/execution share the scorer. Every decision/unknown/computation-limit status remains in cell events. Forecasts assume the visible opponent stays and use conservative source envelopes, never hidden builds or chosen actions. See [completed scope and reproduction](SURVIVAL_CHOICES_2026-11-01.md). Adaptive team counterplay, optimal human strategies and independent game/human calibration remain separate gates.

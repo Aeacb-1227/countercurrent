@@ -2,6 +2,7 @@
 from .experiment_cache import dependencies
 from .experiments import POLICIES, obj
 from .rulesets import ELIGIBILITY_MODES, RULESET_ID, RULESETS
+from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from .special_adapters import SUPPORTED_ENTRY_FORMS
 
 SCHEMA_VERSION = 1
@@ -60,11 +61,21 @@ def capabilities(catalog):
             "paired_hypothetical_own_execution_sensitivity": True,
             "finite_equipped_charge_strategy_comparison_cli": True,
             "joint_team_charge_subset_search": True,
-            "charge_strategy_modes": ["full_equipment", "all_subsets"], "default_charge_strategy_mode": "full_equipment",
+            "charge_strategy_modes": ["full_equipment", "all_subsets", "shield_phases"],
+            "default_charge_strategy_mode": "full_equipment",
+            "shield_phase_scope": "one shielded subset and one open subset per member, selected once across the battery; not bait counts or optimal human play",
             "frozen_charge_subset_holdout_and_execution": True,
             "supplied_ready_specimen_search_cli": True,
             "explicit_level_with_ivs": True,
             "optional_public_information_coverage_banking_policies": True,
+            "public_survival_forecast": {
+                "available": True,
+                "stat_basis": "source_envelope_all_IVs_and_legal_half_levels",
+                "uses_hidden_opponent_build_or_intent": False,
+                "actions": ["ready_throw", "coverage_bank", "fast_finish", "bounded_catch_delay"],
+                "scope": "visible_opponent_stays; source/equipment supersets; no human probabilities",
+                "computational_exhaustion": "unknown_not_safe",
+                "independent_game_validation": False},
             "public_battle_history_schema_version": 1,
             "optional_public_information_catch_guard_policies": True,
             "catch_guard_scope": "one-fast conditional delay hypothesis; not a learned catch probability or optimal lookahead",
@@ -79,7 +90,10 @@ def capabilities(catalog):
             "mega_ruleset_support": {"ordinary_mega_forms": True, "maximum_per_team": 1,
                                      "halloween_types": ["bug", "poison", "ghost", "dark", "fairy"],
                                      "mega_plus_third_move": True,
-                                     "mega_level_multipliers": [1, 1.1, 1.2, 1.3],
+                                     "mega_level_multipliers": list(MEGA_BONUS),
+                                     "mega_level_multiplier_source": (
+                                         "pvpoke DamageCalculator.js c15fb6f7 float32; "
+                                         "not live-game certified"),
                                      "independent_game_parity_verified": False},
             'uncapped_master_reference': '15/15/15 at levels 50 and 51; at most one active boosted buddy',
             "supported_ruleset_ids": list(RULESETS), "eligibility_modes": list(ELIGIBILITY_MODES),
@@ -109,7 +123,7 @@ def capabilities(catalog):
                                "human_execution_model_verified": False,
                                "eligible_for_strategic_ranking": False},
             "notes": ["Mega forms require explicit Mega rulesets; ordinary leagues reject them, and special cups except Mega Halloween remain unsupported.",
-                      "Default eligibility excludes source-unreleased forms; source_all is explicit unrestricted research. Source flags do not prove live legality.",
+                      "Default eligibility excludes forms whose pinned PvPoke released flag is not true. The ruleset manifest cites that snapshot. source_all is explicit research. The flag does not prove live legality.",
                       "Automatic opponent teams are hypothetical source samples, not live meta.",
                       "Utility bounds are not confidence intervals or ladder win probabilities.",
                       "Legacy native request files remain accepted; version 1 wraps their strict engine schemas."]}

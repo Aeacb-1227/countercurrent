@@ -24,6 +24,8 @@ class PublicMember:
     energy_range: tuple[int, int] = (0, 100)
     fast_moves_seen: tuple[str, ...] = ()
     charged_moves_seen: tuple[str, ...] = ()
+    attack_stage_range: tuple[int, int] = (-4, 4)
+    defense_stage_range: tuple[int, int] = (-4, 4)
 
     def __post_init__(self):
         _integer(self.seen_index, 0, 2, 'first-sighting index')
@@ -39,6 +41,10 @@ class PublicMember:
         for values in (self.types, self.fast_moves_seen, self.charged_moves_seen):
             if type(values) is not tuple or any(type(v) is not str or not v for v in values):
                 raise ValueError('Public identities/moves must be immutable string tuples')
+        for bounds in (self.attack_stage_range, self.defense_stage_range):
+            if (type(bounds) is not tuple or len(bounds) != 2 or
+                    any(type(v) is not int or not -4 <= v <= 4 for v in bounds) or bounds[0] > bounds[1]):
+                raise ValueError('Public stat stages must be immutable bounded intervals')
 
 
 @dataclass(frozen=True)
@@ -52,7 +58,7 @@ class PublicObservation:
         _integer(self.turn, 0, 100000, 'event turn')
         if self.seen_index is not None:
             _integer(self.seen_index, 0, 2, 'event identity')
-        if (self.kind not in {'reveal', 'entry', 'hp', 'voluntary_switch', 'fast', 'charged'} or
+        if (self.kind not in {'reveal', 'entry', 'hp', 'voluntary_switch', 'fast', 'charged', 'stage_effect'} or
                 type(self.detail) is not tuple or any(type(v) not in (str, int) for v in self.detail)):
             raise ValueError('Public events contain only immutable observation scalars')
 
@@ -97,10 +103,13 @@ class PublicSnapshot:
 class PublicHistory:
     """Pure observation consumer; counts are public, exact opposing HP is not."""
 
-    def __init__(self, *, initial_energy_known_zero=False):
+    def __init__(self, *, initial_energy_known_zero=False, initial_stages_known_zero=False):
         if type(initial_energy_known_zero) is not bool:
             raise ValueError('Fresh-battle energy knowledge must be an explicit boolean')
         self._initial_energy_known_zero = initial_energy_known_zero
+        if type(initial_stages_known_zero) is not bool:
+            raise ValueError('Initial stage knowledge must be an explicit boolean')
+        self._initial_stages_known_zero = initial_stages_known_zero
         self._members = []
         self._active = None
         self._entry = 0
@@ -135,7 +144,9 @@ class PublicHistory:
             index = len(self._members)
             self._members.append(PublicMember(index, species_id, types, hp_percent_range, turn,
                                                fainted=high == 0,
-                                               energy_range=(0, 0) if self._initial_energy_known_zero else (0, 100)))
+                                               energy_range=(0, 0) if self._initial_energy_known_zero else (0, 100),
+                                               attack_stage_range=(0, 0) if self._initial_stages_known_zero else (-4, 4),
+                                               defense_stage_range=(0, 0) if self._initial_stages_known_zero else (-4, 4)))
             self._events.append(PublicObservation(turn, 'reveal', index, (species_id,)))
         previous = self._members[index]
         if previous.fainted and high > 0:
@@ -153,8 +164,31 @@ class PublicHistory:
 
     def observe_voluntary_switch(self, turn):
         self._advance(turn)
+        if self._active is not None:
+            member = self._members[self._active]
+            # Attack resets in supported routes. Native defense can differ
+            # after a special-state transition; retain that uncertainty.
+            self._members[self._active] = replace(member, attack_stage_range=(0, 0),
+                                                  defense_stage_range=(-4, 4))
         self._ready_at = turn + 90
         self._events.append(PublicObservation(turn, 'voluntary_switch', self._active, (90,)))
+        self._turn = turn
+
+    def observe_stage_effect(self, attack_delta, defense_delta, turn):
+        """Consume publicly announced source deltas, never true hidden stages."""
+        self._advance(turn)
+        if self._active is None:
+            raise ValueError('A public stage effect requires a revealed member')
+        for value in (attack_delta, defense_delta):
+            if type(value) is not int or not -8 <= value <= 8:
+                raise ValueError('Public stage deltas must be bounded integers')
+        member = self._members[self._active]
+        shift = lambda bounds, delta: tuple(max(-4, min(4, v + delta)) for v in bounds)
+        self._members[self._active] = replace(member,
+            attack_stage_range=shift(member.attack_stage_range, attack_delta),
+            defense_stage_range=shift(member.defense_stage_range, defense_delta))
+        self._events.append(PublicObservation(turn, 'stage_effect', self._active,
+                                              (attack_delta, defense_delta)))
         self._turn = turn
 
     def observe_fast(self, move_id, energy_gain, turn):

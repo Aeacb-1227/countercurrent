@@ -93,7 +93,10 @@ The optional [public-energy endgame comparison](docs/PUBLIC_ENERGY_ENDGAME_2026-
 checks whether an opposing charge could become affordable during a catch delay.
 It can throw a ready alternative instead of banking through a possible charge
 race. Public energy, source uncertainty and negative counterexamples remain
-explicit; survival forecasting and human calibration remain unfinished.
+explicit. The [survival-aware decision path](docs/SURVIVAL_CHOICES_2026-11-01.md)
+now compares ready throws, complete coverage waits and fast finishes using
+public damage/stat bounds. It is conditional on the visible opponent staying;
+adaptive countersearch, optimal play and human/game validation remain open.
 
 ## What works today
 
@@ -102,7 +105,7 @@ explicit; survival forecasting and human calibration remain unfinished.
   locks; mix in fresh source candidates, reuse battle cells and freeze policies
   before later evaluation. Bounded experimental search, not certified strategy.
 
-- Complete imported PvPoke source snapshot dated October 4, 2026: 1,751 Pokémon/form records and 352 moves, including released and unreleased source entries.
+- Complete imported PvPoke source snapshot timestamped 2026-10-29 05:02:09 and reviewed 2026-10-31: 1,752 Pokémon/form records and 354 moves, including released and unreleased source entries. The October 12 and October 4 pins remain in Git. See [the October 31 source review](docs/SOURCE_REVIEW_2026-10-31.md).
 - Fast, fail-closed source validation, provenance audit, signed-off review boundary for updates, versioned diff reports. The scheduled checker also detects changes to PvPoke's `Pokemon.js` implementation supplying the separately pinned CPM table; this is a **review signal only**, not a confirmed CPM or live Niantic change.
 - Move-pool enumeration preserving source Elite, legacy, form-change, and special-extra-move distinctions.
 - Exact-IV stat/CP arithmetic using pinned CP multipliers and level bounds; scan every allowed IV spread, *without assuming the owner's IVs*.
@@ -169,8 +172,9 @@ explicit assumptions; personal skill and human error rates are not inferred.
 
 [Coverage-banking hypotheses](docs/COVERAGE_BANKING.md) can wait for a better
 reachable attack using own energy/equipment and public opponent typing/shields.
-They are optional matched-battery alternatives; survival and endgame lookahead
-remain unfinished.
+They remain comparison baselines alongside the completed bounded
+[survival-aware throw/bank/farm path](docs/SURVIVAL_CHOICES_2026-11-01.md).
+Full-team contingent optimization remains unfinished.
 
 For an explicitly supplied ready collection, [current-specimen search](docs/READY_COLLECTION.md)
 evaluates actual equipped moves, IVs, CP and effective levels directly. It

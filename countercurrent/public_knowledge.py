@@ -1,5 +1,40 @@
 """Source-wide public move options, independent of an opponent's equipment."""
 from research_engine.public_energy import PublicMoveOptions
+from research_engine.public_combat import PublicCombatOptions
+from research_engine.battle_state_core import Move
+from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
+from functools import lru_cache
+from math import floor, sqrt
+
+
+@lru_cache(maxsize=4096)
+def _stat_bounds(base, level_floor, cp_cap, maximum_level, cpms):
+    """Enclose every IV and half-level, including underpowered specimens.
+
+    CP increases with each IV. The largest value of one stat at each level
+    therefore occurs with the other two IVs zero. Enumerating all sixteen IVs
+    for that stat is sufficient; no default/rank-one opponent is substituted.
+    """
+    low = int((level_floor - 1) * 2)
+    high = int((maximum_level - 1) * 2)
+    if (level_floor * 2 != int(level_floor * 2) or low < 0 or high >= len(cpms) or low > high):
+        return None
+    def stats(ivs, cpm):
+        a, d, h = (v + iv for v, iv in zip(base, ivs))
+        return (max(10, floor(a * sqrt(d) * sqrt(h) * cpm * cpm / 10)),
+                a * cpm, d * cpm, max(10, floor(h * cpm)))
+    minimum = stats((0, 0, 0), cpms[low])
+    if cp_cap is not None and minimum[0] > cp_cap:
+        return None
+    maxima = list(minimum[1:])
+    for cpm in cpms[low:high + 1]:
+        for slot in range(3):
+            for iv in range(16):
+                ivs = [0, 0, 0]; ivs[slot] = iv
+                result = stats(ivs, cpm)
+                if cp_cap is None or result[0] <= cp_cap:
+                    maxima[slot] = max(maxima[slot], result[slot + 1])
+    return tuple((minimum[i + 1], maxima[i]) for i in range(3))
 
 
 def public_move_options(catalog, species_id):
@@ -29,5 +64,36 @@ def public_move_options(catalog, species_id):
         charged = tuple((mid, catalog.moves[mid]['energy']) for mid in charge_ids
                         if catalog.moves[mid].get('energy', 0) > 0)
         return PublicMoveOptions(species_id, fast, charged)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def public_combat_options(catalog, species_id, cpms, ruleset):
+    """Public source bounds, independent of an opposing Build/SideState.
+
+    Source attacks remain hypotheses. Unknown dynamic routes return unknown.
+    Mega envelopes include the modeled +2 effective-level bonus and all source
+    Mega multipliers, never the hidden opponent's selected Mega level.
+    """
+    species = catalog.species.get(species_id)
+    if species is None:
+        return None
+    if species.get('formChange') and species_id not in {'mimikyu', 'cramorant', 'morpeko_full_belly'}:
+        return None
+    options = public_move_options(catalog, species_id)
+    if options is None:
+        return None
+    try:
+        base = tuple(species['baseStats'][key] for key in ('atk', 'def', 'hp'))
+        bonus = 2 if 'supermega' in species.get('tags', ()) else 0
+        bounds = _stat_bounds(base, float(species.get('levelFloor', 1)), ruleset['cp_cap'],
+                              ruleset['maximum_level'] + bonus, tuple(cpms))
+        if bounds is None:
+            return None
+        fast = tuple(Move.from_gm(catalog.moves[mid]) for mid, *_ in options.fast)
+        charged = tuple(Move.from_gm(catalog.moves[mid]) for mid, *_ in options.charged)
+        return PublicCombatOptions(species_id, *bounds, fast, charged,
+            shadow='shadow' in species.get('tags', ()),
+            mega_multiplier_range=(MEGA_BONUS[0], MEGA_BONUS[-1]) if bonus else (1., 1.))
     except (KeyError, TypeError, ValueError):
         return None

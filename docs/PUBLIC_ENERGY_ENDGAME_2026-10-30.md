@@ -1,3 +1,5 @@
+**November 1 continuation:** The [public survival decision path](SURVIVAL_CHOICES_2026-11-01.md) completes bounded damage/survival/CMP-aware throw/bank/farm comparisons alongside the affordability-only baseline below. Its current scope, acceptance and limitations supersede this historical next-work list.
+
 # Public energy windows before catch delays — October 30
 
 Baseline: main `6c72e47b8c688d619ee1895f2f6445ce31240c58` (PR #100).

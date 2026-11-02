@@ -16,7 +16,7 @@ class RulesetPreflightTests(unittest.TestCase):
     def setUpClass(cls):
         cls.catalog = Catalog.pinned()
         cls.forms = ['quagsire', 'altaria', 'melmetal', 'manaphy']
-        cls.pool = source_pool(cls.catalog, cls.forms)
+        cls.pool = source_pool(cls.catalog, cls.forms, eligibility="source_all")
 
     def test_contradictory_formats_fail_before_source_enumeration_or_battles(self):
         for label in ('ultra', 'Master League', 'great-mega', 'great_mega', 'little', 'retro', 'Fantasy Cup', 'UltraLeague', 'cauldron', 'catch', 'trail-hypothesis'):

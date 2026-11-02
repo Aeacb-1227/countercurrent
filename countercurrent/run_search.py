@@ -101,8 +101,19 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
              "Reference IVs are assumptions unless an exact IV spread is recorded. Ownership is not established.", ""]
     if report.get("ruleset"):
         rules = report["ruleset"]
-        lines += [f"Applied ruleset: {rules['ruleset_id']} ({rules['cp_cap']} CP); eligibility: {rules['eligibility_mode']}.",
-                  "Source-release flags and move pools do not certify live availability or current cup legality.", ""]
+        lines += [f"Applied ruleset: {rules['ruleset_id']} ({rules['cp_cap']} CP); eligibility: {rules['eligibility_mode']}."]
+        manifest = rules.get("release_manifest") or {}
+        citation = manifest.get("citation") or {}
+        if citation.get("upstream_timestamp") and citation.get("catalog_sha256"):
+            lines.append(
+                "Release filter cites PvPoke Game Master snapshot "
+                f"{citation['upstream_timestamp']} ({citation.get('local_path', 'data/pvpoke/gamemaster.json')}), "
+                f"catalog sha256 {citation['catalog_sha256']}. "
+                "The released boolean and declared move lists are that snapshot's fields. "
+                "Live Niantic legality, current TM access, and cup certification remain unverified.")
+        else:
+            lines.append("Source-release flags and move pools do not certify live availability or current cup legality.")
+        lines.append("")
     if report.get("opponent_generation"):
         lines += ["Opponents: automatic synthetic source sample, not observed live meta.", ""]
     if report.get("opponent_evidence"):
@@ -142,7 +153,12 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
         lines += [f"Best tested policy: {row['best_tested_policy']}",
                   f"Battery utility bounds: {row['battery_utility_bounds']}; worst tested opponent-policy lower bound: {row['robust_tested_policy_lower_bound']}",
                   f"Resolved cells: {row['resolved_cells']}/{row['total_cells']}"]
-        if row.get("best_tested_charge_allowlists"):
+        if row.get("best_tested_charge_phases"):
+            lines.append("Frozen shield-phase move use: " + "; ".join(
+                "shields " + " / ".join(catalog.moves[m].get('name', m) for m in slot["shielded"]) +
+                ", open " + " / ".join(catalog.moves[m].get('name', m) for m in slot["open"])
+                for slot in row["best_tested_charge_phases"]) + ". Equipment remains as listed above. This is one battery-wide commitment, not a per-opponent plan.")
+        elif row.get("best_tested_charge_allowlists"):
             lines.append("Frozen move-use commitment: " + "; ".join(" / ".join(catalog.moves[m].get('name', m) for m in moves)
                 for moves in row["best_tested_charge_allowlists"]) + ". Equipment remains as listed above.")
         weak = sorted(row["scenario_bounds"].items(), key=lambda item: (item[1][0], item[0]))[:3]

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from itertools import combinations, product
+from itertools import product
 import json
 from pathlib import Path
 
@@ -13,19 +13,17 @@ from .experiments import (POLICIES, _LOADED_ENGINE_SHA256, _bounds, battle_cell,
                           check_cancelled, count, modeled_member, obj,
                           parse_scenarios, parse_team, policy_names, team_json, text_id)
 from .rulesets import require_released, ruleset_preflight
-from .strategy_space import battle_charge_moves
-
-
-def _subsets(moves):
-    return tuple(subset for size in range(1, len(moves) + 1)
-                 for subset in combinations(moves, size))
+from .strategy_space import battle_charge_moves, charge_masks, describe_commitment
 
 
 def _prepare(catalog, request):
     obj(request, {'schema_version', 'format_id', 'cp_cap', 'ruleset_id', 'eligibility_mode', 'team',
                   'restricted_charged_moves', 'scenarios', 'own_policies',
-                  'opponent_policies', 'seeds', 'max_turns', 'max_cells'},
+                  'opponent_policies', 'seeds', 'max_turns', 'max_cells', 'charge_strategy_mode'},
         {'schema_version', 'format_id', 'team', 'restricted_charged_moves', 'scenarios'})
+    mode = request.get('charge_strategy_mode', 'all_subsets')
+    if mode not in ('all_subsets', 'shield_phases'):
+        raise ValueError('Charge-strategy comparison mode must be all_subsets or shield_phases')
     if type(request['schema_version']) is not int or request['schema_version'] != 1:
         raise ValueError('Charge-strategy request schema_version must be 1')
     ruleset = ruleset_preflight(request, catalog=catalog)
@@ -53,7 +51,7 @@ def _prepare(catalog, request):
         count(seed, 0, 2**31 - 1, 'chance seed')
     cap = count(request.get('max_turns', 900), 1, 1800, 'max_turns')
     budget = count(request.get('max_cells', 20000), 1, 100000, 'max_cells')
-    masks = tuple(product(*(_subsets(moves) for moves in full)))
+    masks = charge_masks(team, mode, equipped=full)
     planned = len(masks) * len(own_policies) * len(scenarios) * len(opponent_policies) * len(seeds) * 2
     if planned > budget:
         raise ValueError(f'Complete charge-strategy battery requires {planned} cells, exceeding max_cells={budget}')
@@ -62,7 +60,7 @@ def _prepare(catalog, request):
     # release/cup legality; exceptional adapters remain unavailable.
     for build in (*team, *(build for _, opposing, *_ in scenarios for build in opposing)):
         modeled_member(catalog, build, cpms, ruleset=ruleset)
-    return team, restricted, masks, scenarios, own_policies, opponent_policies, seeds, cap, planned, cpms
+    return team, restricted, masks, scenarios, own_policies, opponent_policies, seeds, cap, planned, cpms, mode
 
 
 def _objective(row):
@@ -81,7 +79,7 @@ def compare_charge_strategies(catalog, request, *, cache=None, progress=None, ca
     catalog = Catalog.snapshot(catalog)
     request = deepcopy(request)
     check_cancelled(cancelled)
-    team, restricted, masks, scenarios, policies, opposing_policies, seeds, cap, planned, cpms = _prepare(catalog, request)
+    team, restricted, masks, scenarios, policies, opposing_policies, seeds, cap, planned, cpms, mode = _prepare(catalog, request)
     ruleset = ruleset_preflight(request, catalog=catalog)
     deps = dependencies(catalog)
     full = battle_charge_moves(catalog, team, ruleset=ruleset)
@@ -89,19 +87,20 @@ def compare_charge_strategies(catalog, request, *, cache=None, progress=None, ca
     cells_per_scenario = len(opposing_policies) * len(seeds) * 2
     rows, done = [], 0
     for allowed, policy in product(masks, policies):
+        described = describe_commitment(allowed, full)
+        static = described['static_moves']
         cells = []
         for (sid, opponent, weight, basis), opponent_policy, seed, tie in product(
                 scenarios, opposing_policies, seeds, ('a', 'b')):
             check_cancelled(cancelled)
             key = {'dependencies': deps, 'own': team_json(team), 'opponent': team_json(opponent),
-                   'pa': policy, 'pb': opponent_policy, 'seed': seed, 'tie': tie, 'cap': cap, 'ruleset_id': ruleset['ruleset_id']}
-            if allowed != full:
-                key['charge_allowlists'] = allowed
+                   'pa': policy, 'pb': opponent_policy, 'seed': seed, 'tie': tie, 'cap': cap,
+                   'ruleset_id': ruleset['ruleset_id'], **described['cache']}
             identity = digest(key)
             result = cached_battle_result(cache, identity, max_turns=cap)
             if result is None:
                 result = battle_cell(catalog, team, opponent, policy, opponent_policy, seed, tie, cap, cpms,
-                                     charge_allowlists=allowed if allowed != full else None, ruleset=ruleset)
+                                     ruleset=ruleset, **described['kwargs'])
                 validate_battle_result(result, max_turns=cap)
                 if cache is not None:
                     cache.put(identity, result)
@@ -113,23 +112,42 @@ def compare_charge_strategies(catalog, request, *, cache=None, progress=None, ca
                 progress(done, planned)
         bounds_by_policy = {pb: _bounds([c for c in cells if c['opponent_policy'] == pb])
                             for pb in opposing_policies}
-        row = {'strategy_id': digest({'policy': policy, 'charge_allowlists': allowed}),
-               'policy': policy, 'allowed_charged_moves': [list(row) for row in allowed],
-               'restricted_comparator_strategy': all(set(row) <= set(old) for row, old in zip(allowed, restricted)),
-               'all_equipped_moves_available_to_policy': allowed == full,
+        if static is None:
+            restricted_flag = all(set(part) <= set(limit) for pair, limit in zip(allowed, restricted) for part in pair)
+            equipped_flag = False
+        else:
+            restricted_flag = all(set(row) <= set(old) for row, old in zip(static, restricted))
+            equipped_flag = static == full
+        row = {'strategy_id': digest({'policy': policy, **described['identity']}),
+               'policy': policy,
+               'allowed_charged_moves': None if static is None else [list(part) for part in static],
+               'restricted_comparator_strategy': restricted_flag,
+               'all_equipped_moves_available_to_policy': equipped_flag,
                'battery_utility_bounds': _bounds(cells), 'opponent_policy_bounds': bounds_by_policy,
                'robust_tested_strategy_lower_bound': min(b[0] for b in bounds_by_policy.values()),
                'resolved_cells': sum(c['result']['utility'] is not None for c in cells),
                'total_cells': len(cells), 'cells': cells}
+        if static is None:
+            row['charge_phases'] = described['identity']['charge_phases']
         rows.append(row)
     def best(selected):
-        return max(selected, key=lambda row: (*_objective(row), row['strategy_id']))
+        def rank(row):
+            if mode != 'shield_phases':
+                return (*_objective(row), row['strategy_id'])
+            contingent = bool(row.get('charge_phases'))
+            if contingent:
+                width = sum(len(set(slot['shielded']) | set(slot['open'])) for slot in row['charge_phases'])
+            else:
+                width = sum(len(moves) for moves in row['allowed_charged_moves'])
+            # Keep a static commitment when the tested bounds tie.
+            return (*_objective(row), 0 if contingent else 1, width, row['strategy_id'])
+        return max(selected, key=rank)
     restricted_best = best([r for r in rows if r['restricted_comparator_strategy']])
     full_best = best([r for r in rows if r['all_equipped_moves_available_to_policy']])
     expanded_best = best(rows)
     fixed_pairs = []
     for policy in policies:
-        old = next(r for r in rows if r['policy'] == policy and r['allowed_charged_moves'] == [list(row) for row in restricted])
+        old = next(r for r in rows if r['policy'] == policy and r.get('allowed_charged_moves') == [list(row) for row in restricted])
         new = next(r for r in rows if r['policy'] == policy and r['all_equipped_moves_available_to_policy'])
         paired = [[0.0, 0.0] if old['strategy_id'] == new['strategy_id'] else
                   [b['weight'] * ((b['result']['utility'] if b['result']['utility'] is not None else edge)
@@ -140,7 +158,8 @@ def compare_charge_strategies(catalog, request, *, cache=None, progress=None, ca
                             'paired_delta_bounds_same_policy': [sum(row[i] for row in paired) for i in (0, 1)]})
     if dependencies(catalog) != deps:
         raise ValueError('Dependencies changed during charge-strategy comparison')
-    return {'status': 'experimental_charge_strategy_comparison', 'schema_version': 1,
+    static_rows = [row for row in rows if not row.get('charge_phases')]
+    report = {'status': 'experimental_charge_strategy_comparison', 'schema_version': 1,
             'run_id': digest({'request': request, 'dependencies': deps}),
             'dependencies': deps, 'request': request, 'team': team_json(team),
             'battle_charged_moves': [list(moves) for moves in full],
@@ -154,15 +173,21 @@ def compare_charge_strategies(catalog, request, *, cache=None, progress=None, ca
             'fixed_policy_comparisons': fixed_pairs,
             'objective': ['worst_opponent_policy_utility_lower_bound', 'battery_utility_lower_bound'],
             'strategy_frozen_across_battery': True, 'finite_declared_strategy_space_exhausted': True,
+            'charge_strategy_mode': mode,
+            'shield_phase_commitments_exhausted': mode == 'shield_phases',
             'contingent_strategy_space_exhausted': False, 'build_costs_modeled': False,
             'human_behavior_calibrated': False, 'live_format_legality_verified': False,
             'eligible_for_strategic_ranking': False,
-            'limits': ['One static move-use commitment and named policy is selected across the entire discovery battery, not per opponent.',
-                       'All nonempty equipped-move subsets are tested, including ignoring each additional move; equipped stats and slots are retained.',
+            'limits': ['One move-use commitment and named policy is selected across the entire discovery battery, not per opponent.',
+                       'Static nonempty subsets remain available, including ignoring each additional move; equipped stats and slots are retained.',
+                       'Shield-phase mode also tests one shielded subset and one open subset per member. It does not search bait counts, catches, farms, endgames, or optimal human play.',
                        'The best lower-bound objective cannot worsen when its restricted strategy set remains feasible; raw fixed-policy losses are retained.',
-                       'Exactness applies only to this finite declared strategy space; lookahead, contingent baiting/banking and optimal human play remain unimplemented.',
+                       'Exactness applies only to this finite declared strategy space.',
                        'Inputs and weights are declared hypotheses unless independent evidence is supplied; utilities are not ladder win rates.',
                        'No cost, move acquisition, live eligibility or independent mechanics parity is established.']}
+    if mode == 'shield_phases' and static_rows:
+        report['shield_phase_objective_not_worse_than_static'] = _objective(expanded_best) >= _objective(best(static_rows))
+    return report
 
 
 def summarize_comparison(catalog, result):
@@ -179,6 +204,7 @@ def summarize_comparison(catalog, result):
                        ('Expanded best, including ignore-move commitments', 'expanded_best_strategy_id')]:
         row = by_id[result[key]]
         lines.extend(['', label + ': ' + row['strategy_id'], 'Policy: ' + row['policy'],
+                      'Shield phases by slot: ' + json.dumps(row['charge_phases']) if row.get('charge_phases') else
                       'Allowed charged moves by slot: ' + json.dumps(row['allowed_charged_moves']),
                       f"Robust lower bound: {row['robust_tested_strategy_lower_bound']}; battery bounds: {row['battery_utility_bounds']}; resolved: {row['resolved_cells']}/{row['total_cells']}"])
     lines.extend(['', 'Fixed-policy paired changes when all equipped moves become available:'])

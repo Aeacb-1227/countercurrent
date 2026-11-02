@@ -31,6 +31,8 @@ def main():
             ['countercurrent.execution_sensitivity', '--discovery', str(root / 'saved/report.json'),
              '--request', 'examples/execution-hypothesis.json', '--output-dir', str(root / 'execution'),
              '--db', str(root / 'cache.sqlite3')],
+            ['countercurrent.run_search', '--request', 'examples/survival-review.json',
+             '--output-dir', str(root / 'survival'), '--db', str(root / 'cache.sqlite3')],
             ['countercurrent.charge_strategy', '--request', 'examples/charge-strategy-hypothesis.json',
              '--output-dir', str(root / 'charge-strategy'), '--db', str(root / 'cache.sqlite3')],
             ['countercurrent.ready_collection', '--request', 'examples/ready-collection-hypothesis.json',
@@ -46,7 +48,7 @@ def main():
             print('Passed ' + args[0])
         if json.loads((root / 'roster-export.json').read_text()) != json.loads((root / 'roster-restored.json').read_text()):
             raise ValueError('Workspace export/import changed roster facts')
-        for name in ('saved', 'public-endgame', 'execution', 'charge-strategy', 'ready', 'joint', 'joint-execution'):
+        for name in ('saved', 'public-endgame', 'survival', 'execution', 'charge-strategy', 'ready', 'joint', 'joint-execution'):
             manifest = json.loads((root / name / 'manifest.json').read_text())
             if manifest['state'] != 'complete':
                 raise ValueError(name + ' did not reach complete state')

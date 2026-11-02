@@ -1,3 +1,5 @@
+**November 1 survival decision completion:** The bounded [public survival-aware throw/bank/farm path](SURVIVAL_CHOICES_2026-11-01.md) is complete through the shared Python/CLI/API scorer, source-wide IV/level envelopes, public stage history, feasible action sequences, whole-bank/fast-finish/CMP checks and frozen downstream workflows. Missing facts or computation exhaustion remain unknown. Three-member fixtures show both a repaired lethal bank and a conservative wrong read that loses. This closes that bounded software capability; visible-opponent switching/countersearch, broader contingent plans and independent game/human validation remain open.
+
 **October 30 energy-window increment:** [Public-energy endgame comparison](PUBLIC_ENERGY_ENDGAME_2026-10-30.md) adds source-wide opposing charge feasibility before one-fast catch delay or coverage banking, explicit fresh-start energy knowledge, saved decision reasons and shared/frozen workflow checks. Earlier policies and negative counterexamples remain. Damage/survival/CMP hypotheses, broader contingent counterplay and held-out human calibration remain unfinished; this does not complete M4/M5.
 
 **October 30 implementation update:** Mega extra attacks and move-use replay are integrated across the supported Mega formats (PR #96). [Public battle history and optional catch guards](CATCH_GUARD_2026-10-30.md) now enter the shared full-team scorer, agent examples and frozen/execution workflows. The first guard is a bounded one-fast-delay hypothesis with explicit negative controls; full survival/game-tree planning and empirical human calibration remain unfinished. Preserve the existing policy baselines and continue that work before claiming a learned opponent predictor. Older dated details below describe their checkpoints.
@@ -184,6 +186,8 @@ M2–M4 are the main trust dependencies. UI and interface improvements need not 
 - [ ] Use the existing creator/source queue only as leads. Collect authorized material and reviewed events without inventing observations, reviewer identity or permissions. Store private media outside Git.
 
 ### M4 — model the player, the opponent and execution
+
+- [x] Complete bounded visible-opponent survival-aware throw/bank/farm choices with public source stat envelopes, action-sequence/energy/shield/stage/CMP bounds, explicit unknown status, retained positive/negative full-team cases and shared/frozen workflow acceptance. See [scope](SURVIVAL_CHOICES_2026-11-01.md). This does not close the broader belief/contingent/human gates below.
 
 - [x] Initial independent own-input controller and paired frozen-policy comparison (a4f2edc): missed throws/shields/switches and fixed charge delay, separate execution RNG, exact zero-profile baseline parity, controlled winner change, full saved paired cells and CLI/Python/async API. Calibration and other errors, recovery, observation/belief/lookahead and joint practical optimization below remain unfinished.
 
