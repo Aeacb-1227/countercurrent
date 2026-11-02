@@ -54,7 +54,9 @@ as population priors. No historical private records are loaded automatically.
 For practical execution sensitivity after discovery, run
 `python -m countercurrent.execution_sensitivity --discovery <current report> --request examples/execution-hypothesis.json --output-dir <new private directory>`.
 This pairs frozen policies/teams against missed throw/shield/switch inputs and
-throw delays. Profile rates are hypothetical; do not infer personal skill or
+throw delays. Optional `wrong_charge_probability` also samples other affordable
+equipped charged buttons, including moves the intended strategy ignores.
+Profile rates are hypothetical; do not infer personal skill or
 measured difficulty. Every parent candidate remains saved, and no policy is
 reselected on disturbed results. Read [docs/EXECUTION_SENSITIVITY.md](docs/EXECUTION_SENSITIVITY.md).
 

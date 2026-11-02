@@ -35,6 +35,7 @@ on cancellation or interruption. This does not yet implement durable HTTP jobs.
 | `miss_charge_probability` | Per eligible attempted throw, suppress the intended charged input | Finite 0–1 |
 | `miss_switch_probability` | Per intended voluntary/catch/post-charge switch, suppress that input | Finite 0–1 |
 | `miss_shield_probability` | When the frozen policy intends to shield with an available shield, fail to execute it | Finite 0–1 |
+| `wrong_charge_probability` | After delay/miss handling permits a throw, press a uniformly selected different affordable equipped charged button, if any | Finite 0–1 |
 
 Defaults are zero. `execution_seeds` contains 1–10 distinct integer seeds,
 default `[0, 1, 2]`. The example's rates and one-turn delay are **hypotheses**, not
@@ -43,7 +44,23 @@ human skill. They describe individual command attempts, not a fraction of
 battles. A missed throw may be attempted again at a later legal boundary; a
 missed initial/zero-turn switch opportunity may be lost. A changed move/active
 intent starts a new delay. There is no hidden opponent state in the input-error
-controller: it receives only own intended commands and the turn clock.
+controller: it receives only own intended commands, affordable own button IDs
+and the turn clock. No move damage, effectiveness or opposing state is supplied.
+
+A wrong-charge draw occurs only when another equipped charged button is
+affordable. It cannot create a throw while the policy waits, press an
+unaffordable/unequipped move, or consume energy for the intended move after
+another move was executed. A delay or missed input takes precedence. A
+single-button situation is unchanged, even with `wrong_charge_probability: 1`.
+The current Morpeko form's Aura Wheel and automatic Mega attack buttons are
+included when equipped and affordable.
+
+Move-use subsets and shield phases freeze the policy's **intent**. They do not
+remove the other equipped buttons from the Pokémon. An execution mistake may
+therefore press a move the plan deliberately ignores. Adding an attack can
+create an extra error opportunity under this explicit hypothesis; the ideal
+static-strategy nesting guarantee is not an execution-robustness guarantee.
+`execution:wrong_charge` events retain the intended and executed move IDs.
 
 The simulator's original damage, energy, shields, switch clock, action completion
 and chance-effect rules are untouched. A delay/missed command changes the action
@@ -71,8 +88,9 @@ as inevitably harmful. Input-error counts are simulated events, not observations
 
 ## Remaining planned execution/human work
 
-This implements missed throw/shield/switch inputs and a fixed throw delay plus
-paired evaluation. It does not yet model counting errors, wrong-move choices,
+This implements missed throw/shield/switch inputs, affordable wrong charged
+buttons and a fixed throw delay plus paired evaluation. It does not yet model
+counting errors, unaffordable-button presses, wrong switch targets,
 forced-replacement delays, real latency distributions, decision complexity,
 learned reaction rates or recovery/adaptation. It does not optimize contingent
 policies jointly for an execution profile. Hidden-information beliefs, action
@@ -80,6 +98,7 @@ lookahead and links to independently calibrated shield/action/cast evidence
 remain separate planned work. No arbitrary difficulty score is introduced.
 
 Independent replay/mechanics parity and measured human validation remain open.
-The controlled synthetic regression demonstrates that consistently missed throws
-can change a full-team winner; it is not evidence about real players or a claim
+Controlled synthetic regressions demonstrate that consistently missed throws
+or wrong charged buttons can change a full-team winner; they are not evidence
+about real players or a claim
 that this profile covers every execution error.

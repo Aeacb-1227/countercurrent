@@ -1,3 +1,19 @@
+# November 1: wrong charged-button execution sensitivity
+
+The existing paired execution workflow now accepts optional
+`wrong_charge_probability`. After delay/miss handling allows a throw, it can
+press another affordable equipped charged button using only own button IDs and
+the independent execution RNG. Intentional move-use subsets/phases stay frozen;
+mistakes can press an equipped move that the plan ignores. Synthetic full-team
+checks expose a win turning into a loss, while zero profiles and single-button
+situations preserve complete trajectories. See
+[execution sensitivity](docs/EXECUTION_SENSITIVITY.md).
+
+This is a declared input-error hypothesis, not a calibrated personal rate or
+an optimal strategy. Survival/lookahead, adaptive counterplay, counting/latency
+and independent mechanics/human evidence remain unfinished. Existing open
+tactical PRs #101, #102 and #107 remain separate work.
+
 # Shield-phase charged-move commitments
 
 `charge_strategy_mode: shield_phases` ranks a build by one battery-wide pair of

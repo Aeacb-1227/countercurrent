@@ -262,6 +262,33 @@ def _fast(side: SideState) -> Move:
     return member.fast
 
 
+def _execute_charge(side: SideState, intended: Move | None,
+                    controller: ExecutionInputs, turn: int) -> Move | None:
+    # Preserve the existing controller path, including its RNG stream and delay
+    # identity, when wrong-button errors are disabled.
+    if controller.profile.wrong_charge_probability == 0:
+        return intended if controller.charge(intended.move_id if intended else None,
+                                             side.active, turn) else None
+    member = side.current
+
+    def current_button(move):
+        if (isinstance(member.special_state, MorpekoState) and
+                member.special_state.form == 'hangry' and move.move_id == 'AURA_WHEEL_ELECTRIC'):
+            if member.aura_wheel_dark is None:
+                raise SpecialMechanicRequired('Morpeko Dark Aura Wheel move missing')
+            return member.aura_wheel_dark
+        return move
+
+    # A move-use commitment constrains the policy's INTENT, not the physical
+    # buttons on the equipped Pokémon. An input error may press an ignored move.
+    # Unaffordable/unequipped moves never enter the controller's own-only options.
+    ready = {move.move_id: move for equipped in member.charged
+             if (move := current_button(equipped)).energy_cost <= member.combatant.energy}
+    intent = current_button(intended).move_id if intended is not None else None
+    actual = controller.charged_move(intent, tuple(ready), side.active, turn)
+    return ready[actual] if actual is not None else None
+
+
 def _shield(side: SideState, policy: Policy, incoming: Move, target: Combatant, attacker: Combatant) -> bool:
     if side.shields == 0 or policy.shield == "preserve":
         return False
@@ -619,10 +646,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 events.append(f'{label}:catch_guard_wait:entry={key[1]}:known_catchers={known}:turn={turns}')
         # Input errors affect commands, never game rules or hidden-information views.
         # Pending fast actions preserve a delayed intent across completion boundaries.
-        if ea is not None and not a.pending_fast and not ea.charge(ca.move_id if ca else None, a.active, turns):
-            ca = None
-        if eb is not None and not b.pending_fast and not eb.charge(cb.move_id if cb else None, b.active, turns):
-            cb = None
+        if ea is not None and not a.pending_fast:
+            ca = _execute_charge(a, ca, ea, turns)
+        if eb is not None and not b.pending_fast:
+            cb = _execute_charge(b, cb, eb, turns)
         caught_a = caught_b = False
         # A catch is a declared attempt at the opponent's chosen throw boundary.
         # The switch changes the target before the committed throw resolves.
