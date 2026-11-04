@@ -4,6 +4,8 @@
 **Audit date:** 2026-11-04. **Main baseline:** `a15760fd2e4dae6db0aa2f2c4d380b31156c8e7d`.
 **Implementation checkpoint (2026-11-04):** [#113](https://github.com/Aeacb-1227/countercurrent/pull/113) merges the equal-efficiency bank tie-break, and [#114](https://github.com/Aeacb-1227/countercurrent/pull/114) merges the opt-in wrong-charged-button sensitivity. Both passed fresh full integration CI on the relevant current-main tree. [#107](https://github.com/Aeacb-1227/countercurrent/pull/107) still needs conflict-aware integration. Independent game/human acceptance remains outstanding.
 
+**Complementary moveset-first roadmap (November 4):** [Exact-moveset Role Atlas](MOVESET_ROLE_ATLAS_IMPLEMENTATION_PLAN_2026-11-04.md), tracked as [issue #115](https://github.com/Aeacb-1227/countercurrent/issues/115), details how every source-declared loadout is indexed and profiled by contextual value before role-driven 3v3 team search. Static factual traits already exist; contextual role evaluation and integration remain unfinished.
+
 **Owner objective:** find robust full three-Pokémon teams with exact moves and order that win against plausible *human* decisions, not only stylized PvPoke reference matchups or fixed-policy simulations. Keep discovery roster-blind, then overlay exact owned builds and execution cost. Support all requested formats and future Elo bands.
 
 ## Non-negotiable principles
