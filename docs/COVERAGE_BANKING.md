@@ -28,9 +28,16 @@ ones. Targets above the 100-energy cap are excluded; without positive own fast
 gain, only already affordable targets are reachable. While public shields
 remain, or no opponent typing is visible, it targets the least-energy option.
 With shields gone, it targets the highest typed move power per energy,
-including STAB/effectiveness. If that target is not yet affordable, it permits
-ordinary fast attacks instead of spending on a poorer ready move. Public type
-or shield changes cause a fresh choice at each decision boundary.
+including STAB/effectiveness. Exact ties on that ratio select the stronger
+typed hit, so a move such as pinned Brine (100 power / 60 energy) is banked
+ahead of pinned Surf (75 / 45): both ratios are 5/3. A further tie keeps the
+lower energy cost, then move id. A strictly higher ratio still wins when its
+raw power is lower; Hydro Cannon-like 80/40 remains ahead of Brine-like 100/60.
+If that target is not yet affordable, it permits ordinary fast attacks instead
+of spending on a poorer ready move. Public type or shield changes cause a fresh
+choice at each decision boundary. While shields remain, the least-energy option
+is unchanged: this engine deals 1 damage on a shielded charged attack, and the
+policy does not see whether the opponent will shield.
 
 This typed-power proxy is not actual damage, a KO/survival prediction, a shield
 intent model or a learned human prior. Buff effects, enemy energy beliefs,
