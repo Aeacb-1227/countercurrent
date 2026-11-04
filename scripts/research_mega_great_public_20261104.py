@@ -19,6 +19,8 @@ C={
 "quag":k("quagsire","MUD_SHOT","AQUA_TAIL","STONE_EDGE"),
 "duns":k("dunsparce","ASTONISH","DRILL_RUN","ROCK_SLIDE"),
 "thievul":k("thievul","SUCKER_PUNCH","NIGHT_SLASH","ICY_WIND"),
+"thievul_play":k("thievul","SUCKER_PUNCH","NIGHT_SLASH","PLAY_ROUGH"),
+"ninetales_shadow":k("ninetales_shadow","EMBER","WEATHER_BALL_FIRE","SCORCHING_SANDS"),
 "tink":k("tinkaton","FAIRY_WIND","GIGATON_HAMMER","BULLDOZE"),
 "mimikyu":k("mimikyu","SHADOW_CLAW","SHADOW_SNEAK","PLAY_ROUGH"),
 "melmetal":k("melmetal","THUNDER_SHOCK","DOUBLE_IRON_BASH","DYNAMIC_PUNCH"),
@@ -52,6 +54,15 @@ candidates=[
  ("crad_seed_corvi_duns",team("crad_seed","corvi","duns")),
  ("crad_acid_corvi_duns",team("crad_acid","corvi","duns")),
  ("crad_seed_corvi_thievul",team("crad_seed","corvi","thievul")),
+ ("crad_seed_quag_mimikyu",team("crad_seed","quag","mimikyu")),
+ ("crad_seed_mimikyu_quag",team("crad_seed","mimikyu","quag")),
+ ("crad_seed_mimikyu_duns",team("crad_seed","mimikyu","duns")),
+ ("crad_seed_thievul_quag",team("crad_seed","thievul","quag")),
+ ("crad_seed_thievul_azumarill",team("crad_seed","thievul","azumarill")),
+ ("crad_seed_corvi_ninetales_shadow",team("crad_seed","corvi","ninetales_shadow")),
+ ("crad_seed_corvi_thievul_playrough",team("crad_seed","corvi","thievul_play")),
+ ("quag_thievul_corvi",team("quag","thievul","corvi")),
+ ("duns_quag_thievul",team("duns","quag","thievul")),
  ("crad_seed_corvi_mimikyu",team("crad_seed","corvi","mimikyu")),
  ("crad_seed_melmetal_mimikyu",team("crad_seed","melmetal","mimikyu")),
  ("crad_seed_thievul_melmetal",team("crad_seed","thievul","melmetal")),
@@ -100,13 +111,13 @@ print("candidates",len(candidates),"historical_structures",len(scenarios),"own_p
 catalog=Catalog.pinned()
 out=experiment_request(catalog,request)
 print("status",out.get("status"),"ranked",out.get("eligible_for_strategic_ranking"),"results",len(out.get("results",[])),flush=True)
-reverse={tuple(x['species_id'] for x in members):label for label,members in candidates}
+def key_builds(members):
+    return tuple((m["species_id"],m["fast_move"],tuple(sorted(m["charged_moves"])))
+                 for m in members)
+reverse={key_builds(members):label for label,members in candidates}
 for row in out.get("results",[]):
     t=row.get("team",[])
-    label=reverse.get(tuple(x['species_id'] for x in t),"unknown")
-    if label=="unknown":
-        for cand,builds in candidates:
-            if builds==t:label=cand;break
+    label=reverse.get(key_builds(t),"unknown")
     score=row.get("battery_utility_bounds",[])
     print("TEAM",label,",".join(x["species_id"] for x in t),"utility_bounds",score,
           "policy",row.get("best_tested_policy"),"robust",row.get("robust_tested_policy_lower_bound"),
