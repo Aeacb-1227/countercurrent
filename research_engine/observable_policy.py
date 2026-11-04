@@ -68,22 +68,35 @@ def choose_charge(view: PolicyView) -> Move | None:
     return max(ready, key=lambda m: typed_power(member, m, view.opponent_types) / m.energy_cost)
 
 
+def _bank_rank(member: OwnMember, move: Move, types: tuple[str, ...]) -> tuple[float, float]:
+    """Higher typed power per energy, then the stronger hit on an exact tie.
+
+    A strict ratio still wins when its raw power is lower. Equal ratios are
+    not a damage, KO, or shield-intent forecast.
+    """
+    power = typed_power(member, move, types)
+    return (power / move.energy_cost, power)
+
+
 def choose_banked_charge(view: PolicyView) -> Move | None:
     """Choose a reachable target first; wait rather than spend on a worse ready move.
 
     This hypothesis uses only own equipment/energy/fast gain and public typing
     and shields. Typed power per energy is a proxy, not expected damage or a
     survival forecast. It cannot predict throws, baits, catches or a farm-down.
+    Exact efficiency ties select the stronger typed hit. Reachable moves are
+    ordered by energy cost then move id, and max keeps the first equal key, so
+    a total tie still prefers the cheaper cost and then the lower move id.
     """
     member = view.own[view.active]
     reachable = sorted((move for move in member.charged
-                        if move.energy_cost <= ENERGY_CAP and
+                        if 0 < move.energy_cost <= ENERGY_CAP and
                         (move.energy_cost <= member.energy or member.fast.energy_gain > 0)),
                        key=lambda move: (move.energy_cost, move.move_id))
     if not reachable:
         return None
     target = (reachable[0] if view.opponent_shields or view.opponent_disguise_intact or view.opponent_types is None else
-              max(reachable, key=lambda move: typed_power(member, move, view.opponent_types) / move.energy_cost))
+              max(reachable, key=lambda move: _bank_rank(member, move, view.opponent_types)))
     return target if target.energy_cost <= member.energy else None
 
 
