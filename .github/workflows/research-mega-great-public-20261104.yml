@@ -13,4 +13,4 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python scripts/research_mega_great_public_20261104.py
+      - run: PYTHONPATH=. python scripts/research_mega_great_public_20261104.py
