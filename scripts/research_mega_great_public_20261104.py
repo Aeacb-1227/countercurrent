@@ -104,7 +104,7 @@ request={
 "own_policies":["revealed_matchup_protect","survival_protect","catch_guard_protect"],
 "opponent_policies":["revealed_matchup_protect","preserve_expensive"],
 "scenarios":scenarios,"seeds":[0],"search_seed":1104,
-"max_battles":5000,"max_candidates":len(candidates),"max_turns":800,
+"max_battles":10000,"max_candidates":len(candidates),"max_turns":800,
 }
 print("PUBLIC_EVIDENCE_COMPARE_BEGIN",flush=True)
 print("candidates",len(candidates),"historical_structures",len(scenarios),"own_policies",len(request["own_policies"]),flush=True)
