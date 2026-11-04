@@ -1,0 +1,16 @@
+name: Research Mega Great public-family comparison
+on:
+  push:
+    branches: [research/mega-great-public-20261104]
+    paths: [scripts/research_mega_great_public_20261104.py, .github/workflows/research-mega-great-public-20261104.yml]
+  workflow_dispatch:
+jobs:
+  comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/research_mega_great_public_20261104.py
