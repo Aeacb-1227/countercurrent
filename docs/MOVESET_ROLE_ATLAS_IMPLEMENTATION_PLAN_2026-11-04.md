@@ -33,7 +33,7 @@ The source catalog can supply mechanics facts; **PvPoke rank and recommended equ
 
 - Generate canonical `loadout_id = hash(source SHA, species/form ID, selected fast ID, sorted unique one/two charged IDs, equipment access route)`. Keep form-specific typing, shadow status, source release flag, level floor and CP/cup constraints distinct. Do not merge regular and Shadow builds.
 - Record `source_declared`, `ruleset_admitted`, `live_legal_verified`, `current_move_obtainability_verified`, `mechanics_modelable`, and error/review reasons **independently**. Unknown never becomes zero, false, forbidden, or a model win by default.
-- Include explicit status for three distinct Mega Level effects/tiers and the ruleset's one-Mega restriction where relevant; source extra Charged Attacks are resolved by `modeled_member` rather than counted as ordinary selection. Regression-test all supported Mega Levels 1–4, no implicit default-3 omission.
+- Include explicit status for Mega Levels 1, 2, 3 and 4 and the ruleset's one-Mega restriction where relevant; source extra Charged Attacks are resolved by `modeled_member` rather than counted as ordinary selection. Regression-test all supported Mega Levels 1–4, no implicit default-3 omission.
 - Enumerate all ordinary one/two-charge variants (including low-popularity, unreleased source rows for research) with deterministic stable sort and restartable cursors. Smeargle/copied-move acquisition must be separately marked: only claim complete coverage relative to defined acquisition data.
 - Produce a **coverage manifest**: by species/form, enumerated, computed, unsupported, ineligible, failed, not-yet-profiled; exact total source census parity. Never call a truncated page exhaustive.
 
