@@ -165,7 +165,8 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
             'human_execution_calibrated': False, 'eligible_for_strategic_ranking': False,
             'limits': ['Profile probabilities are caller-specified hypothetical per-command rates, not measured human skill.',
                        'Charge delay permits ordinary fast attacks while waiting; misses suppress legal intended inputs.',
-                       'Forced replacement delay, counting errors, wrong-move choices, latency distributions and adaptation remain unmodeled.',
+                       'Wrong-charge errors choose uniformly among other affordable equipped buttons, including moves excluded by the intended move-use commitment; they do not create throws while the policy waits.',
+                       'Forced replacement delay, counting errors, unaffordable-button presses, wrong switch targets, latency distributions and adaptation remain unmodeled.',
                        'Game effects retain their own seed stream; changed command sequences can change which game-chance draws occur.',
                        'Policies and discovery ordering remain frozen; no disturbed-result selection, difficulty score or ladder win-rate claim.',
                        'Paired unknown outcomes retain lower/upper bounds; synthetic checks do not establish live game parity.']}
@@ -185,8 +186,13 @@ def summarize_execution(catalog, result):
             lines.append(f"{slot}. {member['species_id']}: {' / '.join(moves)}; IVs: {member.get('ivs', 'source reference')}{level}")
         lines.extend(['Frozen policy: ' + row['frozen_policy'],
                       'Ideal battery bounds: ' + str(row['ideal_utility_bounds'])])
+        if 'frozen_charge_phases' in row:
+            lines.append('Intended shield-phase moves by slot: ' + json.dumps(row['frozen_charge_phases']))
+        elif 'frozen_charge_allowlists' in row:
+            lines.append('Intended allowed charged moves by slot: ' + json.dumps(row['frozen_charge_allowlists']))
         for profile in row['profiles']:
             lines.extend([f"{profile['profile_id']}: bounds={profile['utility_bounds']}; paired change={profile['paired_delta_bounds_vs_ideal']}; resolved={profile['resolved_cells']}/{profile['total_cells']}",
+                          'Declared input assumptions: ' + json.dumps(profile['assumptions'], sort_keys=True),
                           'Executed input errors: ' + str(profile['input_error_events'])])
         lines.append('')
     lines.extend(['## Remaining scope', *['- ' + x for x in result['limits']]])
