@@ -1,3 +1,7 @@
+# November 4: opt-in wrong charged-button sensitivity, reconciled for modern main
+
+The paired execution workflow accepts `wrong_charge_probability`. The error controller receives only affordable **own** equipped charged buttons and the intended command; it cannot inspect hidden opposing state. It can select a button outside the frozen policy's intended move-use commitment, but never an unequipped or unaffordable move. Zero-rate trajectories preserve previous input-controller semantics. Synthetic fixtures, cached/uncached comparisons and updated API/CLI tests are required before publishing; see [execution sensitivity](docs/EXECUTION_SENSITIVITY.md). This does **not** calibrate real human mistakes.
+
 # November 1: survival-aware throw/bank/farm path completed
 
 The shared scorer exposes `survival_protect` / `survival_preserve`, using public
