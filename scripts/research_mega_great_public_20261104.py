@@ -40,6 +40,8 @@ C={
 "azumarill":k("azumarill","BUBBLE","ICE_BEAM","PLAY_ROUGH"),
 "clodsire":k("clodsire","POISON_STING","EARTHQUAKE","STONE_EDGE"),
 "electrode_h":k("electrode_hisuian","THUNDER_SHOCK","WILD_CHARGE","ENERGY_BALL"),
+"rillaboom":k("rillaboom","SCRATCH","DRUM_BEATING","EARTH_POWER"),
+"morpeko":k("morpeko_full_belly","THUNDER_SHOCK","AURA_WHEEL_ELECTRIC","PSYCHIC_FANGS"),
 }
 def team(*args):return [C[x] for x in args]
 candidates=[
@@ -75,10 +77,10 @@ structures=[
  ("ps_melmetal_altaria_mimikyu",("melmetal","altaria","mimikyu")),
  ("ps_altaria_corviknight_melmetal",("altaria","corvi","melmetal")),
  ("ps_melmetal_mimikyu_tinkaton",("melmetal","mimikyu","tink")),
- ("ps_rillaboom_cramorant_stunfisk",("crad_seed","cramo","stunfisk")),
+ ("ps_rillaboom_cramorant_stunfisk",("rillaboom","cramo","stunfisk")),
  ("ps_cradily_swampert_talonflame",("crad_seed","swampert","talon")),
  ("ps_melmetal_cramorant_mimikyu",("melmetal","cramo","mimikyu")),
- ("ps_mimikyu_morpeko_cramorant",("mimikyu","electrode_h","cramo")),
+ ("ps_mimikyu_morpeko_cramorant",("mimikyu","morpeko","cramo")),
  ("ps_corviknight_mimikyu_azumarill",("corvi","mimikyu","azumarill")),
  ("ps_quagsire_mimikyu_tinkaton",("quag","mimikyu","tink")),
  ("ps_clodsire_cramorant_tinkaton",("clodsire","cramo","tink")),
