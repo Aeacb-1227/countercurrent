@@ -2,6 +2,8 @@
 
 **Status:** adopted work plan, not a claim that these capabilities are implemented.
 **Audit date:** 2026-11-04. **Main baseline:** `a15760fd2e4dae6db0aa2f2c4d380b31156c8e7d`.
+**Implementation checkpoint (2026-11-04):** [#113](https://github.com/Aeacb-1227/countercurrent/pull/113) merges the equal-efficiency bank tie-break, and [#114](https://github.com/Aeacb-1227/countercurrent/pull/114) merges the opt-in wrong-charged-button sensitivity. Both passed fresh full integration CI on the relevant current-main tree. [#107](https://github.com/Aeacb-1227/countercurrent/pull/107) still needs conflict-aware integration. Independent game/human acceptance remains outstanding.
+
 **Owner objective:** find robust full three-Pokémon teams with exact moves and order that win against plausible *human* decisions, not only stylized PvPoke reference matchups or fixed-policy simulations. Keep discovery roster-blind, then overlay exact owned builds and execution cost. Support all requested formats and future Elo bands.
 
 ## Non-negotiable principles
@@ -18,15 +20,15 @@
 
 **P0a: triage active work before merging.**
 
-- PR [#102](../pull/102): small charged-bank tie-break + tests. Old PR CI passed; current main has since changed. Port or rebase onto current main, check conflicts and full current-main CI, compare exact outcomes, then merge if green.
-- PR [#107](../pull/107): public-history belief/opt-in action scorer. Conflicts with newer survival-history and battle scheduler. Reconcile rather than overwrite `public_survival`, `public_endgame`, phase changes or public-state contracts. Require hidden-information invariance and current-head CI.
-- PR [#110](../pull/110): wrong charged-button execution sensitivity. Conflicts with newer battle scheduler; retain zero-error behavior exactly, all charge masks/phase modes, Mega third attacks, and separate execution RNG before merging.
-- Current upstream source review [#111](../issues/111): check Night Shade+ and Mega form changes and independent release/CPM evidence; never promote unreviewed changes as verified live mechanics.
+- **Merged [#113](https://github.com/Aeacb-1227/countercurrent/pull/113) (supersedes #102):** charged-bank tie-break and regression tests reconciled with the survival path; full current-main CI passed.
+- PR [#107](https://github.com/Aeacb-1227/countercurrent/pull/107): public-history belief/opt-in action scorer. Conflicts with newer survival-history and battle scheduler. Reconcile rather than overwrite `public_survival`, `public_endgame`, phase changes or public-state contracts. Require hidden-information invariance and current-head CI.
+- **Merged [#114](https://github.com/Aeacb-1227/countercurrent/pull/114) (supersedes #110):** wrong charged-button sensitivity ported onto current survival scheduler; zero-rate, charge masks, Mega third attacks and execution RNG covered by regression tests and current-head CI.
+- Current upstream source review [#111](https://github.com/Aeacb-1227/countercurrent/issues/111): check Night Shade+ and Mega form changes and independent release/CPM evidence; never promote unreviewed changes as verified live mechanics.
 
 **P0b: correctness and coverage.**
 
-- Reproduce and resolve [#112](../issues/112): default generated Mega profiles cover reference Level 3 and Super Max Level 4, not accepted Levels 1/2. Either enumerate them or explicitly declare/label the reference subset; no false full-level exhaustion.
-- Finish objective dependency/turn parity [#67](../issues/67) and [#29](../issues/29) before granting strategic ranking status.
+- Reproduce and resolve [#112](https://github.com/Aeacb-1227/countercurrent/issues/112): default generated Mega profiles cover reference Level 3 and Super Max Level 4, not accepted Levels 1/2. Either enumerate them or explicitly declare/label the reference subset; no false full-level exhaustion.
+- Finish objective dependency/turn parity [#67](https://github.com/Aeacb-1227/countercurrent/issues/67) and [#29](https://github.com/Aeacb-1227/countercurrent/issues/29) before granting strategic ranking status.
 - Make default practical requests fail clearly if they use fictional dated fixtures, stale/unknown cup restrictions, or source-all/unreleased candidates without warning. Keep explicit research modes available.
 - Validate CI on *the merge commit*, not only on stale PR branches. Record the test run URL, failing scenarios, and exact commit hash.
 
@@ -120,6 +122,6 @@ Choose actions by a configurable risk/utility objective (win probability or unce
 - **Then:** implement P3/P4 incremental tactical decisions and use P5 search-quality benchmarks.
 - **Finally:** run P6 prospective pilot. No date or schedule commitment follows from this plan.
 
-**Relevant existing issues:** [#29](../issues/29), [#33](../issues/33), [#67](../issues/67), [#79](../issues/79), [#81](../issues/81), [#83](../issues/83), [#111](../issues/111). **Newly identified coverage issue:** [#112](../issues/112).
+**Relevant existing issues:** [#29](https://github.com/Aeacb-1227/countercurrent/issues/29), [#33](https://github.com/Aeacb-1227/countercurrent/issues/33), [#67](https://github.com/Aeacb-1227/countercurrent/issues/67), [#79](https://github.com/Aeacb-1227/countercurrent/issues/79), [#81](https://github.com/Aeacb-1227/countercurrent/issues/81), [#83](https://github.com/Aeacb-1227/countercurrent/issues/83), [#111](https://github.com/Aeacb-1227/countercurrent/issues/111). **Newly identified coverage issue:** [#112](https://github.com/Aeacb-1227/countercurrent/issues/112).
 
 **Interpretation:** full-team simulation is already implemented; current output is a bounded finite-policy research shortlist, not a certified human-play ladder forecast. Improving player decision quality and independent game/data validation takes precedence over simply increasing battle-cell counts.

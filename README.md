@@ -6,7 +6,8 @@ Countercurrent aims to build consistently effective teams from verified mechanic
 
 **Status:** A runnable local dashboard and full-team experimental search/review workflow are available. **Independent real-game validation, human-behavior calibration, and production-grade strategic optimization remain incomplete.** Nothing in this repository establishes a dependable ladder win-rate prediction or an automatically optimal team.
 
-**Current roadmap:** [Completion plan](docs/COMPLETION_PLAN.md) and
+**Current roadmap:** [Practical human-play implementation plan](docs/PRACTICAL_GBL_ENGINE_PLAN_2026-11-04.md),
+[Completion plan](docs/COMPLETION_PLAN.md), and
 [October 11 architecture/code audit](docs/AUDIT_2026-10-11.md). The target is a
 repository-runnable team-building engine and eventual app that account for human
 decisions, execution difficulty and full-team counterplay. The roadmap defines

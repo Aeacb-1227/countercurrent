@@ -1,6 +1,6 @@
 # November 4: opt-in wrong charged-button sensitivity, reconciled for modern main
 
-The paired execution workflow accepts `wrong_charge_probability`. The error controller receives only affordable **own** equipped charged buttons and the intended command; it cannot inspect hidden opposing state. It can select a button outside the frozen policy's intended move-use commitment, but never an unequipped or unaffordable move. Zero-rate trajectories preserve previous input-controller semantics. Synthetic fixtures, cached/uncached comparisons and updated API/CLI tests are required before publishing; see [execution sensitivity](docs/EXECUTION_SENSITIVITY.md). This does **not** calibrate real human mistakes.
+The paired execution workflow accepts `wrong_charge_probability`. The error controller receives only affordable **own** equipped charged buttons and the intended command; it cannot inspect hidden opposing state. It can select a button outside the frozen policy's intended move-use commitment, but never an unequipped or unaffordable move. Zero-rate trajectories preserve previous input-controller semantics. PR #114 integrated it onto current main after synthetic, cached/uncached, API/CLI and full CI checks passed; see [execution sensitivity](docs/EXECUTION_SENSITIVITY.md). This does **not** calibrate real human mistakes.
 
 # November 1: survival-aware throw/bank/farm path completed
 
@@ -18,8 +18,9 @@ public history now records actual Dark Aura Wheel when it resolves.
 
 This completes the bounded survival decision software path, not adaptive
 countersearch, optimal human play or independent game/human validation. PR #101
-records the reconciled implementation and final checks; #110's wrong-button
-work and #107's belief work remain separate. Changed batteries need a new history.
+records the reconciled survival implementation and final checks; #114 has since
+merged the reconciled #110 wrong-button work, while #107's belief work remains
+separate. Changed batteries need a new history.
 
 # Shield-phase charged-move commitments
 
