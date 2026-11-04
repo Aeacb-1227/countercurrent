@@ -2,7 +2,7 @@
 from dataclasses import replace
 import unittest
 from battle_state_core import Combatant, Move
-from observable_policy import choose_charge, choose_banked_charge
+from observable_policy import choose_charge, choose_banked_charge, typed_power
 from ordinary_team_battle import Member, SideState, _charged_choice, _policy_view, run_battle
 from scenario_policy_battery import Policy
 
@@ -13,8 +13,8 @@ BASE = Policy('preserve', 'cheap', 'throw_ready', 'stay', False, 'a')
 BANK = replace(BASE, charge='bank_for_coverage')
 
 
-def side(prefix, *, types=('normal',), energy=0, shields=0, charged=(FIRE, WATER), fast=FAST, attack=100):
-    return SideState(tuple(Member(Combatant(prefix + str(i), types, attack, 100, 50, 50,
+def side(prefix, *, types=('normal',), energy=0, shields=0, charged=(FIRE, WATER), fast=FAST, attack=100, hp=50):
+    return SideState(tuple(Member(Combatant(prefix + str(i), types, attack, 100, hp, hp,
                                           energy=energy if i == 0 else 0), fast, charged) for i in range(3)), shields=shields)
 
 
@@ -30,6 +30,55 @@ class BankedCoveragePolicyTests(unittest.TestCase):
         self.assertTrue(own_charges)
         self.assertTrue(own_charges[0].startswith('a:charge:WATER:'))
         self.assertFalse(r.eligible_for_strategic_ranking)
+
+    def test_equal_efficiency_tie_banks_for_the_stronger_pinned_hit(self):
+        # Pinned Game Master: Surf is 75 power / 45 energy and Brine is
+        # 100 / 60. Those ratios are exactly 5/3, so power-per-energy ties.
+        surf = Move('SURF', 'water', 75, energy_cost=45)
+        brine = Move('BRINE', 'water', 100, energy_cost=60)
+        fast = replace(FAST, move_type='water', energy_gain=10, turns=1)
+        charged = (surf, brine)
+        partial = side('a', energy=50, charged=charged, fast=fast, types=('water',), hp=400)
+        ready = side('a', energy=60, charged=charged, fast=fast, types=('water',), hp=400)
+        opponent = side('b', types=('fire',), hp=400, attack=40, fast=fast, charged=(brine,))
+        partial_view = _policy_view(partial, opponent)
+        self.assertEqual(
+            typed_power(partial_view.own[0], surf, ('fire',)) / surf.energy_cost,
+            typed_power(partial_view.own[0], brine, ('fire',)) / brine.energy_cost)
+        # The affordable-only baseline still spends Surf. The banker must not.
+        self.assertEqual(choose_charge(partial_view), surf)
+        self.assertIsNone(choose_banked_charge(partial_view))
+        self.assertEqual(choose_banked_charge(_policy_view(ready, opponent)), brine)
+        # Public shields still select the least-energy option. Shield intent
+        # is not observed; this test only locks that existing rule.
+        self.assertEqual(choose_banked_charge(replace(partial_view, opponent_shields=1)), surf)
+        planned = run_battle(side('a', charged=charged, fast=fast, types=('water',), hp=400),
+                             opponent, BANK, BASE, max_turns=12, chance_seed=0)
+        spent = run_battle(side('a', charged=charged, fast=fast, types=('water',), hp=400),
+                           opponent, replace(BASE, charge='typed_pressure'), BASE,
+                           max_turns=12, chance_seed=0)
+        self.assertTrue(next(e for e in planned.events if e.startswith('a:charge:')).startswith('a:charge:BRINE:'))
+        self.assertTrue(next(e for e in spent.events if e.startswith('a:charge:')).startswith('a:charge:SURF:'))
+
+    def test_strictly_higher_efficiency_still_beats_a_stronger_raw_hit(self):
+        # Hydro Cannon-like 80/40 has a higher ratio than Brine-like 100/60.
+        # Raw power does not override a strict efficiency difference.
+        hydro = Move('HYDRO_CANNON', 'water', 80, energy_cost=40)
+        brine = Move('BRINE', 'water', 100, energy_cost=60)
+        fast = replace(FAST, move_type='water', energy_gain=10, turns=1)
+        view = _policy_view(side('a', energy=60, charged=(hydro, brine), fast=fast, types=('water',)),
+                            side('b', types=('normal',), fast=fast))
+        self.assertGreater(
+            typed_power(view.own[0], hydro, ('normal',)) / hydro.energy_cost,
+            typed_power(view.own[0], brine, ('normal',)) / brine.energy_cost)
+        self.assertEqual(choose_banked_charge(view), hydro)
+
+    def test_total_efficiency_and_power_tie_keeps_cheaper_then_move_id(self):
+        first = Move('AAA', 'normal', 80, energy_cost=40)
+        second = Move('BBB', 'normal', 80, energy_cost=40)
+        view = _policy_view(side('a', energy=80, charged=(second, first)),
+                            side('b', types=('rock',)))
+        self.assertEqual(choose_banked_charge(view), first)
 
     def test_public_shields_change_intent_without_unrevealed_shield_decisions(self):
         view = _policy_view(side('a', energy=40), side('b', types=('fire',)))
