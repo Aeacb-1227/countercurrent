@@ -9,6 +9,10 @@
       "miss_charge_probability": 0.1,
       "miss_switch_probability": 0.1,
       "miss_shield_probability": 0.05
+    },
+    {
+      "id": "hypothetical-wrong-charge-button",
+      "wrong_charge_probability": 0.1
     }
   ],
   "execution_seeds": [0, 1, 2],
