@@ -122,7 +122,7 @@ class MegaHalloweenTests(unittest.TestCase):
         groups, census = source_pool(self.catalog, ['greninja_mega'], ruleset=rules)
         builds = [b for group in groups.values() for b in group]
         self.assertEqual({(b.level, b.mega_level) for b in builds},
-                         {(None, None), (None, 4), (51.0, None), (51.0, 4)})
+                         {(level, mega) for level in (None, 51.0) for mega in (1, 2, None, 4)})
         self.assertEqual(census[0]['source_loadouts'],
                          census[0]['modelable_loadouts'] + sum(census[0]['exceptions'].values()))
         buddy = next(b for b in builds if b.level == 51 and b.mega_level == 4)
