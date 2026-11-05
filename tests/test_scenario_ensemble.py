@@ -164,7 +164,7 @@ class ScenarioEnsembleTests(unittest.TestCase):
                 prepare_ensemble(self.catalog, {**evidence(), **kwargs})
 
     def test_unsupported_observed_form_is_explicit_failure_not_silent_omission(self):
-        raw = evidence(); raw['observations'][0]['team'][0] = {'species_id': 'aegislash_shield'}
+        raw = evidence(); raw['observations'][0]['team'][0] = {'species_id': 'smeargle'}
         with self.assertRaisesRegex(ValueError, 'supported battle adapter'):
             prepare_ensemble(self.catalog, raw)
 
