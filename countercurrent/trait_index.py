@@ -25,6 +25,7 @@ SPECIAL_STATE_FORMS = frozenset({
     "aegislash", "aegislash_shield", "aegislash_blade",
     "mimikyu", "mimikyu_busted", "cramorant", "smeargle",
     "morpeko_full_belly", "morpeko_hangry",
+    "minior_core", "minior_meteor",
 })
 
 TYPES = (

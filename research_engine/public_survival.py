@@ -29,6 +29,7 @@ def _context(view):
     own = view.own[view.active]
     if (public is None or public.active_seen_index is None or
             not isinstance(options, PublicCombatOptions) or
+            not own.dynamic_form_forecast_supported or
             not isinstance(own.combatant, Combatant) or view.opponent_types is None):
         return None
     member = public.members[public.active_seen_index]

@@ -32,6 +32,7 @@ class OwnMember:
     combatant: Combatant | None = None  # Own exact stats only.
     disguise_intact: bool = False
     charge_multiplier: float = 1.0
+    dynamic_form_forecast_supported: bool = True
 
 
 @dataclass(frozen=True)

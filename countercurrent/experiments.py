@@ -27,7 +27,7 @@ from .rulesets import (preflight_own_forms, eligibility_mode, filter_pool, requi
                        is_mega_form, little_eligible)
 from .strategy_space import (battle_charge_moves, charge_masks, describe_commitment, mask_json,
                             strategy_mode)
-from .special_adapters import SUPPORTED_ENTRY_FORMS, special_state
+from .special_adapters import SUPPORTED_ENTRY_FORMS, form_configuration, special_state
 from .public_knowledge import public_move_options, public_combat_options
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
@@ -204,6 +204,13 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
                         stats.defense, stats.hp, stats.hp,
                         shadow="shadow" in p.get("tags", ()))
     fast = Move.from_gm(catalog.moves[build.fast_move])
+    form_options = form_configuration(catalog, build.species_id, stats, cpms, cp_cap)
+    if 'aegislash_stats' in form_options:
+        form_options['blade_fast'] = Move.from_gm(catalog.moves[build.fast_move.removeprefix('AEGISLASH_CHARGE_')])
+    if 'minior_stats' in form_options:
+        profile = form_options['minior_stats']
+        from dataclasses import replace
+        fighter = replace(fighter, attack=profile.meteor_attack, defense=profile.meteor_defense)
     charged = tuple(Move.from_gm(catalog.moves[m]) for m in build.charged_moves)
     # Niantic grants these source-listed third attacks at every Mega level;
     # Mega Level 4 increases the added attack's power by 30 percent.
@@ -225,7 +232,7 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
     dark_wheel = (Move.from_gm(catalog.moves['AURA_WHEEL_DARK'])
                   if build.species_id == 'morpeko_full_belly' else None)
     return Member(fighter, fast, charged, special_state=state, aura_wheel_dark=dark_wheel,
-                  mega_third_enabled=mega_extra, mega_move_multiplier=multiplier)
+                  mega_third_enabled=mega_extra, mega_move_multiplier=multiplier, **form_options)
 
 
 def make_side(catalog, team, cpms, *, ruleset=None):

@@ -116,7 +116,7 @@ class ReviewedOctober31SourceTests(unittest.TestCase):
             self.assertIs(current['released'], True)
             self.assertIs(previous['released'], False)
 
-    def test_minior_form_metadata_is_stored_and_not_simulated(self):
+    def test_minior_core_is_an_entry_and_meteor_remains_battle_only(self):
         core = self.catalog.species['minior_core']
         meteor = self.catalog.species['minior_meteor']
         self.assertEqual(core['formChange'], {
@@ -132,10 +132,10 @@ class ReviewedOctober31SourceTests(unittest.TestCase):
         _, census = source_pool(self.catalog, ['minior_core', 'minior_meteor'],
                                 eligibility='source_all', ruleset=great)
         self.assertEqual({row['species_id']: row['exceptions'] for row in census}, {
-            'minior_core': {'special_state_adapter_unverified': 12},
+            'minior_core': {},
             'minior_meteor': {'special_state_adapter_unverified': 12}})
-        self.assertTrue(all(row['modelable_loadouts'] == 0 and row['source_loadouts'] == 12
-                            for row in census))
+        self.assertEqual([row['modelable_loadouts'] for row in census], [12, 0])
+        self.assertTrue(all(row['source_loadouts'] == 12 for row in census))
         self.assertEqual(meteor['defaultIVs']['cp1500'], [44, 5, 14, 13])
         previous_meteor = next(row for row in self.prior['pokemon']
                                if row['speciesId'] == 'minior_meteor')
