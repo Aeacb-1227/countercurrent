@@ -66,6 +66,13 @@ definitions, plus related dynamic forms. On a reviewed source update, rerunning
 enumerated automatically; changing a stage effect rebuilds every dependent form.
 Queries/search refuse a missing or stale version rather than using old facts.
 
+The `Exact moveset atlas` GitHub workflow materializes every source form for
+ordinary and Mega Great League on relevant PRs and main updates, with separate
+versioned caches and coverage-manifest artifacts. A reviewed pinned-source change
+therefore triggers refresh automatically. It does not promote an unreviewed live
+upstream snapshot; the existing monitor/review boundary remains intact. Other
+supported rulesets use the same explicit CLI/API builder.
+
 Schema 2 stores compressed factual rows and normalized integer-keyed trait links
 in SQLite outside Git. Each completed form commits atomically. Payload, row-set
 and source-count checks protect cache reuse; corrupt rows are preserved and

@@ -1,0 +1,54 @@
+name: Exact moveset atlas
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'countercurrent/*.py'
+      - 'research_engine/*.py'
+      - 'data/pvpoke/gamemaster.json'
+      - 'data/reference/cpms_pvpoke.json'
+      - '.github/workflows/loadout-atlas.yml'
+  pull_request:
+    paths:
+      - 'countercurrent/*.py'
+      - 'research_engine/*.py'
+      - 'data/pvpoke/gamemaster.json'
+      - 'data/reference/cpms_pvpoke.json'
+      - '.github/workflows/loadout-atlas.yml'
+  workflow_dispatch:
+jobs:
+  materialize:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruleset: [ordinary_great_1500_v1, mega_great_1500_v1]
+    env:
+      ATLAS_DIR: ${{ runner.temp }}/countercurrent-atlas/${{ matrix.ruleset }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.ATLAS_DIR }}
+          key: atlas-v2-${{ matrix.ruleset }}-${{ hashFiles('countercurrent/*.py', 'research_engine/*.py', 'data/reference/cpms_pvpoke.json') }}-${{ hashFiles('data/pvpoke/gamemaster.json') }}
+          restore-keys: |
+            atlas-v2-${{ matrix.ruleset }}-${{ hashFiles('countercurrent/*.py', 'research_engine/*.py', 'data/reference/cpms_pvpoke.json') }}-
+      - name: Materialize every source form and verify the coverage ledger
+        run: |
+          mkdir -p "$ATLAS_DIR"
+          python -m countercurrent.loadout_atlas --db "$ATLAS_DIR/atlas.sqlite3" --ruleset-id '${{ matrix.ruleset }}' build > "$ATLAS_DIR/manifest.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          manifest = json.loads((Path(os.environ['ATLAS_DIR']) / 'manifest.json').read_text())
+          assert manifest['all_forms_accounted'] and manifest['missing_forms'] == 0
+          print(json.dumps({key: value for key, value in manifest.items() if key != 'forms'}, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-moveset-manifest-${{ matrix.ruleset }}
+          path: ${{ env.ATLAS_DIR }}/manifest.json
+          retention-days: 14
