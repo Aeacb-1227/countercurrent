@@ -299,6 +299,15 @@ class TeamBattleTests(unittest.TestCase):
         self.assertEqual(aegis.members[0].special_state.form, "shield")
         self.assertEqual(aegis.members[0].combatant.attack, 70)
 
+    def test_legacy_positional_mega_member_constructor_keeps_existing_field_order(self):
+        extra=Move('EXTRA_PLUS','normal',80,energy_cost=50,is_mega_move=True)
+        existing=side('legacy').current
+        member=Member(existing.combatant,existing.fast,(existing.charged[0],extra),
+                      None,None,None,None,True,1.0)
+        self.assertTrue(member.mega_third_enabled)
+        self.assertEqual(member.mega_move_multiplier,1.0)
+        self.assertIsNone(member.minior_stats)
+
 
 if __name__ == "__main__":
     unittest.main()
