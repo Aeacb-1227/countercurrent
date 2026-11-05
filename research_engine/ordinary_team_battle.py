@@ -49,13 +49,13 @@ if __package__:
     from .special_mechanics_state import (
         AegislashFormStats, AegislashHandler, AegislashState,
         CramorantHandler, CramorantState, MimikyuHandler, MimikyuState,
-        MorpekoHandler, MorpekoState,
+        MorpekoHandler, MorpekoState, MiniorFormStats, MiniorHandler, MiniorState,
     )
 else:
     from special_mechanics_state import (
         AegislashFormStats, AegislashHandler, AegislashState,
         CramorantHandler, CramorantState, MimikyuHandler, MimikyuState,
-        MorpekoHandler, MorpekoState,
+        MorpekoHandler, MorpekoState, MiniorFormStats, MiniorHandler, MiniorState,
     )
 
 
@@ -64,10 +64,11 @@ class Member:
     combatant: Combatant
     fast: Move
     charged: tuple[Move, ...]
-    special_state: AegislashState | CramorantState | MimikyuState | MorpekoState | None = None
+    special_state: AegislashState | CramorantState | MimikyuState | MorpekoState | MiniorState | None = None
     aura_wheel_dark: Move | None = None
     blade_fast: Move | None = None
     aegislash_stats: AegislashFormStats | None = None
+    minior_stats: MiniorFormStats | None = None
     mega_third_enabled: bool = False
     mega_move_multiplier: float | None = None
 
@@ -206,10 +207,14 @@ def _policy_view(side: SideState, other: SideState, revealed_fast_type: str | No
     # Legacy views contain current visible typing, shields and observed fast
     # type. Optional history adds only public bars/reveals and inferred ranges;
     # no exact opposing HP/IVs/energy, hidden loadout, bench or intent crosses.
-    supported = (MimikyuState, CramorantState, MorpekoState)
+    supported = (MimikyuState, CramorantState, MorpekoState, AegislashState, MiniorState)
     if (any(m.special_state is not None and not isinstance(m.special_state, supported) for m in side.members)
             or other.current.special_state is not None and not isinstance(other.current.special_state, supported)):
         raise SpecialMechanicRequired("observable policy requires a supported public form state")
+    if any(isinstance(m.special_state, AegislashState) and (m.aegislash_stats is None or m.blade_fast is None)
+           or isinstance(m.special_state, MiniorState) and m.minior_stats is None
+           for m in (*side.members, other.current)):
+        raise SpecialMechanicRequired("observable policy requires complete dynamic form configuration")
     def charges(member, index):
         equipped = tuple(move for move in member.charged if charge_allowlists is None or
                          move.move_id in charge_allowlists[index])
@@ -224,7 +229,8 @@ def _policy_view(side: SideState, other: SideState, revealed_fast_type: str | No
                                      _fast(replace(side, active=i)), charges(m, i),
                                      m.mega_move_multiplier or 1.0, m.combatant,
                                      isinstance(m.special_state, MimikyuState) and not m.special_state.busted,
-                                     own_charge_multiplier)
+                                     own_charge_multiplier,
+                                     not isinstance(m.special_state, (AegislashState, MiniorState)))
                       for i, m in enumerate(side.members)),
                       side.active,
                       other.current.combatant.types if other.current.combatant.hp > 0 else None,
@@ -482,11 +488,28 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
         defender = replace(defender, shields=defender.shields - 1)
     missile_note = f":missile={missile.damage}:missile_move={missile.move_id}" if isinstance(state_defender, CramorantState) and missile else ""
     disguise_note = ':disguise_busted=1' if isinstance(state_defender, MimikyuState) and not state_defender.busted and defender.current.special_state.busted else ''
-    form_note = f':actor_form={actor.current.special_state.form}' if isinstance(state_actor, (MorpekoState, CramorantState)) else ''
+    actor, defender = _after_hp_change(actor), _after_hp_change(defender)
+    form_note = f':actor_form={actor.current.special_state.form}' if isinstance(state_actor, (MorpekoState, CramorantState, AegislashState, MiniorState)) else ''
+    if isinstance(state_defender, (AegislashState, MiniorState)):
+        form_note += f':defender_form={defender.current.special_state.form}'
     if public_stage_observer is not None:
         for stage_actor, stage_defender in public_stage_changes:
             public_stage_observer(stage_actor, stage_defender)
     return actor, defender, f"charge:{move.move_id}:damage={actual_damage}:shield={int(shield)}:effect={int(applied)}{missile_note}{disguise_note}{form_note}"
+
+
+def _after_hp_change(side: SideState) -> SideState:
+    member = side.current
+    if isinstance(member.special_state, MiniorState):
+        state = MiniorHandler().after_damage(member.special_state, member.combatant.hp,
+                                             member.combatant.max_hp)
+        if state != member.special_state:
+            if member.minior_stats is None:
+                raise SpecialMechanicRequired('Minior form stats missing')
+            c = replace(member.combatant, attack=member.minior_stats.core_attack,
+                        defense=member.minior_stats.core_defense)
+            return side.replace_member(replace(member, combatant=c, special_state=state))
+    return side
 
 
 def _fast_completions(a: SideState, b: SideState) -> tuple[SideState, SideState]:
@@ -498,7 +521,7 @@ def _fast_completions(a: SideState, b: SideState) -> tuple[SideState, SideState]
         r = resolve_simultaneous_fast_moves(
             a.current.combatant, _fast(a), b.current.combatant, _fast(b)
         )
-        return a.replace_current(r.a), b.replace_current(r.b)
+        return _after_hp_change(a.replace_current(r.a)), _after_hp_change(b.replace_current(r.b))
     if fa:
         damage = ordinary_damage(a.current.combatant, b.current.combatant, _fast(a))
         a = a.replace_current(a.current.combatant.with_energy_delta(_fast(a).energy_gain))
@@ -507,7 +530,7 @@ def _fast_completions(a: SideState, b: SideState) -> tuple[SideState, SideState]
         damage = ordinary_damage(b.current.combatant, a.current.combatant, _fast(b))
         b = b.replace_current(b.current.combatant.with_energy_delta(_fast(b).energy_gain))
         a = a.replace_current(a.current.combatant.with_hp_delta(-damage))
-    return a, b
+    return _after_hp_change(a), _after_hp_change(b)
 
 
 def _phase_allowlists(commitment, opponent: SideState):
@@ -536,7 +559,7 @@ def _validate_charge_allowlists(side: SideState, value):
                 any(type(mid) is not str for mid in row) or len(set(row)) != len(row)
                 for row in value)):
         raise ValueError("charge allowlists must be three nonempty tuples of distinct move IDs")
-    if any(m.special_state is not None and not isinstance(m.special_state, (MimikyuState, CramorantState, MorpekoState)) for m in side.members):
+    if any(m.special_state is not None and not isinstance(m.special_state, (MimikyuState, CramorantState, MorpekoState, AegislashState, MiniorState)) for m in side.members):
         raise SpecialMechanicRequired("charge allowlists require a supported form state")
     for member, allowed in zip(side.members, value):
         if not set(allowed) <= {move.move_id for move in member.charged}:

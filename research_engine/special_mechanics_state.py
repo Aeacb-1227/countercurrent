@@ -156,6 +156,34 @@ class MorpekoHandler:
         return MorpekoState("full_belly")
 
 
+# ---------- Minior ----------
+
+@dataclass(frozen=True)
+class MiniorFormStats:
+    core_attack: float
+    core_defense: float
+    meteor_attack: float
+    meteor_defense: float
+
+
+@dataclass(frozen=True)
+class MiniorState:
+    form: str = "meteor"
+
+    def __post_init__(self):
+        if self.form not in {"meteor", "core"}:
+            raise ValueError("Minior form must be meteor or core")
+
+
+class MiniorHandler:
+    def after_damage(self, state: MiniorState, hp: int, max_hp: int) -> MiniorState:
+        # The pinned source uses a strict < 50% threshold and requires survival.
+        # Once the shell breaks it stays broken, including across switches.
+        if state.form == "meteor" and 0 < hp * 2 < max_hp:
+            return MiniorState("core")
+        return state
+
+
 # ---------- Smeargle ----------
 
 @dataclass(frozen=True)

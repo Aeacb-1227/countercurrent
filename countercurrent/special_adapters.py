@@ -5,9 +5,16 @@ changes these contracts fails closed rather than silently reusing a handler.
 This is code/source conformance, not independent live-game validation.
 """
 from research_engine.battle_state_core import SpecialMechanicRequired
-from research_engine.special_mechanics_state import CramorantState, MimikyuState, MorpekoState
+from math import ceil, floor
+from .catalog import battle_stats
+from research_engine.special_mechanics_state import (
+    AegislashFormStats, AegislashState, CramorantState, MimikyuState,
+    MiniorFormStats, MiniorState, MorpekoState,
+)
 
-SUPPORTED_ENTRY_FORMS = frozenset({'mimikyu', 'cramorant', 'morpeko_full_belly'})
+SUPPORTED_ENTRY_FORMS = frozenset({
+    'mimikyu', 'cramorant', 'morpeko_full_belly', 'aegislash_shield', 'minior_core',
+})
 
 
 def special_state(catalog, species_id):
@@ -44,7 +51,7 @@ def special_state(catalog, species_id):
             target = catalog.species.get(form, {})
             valid = valid and target.get('baseStats') == p['baseStats'] and target.get('types') == p['types']
         state = CramorantState()
-    else:
+    elif species_id == 'morpeko_full_belly':
         expected = dict(type='toggle', trigger='charged_move', moveId='ANY',
                         defaultFormId='morpeko_full_belly', alternativeFormId='morpeko_hangry', resetOnSwitch=True)
         target = catalog.species.get('morpeko_hangry', {})
@@ -58,6 +65,73 @@ def special_state(catalog, species_id):
                  and electric.get('buffs') == [1, 0] and electric.get('buffTarget') == 'self'
                  and electric.get('buffApplyChance') == '1')
         state = MorpekoState()
+    elif species_id == 'aegislash_shield':
+        target = catalog.species.get('aegislash_blade', {})
+        valid = (change == dict(type='set', trigger='activate_charged', moveId='ANY',
+                                alternativeFormId='aegislash_blade', resetOnSwitch=True)
+                 and target.get('formChange') == dict(type='set', trigger='activate_shield',
+                                alternativeFormId='aegislash_shield', resetOnSwitch=True)
+                 and target.get('types') == p['types']
+                 and target.get('baseStats', {}).get('hp') == p['baseStats']['hp']
+                 and set(p['fastMoves']) == {'AEGISLASH_CHARGE_AIR_SLASH', 'AEGISLASH_CHARGE_PSYCHO_CUT'}
+                 and set(target.get('fastMoves', [])) == {'AIR_SLASH', 'PSYCHO_CUT'}
+                 and set(target.get('chargedMoves', [])) == set(p['chargedMoves']))
+        for shield_id, blade_id in [('AEGISLASH_CHARGE_AIR_SLASH', 'AIR_SLASH'),
+                                    ('AEGISLASH_CHARGE_PSYCHO_CUT', 'PSYCHO_CUT')]:
+            shield, blade = catalog.moves.get(shield_id, {}), catalog.moves.get(blade_id, {})
+            valid = (valid and shield.get('power') == 0 and shield.get('energyGain') == 6
+                     and shield.get('energy') == 0 and blade.get('energyGain') == 9
+                     and shield.get('turns') == blade.get('turns')
+                     and shield.get('type') == blade.get('type'))
+        state = AegislashState()
+    else:
+        target = catalog.species.get('minior_meteor', {})
+        valid = (change == dict(type='set', trigger='battle_start',
+                                alternativeFormId='minior_meteor', resetOnSwitch=False)
+                 and target.get('formChange') == dict(type='set', trigger='hp', amount=.5,
+                    alternativeFormId='minior_core', resetOnSwitch=False, animationTime=5000)
+                 and target.get('types') == p['types']
+                 and target.get('baseStats', {}).get('hp') == p['baseStats']['hp']
+                 and set(target.get('fastMoves', [])) == set(p['fastMoves'])
+                 and set(target.get('chargedMoves', [])) == set(p['chargedMoves']))
+        state = MiniorState()
     if not valid:
         raise SpecialMechanicRequired('Reviewed special-state source contract changed: ' + species_id)
     return state
+
+
+def form_configuration(catalog, species_id, stats, cpms, cp_cap):
+    """Pinned PvPoke form-stat conversions; not independent Niantic parity.
+
+    Keep the entry specimen's HP/energy and owner level. Only active Attack and
+    Defense change, as in the reviewed Pokemon.js getFormStats/changeForm path.
+    The capped conversions are explicitly source-model assumptions.
+    """
+    if species_id not in {'aegislash_shield', 'minior_core'}:
+        return {}
+    if cp_cap not in (1500, 2500, None):
+        raise SpecialMechanicRequired('Dynamic form stat conversion not reviewed at this CP cap')
+    level = stats.level
+    if species_id == 'aegislash_shield':
+        target = 'aegislash_blade'
+        level = ceil(level * .5) + 1 if cp_cap == 1500 else ceil(level * .75) if cp_cap == 2500 else level
+        step = 1.0
+    else:
+        target = 'minior_meteor'
+        level = (floor((47 * level / 25 + 1) * 2) / 2 if cp_cap == 1500 else
+                 floor((73 * level / 50 + 26 / 25) * 2) / 2 if cp_cap == 2500 else level)
+        step = .5
+    level = min(level, 55.0)
+    alternate = None
+    while level >= catalog.species[target].get('levelFloor', 1):
+        alternate = battle_stats(catalog.species[target], stats.ivs, level, cpms)
+        if cp_cap is None or alternate.cp <= cp_cap:
+            break
+        level -= step
+    else:
+        raise SpecialMechanicRequired('No valid capped dynamic form stat conversion')
+    if species_id == 'aegislash_shield':
+        return {'aegislash_stats': AegislashFormStats(stats.attack, stats.defense,
+                                                    alternate.attack, alternate.defense)}
+    return {'minior_stats': MiniorFormStats(stats.attack, stats.defense,
+                                           alternate.attack, alternate.defense)}
