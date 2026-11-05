@@ -24,7 +24,7 @@ jobs:
       matrix:
         ruleset: [ordinary_great_1500_v1, mega_great_1500_v1]
     env:
-      ATLAS_DIR: ${{ runner.temp }}/countercurrent-atlas/${{ matrix.ruleset }}
+      ATLAS_DIR: /tmp/countercurrent-atlas/${{ matrix.ruleset }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
