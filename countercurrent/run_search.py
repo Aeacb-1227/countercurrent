@@ -25,7 +25,7 @@ from .scenario_ensemble import attach_ensemble
 
 
 def run_request(catalog, request, *, kind=None, cache=None, progress=None, cancelled=None,
-                opponent_evidence=None):
+                opponent_evidence=None, loadout_atlas=None):
     """Use existing engine requests unchanged, without starting a web server.
 
     Plain experiments run once. An experiment envelope uses multi-round search;
@@ -38,12 +38,25 @@ def run_request(catalog, request, *, kind=None, cache=None, progress=None, cance
         request, ensemble, _ = attach_ensemble(catalog, request, opponent_evidence)
     kind, request, version = normalize_request(request, kind=kind)
     options = dict(cache=cache, progress=progress, cancelled=cancelled)
+    atlas_provenance = None
+    if loadout_atlas is not None:
+        from .loadout_atlas import LoadoutAtlas
+        experiment = request.get('experiment', request)
+        if kind == 'guided' or experiment.get('mode') != 'search' or 'candidate_builds' in experiment:
+            raise ValueError('Loadout atlas requires an explicit source-pool search battery')
+        if isinstance(loadout_atlas, LoadoutAtlas):
+            options['prepared_pool'], atlas_provenance = loadout_atlas.source_pool(catalog, experiment)
+        else:
+            with LoadoutAtlas(loadout_atlas) as atlas:
+                options['prepared_pool'], atlas_provenance = atlas.source_pool(catalog, experiment)
     engines = {"experiment": experiment_request, "optimize": optimize_request, "guided": guided_request}
     report = engines[kind](catalog, request, **options)
     if version is not None:
         report["interface"] = {"request_schema_version": version, "kind": kind}
     if ensemble is not None:
         report["opponent_evidence"] = ensemble
+    if atlas_provenance is not None:
+        report['loadout_atlas'] = atlas_provenance
     return report
 
 
@@ -224,6 +237,7 @@ def main(argv=None):
     parser.add_argument("--budget", choices=["quick", "standard", "broad"], help="Explicit discovery budget; broad diversifies up to 200 candidate teams without shrinking the battle battery")
     parser.add_argument("--continue-report", help="Previous discovery report under identical source/battery/core/pool assumptions; prioritize missing forms and retain previous finalists")
     parser.add_argument("--refine-report", help="Previous matched discovery report; preserve leading finalists and explore their moves/order/member combinations")
+    parser.add_argument('--loadout-atlas', help='Version-matched persistent exact-loadout index; requires a complete explicit search battery')
     args = parser.parse_args(argv)
     if args.capabilities:
         print(json.dumps(capabilities(Catalog.pinned()), indent=2, sort_keys=True, allow_nan=False))
@@ -300,7 +314,7 @@ def main(argv=None):
             _save(output, "roster.json", render(roster))
         print("Running declared experimental battery; results will be saved to " + str(output), file=sys.stderr)
         with ExperimentCache(args.db) as cache:
-            report = run_request(catalog, request, cache=cache)
+            report = run_request(catalog, request, cache=cache, loadout_atlas=args.loadout_atlas)
             if previous is not None and refinement is None:
                 _save(output, "batch-report.json", render(report))
                 _save(output, "report.json", render(report))

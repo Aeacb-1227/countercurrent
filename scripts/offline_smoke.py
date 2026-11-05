@@ -38,6 +38,11 @@ def main():
             ['countercurrent.ready_collection', '--request', 'examples/ready-collection-hypothesis.json',
              '--roster', 'examples/fictional-ready-roster.json', '--output-dir', str(root / 'ready'),
              '--db', str(root / 'cache.sqlite3'), '--holdout', 'examples/holdout.json'],
+            ['countercurrent.loadout_atlas', '--db', str(root / 'atlas.sqlite3'), 'build',
+             '--species', 'quagsire', '--species', 'melmetal', '--species', 'altaria', '--species', 'clodsire'],
+            ['countercurrent.run_search', '--request', 'examples/atlas-team-search-hypothesis.json',
+             '--loadout-atlas', str(root / 'atlas.sqlite3'), '--output-dir', str(root / 'atlas-search'),
+             '--db', str(root / 'cache.sqlite3')],
         ]
         for args in commands:
             result = subprocess.run([sys.executable, '-m', *args], cwd=checkout,
@@ -48,7 +53,7 @@ def main():
             print('Passed ' + args[0])
         if json.loads((root / 'roster-export.json').read_text()) != json.loads((root / 'roster-restored.json').read_text()):
             raise ValueError('Workspace export/import changed roster facts')
-        for name in ('saved', 'public-endgame', 'survival', 'execution', 'charge-strategy', 'ready', 'joint', 'joint-execution'):
+        for name in ('saved', 'public-endgame', 'survival', 'execution', 'charge-strategy', 'ready', 'joint', 'joint-execution', 'atlas-search'):
             manifest = json.loads((root / name / 'manifest.json').read_text())
             if manifest['state'] != 'complete':
                 raise ValueError(name + ' did not reach complete state')

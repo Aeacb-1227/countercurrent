@@ -202,6 +202,8 @@ def filter_pool(catalog, pool, mode, ruleset=None):
     for row in census:
         if not allowed(row['species_id']):
             row["modelable_loadouts"] = 0
+            if 'mega_profile_coverage' in row:
+                row['mega_profile_coverage']['modelable_levels'] = []
             p = catalog.species[row['species_id']]
             admitted, release_reason = form_admitted(p, mode)
             reason = (release_reason if not admitted

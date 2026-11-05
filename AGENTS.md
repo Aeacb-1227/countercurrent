@@ -4,6 +4,17 @@
 
 Use the runnable engine. Do not infer numeric team scores or a supposedly optimal team from this README, source ranks, popularity, or an earlier chat. The default conversational model should need this file, the capability output, and the saved summary; inspecting the whole source tree is unnecessary for routine runs.
 
+**Joint equipment contract:** species, all three exact movesets, order and policy
+are selected as complete-team candidates. Do not select species and then attach
+PvPoke-recommended moves, or replace a finalist's tested equipment after scoring.
+An unfamiliar attack must remain eligible; no recommendation is established by
+an individual trait score. Normal source pools enumerate all source moves. The
+[persistent atlas](docs/LOADOUT_ATLAS_2026-11-05.md) can supply the same complete
+pool with `--loadout-atlas <db>` for explicit search batteries. Build/resume it for
+the matching source/mechanics/ruleset; partial indexes cannot silently restrict
+global searches. Facts combine typing/stats and equipment, while contextual roles
+require complete-team scenarios. Every new source move is included on refresh.
+
 1. From the checkout root, run `python -m countercurrent.run_search --capabilities`. This is a cheap query with no battles. Supported battle scopes are Little Cup (500 CP with evolution checks), ordinary Great League (1500 CP), Ultra League (2500 CP), uncapped Master League, and explicit Mega Great/Ultra/Master/Mega Halloween rulesets. Select an explicit ruleset; contradictory league/Mega/cup labels fail preflight. Mega Halloween permits one Mega per team and only Bug/Poison/Ghost/Dark/Fairy types. Source-declared Mega extra attacks and Mega Levels 1–4 use the experimental battle adapter and complete move-use commitments; independent game parity remains unverified. Master discovery includes level-50 and level-51 profiles with at most one boosted buddy per team, separately from the modeled Super Max bonus. Source-wide agent examples explicitly use `eligibility_mode: source_all`; other scored requests default to source-released forms. Neither mode certifies live legality. If execution tools are unavailable, say that no engine run was performed and provide the exact runnable request/command. Never invent a run.
 2. Establish the requested format/date, supplied anchor/core/team, and any exact move/IV constraints. Verify time-sensitive live rules and source assumptions when relevant. Use exact source form/move IDs. Treat unknown equipment, IVs and ownership as unknown; do not silently reuse historical personal details.
 3. For open discovery, start from `examples/agent-open.json`; for a core example, see `examples/agent-core.json`. These reuse six explicitly hypothetical/adversarial opponent teams from a dated research example. Review or replace the battery for the actual question; these files are not today's observed meta. Never infer exact opponent moves from species-only sightings.

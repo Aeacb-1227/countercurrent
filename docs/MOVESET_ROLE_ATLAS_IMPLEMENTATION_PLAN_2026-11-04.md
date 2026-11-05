@@ -1,6 +1,9 @@
 # Exact-Moveset Role Atlas — Countercurrent implementation plan
 
-**Status:** planned, not implemented. **Date:** November 4, 2026.
+**Status (November 5):** persistent factual indexing and native joint-team pool
+integration implemented; contextual role evaluation and improved role-directed
+search remain unfinished. See [implementation checkpoint](LOADOUT_ATLAS_2026-11-05.md).
+**Plan date:** November 4, 2026.
 **Tracked by:** [#115](https://github.com/Aeacb-1227/countercurrent/issues/115), under strategic milestone [#33](https://github.com/Aeacb-1227/countercurrent/issues/33). Coordinate with [Practical GBL Engine Plan](PRACTICAL_GBL_ENGINE_PLAN_2026-11-04.md) and mechanics parity [#29](https://github.com/Aeacb-1227/countercurrent/issues/29).
 
 ## User objective and definition of done
