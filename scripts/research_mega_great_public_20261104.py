@@ -1,5 +1,9 @@
 """Reproducible *public-composition* full-3v3 exploratory Countercurrent comparison.
 
+November 5 wide pass: 172 team/build/order hypotheses, one own and one opponent
+simple policy each, two CMP branches. This is mechanical screening only, never a
+human shield-prediction or win-rate model. Further policy/holdout tests needed.
+
 Only published PokeSHIORI/BattleFlow team structures enter this file.
 Moves/IVs, opponent style, and order not established by the provider are
 explicit hypotheses, not logged player decisions. No private user logs are
@@ -189,11 +193,11 @@ structures.extend([
  ("ps_annihilape_carbink_dunsparce",("annih","carbink","duns")),
  ("ps_umbreon_corsola_corviknight",("umbreon","corsola","corvi")),
  ("ps_melmetal_mimikyu_megasableye",("melmetal","mimikyu","sableye_mega")),
- ("ps_charjabug_diggersby_ursaluna",("charja","diggers","gast")),
+ ("hyp_charjabug_diggersby_gastrodon",("charja","diggers","gast")),
  ("ps_forretress_florges_gastrodon",("forre_tomb","florges","gast")),
  ("ps_corviknight_mimikyu_hydreigon",("corvi","mimikyu","hydra_s")),
- ("ps_quagsire_melmetal_cramorant",("quag","melmetal","cramo")),
- ("ps_rillaboom_cramorant_stunfisk_alt",("rillaboom","cramo","stunfisk")),
+ ("hyp_quagsire_melmetal_cramorant",("quag","melmetal","cramo")),
+ ("hyp_rillaboom_cramorant_stunfisk_alt",("rillaboom","cramo","stunfisk")),
 ])
 
 scenarios=[{"id":name,"basis":"hypothesis","weight":1,"team":team(*roles)} for name,roles in structures]
@@ -201,8 +205,8 @@ request={
 "mode":"review","format_id":"Mega Great 2026 historical public team composition sensitivity",
 "ruleset_id":"mega_great_1500_v1","cp_cap":1500,"eligibility_mode":"source_released",
 "team":candidates[0][1],"alternatives":[x[1] for x in candidates[1:]],
-"own_policies":["revealed_matchup_protect","catch_guard_protect"],
-"opponent_policies":["revealed_matchup_protect","preserve_expensive"],
+"own_policies":["revealed_matchup_protect"],
+"opponent_policies":["revealed_matchup_protect"],
 "scenarios":scenarios,"seeds":[0],"search_seed":1104,
 "max_battles":100000,"max_candidates":len(candidates),"max_turns":800,
 }
