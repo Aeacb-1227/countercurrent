@@ -1,8 +1,8 @@
 """Reproducible *public-composition* full-3v3 exploratory Countercurrent comparison.
 
-November 5 wide pass: 172 team/build/order hypotheses, one own and one opponent
-simple policy each, two CMP branches. This is mechanical screening only, never a
-human shield-prediction or win-rate model. Further policy/holdout tests needed.
+November 5 finalist follow-up: candidate builds from 172-team broad pass, with
+multiple own/opponent policies and two CMP branches. This is still stylized
+mechanical testing, not a fitted shield-prediction or a GBL win-rate model.
 
 Only published PokeSHIORI/BattleFlow team structures enter this file.
 Moves/IVs, opponent style, and order not established by the provider are
@@ -163,6 +163,19 @@ fresh_compositions = [["crad_tomb","corvi","quag"],["crad_tomb","corvi","thievul
 for ix, comp in enumerate(fresh_compositions):
     candidates.append(("wide_%03d_%s" % (ix, "_".join(comp)), team(*comp)))
 
+
+# Pinned-source legal coverage variant: Quagsire has non-elite Ground spam.
+C["quag_mud"] = k("quagsire","MUD_SHOT","MUD_BOMB","STONE_EDGE")
+
+# Follow-up: test all exact forms of promising core, key alternatives, and
+# representative atypical debuff/reputation builds under multiple policies.
+# Do not present returned utility as ladder performance or a calibrated shield prior.
+
+deep_compositions = [["hydra_s","melmetal","quag"],["hydra_s","melmetal","quag_s"],["mimi","melmetal","quag"],["melmetal","quag","mimi"],["quag","melmetal","mimi"],["mimi","melmetal","quag_acid"],["mimi","melmetal","quag_mud"],["mimi","melmetal","quag_sludge"],["mimi","melmetal_rock","quag"],["mimi","melmetal_super","quag"],["mimi_thunder","melmetal","quag"],["corsola","melmetal","quag"],["duns","melmetal","quag"],["duns_roll","melmetal","quag"],["whis","thievul","melmetal"],["whis","corvi","melmetal"],["whis","melmetal","mimi"],["quag","forre_tomb","mimi"],["quag","forre_heavy","mimi"],["quag","corvi","mimi"],["gast","corvi","mimi"],["gast","melmetal","mimi"],["forre_tomb","gast","mimi"],["crad_tomb","melmetal","mimi"],["crad_slide","melmetal","mimi"],["crad_seed_tomb","melmetal","mimi"],["crad_seed","melmetal","mimi"],["crad_tomb","corvi","quag"],["crad_seed","corvi","quag"],["crad_tomb","corvi","thievul"],["crad_seed","corvi","thievul"],["ferr_thunder","quag","mimi"],["ferr_steel","quag","mimi"],["bellibolt","quag","mimi"],["stunfisk","corvi","thievul"],["sableye_mega","melmetal","quag"],["malamar_mega","quag","ninetales_scorch"],["electrode_h","melmetal","quag"],["marowak","melmetal","mimi"],["charja","melmetal","quag"],["toxapex","melmetal","quag"],["tink","melmetal","quag"]]
+candidates = [("control_yesterday", team("turto","cramo","tink"))]
+candidates.extend(("final_%02d_%s" % (i, "_".join(comp)), team(*comp))
+                  for i, comp in enumerate(deep_compositions))
+
 # These team *structures* are from dated, logged public opponent-party tables,
 # including current season aggregates and prior October 6-13 sample.
 # Exact equipped moves and IVs are explicit unverified hypotheses.
@@ -205,8 +218,8 @@ request={
 "mode":"review","format_id":"Mega Great 2026 historical public team composition sensitivity",
 "ruleset_id":"mega_great_1500_v1","cp_cap":1500,"eligibility_mode":"source_released",
 "team":candidates[0][1],"alternatives":[x[1] for x in candidates[1:]],
-"own_policies":["revealed_matchup_protect"],
-"opponent_policies":["revealed_matchup_protect"],
+"own_policies":["revealed_matchup_protect","bank_for_coverage_protect"],
+"opponent_policies":["revealed_matchup_protect","preserve_expensive","disguise_first_protect"],
 "scenarios":scenarios,"seeds":[0],"search_seed":1104,
 "max_battles":100000,"max_candidates":len(candidates),"max_turns":800,
 }
