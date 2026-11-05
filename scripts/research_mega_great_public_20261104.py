@@ -75,6 +75,90 @@ candidates=[
  ("pachi_cramo_tink",team("pachi","cramo","tink")),
  ("corvi_duns_crad",team("corvi","duns","crad_seed")),
 ]
+
+# Broad source-declared variations: gear and bait/debuff counterfactuals; no personal logs.
+C.update({
+  "crad_tomb": k("cradily","ACID","ROCK_TOMB","GRASS_KNOT"),
+  "crad_seed_tomb": k("cradily","BULLET_SEED","ROCK_TOMB","GRASS_KNOT"),
+  "crad_infest_tomb": k("cradily","INFESTATION","ROCK_TOMB","GRASS_KNOT"),
+  "crad_slide": k("cradily","ACID","ROCK_SLIDE","GRASS_KNOT"),
+  "corvi_sky": k("corviknight","SAND_ATTACK","SKY_ATTACK","IRON_HEAD"),
+  "corvi_pay": k("corviknight","SAND_ATTACK","SKY_ATTACK","PAYBACK"),
+  "quag_acid": k("quagsire","MUD_SHOT","AQUA_TAIL","ACID_SPRAY"),
+  "quag_sludge": k("quagsire","MUD_SHOT","AQUA_TAIL","SLUDGE_BOMB"),
+  "quag_s": k("quagsire_shadow","MUD_SHOT","AQUA_TAIL","STONE_EDGE"),
+  "duns_roll": k("dunsparce","ROLLOUT","DRILL_RUN","ROCK_SLIDE"),
+  "melmetal_rock": k("melmetal","THUNDER_SHOCK","DOUBLE_IRON_BASH","ROCK_SLIDE"),
+  "melmetal_super": k("melmetal","THUNDER_SHOCK","DOUBLE_IRON_BASH","SUPER_POWER"),
+  "mimi_thunder": k("mimikyu","SHADOW_CLAW","SHADOW_SNEAK","THUNDER"),
+  "tink_play": k("tinkaton","FAIRY_WIND","GIGATON_HAMMER","PLAY_ROUGH"),
+  "ferr_thunder": k("ferrothorn","BULLET_SEED","POWER_WHIP","THUNDER"),
+  "ferr_steel": k("ferrothorn","BULLET_SEED","POWER_WHIP","FLASH_CANNON"),
+  "forre_tomb": k("forretress","VOLT_SWITCH","ROCK_TOMB","SAND_TOMB"),
+  "forre_heavy": k("forretress","VOLT_SWITCH","HEAVY_SLAM","ROCK_TOMB"),
+  "gast": k("gastrodon","MUD_SLAP","BODY_SLAM","EARTH_POWER"),
+  "seismi": k("seismitoad","MUD_SHOT","ICY_WIND","EARTH_POWER"),
+  "seismi_sludge": k("seismitoad","MUD_SHOT","SLUDGE_BOMB","EARTH_POWER"),
+  "whis": k("whiscash","MUD_SHOT","SCALD","BLIZZARD"),
+  "whis_mud": k("whiscash","MUD_SHOT","SCALD","MUD_BOMB"),
+  "miltank": k("miltank","ROLLOUT","BODY_SLAM","ICE_BEAM"),
+  "miltank_ground": k("miltank","ROLLOUT","BODY_SLAM","HIGH_HORSEPOWER"),
+  "ludicolo": k("ludicolo","BUBBLE","SCALD","ENERGY_BALL"),
+  "ludicolo_ice": k("ludicolo","BUBBLE","WEATHER_BALL_WATER","ICE_BEAM"),
+  "toxapex": k("toxapex","POISON_JAB","BRINE","SLUDGE_WAVE"),
+  "fearow": k("fearow","PECK","DRILL_PECK","DRILL_RUN"),
+  "gliscor": k("gliscor","SAND_ATTACK","NIGHT_SLASH","EARTHQUAKE"),
+  "gliscor_sand": k("gliscor","SAND_ATTACK","NIGHT_SLASH","SAND_TOMB"),
+  "annih": k("annihilape","COUNTER","RAGE_FIST","CLOSE_COMBAT"),
+  "annih_ice": k("annihilape","COUNTER","RAGE_FIST","ICE_PUNCH"),
+  "crust": k("crustle","FURY_CUTTER","ROCK_BLAST","X_SCISSOR"),
+  "lapras": k("lapras","PSYWAVE","SPARKLING_ARIA","ICE_BEAM"),
+  "mantine": k("mantine","WING_ATTACK","TWISTER","WATER_PULSE"),
+  "qwil_h": k("qwilfish_hisuian","POISON_STING","AQUA_TAIL","SHADOW_BALL"),
+  "qwil_h_ice": k("qwilfish_hisuian","POISON_STING","AQUA_TAIL","ICE_BEAM"),
+  "overqwil": k("overqwil","POISON_STING","AQUA_TAIL","SHADOW_BALL"),
+  "g_weez": k("weezing_galarian","FAIRY_WIND","BRUTAL_SWING","OVERHEAT"),
+  "bellibolt": k("bellibolt","THUNDER_SHOCK","PARABOLIC_CHARGE","ZAP_CANNON"),
+  "carbink": k("carbink","ROCK_THROW","ROCK_SLIDE","MOONBLAST"),
+  "corsola": k("corsola_galarian","ASTONISH","NIGHT_SHADE","POWER_GEM"),
+  "sableye_mega": k("sableye_mega","SHADOW_CLAW","FOUL_PLAY","DAZZLING_GLEAM"),
+  "sableye_mega_dr": k("sableye_mega","SHADOW_CLAW","FOUL_PLAY","DRAIN_PUNCH"),
+  "sableye": k("sableye","SHADOW_CLAW","FOUL_PLAY","DRAIN_PUNCH"),
+  "stunfisk_mud": k("stunfisk","MUD_SHOT","MUD_BOMB","DISCHARGE"),
+  "electrode_swift": k("electrode_hisuian","THUNDER_SHOCK","SWIFT","ENERGY_BALL"),
+  "charja_bite": k("charjabug","BUG_BITE","X_SCISSOR","DISCHARGE"),
+  "charja_spark": k("charjabug","SPARK","X_SCISSOR","DISCHARGE"),
+  "tort": k("torterra","MUD_SLAP","STONE_EDGE","FRENZY_PLANT"),
+  "ches": k("chesnaught","VINE_WHIP","FRENZY_PLANT","THUNDER_PUNCH"),
+  "rillaboom_fp": k("rillaboom","SCRATCH","FRENZY_PLANT","EARTH_POWER"),
+  "serp": k("serperior","VINE_WHIP","FRENZY_PLANT","LEAF_TORNADO"),
+  "golis": k("golisopod","SHADOW_CLAW","LIQUIDATION","X_SCISSOR"),
+  "walrein": k("walrein","POWDER_SNOW","ICICLE_SPEAR","EARTHQUAKE"),
+  "tropius": k("tropius","AIR_SLASH","LEAF_BLADE","BRUTAL_SWING"),
+  "lycanroc": k("lycanroc_midnight","COUNTER","PSYCHIC_FANGS","STONE_EDGE"),
+  "hippowdon": k("hippowdon","SAND_ATTACK","BODY_SLAM","SCORCHING_SANDS"),
+  "machamp": k("machamp","KARATE_CHOP","CROSS_CHOP","ROCK_SLIDE"),
+  "primarina": k("primarina","WATERFALL","SPARKLING_ARIA","MOONBLAST"),
+  "deoxys": k("deoxys_defense","COUNTER","ROCK_SLIDE","THUNDERBOLT"),
+  "umbreon": k("umbreon","SNARL","FOUL_PLAY","PSYCHIC"),
+  "lickilicky": k("lickilicky","ROLLOUT","BODY_SLAM","SHADOW_BALL"),
+  "blastoise": k("blastoise","ROLLOUT","HYDRO_CANNON","ICE_BEAM"),
+  "feraligatr": k("feraligatr","SHADOW_CLAW","HYDRO_CANNON","ICE_BEAM"),
+  "ninetales_energy": k("ninetales_shadow","EMBER","WEATHER_BALL_FIRE","ENERGY_BALL"),
+  "ninetales_scorch": k("ninetales_shadow","EMBER","WEATHER_BALL_FIRE","SCORCHING_SANDS"),
+  "hydra_s": k("hydreigon_shadow","DRAGON_BREATH","BRUTAL_SWING","FLY"),
+  "altaria_moon": k("altaria","DRAGON_BREATH","MOONBLAST","FLAMETHROWER"),
+  "azumarill_hydro": k("azumarill","BUBBLE","HYDRO_PUMP","PLAY_ROUGH"),
+  "mimi": k("mimikyu","SHADOW_CLAW","SHADOW_SNEAK","PLAY_ROUGH"),
+  "jelli_ice": k("jellicent","HEX","SURF","ICE_BEAM"),
+  "jelli_shadow": k("jellicent","HEX","SURF","SHADOW_BALL"),
+  "malamar_mega": k("malamar_mega","PSYWAVE","FOUL_PLAY","SUPER_POWER"),
+})
+
+fresh_compositions = [["crad_tomb","corvi","quag"],["crad_tomb","corvi","thievul"],["crad_tomb","corvi","duns"],["crad_tomb","corvi","mimikyu"],["crad_tomb","melmetal","mimikyu"],["crad_tomb","quag","thievul"],["crad_seed_tomb","corvi","quag"],["crad_seed_tomb","corvi","thievul"],["crad_slide","corvi","quag"],["crad_infest_tomb","corvi","quag"],["crad_tomb","corvi_sky","quag"],["crad_tomb","corvi_pay","quag"],["crad_tomb","charja_bite","corvi"],["crad_tomb","melmetal","florges"],["crad_tomb","melmetal","duns"],["crad_tomb","jelli_shadow","corvi"],["crad_tomb","seismi","corvi"],["crad_tomb","forre_tomb","quag"],["crad_tomb","forre_heavy","mimikyu"],["duns","quag","thievul"],["duns_roll","quag","thievul"],["duns","quag","corvi"],["duns","quag","ferr_thunder"],["duns","melmetal","quag"],["duns","melmetal","gast"],["duns","miltank_ground","quag"],["duns","annih_ice","quag"],["quag","thievul","corvi"],["quag","melmetal","thievul"],["quag","melmetal","mimikyu"],["quag","melmetal","charja"],["quag","melmetal","ninetales_energy"],["quag","corvi","mimikyu"],["quag","corvi","florges"],["quag","ferr_thunder","corvi"],["quag","jelli_shadow","melmetal"],["quag","forre_tomb","mimikyu"],["quag_s","corvi","thievul"],["quag_acid","corvi","florges"],["quag_sludge","corvi","thievul"],["gast","corvi","mimikyu"],["gast","melmetal","thievul"],["gast","corvi","florges"],["gast","ninetales_energy","mimikyu"],["gast","ferr_steel","corvi"],["whis","corvi","melmetal"],["whis","thievul","melmetal"],["whis","forre_heavy","mimikyu"],["whis_mud","corvi","florges"],["seismi","corvi","mimikyu"],["seismi","melmetal","charja"],["seismi_sludge","ninetales_energy","corvi"],["stunfisk","corvi","thievul"],["stunfisk","miltank","corvi"],["stunfisk","charja_bite","mimikyu"],["stunfisk_mud","ninetales_energy","mimikyu"],["stunfisk","sableye_mega","corvi"],["ferr_thunder","quag","mimikyu"],["ferr_thunder","marowak","thievul"],["ferr_thunder","jelli_shadow","corvi"],["ferr_thunder","ninetales_energy","duns"],["ferr_steel","quag","thievul"],["ferr_steel","sableye_mega","marowak"],["forre_tomb","jelli_shadow","florges"],["forre_tomb","quag","thievul"],["forre_tomb","gast","mimikyu"],["forre_heavy","quag","mimi"],["forre_heavy","charja_spark","florges"],["ludicolo","corvi","thievul"],["ludicolo_ice","melmetal","thievul"],["ludicolo_ice","marowak","corvi"],["miltank","quag","corvi"],["miltank","charja_spark","marowak"],["miltank_ground","melmetal","cramo"],["toxapex","melmetal","quag"],["toxapex","corvi","gast"],["fearow","melmetal","quag"],["fearow","ferr_steel","jellicent"],["fearow","stunfisk_mud","tink"],["gliscor","corvi","jelli_shadow"],["gliscor","melmetal","mimikyu"],["gliscor_sand","ferr_thunder","mimikyu"],["annih","quag","melmetal"],["annih_ice","corvi","jelli_shadow"],["annih_ice","ferr_thunder","ninetales_scorch"],["crust","gast","florges"],["crust","quag","mimikyu"],["lapras","marowak","melmetal"],["lapras","ferr_thunder","thievul"],["mantine","melmetal","quag"],["mantine","forre_tomb","thievul"],["qwil_h","corvi","quag"],["qwil_h","melmetal","gast"],["qwil_h_ice","ferr_thunder","duns"],["overqwil","corvi","quag"],["g_weez","melmetal","gast"],["g_weez","quag","corvi"],["bellibolt","quag","mimikyu"],["bellibolt","gast","corvi"],["carbink","quag","melmetal"],["carbink","gast","thievul"],["corsola","melmetal","quag"],["corsola","corvi","florges"],["sableye_mega","corvi","quag"],["sableye_mega","melmetal","quag"],["sableye_mega","florges","gast"],["sableye_mega_dr","melmetal","corvi"],["malamar_mega","ferr_thunder","corvi"],["malamar_mega","quag","ninetales_scorch"],["electrode_h","quag","corvi"],["electrode_h","gast","mimikyu"],["electrode_swift","quag","melmetal"],["charja_bite","quag","corvi"],["charja_spark","gast","mimikyu"],["charja","melmetal","quag"],["tort","melmetal","cramo"],["tort","jelli_shadow","corvi"],["ches","melmetal","thievul"],["ches","jelli_shadow","corvi"],["rillaboom_fp","corvi","marowak"],["serp","melmetal","quag"],["golis","melmetal","gast"],["golis","corvi","ninetales_scorch"],["walrein","melmetal","quag"],["tropius","quag","melmetal"],["lycanroc","jelli_shadow","corvi"],["hippowdon","mimikyu","corvi"],["machamp","corvi","jelli_shadow"],["primarina","melmetal","quag"],["deoxys","quag","melmetal"],["umbreon","corvi","gast"],["lickilicky","quag","melmetal"],["blastoise","melmetal","thievul"],["feraligatr","corvi","thievul"],["altaria_moon","melmetal","quag"],["ninetales_scorch","melmetal","jelli_shadow"],["hydra_s","melmetal","quag"],["azumarill_hydro","melmetal","thievul"],["mimi","melmetal","quag"],["mimi","ferr_thunder","corvi"],["jelli_ice","melmetal","marowak"],["corvi","duns","gast"],["corvi","melmetal","quag"],["corvi","charja","quag"],["corvi","ninetales_energy","mimikyu"]]
+for ix, comp in enumerate(fresh_compositions):
+    candidates.append(("wide_%03d_%s" % (ix, "_".join(comp)), team(*comp)))
+
 # These team *structures* are from dated, logged public opponent-party tables,
 # including current season aggregates and prior October 6-13 sample.
 # Exact equipped moves and IVs are explicit unverified hypotheses.
@@ -96,18 +180,34 @@ structures=[
  ("ps_quagsire_mimikyu_tinkaton",("quag","mimikyu","tink")),
  ("ps_clodsire_cramorant_tinkaton",("clodsire","cramo","tink")),
 ]
+
+structures.extend([
+ ("ps_melmetal_altaria_megasableye",("melmetal","altaria","sableye_mega")),
+ ("ps_florges_electrode_ninetales",("florges","electrode_h","ninetales")),
+ ("ps_rillaboom_carbink_fearow",("rillaboom","carbink","fearow")),
+ ("ps_marowak_clodsire_dunsparce",("marowak","clodsire","duns")),
+ ("ps_annihilape_carbink_dunsparce",("annih","carbink","duns")),
+ ("ps_umbreon_corsola_corviknight",("umbreon","corsola","corvi")),
+ ("ps_melmetal_mimikyu_megasableye",("melmetal","mimikyu","sableye_mega")),
+ ("ps_charjabug_diggersby_ursaluna",("charja","diggers","gast")),
+ ("ps_forretress_florges_gastrodon",("forre_tomb","florges","gast")),
+ ("ps_corviknight_mimikyu_hydreigon",("corvi","mimikyu","hydra_s")),
+ ("ps_quagsire_melmetal_cramorant",("quag","melmetal","cramo")),
+ ("ps_rillaboom_cramorant_stunfisk_alt",("rillaboom","cramo","stunfisk")),
+])
+
 scenarios=[{"id":name,"basis":"hypothesis","weight":1,"team":team(*roles)} for name,roles in structures]
 request={
 "mode":"review","format_id":"Mega Great 2026 historical public team composition sensitivity",
 "ruleset_id":"mega_great_1500_v1","cp_cap":1500,"eligibility_mode":"source_released",
 "team":candidates[0][1],"alternatives":[x[1] for x in candidates[1:]],
-"own_policies":["revealed_matchup_protect","survival_protect","catch_guard_protect"],
+"own_policies":["revealed_matchup_protect","catch_guard_protect"],
 "opponent_policies":["revealed_matchup_protect","preserve_expensive"],
 "scenarios":scenarios,"seeds":[0],"search_seed":1104,
-"max_battles":10000,"max_candidates":len(candidates),"max_turns":800,
+"max_battles":100000,"max_candidates":len(candidates),"max_turns":800,
 }
 print("PUBLIC_EVIDENCE_COMPARE_BEGIN",flush=True)
-print("candidates",len(candidates),"historical_structures",len(scenarios),"own_policies",len(request["own_policies"]),flush=True)
+print("candidate_source_wide_compositions",len(candidates),"historical_structures",len(scenarios),"own_policies",len(request["own_policies"]),flush=True)
 catalog=Catalog.pinned()
 out=experiment_request(catalog,request)
 print("status",out.get("status"),"ranked",out.get("eligible_for_strategic_ranking"),"results",len(out.get("results",[])),flush=True)
