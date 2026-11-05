@@ -171,7 +171,7 @@ C["quag_mud"] = k("quagsire","MUD_SHOT","MUD_BOMB","STONE_EDGE")
 # representative atypical debuff/reputation builds under multiple policies.
 # Do not present returned utility as ladder performance or a calibrated shield prior.
 
-deep_compositions = [["hydra_s","melmetal","quag"],["hydra_s","melmetal","quag_s"],["mimi","melmetal","quag"],["melmetal","quag","mimi"],["quag","melmetal","mimi"],["mimi","melmetal","quag_acid"],["mimi","melmetal","quag_mud"],["mimi","melmetal","quag_sludge"],["mimi","melmetal_rock","quag"],["mimi","melmetal_super","quag"],["mimi_thunder","melmetal","quag"],["corsola","melmetal","quag"],["duns","melmetal","quag"],["duns_roll","melmetal","quag"],["whis","thievul","melmetal"],["whis","corvi","melmetal"],["whis","melmetal","mimi"],["quag","forre_tomb","mimi"],["quag","forre_heavy","mimi"],["quag","corvi","mimi"],["gast","corvi","mimi"],["gast","melmetal","mimi"],["forre_tomb","gast","mimi"],["crad_tomb","melmetal","mimi"],["crad_slide","melmetal","mimi"],["crad_seed_tomb","melmetal","mimi"],["crad_seed","melmetal","mimi"],["crad_tomb","corvi","quag"],["crad_seed","corvi","quag"],["crad_tomb","corvi","thievul"],["crad_seed","corvi","thievul"],["ferr_thunder","quag","mimi"],["ferr_steel","quag","mimi"],["bellibolt","quag","mimi"],["stunfisk","corvi","thievul"],["sableye_mega","melmetal","quag"],["malamar_mega","quag","ninetales_scorch"],["electrode_h","melmetal","quag"],["marowak","melmetal","mimi"],["charja","melmetal","quag"],["toxapex","melmetal","quag"],["tink","melmetal","quag"]]
+deep_compositions = [["mimi","duns","quag"],["mimi","duns_roll","quag"],["mimi","duns","quag_s"],["mimi","melmetal","duns"],["mimi","duns","melmetal"],["mimi","melmetal","gast"],["mimi","melmetal","marowak"],["mimi","melmetal","whis"],["mimi","melmetal","quag"],["mimi","melmetal","quag_mud"],["mimi","melmetal","quag_acid"],["mimi","forre_tomb","quag"],["mimi","ferr_thunder","quag"],["mimi","thievul","quag"],["mimi","quag","corvi"],["mimi","corvi","quag"],["mimi","quag","melmetal"],["mimi","melmetal","quag_s"],["mimi","melmetal","charja"],["mimi","melmetal","stunfisk"],["mimi","stunfisk","melmetal"],["mimi","melmetal","crad_tomb"],["mimi","melmetal","crad_slide"],["mimi","quag","duns"],["mimi","corvi","duns"],["mimi","melmetal","corsola"],["mimi","sableye_mega","quag"],["mimi","ninetales_energy","quag"]]
 candidates = [("control_yesterday", team("turto","cramo","tink"))]
 candidates.extend(("final_%02d_%s" % (i, "_".join(comp)), team(*comp))
                   for i, comp in enumerate(deep_compositions))
@@ -224,7 +224,7 @@ request={
 "max_battles":100000,"max_candidates":len(candidates),"max_turns":800,
 }
 print("PUBLIC_EVIDENCE_COMPARE_BEGIN",flush=True)
-print("candidate_source_wide_compositions",len(candidates),"historical_structures",len(scenarios),"own_policies",len(request["own_policies"]),flush=True)
+print("candidate_followup_mimikyu_role_and_moves",len(candidates),"historical_structures",len(scenarios),"own_policies",len(request["own_policies"]),flush=True)
 catalog=Catalog.pinned()
 out=experiment_request(catalog,request)
 print("status",out.get("status"),"ranked",out.get("eligible_for_strategic_ranking"),"results",len(out.get("results",[])),flush=True)
