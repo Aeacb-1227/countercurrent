@@ -68,9 +68,10 @@ class Member:
     aura_wheel_dark: Move | None = None
     blade_fast: Move | None = None
     aegislash_stats: AegislashFormStats | None = None
-    minior_stats: MiniorFormStats | None = None
     mega_third_enabled: bool = False
     mega_move_multiplier: float | None = None
+    # Append new fields so existing positional Mega constructors keep their API.
+    minior_stats: MiniorFormStats | None = None
 
     def __post_init__(self):
         if (not self.fast.is_fast or type(self.charged) is not tuple

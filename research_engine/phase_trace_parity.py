@@ -93,7 +93,7 @@ def _validate_trace(trace: list[dict]) -> None:
                         type(member["fast_move_id"]) is not str or
                         not member["fast_move_id"] or
                         type(member["charged_move_ids"]) is not list or
-                        not 1 <= len(member["charged_move_ids"]) <= 2 or
+                        not 1 <= len(member["charged_move_ids"]) <= 3 or
                         any(type(m) is not str or not m for m in
                             member["charged_move_ids"]) or
                         type(member["shadow"]) is not bool):

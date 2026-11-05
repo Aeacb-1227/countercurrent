@@ -1,3 +1,19 @@
+# November 5: exact moveset facts feed joint complete-team search
+
+Read [the implementation checkpoint](docs/LOADOUT_ATLAS_2026-11-05.md). The persistent
+index combines stats/typing and every source-declared exact ordinary equipment
+choice, with a separate Smeargle acquisition disposition. Source changes refresh
+affected partitions. Native search can consume this pool with `--loadout-atlas`;
+it selects complete ordered triples and their actual moves/policies together.
+Do not choose species first and replace the selected equipment with recommended
+sets. `team_characteristics` records exact stats, effects and backup routes;
+trait totals never become a team score. Contextual role evaluation/search recall
+improvements remain the next #115 work, alongside independent validation.
+
+[PR #116](https://github.com/Aeacb-1227/countercurrent/pull/116) repairs missing
+generated Mega Levels 1/2. [PR #117](https://github.com/Aeacb-1227/countercurrent/pull/117)
+connects Aegislash and Minior; see their source-model and forecast boundaries.
+
 # November 4: opt-in wrong charged-button sensitivity, reconciled for modern main
 
 The paired execution workflow accepts `wrong_charge_probability`. The error controller receives only affordable **own** equipped charged buttons and the intended command; it cannot inspect hidden opposing state. It can select a button outside the frozen policy's intended move-use commitment, but never an unequipped or unaffordable move. Zero-rate trajectories preserve previous input-controller semantics. PR #114 integrated it onto current main after synthetic, cached/uncached, API/CLI and full CI checks passed; see [execution sensitivity](docs/EXECUTION_SENSITIVITY.md). This does **not** calibrate real human mistakes.

@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "kind": "experiment",
+  "request": {
+    "mode": "search",
+    "format_id": "great-hypothesis",
+    "ruleset_id": "ordinary_great_1500_v1",
+    "candidate_species": ["quagsire", "melmetal", "altaria", "clodsire"],
+    "max_candidates": 6,
+    "sampling": "balanced",
+    "search_seed": 0,
+    "own_policies": ["protect_cheap"],
+    "opponent_policies": ["protect_cheap"],
+    "seeds": [0],
+    "max_battles": 100,
+    "scenarios": [{
+      "id": "fictional-atlas-smoke-opponent",
+      "basis": "hypothesis",
+      "team": [
+        {"species_id": "quagsire", "fast_move": "MUD_SHOT", "charged_moves": ["AQUA_TAIL", "STONE_EDGE"]},
+        {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["DOUBLE_IRON_BASH", "DYNAMIC_PUNCH"]},
+        {"species_id": "altaria", "fast_move": "DRAGON_BREATH", "charged_moves": ["MOONBLAST", "FLAMETHROWER"]}
+      ]
+    }]
+  }
+}

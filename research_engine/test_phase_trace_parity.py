@@ -112,6 +112,18 @@ class PhaseTraceParityTests(unittest.TestCase):
         self.assertEqual(plain, observed)
         self.assertGreater(len(captured), 7)
 
+    def test_trace_comparator_accepts_connected_mega_extra_attack_slots(self):
+        extra=Move('MEGA_PLUS','normal',80,energy_cost=50,is_mega_move=True)
+        second=Move('SECOND','normal',60,energy_cost=40)
+        a=side('mega')
+        a=a.replace_member(replace(a.current,charged=(CHARGED,second,extra),
+                                   mega_third_enabled=True,mega_move_multiplier=1.0))
+        points,_=self.trace(a=a)
+        report=compare_phase_traces(points,json.loads(json.dumps(points)),
+                                   source_kind='synthetic',source_reference='connected-mega-third-slot')
+        self.assertTrue(report['matched_all_provided_checkpoints'])
+        self.assertFalse(report['eligible_for_strategic_ranking'])
+
     def test_fast_move_pending_clock_persists_across_charge_window(self):
         four_turn = Move("LONG_FAST", "normal", 5, energy_gain=8, turns=4)
         a = side("a")

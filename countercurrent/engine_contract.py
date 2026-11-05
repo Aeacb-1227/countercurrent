@@ -51,6 +51,12 @@ def capabilities(catalog):
             "request_kinds": list(KINDS), "search_modes": ["search", "review"],
             "search_sampling": ["random", "balanced"], "saved_cli_budget_profiles": ["quick", "standard", "broad"],
             "matched_discovery_coverage_continuation_cli": True,
+            "persistent_exact_loadout_atlas": {
+                "schema_version": 2, "incremental_source_refresh": True,
+                "resumable_by_form": True, "joint_team_search_input": True,
+                "individual_viability_rankings": False,
+                "smeargle_acquisition_cartesian_space_profiled": False},
+            "complete_team_equipment_stat_characteristics": True,
             "exhaustive_small_pool_search_quality_benchmark_cli": True,
             "source_typing_and_loadout_overlap_cli": True,
             "declared_opponent_evidence_ensembles": True,

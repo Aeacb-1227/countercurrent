@@ -6,6 +6,13 @@ Countercurrent aims to build consistently effective teams from verified mechanic
 
 **Status:** A runnable local dashboard and full-team experimental search/review workflow are available. **Independent real-game validation, human-behavior calibration, and production-grade strategic optimization remain incomplete.** Nothing in this repository establishes a dependable ladder win-rate prediction or an automatically optimal team.
 
+**November 5:** [Persistent exact-moveset facts and joint-team integration](docs/LOADOUT_ATLAS_2026-11-05.md)
+combine stats/typing with move-dependent traits and refresh affected forms when
+source moves change. [Mega discovery now covers all four levels](docs/MEGA_PROFILE_COVERAGE_2026-11-05.md),
+and [Aegislash/Minior entry adapters](docs/DYNAMIC_ENTRIES_2026-11-05.md) join the
+earlier Cramorant/Mimikyu/Morpeko routes. Contextual strategy and independent
+game/human validation remain unfinished.
+
 **Current roadmap:** [Practical human-play implementation plan](docs/PRACTICAL_GBL_ENGINE_PLAN_2026-11-04.md),
 [Exact-moveset role atlas and team-search plan](docs/MOVESET_ROLE_ATLAS_IMPLEMENTATION_PLAN_2026-11-04.md),
 [Completion plan](docs/COMPLETION_PLAN.md), and

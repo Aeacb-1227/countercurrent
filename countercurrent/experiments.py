@@ -28,6 +28,7 @@ from .rulesets import (preflight_own_forms, eligibility_mode, filter_pool, requi
 from .strategy_space import (battle_charge_moves, charge_masks, describe_commitment, mask_json,
                             strategy_mode)
 from .special_adapters import SUPPORTED_ENTRY_FORMS, form_configuration, special_state
+from .team_characteristics import describe_team
 from .public_knowledge import public_move_options, public_combat_options
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
@@ -879,6 +880,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         failures = [c for c in best_cells if c["result"]["utility"] == 0]
         identifier = digest(team_json(team))
         rows.append({"team_id": identifier, "team": team_json(team),
+                     "team_characteristics": describe_team(catalog,team,ruleset),
                      "source_legality": team_source_legality(catalog, team, ruleset["eligibility_mode"]),
                      "best_tested_policy": best, "policy_results": policies,
                      "cells": cells,
