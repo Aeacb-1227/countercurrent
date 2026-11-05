@@ -253,7 +253,7 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_re
             'mega' in p.get('tags', ()) and ruleset.get('mega_forms_supported') and
             'supermega' in p.get('tags', ()) and len(p.get('extraChargedMoves', ())) == 1)
         total = (len(set(p["fastMoves"])) * (ncharges + ncharges * (ncharges - 1) // 2)
-                 * (2 if ruleset["league"] == "master" else 1) * (2 if supermax_source else 1))
+                 * (2 if ruleset["league"] == "master" else 1) * (4 if supermax_source else 1))
         supported = []
         errors = Counter()
         # Avoid materializing Smeargle's enormous pool simply to reject its route.
@@ -274,7 +274,10 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_re
                 charges = sorted(set(p["chargedMoves"]))
                 for pair in (*((m,) for m in charges), *combinations(charges, 2)):
                     check_cancelled(cancelled)
-                    levels = (None, 4) if supermax_source else (None,)
+                    # None retains the historical reference Level 3 identity.
+                    # All accepted extra-attack strengths must also be generated;
+                    # otherwise an exhausted pool silently omits Levels 1 and 2.
+                    levels = (1, 2, None, 4) if supermax_source else (None,)
                     profiles = [Build(sid, fast, pair, mega_level=mega) for mega in levels]
                     if ruleset['league'] == 'master':
                         profiles.extend(Build(sid, fast, pair, (15, 15, 15), 51.0, mega)
@@ -289,7 +292,12 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_re
         groups[p.get("dex", sid)].extend(supported)
         census.append({"species_id": sid, "source_loadouts": total,
                        "modelable_loadouts": len(supported), "exceptions": dict(errors),
-                       "source_released_flag": p.get("released")})
+                       "source_released_flag": p.get("released"),
+                       **({"mega_profile_coverage": {
+                           "generated_levels": [1, 2, 3, 4], "reference_level": 3,
+                           "reference_level_encoding": "omitted_mega_level",
+                           "modelable_levels": sorted({b.mega_level or 3 for b in supported}),
+                       }} if supermax_source else {})})
     return dict((k, v) for k, v in groups.items() if v), census
 
 

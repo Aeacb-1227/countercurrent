@@ -1,5 +1,10 @@
 # Mega integration checkpoint — October 30, 2026
 
+**November 5 correction:** default generated extra-attack profiles now include
+all four Mega Levels, repairing the earlier omission of Levels 1 and 2. See
+[generated profile coverage](MEGA_PROFILE_COVERAGE_2026-11-05.md). The checkpoint
+below describes the earlier reference/Super Max subset.
+
 PR #96 is reconciled with main `f63b6ee7b29623056e12924938a48d5edce35c2e`.
 The integration retains all four explicit Mega rulesets, Halloween-only type
 restrictions, one Mega and one boosted buddy per team, source-release gates,

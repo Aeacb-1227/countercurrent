@@ -185,10 +185,10 @@ class ReviewedOctober31SourceTests(unittest.TestCase):
                                   eligibility='source_released', ruleset=halloween)
         self.assertEqual(released[0]['modelable_loadouts'], 0)
         self.assertEqual(released[0]['exceptions'],
-                         {'source_unreleased_under_selected_eligibility': 120})
+                         {'source_unreleased_under_selected_eligibility': 240})
         _, research = source_pool(self.catalog, ['chandelure_mega'],
                                   eligibility='source_all', ruleset=halloween)
-        self.assertEqual(research[0]['modelable_loadouts'], 120)
+        self.assertEqual(research[0]['modelable_loadouts'], 240)
         self.assertEqual(research[0]['exceptions'], {})
         great = ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=self.catalog)
         _, ordinary = source_pool(self.catalog, ['chandelure_mega'],
