@@ -20,9 +20,9 @@ class CupSourceRuleTests(unittest.TestCase):
         self.assertFalse(selected["altaria"]["source_filter_matches"])
         self.assertEqual(result["status"],"source_cup_filter_hypothesis_only")
         self.assertFalse(result["current_format_verified"])
-        self.assertEqual(result["total_source_species"],1752)
+        self.assertEqual(result["total_source_species"],len(self.catalog.species))
         self.assertEqual(result["source_filter_matches"]+
-                         result["source_filter_excludes"],1752)
+                         result["source_filter_excludes"],len(self.catalog.species))
 
     def test_source_release_flag_does_not_gate_source_filter_matches(self):
         result=source_cup_filter_audit(
@@ -80,7 +80,7 @@ class CupSourceRuleTests(unittest.TestCase):
     def test_read_only_cli_scope_keeps_global_counts_no_rank(self):
         full=run(["source-cup-filters","--cup","colormega","--summary-only"])
         self.assertEqual(full["listed_species"],[])
-        self.assertEqual(full["total_source_species"],1752)
+        self.assertEqual(full["total_source_species"],len(self.catalog.species))
         self.assertEqual(full["strategic_rankings"],[])
         self.assertEqual(full["build_priorities"],[])
         self.assertTrue(full["unapplied_cp_and_obtainability_checks"])

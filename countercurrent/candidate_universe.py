@@ -44,7 +44,8 @@ def source_candidate_census(catalog: Catalog, *,
         fast = tuple(dict.fromkeys(pokemon["fastMoves"]))
         charged = tuple(dict.fromkeys(pokemon["chargedMoves"]))
         one = len(fast) * len(charged)
-        two = len(fast) * len(charged) * (len(charged) - 1) // 2
+        two = (len(fast) * len(charged) * (len(charged) - 1) // 2
+               if pokemon.get('maximumChargedSlots', 2) == 2 else 0)
         flagged_moves = sorted(
             mid for mid in set((*fast, *charged))
             if catalog.moves[mid].get("damageMethod")

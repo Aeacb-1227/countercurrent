@@ -179,7 +179,8 @@ def verify_specimen_moves(roster: Roster, catalog) -> tuple[dict,...]:
         known=[s.fast_move] if s.fast_move else []
         known+=list(s.charged_moves)
         fast_valid=s.fast_move is None or s.fast_move in p["fastMoves"]
-        charged_valid=all(x in p["chargedMoves"] for x in s.charged_moves)
+        charged_valid=(all(x in p["chargedMoves"] for x in s.charged_moves)
+                       and len(s.charged_moves)<=p.get('maximumChargedSlots',2))
         if not fast_valid or not charged_valid:
             report.append({"specimen_id":s.specimen_id,"status":"moveset_source_conflict",
                            "species_id":s.species_id,

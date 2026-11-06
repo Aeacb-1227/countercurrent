@@ -1,5 +1,12 @@
 # Practical GBL Team Intelligence: implementation and validation plan
 
+**November 5 review:** [CURRENT_PLAN](CURRENT_PLAN.md) controls active work order
+and [the data handoff](OBJECTIVE_DATA_COMPLETION_HANDOFF.md) controls objective
+collection. Strategic software can advance alongside evidence collection, while
+accuracy/ranking claims remain gated. Preserve the detailed acceptance below.
+The factual atlas, dynamic entry routes and Mega Levels 1–4 are implemented in
+#118/#117/#116 respectively; do not rebuild those foundations.
+
 **Status:** adopted work plan, not a claim that these capabilities are implemented.
 **Audit date:** 2026-11-04. **Main baseline:** `a15760fd2e4dae6db0aa2f2c4d380b31156c8e7d`.
 **Implementation checkpoint (2026-11-04):** [#113](https://github.com/Aeacb-1227/countercurrent/pull/113) merges the equal-efficiency bank tie-break, and [#114](https://github.com/Aeacb-1227/countercurrent/pull/114) merges the opt-in wrong-charged-button sensitivity. Both passed fresh full integration CI on the relevant current-main tree. [#107](https://github.com/Aeacb-1227/countercurrent/pull/107) still needs conflict-aware integration. Independent game/human acceptance remains outstanding.
@@ -29,7 +36,8 @@
 
 **P0b: correctness and coverage.**
 
-- Reproduce and resolve [#112](https://github.com/Aeacb-1227/countercurrent/issues/112): default generated Mega profiles cover reference Level 3 and Super Max Level 4, not accepted Levels 1/2. Either enumerate them or explicitly declare/label the reference subset; no false full-level exhaustion.
+- **Repaired in #116:** [#112](https://github.com/Aeacb-1227/countercurrent/issues/112)'s generated Mega Levels 1/2 omission. Preserve enumeration of all four levels and its regressions.
+- **Critical remaining #119:** separate real elapsed time from PvP turns before claiming accurate switch-clock deadlines through charged sequences. Reuse existing timing diagnostics; obtain independent timing evidence and preserve unknown durations.
 - Finish objective dependency/turn parity [#67](https://github.com/Aeacb-1227/countercurrent/issues/67) and [#29](https://github.com/Aeacb-1227/countercurrent/issues/29) before granting strategic ranking status.
 - Make default practical requests fail clearly if they use fictional dated fixtures, stale/unknown cup restrictions, or source-all/unreleased candidates without warning. Keep explicit research modes available.
 - Validate CI on *the merge commit*, not only on stale PR branches. Record the test run URL, failing scenarios, and exact commit hash.

@@ -115,11 +115,15 @@ Two scopes are reported side by side, without changing global eligibility.
     }
     fasts = [fast_move] if fast_move is not None else sorted(set(p["fastMoves"]))
     charges = sorted(set(p["chargedMoves"]))
-    set_count = 1 if charged_moves is not None else len(charges) * (len(charges) + 1) // 2
+    set_count = (1 if charged_moves is not None else len(charges)
+                 if p.get('maximumChargedSlots',2)==1 else len(charges) * (len(charges) + 1) // 2)
     if len(fasts) * set_count > 200:
         raise ValueError("Selected loadout space exceeds 200; specify --fast and/or --charged IDs")
+    from .catalog import charged_slot_combinations
+    if charged_moves is not None and len(charged_moves)>p.get('maximumChargedSlots',2):
+        raise ValueError('This form cannot equip a second Charged Attack')
     sets = ([tuple(sorted(charged_moves))] if charged_moves is not None else
-            [(m,) for m in charges] + list(combinations(charges, 2)))
+            list(charged_slot_combinations(p)))
     elite, legacy = set(p.get("eliteMoves", ())), set(p.get("legacyMoves", ()))
     rows = []
     for fast in fasts:

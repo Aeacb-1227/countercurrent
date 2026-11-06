@@ -1,5 +1,17 @@
 # Countercurrent
 
+Start development from [the current plan](docs/CURRENT_PLAN.md). The
+[objective-data handoff](docs/OBJECTIVE_DATA_COMPLETION_HANDOFF.md) defines the
+historical coverage, acquisition, evidence and validation assignment; the primary
+reasoning track prioritizes complete-team strategy and joint moveset search.
+
+The default simulator now includes a [reviewed historical-equipment supplement](docs/HISTORICAL_BATTLE_COVERAGE_2026-11-05.md):
+separate purified forms with Return, Shadow Frustration, retained Incarnate
+signature moves, one-charge Smeargle and the reviewed Mega Sableye/Chandelure
+update. Automated coverage checks classify every catalog entry and exercise
+modelable forms across all eight supported rulesets. These software checks are
+separate from complete independent historical obtainability verification.
+
 **An evidence-first competitive intelligence engine for Pokémon GO PvP.**
 
 Countercurrent aims to build consistently effective teams from verified mechanics, observed player decisions, full 3v3 simulations, and the owner's Pokémon collection. Popularity and PvPoke rank are **not** species exclusion rules. Novelty is not a goal in itself: uncommon moves and Pokémon must demonstrate value against realistic counterplay.

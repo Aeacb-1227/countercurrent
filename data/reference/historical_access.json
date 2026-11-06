@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "review_id": "historical-battle-access-2026-11-05-v1",
+  "scope": "Known retained options supplement the pinned source. This is not a complete independent acquisition manifest.",
+  "shadow_purified_sources": [
+    "https://scopelyexplore.helpshift.com/hc/en/5-pokemon-go/faq/1193-shadow-pokemon-purified-pokemon/"
+  ],
+  "retained_move_additions": [
+    {
+      "species_id": "tornadus_incarnate",
+      "move_id": "BLEAKWIND_STORM",
+      "slot": "chargedMoves",
+      "access": "retained_go_tour_unova_2025_encounter",
+      "sources": [
+        "https://www.reddit.com/r/TheSilphRoad/comments/1vg8z18/incarnate_genies_still_unable_to_learm_signature/",
+        "https://p337.info/pokemongo/pages/legacy-moves/"
+      ]
+    },
+    {
+      "species_id": "thundurus_incarnate",
+      "move_id": "WILDBOLT_STORM",
+      "slot": "chargedMoves",
+      "access": "retained_go_tour_unova_2025_encounter",
+      "sources": [
+        "https://www.reddit.com/r/TheSilphRoad/comments/1vg8z18/incarnate_genies_still_unable_to_learm_signature/",
+        "https://p337.info/pokemongo/pages/legacy-moves/"
+      ]
+    },
+    {
+      "species_id": "landorus_incarnate",
+      "move_id": "SANDSEAR_STORM",
+      "slot": "chargedMoves",
+      "access": "retained_go_tour_unova_2025_encounter",
+      "sources": [
+        "https://www.reddit.com/r/TheSilphRoad/comments/1vg8z18/incarnate_genies_still_unable_to_learm_signature/",
+        "https://p337.info/pokemongo/pages/legacy-moves/"
+      ]
+    }
+  ],
+  "reviewed_source_changes": [
+    {
+      "species_id": "sableye_mega",
+      "previous_fields": {
+        "extraChargedMoves": null,
+        "tags": [
+          "shadoweligible",
+          "mega"
+        ]
+      },
+      "fields": {
+        "extraChargedMoves": [
+          "NIGHT_SHADE_PLUS"
+        ],
+        "tags": [
+          "shadoweligible",
+          "mega",
+          "supermega"
+        ]
+      },
+      "sources": [
+        "https://pokemongo.com/news/halloween-part-2-2026",
+        "https://github.com/pvpoke/pvpoke/blob/e02bde78d19be9b9099b5a6629c6a8d0835a53be/src/data/gamemaster.min.json"
+      ]
+    },
+    {
+      "species_id": "chandelure_mega",
+      "previous_fields": {
+        "baseStats": {
+          "atk": 335,
+          "def": 182,
+          "hp": 155
+        },
+        "released": false,
+        "defaultIVs": {
+          "cp500": [
+            5,
+            4,
+            11,
+            4
+          ],
+          "cp1500": [
+            13.5,
+            6,
+            14,
+            15
+          ],
+          "cp2500": [
+            22.5,
+            7,
+            14,
+            14
+          ]
+        },
+        "tags": [
+          "shadoweligible",
+          "mega",
+          "supermega"
+        ]
+      },
+      "fields": {
+        "baseStats": {
+          "atk": 335,
+          "def": 227,
+          "hp": 155
+        },
+        "released": true,
+        "defaultIVs": {
+          "cp500": [
+            4.5,
+            4,
+            9,
+            10
+          ],
+          "cp1500": [
+            12.5,
+            4,
+            7,
+            13
+          ],
+          "cp2500": [
+            20.5,
+            4,
+            13,
+            14
+          ]
+        },
+        "tags": [
+          "shadoweligible",
+          "mega",
+          "supermega",
+          "include1500",
+          "include2500"
+        ]
+      },
+      "sources": [
+        "https://pokemongo.com/news/chandelure-super-mega-raid-day-2026",
+        "https://github.com/pvpoke/pvpoke/blob/e02bde78d19be9b9099b5a6629c6a8d0835a53be/src/data/gamemaster.min.json"
+      ]
+    }
+  ],
+  "move_definitions": [
+    {
+      "moveId": "NIGHT_SHADE_PLUS",
+      "name": "Night Shade+",
+      "abbreviation": "NSh+",
+      "type": "ghost",
+      "power": 55,
+      "energy": 45,
+      "energyGain": 0,
+      "cooldown": 500,
+      "archetype": "General",
+      "turns": 1,
+      "isMegaMove": true
+    }
+  ],
+  "excluded_or_unresolved": [
+    {
+      "species_id": "pawmi",
+      "move_id": "BRICK_BREAK",
+      "status": "server_replacement_reported_not_assumed_retained",
+      "sources": [
+        "https://www.reddit.com/r/TheSilphRoad/comments/1kkxgzl/",
+        "https://pokemongo.fandom.com/wiki/Brick_Break"
+      ]
+    },
+    {
+      "species_id": "ditto",
+      "status": "not_supported_in_player_trainer_battles",
+      "sources": [
+        "https://www.serebii.net/pokemongo/trainerbattles.shtml"
+      ]
+    },
+    {
+      "species_id": "shedinja",
+      "status": "not_supported_in_player_trainer_battles",
+      "sources": [
+        "https://www.serebii.net/pokemongo/trainerbattles.shtml"
+      ]
+    }
+  ],
+  "released_form_overrides": [
+    {
+      "species_id": "spewpa",
+      "sources": [
+        "https://pokemongo.com/news/vivillon-launch-postcard-feature"
+      ]
+    },
+    {
+      "species_id": "cosmog",
+      "sources": [
+        "https://pokemongo.com/news/evolving-stars-2022"
+      ]
+    },
+    {
+      "species_id": "cosmoem",
+      "sources": [
+        "https://pokemongo.com/news/evolving-stars-2022"
+      ]
+    }
+  ]
+}

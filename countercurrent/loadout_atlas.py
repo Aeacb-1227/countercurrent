@@ -17,7 +17,7 @@ from pathlib import Path
 import sqlite3
 import zlib
 
-from .catalog import Catalog, load_reference_cpm
+from .catalog import Catalog, load_reference_cpm, charged_slot_combinations, slot_count
 from .experiment_cache import dependencies, digest
 from .experiments import check_cancelled, modeled_member, parse_build, source_pool
 from .rulesets import RULESETS, filter_pool, ruleset_preflight
@@ -53,8 +53,7 @@ def _rules(catalog, identity):
 
 
 def _slot_count(p):
-    f, c = len(set(p['fastMoves'])), len(set(p['chargedMoves']))
-    return f * (c + c * (c - 1) // 2)
+    return slot_count(p)
 
 
 def _ids(catalog, values):
@@ -241,15 +240,15 @@ class LoadoutAtlas:
         all_moves = sorted(set(p['fastMoves']) | set(p['chargedMoves']) | set(p.get('extraChargedMoves', [])))
         facts = {m: _move_fact(catalog.moves[m]) for m in all_moves}
         rows = []
-        # Smeargle's source union is not a verified freely selectable kit.
-        # Keep the entire Cartesian count/disposition; never materialize nearly
-        # a million invented builds or silently remove this form from coverage.
-        deferred = _slot_count(p) if sid == 'smeargle' else 0
+        # The exact upstream mode still exposes its old union-space deferral.
+        # The reviewed battle catalog permits one charged slot and records
+        # acquisition uncertainty separately from its ordinary battle route.
+        deferred = _slot_count(p) if sid == 'smeargle' and not p.get('copyAcquisition') else 0
         if not deferred:
             charges = sorted(set(p['chargedMoves']))
             for fast in sorted(set(p['fastMoves'])):
                 move = Move.from_gm(catalog.moves[fast])
-                for pair in merge(((m,) for m in charges), combinations(charges, 2)):
+                for pair in charged_slot_combinations(p):
                     check_cancelled(cancelled)
                     row = loadout_traits(catalog, p, fast, pair, features, coverage_cache=coverage_cache)
                     row['loadout_key'] = row.pop('key')

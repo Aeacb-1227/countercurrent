@@ -24,6 +24,7 @@ def engine_fingerprint():
     # Eligibility and source-team validation also affect the result. Hash every
     # Python module rather than maintaining an incomplete dependency allowlist.
     paths += sorted((root / "countercurrent").glob("*.py"))
+    paths.append(root / 'data/reference/historical_access.json')
     return digest({str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
                    for p in paths if not p.name.startswith("test_")})
 

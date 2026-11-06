@@ -16,7 +16,8 @@ from math import factorial, isfinite
 from pathlib import Path
 from random import Random
 
-from .catalog import Catalog, battle_stats, best_legal_level, load_reference_cpm, representative_stats
+from .catalog import (Catalog, battle_stats, best_legal_level, load_reference_cpm,
+                      representative_stats, charged_slot_combinations, slot_count)
 from .experiment_cache import (ExperimentCache, cached_battle_result, dependencies, digest,
                                engine_fingerprint, validate_battle_result)
 from .team_coaching_contracts import TeamMember, source_species_key, validate_source_team_member
@@ -165,6 +166,7 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
     cp_cap = ruleset['cp_cap']
     require_format_forms(catalog, [build.species_id], ruleset, context='Battle member')
     p = catalog.species[build.species_id]
+    validate_source_team_member(catalog, TeamMember(build.species_id, build.fast_move, build.charged_moves))
     state = special_state(catalog, build.species_id)
     is_mega = 'mega' in p.get('tags', ())
     if is_mega and not ruleset.get('mega_forms_supported'):
@@ -172,7 +174,9 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
     if build.mega_level is not None and (
             not is_mega or type(build.mega_level) is not int or build.mega_level not in (1, 2, 3, 4)):
         raise ValueError("mega_level must be 1..4 on a Mega form")
-    if state is None and (build.species_id in SPECIAL_STATE_FORMS or p.get("formChange") or
+    copy_entry = (build.species_id == 'smeargle' and p.get('maximumChargedSlots') == 1
+                  and bool(p.get('copyAcquisition')))
+    if state is None and not copy_entry and (build.species_id in SPECIAL_STATE_FORMS or p.get("formChange") or
             (p.get("extraChargedMoves") and not is_mega_form(p)) or
             p.get("nativeStatBuffs")):
         raise SpecialMechanicRequired("Special form requires independently verified state adapter")
@@ -198,6 +202,14 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
         stats = (battle_stats(p, build.ivs or (15, 15, 15), 50 + bonus, cpms) if cp_cap is None else
                  best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap) if build.ivs is not None else
                  representative_stats(p, cpms, f'cp{cp_cap}'))
+        # A missing/invalid reference is not evidence that every obtainable
+        # build is impossible. For tradeable forms keep a deterministic low-IV
+        # traded profile if the published one violates its own source floor/cap.
+        # Do not invent zero-IV research/mythical specimens to make them fit.
+        if (build.ivs is None and cp_cap is not None and
+                'untradeable' not in p.get('tags', ()) and
+                (stats.cp > cp_cap or stats.level < p.get('levelFloor', 1))):
+            stats = best_legal_level(p, (1, 1, 1), cpms, cp_cap=cp_cap)
     if (stats is None or cp_cap is not None and stats.cp > cp_cap or stats.level > ruleset['maximum_level'] + bonus or
             stats.level < p.get("levelFloor", 1)):
         raise SpecialMechanicRequired(f"No valid CP-cap {cp_cap}, <=level-{ruleset['maximum_level']} build")
@@ -260,7 +272,7 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_re
         supermax_source = (
             'mega' in p.get('tags', ()) and ruleset.get('mega_forms_supported') and
             'supermega' in p.get('tags', ()) and len(p.get('extraChargedMoves', ())) == 1)
-        total = (len(set(p["fastMoves"])) * (ncharges + ncharges * (ncharges - 1) // 2)
+        total = (slot_count(p)
                  * (2 if ruleset["league"] == "master" else 1) * (4 if supermax_source else 1))
         supported = []
         errors = Counter()
@@ -274,13 +286,13 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_re
             errors['mega_not_allowed_by_ruleset'] = total
         elif ruleset['allowed_types'] is not None and not set(p['types']).intersection(ruleset['allowed_types']):
             errors['outside_cup_type_restriction'] = total
-        elif sid not in SUPPORTED_ENTRY_FORMS and (sid in SPECIAL_STATE_FORMS or p.get("formChange") or
+        elif sid not in SUPPORTED_ENTRY_FORMS and not (sid == 'smeargle' and p.get('copyAcquisition')) and (sid in SPECIAL_STATE_FORMS or p.get("formChange") or
                 (p.get("extraChargedMoves") and not is_mega_form(p)) or p.get("nativeStatBuffs")):
             errors["special_state_adapter_unverified"] = total
         else:
             for fast in sorted(set(p["fastMoves"])):
                 charges = sorted(set(p["chargedMoves"]))
-                for pair in (*((m,) for m in charges), *combinations(charges, 2)):
+                for pair in charged_slot_combinations(p):
                     check_cancelled(cancelled)
                     # None retains the historical reference Level 3 identity.
                     # All accepted extra-attack strengths must also be generated;
@@ -585,7 +597,7 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
         "exhaustive_in_declared_modelable_pool": len(candidates) == space,
         "exhaustive_in_all_source_forms": False,
         "census": census,
-        "iv_assumption": "published_source_reference_except_explicit_IV_anchors",
+        "iv_assumption": "published_source_reference_or_feasible_traded_fallback_except_explicit_IV_anchors",
         "no_claim_of_all_IV_or_special_form_search": True,
         "sampling": sampling, "form_coverage": form_coverage(catalog, candidates, census, anchors=anchors, previous_forms=previous_forms),
     }

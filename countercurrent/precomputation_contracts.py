@@ -5,6 +5,7 @@ from required coverage based on popularity, rarity or ownership.
 """
 from __future__ import annotations
 from dataclasses import dataclass
+from .catalog import slot_count
 from hashlib import sha256
 import json
 
@@ -54,7 +55,7 @@ def exhaustive_source_plan(catalog, *, maximum_level=50.0) -> PrecomputationPlan
             level_cells = int((maximum_level - floor) * 2) + 1
         fast = set(p["fastMoves"])
         charges = set(p["chargedMoves"])
-        slots = len(fast) * (len(charges) + len(charges) * (len(charges) - 1) // 2)
+        slots = slot_count(p)
         special = bool(p.get("formChange") or p.get("extraChargedMoves") or
                        any(catalog.moves[x].get("damageMethod") or
                            catalog.moves[x].get("isMegaMove")

@@ -1,0 +1,42 @@
+name: Battle form coverage
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  classify-and-exercise:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruleset:
+          - ordinary_little_500_v1
+          - ordinary_great_1500_v1
+          - ordinary_ultra_2500_v1
+          - ordinary_master_uncapped_v1
+          - mega_great_1500_v1
+          - mega_ultra_2500_v1
+          - mega_master_uncapped_v1
+          - mega_halloween_1500_v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Classify every equipment profile and exercise every modelable entry
+        run: |
+          python -m countercurrent.battle_coverage --ruleset-id '${{ matrix.ruleset }}' --exercise-entries --require-no-model-gaps > /tmp/coverage.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path('/tmp/coverage.json').read_text())
+          assert len(report['entry_trajectory_checks'])==report['modelable_forms']
+          assert report['all_catalog_forms_classified'] and report['no_unexpected_model_exclusions']
+          print(json.dumps({k:v for k,v in report.items() if k not in ('census','entry_trajectory_checks')},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: battle-form-coverage-${{ matrix.ruleset }}
+          path: /tmp/coverage.json
+          retention-days: 14

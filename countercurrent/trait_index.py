@@ -18,7 +18,7 @@ from heapq import merge
 import json
 from math import ceil, isfinite
 
-from .catalog import Catalog, load_reference_cpm, representative_stats
+from .catalog import Catalog, load_reference_cpm, representative_stats, charged_slot_combinations
 from research_engine.battle_state_core import type_effectiveness
 
 SPECIAL_STATE_FORMS = frozenset({
@@ -534,9 +534,7 @@ def search_traits(catalog: Catalog, request: dict) -> dict:
             # Merge two sorted lazy streams instead of first enumerating
             # every single-charge variant and only then every two-charge one.
             # That would violate key ordering and make cursor pages miss movesets.
-            singles = ((m,) for m in charged)
-            pairs = combinations(charged, 2)
-            for cmoves in merge(singles, pairs):
+            for cmoves in charged_slot_combinations(p):
                 if request.get("charged_slots") not in (None, len(cmoves)):
                     continue
                 if not chosen_moves <= set(cmoves):

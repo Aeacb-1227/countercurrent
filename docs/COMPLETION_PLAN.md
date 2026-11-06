@@ -10,6 +10,15 @@
 
 # Countercurrent completion plan
 
+**Active sequencing reviewed November 5:** [CURRENT_PLAN](CURRENT_PLAN.md)
+supersedes old dated “next task” directions. The product acceptance gates in this
+document remain useful; historical checkmarks/test counts record their own
+checkpoint. Atlas facts, five special-form entry routes, all Mega Levels and
+wrong-charge sensitivity have shipped. Complete historical objective acquisition
+verification is assigned through [this work packet](OBJECTIVE_DATA_COMPLETION_HANDOFF.md).
+Primary reasoning effort now targets real-time clock boundaries, credible threats
+and complete-team contingent strategy, with independent evidence collected alongside.
+
 **October 12 completion/bug-fix continuation:** [PR #86](https://github.com/Aeacb-1227/countercurrent/pull/86) fixes format/rules contradictions and source-release scope, retains every scored cell, connects static move-use commitments to joint search and frozen holdout/execution, and persists explicit rosters/selected teams with revision-safe local storage. See [completion checkpoint](COMPLETION_CHECKPOINT_2026-10-12.md), [ruleset preflight](RULESET_PREFLIGHT.md), [joint charge search](JOINT_CHARGE_SEARCH.md) and [durable workspace](DURABLE_WORKSPACE.md). Original contingent-strategy, future investment, independent mechanics/human/current-opponent evidence and supported-device acceptance work remain open.
 
 **Stat-cache numeric integrity increment:** [cbbbe92](https://github.com/Aeacb-1227/countercurrent/commit/cbbbe92bebeaad558255c8c88c66de576fd7349c) rejects nonfinite cached Attack/Defense, off-grid or out-of-bound levels, values below the source level floor when consuming partitions, boolean IV components and invalid eligible-count metadata. These checks run on computation, save, lookup and spread consumption; valid numeric caches retain their existing keys and formulas. Tests deliberately use matching payload checksums to establish that numeric validity is checked separately from byte integrity. All 524 core, 175 research and 13 frontend tests passed (712 total), including three new numeric/cache regressions; whitespace passed. No private data or existing caches are deleted. Continue the broader source/store/evidence/mechanics review; independent live-game and human validation remains open.
@@ -160,8 +169,8 @@ M2–M4 are the main trust dependencies. UI and interface improvements need not 
 - [x] Version the public request envelope and expose supported capabilities through Python, CLI and HTTP, preserving legacy inputs (addc2b1). Full nested result/error schemas and eligibility preflight below remain open.
 
 - [ ] Define a versioned team-builder request, run manifest, result and error schema. Include format/ruleset, task mode, exact locks, reference-IV policy, opponent scenario/evidence version, policy/execution assumptions, budget, seeds and dependencies.
-- [ ] Choose the existing experiments/adaptive-search path as the starting implementation; connect or retire duplicate wrappers deliberately. Keep source-only fact tools available as distinct services.
-- [ ] Publish one documented Python service and CLI entry point; make the local API and eventual app call it. Preserve supported existing commands with adapters where practical.
+- [x] Use the existing experiments/adaptive-search path through the shared runner and tested adapters. Keep source-only fact tools distinct; preserve supported legacy compatibility deliberately.
+- [x] Publish the shared documented Python/CLI dispatch and connect the local API, with adapter conformance tests. Remaining nested result/error schemas and platform delivery are separate gates.
 - [ ] Return capability/eligibility failures before a long search starts, including exceptional forms and unsupported CP limits. Free-text format labels must not masquerade as eligibility checks.
 - [x] Persist job manifests/results, cancellation and restart state outside the repository (fa62051). Explicit linked resume requires unchanged dependencies; disk history outlives the 12-entry memory cache. Search replay reuses cells rather than a mid-battle pointer.
 - [x] Run offline smoke checks from a fresh Git archive on Python 3.12/Linux, without an AI session, personal files, browser or credentials (60a4008). Runtime and storage instructions are documented; other-platform delivery remains open.
@@ -172,7 +181,7 @@ M2–M4 are the main trust dependencies. UI and interface improvements need not 
 - [ ] Review outstanding source deltas and maintain a dated release/move-access/cup manifest with provenance, exceptions, rollback and expiration. Keep hypothetical source exploration available separately.
 - [ ] Check CP/HP rounding, levels/IV boundaries, typing/STAB/Shadow, stages, chance effects, energy, CMP, normal/forced/post-charge switches and clock behavior using independent expected values.
 - [ ] Build full-state replay fixtures for fast/charge ordering, simultaneous KO, swaps/queued damage, shields, effects, terminal conditions and timers. Bind fixtures to game/rules dates and distinguish footage-derived observations from simulator-derived expectations.
-- [ ] Integrate and validate exceptional state routes already partially present in research modules. Establish explicit coverage for dynamic forms and Mega/extra-charge mechanics before advertising them as supported.
+- [ ] Independently validate the integrated Cramorant/Mimikyu/Morpeko/Aegislash/Minior and Mega/extra-charge routes. Software paths exist; add any further playable exceptions identified by the objective-data audit rather than rebuilding those adapters.
 - [ ] Separate stochastic mechanics from execution disturbances; reproduce each with a recorded seed and trace.
 - [ ] Close issues #29/#67 only against their remaining acceptance evidence. The post-charge switch function already exists; the old issue description is not proof that it is still missing.
 
@@ -180,8 +189,8 @@ M2–M4 are the main trust dependencies. UI and interface improvements need not 
 
 - [x] Initial canonical opponent-only import/projection and scenario preparation (6dd9432): exact source forms, dated provenance/duplicates, compatible unseen-move/explicit-IV/backline-order hypotheses, ordinary model coverage, three declared battery roles, pre-selection family/recording/creator-separated later split, saved CLI/Python/HTTP preparation and real frozen engine checks. Representative current data, source authentication, tuning/test protocols and quantified source/reveal bias below still need validation.
 
-- [ ] Define a canonical complete-opponent-team import/projection with exact identities, provenance, observation dates, format, source family and deduplication. Preserve the existing opponent-only/private-result boundary.
-- [ ] Turn complete-team evidence into scenario ensembles. Where moves or IVs are unknown, enumerate/sample explicit plausible hypotheses with sensitivity analysis instead of filling in the first source move.
+- [x] Define the canonical complete-opponent-team import/projection with exact identities, provenance, dates, family links and deduplication. The opponent-only/private-result boundary is preserved; representative evidence remains an independent gate.
+- [x] Connect complete-team evidence to scenario ensembles with explicit unknown move/IV/order hypotheses. Improve their empirical support/sensitivity rather than rebuilding the existing bridge or replacing unknowns with default gear.
 - [ ] Maintain three distinguishable batteries: evidence-supported opponent structures, broad discovery/off-meta probes, and adversarial stress teams. The broad random sample must not be the sole default basis for practical recommendations.
 - [ ] Track source/reveal/selection bias, stale data, missing coverage and sample support. Preserve the requirement that incomplete teams do not contribute to meta counts.
 - [ ] Freeze discovery, tuning and test partitions before selecting teams or policies. Keep whole battles and related recording/source families together; do not repeatedly tune on the same held-out result.
@@ -193,11 +202,11 @@ M2–M4 are the main trust dependencies. UI and interface improvements need not 
 
 - [x] Initial independent own-input controller and paired frozen-policy comparison (a4f2edc): missed throws/shields/switches and fixed charge delay, separate execution RNG, exact zero-profile baseline parity, controlled winner change, full saved paired cells and CLI/Python/async API. Calibration and other errors, recovery, observation/belief/lookahead and joint practical optimization below remain unfinished.
 
-- [ ] Expand the current PolicyView into a versioned observation/history contract: own state, public HP information with its precision, shields, observed move identity/counts, switch history/timer information and uncertainty about opposing energy and backline.
+- [x] Connect the initial versioned public history and PolicyView boundary: own state, HP ranges, shields, observed moves, switches and energy/cooldown ranges. Richer beliefs and independently validated real-time clocks remain below.
 - [ ] Implement belief updates and action lookahead over legal decisions. Hide the simulator's true opponent moves, energy, bench and selected actions from the policy. Adversarial oracle tests remain separately labeled.
 - [ ] Model context-dependent shield/bait/charge/switch/catch/farm decisions, adaptations after reveals, sacrifices and endgames. Avoid replacing one fixed script with another unvalidated script called "human".
 - [ ] Connect existing shield/action/cast evidence models through the policy interface; add chronological and source-family-held-out evaluation against simple declared baselines. Report Brier/log loss, calibration, support and out-of-distribution behavior.
-- [ ] Add an independent own-player execution model: timing/counting errors, reaction delay, missed switches/throws, move-choice errors and decision complexity. Use configurable hypothetical profiles first; learn personal settings only from explicit, sufficient evidence.
+- [ ] Extend the existing independent own-input controller beyond missed throws/shields/switches, fixed delay and wrong-charge choice: counting/reaction/latency, forced-replacement errors, recovery and decision complexity. Learn rates/personal settings only from explicit sufficient evidence.
 - [ ] Compare ideal versus practical execution under paired scenarios. Return how much a plan depends on precise catches, narrow timing, correct shield reads or repeated difficult decisions. Do not invent measured error rates or a precise difficulty score from arbitrary weights.
 - [ ] Include nominal versus disturbed/timer-sensitive trajectories where supported. An execution model changes actions/timing under a stated assumption; it must not silently change the canonical game rules.
 - [ ] Demonstrate a controlled case where a less fragile team/plan becomes preferable under a declared execution profile, and where hidden information changes policy behavior without leaking the true state.
@@ -218,7 +227,7 @@ M2–M4 are the main trust dependencies. UI and interface improvements need not 
 
 - [x] Initial explicit confirmed-owned-form search and headless roster overlays (9a254c5). This searches restricted combinations rather than filtering a global shortlist; remaining specimen/move/resource/eligibility gates below still apply.
 
-- [ ] Deliver clear Open discovery, Build around a Pokémon/core, Review my team, and Find teams I can build flows.
+- [ ] Finish useful strategy/playbook output for the existing Open discovery, core, team-review and ready/owned collection workflows; preserve their implemented generation paths instead of recreating their entry points.
 - [x] Add separate zero-investment generation/evaluation over supplied ready specimens, using actual equipment, IVs, current CP and exact/uniquely derived effective levels; preserve all raw facts and missing/conflicting diagnostics. Scoring replays through the shared experiment adapters and supports frozen holdout. Future build/resource search remains below.
 - [ ] Implement genuine collection-constrained generation/evaluation alongside global discovery. Report feasible alternatives and the cost/performance tradeoff of missing global candidates without modifying global scores.
 - [ ] Recheck finalist specimens, exact moves/IVs/CP/build state and relevant resources. Keep reference builds and real specimens distinct.
@@ -266,6 +275,16 @@ Do not close these issues from documentation changes, test counts alone or simpl
 
 ## Next implementation batch
 
-B1–B5, M0's roster import diagnostics and M1's shared versioned request adapter/capability query shipped in the checkpoints above. Headless open/core/review, initial owned-form search and coverage continuation are available, with remaining specimen/build-cost constraints explicit. For the owner's current request, proceed through functional completion gates rather than further isolated helper fixes: build the independent execution/observation/belief and contingent-plan paths, complete exact specimen/resource constraints and durable recovery, and maintain representative evidence/mechanics acceptance work. The initial opponent-evidence bridge and unusual-loadout queries are shipped; broader exhaustive-reference comparisons remain needed. In parallel with implementation planning, M2/M3 still require independent mechanics and representative dated scenario evidence; M4 still needs information/decision/execution models. More fixed policy names or full form representation alone will not complete M4/M5.
+Follow [CURRENT_PLAN](CURRENT_PLAN.md): prioritize real-time clock and legal
+observable decisions (#119), credible bait/nuke and pivot counterplay across
+complete teams, contextual moveset roles, and measured joint search quality.
+The separate [objective-data agent](OBJECTIVE_DATA_COMPLETION_HANDOFF.md) owns
+historical legal-universe/acquisition reconciliation, source reviews, mechanics
+evidence and automated refresh. Reuse the already shipped execution, evidence,
+cache, job/workspace and factual-atlas foundations.
 
-At the end of each batch, record: exact commit, changed behavior, acceptance checks run, remaining defects, evidence still missing, and the next unchecked task. Save reproducible manifests rather than relying on a chat's memory. Keep each batch small enough to review and resume after a usage limit.
+Develop conditional strategic software alongside evidence collection. Preserve
+independent game/human acceptance gates, exact tested equipment, all evaluated
+cells, frozen holdouts and unknown states. Save reproducible checkpoints with
+commit, changed behavior, checks and remaining evidence; do not interpret dated
+checkpoint next-task paragraphs as a newer work order.

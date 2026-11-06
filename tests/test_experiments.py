@@ -185,7 +185,8 @@ class ExperimentTests(unittest.TestCase):
         anchored = [next(b for b in t if b.species_id == "torchic_shadow") for t in candidates]
         self.assertTrue(all(b.ivs == (15, 15, 15) for b in anchored))
         self.assertEqual({b.fast_move for b in anchored}, {"EMBER", "SCRATCH"})
-        self.assertEqual(len({b.charged_moves for b in anchored}), 6)
+        self.assertEqual(len({b.charged_moves for b in anchored}), 10)
+        self.assertTrue(any('FRUSTRATION' in b.charged_moves for b in anchored))
         self.assertEqual({next(i for i,b in enumerate(t) if b.species_id == "torchic_shadow")
                           for t in candidates}, {0, 1, 2})
         self.assertTrue(all(satisfies(t, t, raw["anchors"], []) for t in candidates))

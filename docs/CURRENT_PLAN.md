@@ -1,0 +1,128 @@
+# Current plan and document authority
+
+Reviewed November 5, 2026 against main `0ea1dfe1feccfba3a317885cc5921fedb7f8fa7e`
+(tree `7aa663c655a4403a2111c7046bc054d7c293592a`), the implementation in
+[PR #122](https://github.com/Aeacb-1227/countercurrent/pull/122), live open issues
+and the cited official mechanics/release pages. Verify the live merge status and
+exact-head CI before treating a PR as installed. This is the active work order;
+dated audits/checkpoints elsewhere are evidence of their date, not instructions
+to repeat work. A newer owner instruction overrides this order.
+
+## Owner priorities and division of work
+
+The primary reasoning track concentrates on complete-team strategy and search.
+A separate objective-data track follows
+[OBJECTIVE_DATA_COMPLETION_HANDOFF.md](OBJECTIVE_DATA_COMPLETION_HANDOFF.md),
+using scripted reconciliation and update checks for repeatable collection work.
+Both tracks preserve exact moves, stats, form, order, policy, source revisions
+and information available at each decision. Neither uses ownership or popularity
+to limit independent discovery. The owner wants every currently obtainable or
+retained historical player-PvP option covered; source inventory alone is not that
+completion claim.
+
+Do not suspend all strategy implementation until every empirical gate closes.
+Develop and test conditional decisions while the data track supplies independent
+facts; withhold claims whose required mechanics/evidence remain unknown. Fix
+concrete correctness defects before building a recommendation on them.
+
+## Verified implementation map and remaining boundaries
+
+| Capability | Current implementation | Remaining work |
+| --- | --- | --- |
+| Complete teams | Native three-member search/scoring, moves/order/policies, anchors, review, exact specimens | Better contingent plans, joint search quality and human validation |
+| Equipment facts | Exact moveset traits, persistent atlas, source refresh, combined team characteristics (#118) | Scenario-based roles and measured marginal contribution; facts are not viability scores |
+| Special forms | Cramorant, Mimikyu, Morpeko, Aegislash and Minior routes (#117) | Independent live parity; some dynamic survival forecasts correctly abstain |
+| Megas | Explicit rulesets, one per team, source extra attacks and Levels 1–4 (#116) | Independent capped scaling, timing and game parity; source declarations are not certification |
+| Historical coverage | #122 supplements Return/Frustration, purified identities, retained Incarnate attacks, one-charge Smeargle and reviewed recent Mega fields | Independent form-aware acquisition history, joint move/stat constraints, current bans and remaining conflicts |
+| Decisions | Public history, bounded banking/catch/endgame/survival policies; static/shield-phase move commitments | Adaptive full-team counterplay, inferred beliefs, action planning and measured regret |
+| Strategy knowledge | Sourced strategy library and team timing/threat diagnostics | Diagnostics do not yet drive a validated tactical planner or score bonus |
+| Execution | Frozen paired missed-input/delay and wrong-charge sensitivity (#114) | Calibrated rates, counting/latency/recovery and execution-aware plans |
+| Evidence | Canonical opponent ensembles, missing facts, family/date splits, frozen holdout and observation comparators | Representative current observations, independent annotation/parity and population calibration |
+| Persistence/delivery | Saved CLI/Python/HTTP workflows, durable jobs, explicit resume, rosters/selections | Full supported-platform/device acceptance, migration and remaining schema/product work |
+
+Catalog coverage, factual-profile coverage, modelable forms, evaluated candidate
+coverage, legal acquisition, mechanics parity and human calibration are separate
+metrics. No strategic-ranking eligibility gate is changed by this plan.
+
+## Next strategy implementation sequence
+
+1. **Time and legal decision boundaries — critical #119.** The engine's 90-turn
+   cooldown representation does not establish a 45-second real-time clock through
+   charged animations. Carry separate turn/elapsed-time state or validated timing
+   intervals. Unknown animation durations stay unknown. Test throw-then-swap near
+   expiry, too-early throws, ordinary versus zero-turn switches, pending fast
+   attacks, shields, KO and two-sided timing against independent observations.
+   Reuse `strategy_intelligence.py` timing/threat diagnostics and existing public
+   history rather than adding a competing heuristic timer.
+2. **Credible threats and complete-team counterplay.** Generate ready throws,
+   banks, farms, shield/call, pivots, catches and replacements from observable
+   state. A cheap attack is a credible bluff only when a meaningful expensive
+   attack could already be available. Compare bait/nuke/call/counter-switch lines
+   across all three members, reserve health/energy, shields and both clocks.
+   No guessed shield percentages, hidden move intent or automatic pressure bonus.
+3. **Contextual roles and joint equipment search.** Measure what an exact kit
+   contributes to a trio under paired opponent/state conditions. Changing a move
+   must reopen partner equipment, team order and policies unless explicitly
+   locked. Test loss of alignment, punished pivots, lure failure, debuff clearing,
+   banked energy and endgame recovery. Safe switch/closer/core breaker are
+   conditional findings, not permanent species labels or sums of static traits.
+4. **Measure the improvement.** Match budgets, seeds and batteries against tiny
+   exhaustive references and existing baselines. Retain negative cases, original
+   candidates and all evaluated cells. Measure recovery/regret/coverage and
+   execution sensitivity. Freeze selected teams/policies before later holdout.
+   Model utility is not a ladder win probability.
+
+PR #107 is optional belief/action prototype work and still requires conflict-aware
+review against newer history/survival/scheduler contracts. Do not merge it merely
+because its title matches the next task. Preserve working finite policies as
+baselines. New code must respect unseen bench, equipment, IVs, energy and intent.
+
+The objective-data track handles #81/#67 and relevant source reviews, supplies
+the timing evidence for #119/#29, and reports exact unresolved cases. S6P3 remains
+a future extension after useful three-member optimization. UI redesign and
+future purchase/resource optimization are secondary to the active strategy work.
+
+## Plan review and supersession register
+
+| Document | Disposition after this review |
+| --- | --- |
+| [Practical GBL plan](PRACTICAL_GBL_ENGINE_PLAN_2026-11-04.md) | Detailed tactical/evidence roadmap retained; Mega-level gap marked repaired, clock task promoted, old operational ordering superseded here |
+| [Moveset Role Atlas plan](MOVESET_ROLE_ATLAS_IMPLEMENTATION_PLAN_2026-11-04.md) | Team-first contract retained; factual atlas exists, proposed module split is illustrative, contextual roles/search remain next; Cradily is an example rather than a required starting species |
+| [Completion plan](COMPLETION_PLAN.md) | Product acceptance checklist retained; current priorities reconciled here, dated checkpoint “next” instructions are historical |
+| [Engine design](ENGINE_DESIGN.md) | Architectural invariants retained; roster blindness clarified to preserve IV/CP/level mechanics in discovery |
+| [Finishing status](FINISHING_STATUS.md) | Working capability/gate map retained with current pointer; wrong-charge sensitivity is shipped, broader execution work remains |
+| [Delivery status](DELIVERY_STATUS.md) | Historical delivery changelog; old memory-only persistence and test counts do not describe current delivery |
+| [October 12 issue triage](ISSUE_STATUS_2026-10-12.md) | Archived dated triage; refresh GitHub before acting on an issue state |
+| [October 30 resume audit](RESUME_AUDIT_2026-10-30.md) | Archived checkpoint; #96 integration and later survival work have shipped; do not repeat its merge sequence |
+| [2026 mechanics parity](2026_TURN_MECHANICS_PARITY.md) | Independent parity gate retained; explicit real-time-clock limitation added; synthetic 90-turn checks are not wall-time proof |
+| [Phase trace comparator](PHASE_TRACE_PARITY.md) / [video observations](VIDEO_OBSERVATION_PARITY.md) | Existing harnesses retained; observed/ranged facts cannot supply hidden exact opponent state; no invented reviewers or footage parity |
+| [Strategy intelligence](STRATEGY_INTELLIGENCE_2026-11-05.md) | Active sourced knowledge and diagnostics; implementation gaps and empirical limits remain explicit |
+| [App product concept](APP_PRODUCT_CONCEPT.md) | Future design, not a shipped native app or current implementation priority |
+| [Start-here rollup](../START_HERE_COUNTERCURRENT.md) / [AGENTS.md](../AGENTS.md) | Entry points now link this active order and the objective-data handoff |
+
+The current raw source is still the reviewed October 29 pin. #122 consumes
+selected newer Mega fields in a separate cited supplement; it does not promote
+the entire November 3 snapshot, its cups or every CPM-source change. #111 and
+older review tickets must be reconciled by exact field/hash coverage before
+being closed. Green CI on a previous branch or historical test count does not
+establish today's combined tree.
+
+## Grounding and maintenance
+
+The [official 2026 battle-system description](https://pokemongo.com/news/pvp-updates2026)
+and [deployment notice](https://pokemongo.com/news/pvp-updates-competitors-cup-2026)
+ground the action-order specification. The
+[official timer adjustment](https://pokemongo.com/news/go-battle-league-tales-of-transformation)
+does not give a universal charged-animation duration. Source implementation,
+independent recorded behavior and human strategy evidence must stay distinct.
+Recent [Sableye](https://pokemongo.com/news/halloween-part-2-2026) and
+[Chandelure](https://pokemongo.com/news/chandelure-super-mega-raid-day-2026)
+announcements support their release/attack claims; they do not independently
+prove every source scalar or capped conversion formula.
+
+For each accepted increment, refresh this current capability/priority map,
+the relevant detailed plan and the exact validation record. Preserve dated
+history as history. Do not create another competing active roadmap. Confirm
+current code, PR state, source revision and relevant official changes at the
+start of the next session; this document's review date is not an evergreen
+claim of live freshness.

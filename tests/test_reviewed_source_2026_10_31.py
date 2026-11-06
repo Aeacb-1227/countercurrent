@@ -65,7 +65,7 @@ class ReviewedOctober31SourceTests(unittest.TestCase):
         cls.current = json.loads(cls.raw)
         cls.review = json.loads((ROOT / 'data/pvpoke/review-2026-10-31.json').read_text())
         cls.prior = restore_previous(cls.current, cls.review)
-        cls.catalog = Catalog.pinned()
+        cls.catalog = Catalog.pinned(source_only=True)
         cls.cpms = load_reference_cpm()
 
     def test_exact_promoted_bytes_restore_the_october_12_pin(self):

@@ -1,5 +1,28 @@
 # Countercurrent: instructions for repository-capable assistants
 
+Read [the current work order](docs/CURRENT_PLAN.md) before choosing a development
+task. The primary reasoning track prioritizes advanced complete-team strategy
+and joint moveset search. If assigned objective data collection, execute
+[the objective-data work packet](docs/OBJECTIVE_DATA_COMPLETION_HANDOFF.md),
+including historical acquisition, joint equipment constraints, independent
+reconciliation and its explicit acceptance gates. Do not substitute an inventory
+count for legal coverage or start another competing roadmap. Dated audits and
+old “next task” paragraphs are historical when superseded by the current plan.
+
+## Historical equipment coverage requirement
+
+Read [the historical battle coverage checkpoint](docs/HISTORICAL_BATTLE_COVERAGE_2026-11-05.md).
+The owner requires every battle-relevant obtainable or retained historical option.
+Default `Catalog.pinned()` includes the reviewed battle supplement: purified
+identities, Return/Frustration, retained Incarnate signature moves, released-form
+overrides and one-charge Smeargle. The raw upstream reference is available only
+through `source_only=True`; do not accidentally use it as the complete battle pool.
+Run the executable per-ruleset coverage checks after changing forms/equipment.
+All source entries being classified, all entries entering a synthetic battle,
+and an independently complete historical acquisition ledger are separate gates.
+Do not claim the last from either of the first two. Exact final specimen stats
+must not receive a second purification IV bonus.
+
 ## When asked to build or recommend teams
 
 Use the runnable engine. Do not infer numeric team scores or a supposedly optimal team from this README, source ranks, popularity, or an earlier chat. The default conversational model should need this file, the capability output, and the saved summary; inspecting the whole source tree is unnecessary for routine runs.

@@ -1,5 +1,15 @@
 # Exact-Moveset Role Atlas — Countercurrent implementation plan
 
+**November 5 plan review:** use [CURRENT_PLAN](CURRENT_PLAN.md) for sequencing.
+The proposed module split below is architectural, not a request to create a
+second atlas. Factual storage is implemented in `countercurrent/loadout_atlas.py`
+using `catalog.py`/`trait_index.py`; `experiments.py` and the saved runner consume
+its complete pool. Contextual roles and stronger joint search remain unfinished.
+Respect per-form charged-slot/acquisition constraints; one/two-slot enumeration
+does not authorize two attacks on Smeargle. Historical access is assigned through
+[the objective-data packet](OBJECTIVE_DATA_COMPLETION_HANDOFF.md). Cradily is a
+regression example, not a mandatory species to start with.
+
 **Status (November 5):** persistent factual indexing and native joint-team pool
 integration implemented; contextual role evaluation and improved role-directed
 search remain unfinished. See [implementation checkpoint](LOADOUT_ATLAS_2026-11-05.md).

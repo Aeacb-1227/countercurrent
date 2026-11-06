@@ -1,5 +1,8 @@
 # Countercurrent: evidence and optimization design contract
 
+**Current work order:** [CURRENT_PLAN](CURRENT_PLAN.md). Historical source and
+implementation checkpoints below are not a live feature/eligibility checklist.
+
 For the current implementation sequence and the owner's clarified human-aware,
 repository-runnable product goal, read [COMPLETION_PLAN](COMPLETION_PLAN.md).
 The [October 11 audit](AUDIT_2026-10-11.md) maps implemented components and
@@ -34,7 +37,7 @@ No owner information, popularity or rarity acts as an input or filter.
 **Boundary:** This does *not* independently verify active cup legality,
 obtainability, moveset accessibility, in-game release timing or battle
 performance. Its output is an unranked inventory that must feed future
-verified legality and full-team evaluator stages. The existing
+verified legality stages and the existing experimental full-team evaluator. The
 `Catalog.move_sets` historical two-slot default is unchanged.
 
 ### Pinned-source cup filter audit (not live legality)
@@ -167,7 +170,7 @@ If empirical sample coverage is poor, report "insufficient evidence" and priorit
 
 ### Layer E: owner's positive roster overlay
 
-First generate and compare species/forms/sets **without** IV quality, CP, Best Buddy, rarity or account resources. Next overlay:
+First generate and compare species/forms/sets using their battle-relevant IV/CP/level/buddy mechanics and legal constraints, **without the owner's roster, specimen availability, rarity or account resources as discovery filters**. Reference assumptions and exact candidate stats remain explicit. Next overlay:
 - confirmed exact-form ownership;
 - unresolved form ownership (never infer absent);
 - known move access/built state and temporary TM/candy/dust restrictions;
