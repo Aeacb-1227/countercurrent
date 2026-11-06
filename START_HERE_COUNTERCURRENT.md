@@ -1,3 +1,16 @@
+# November 6: public-only lethal-nuke shielding (conditional research)
+
+[First credible-threat counterplay increment](docs/PUBLIC_NUKE_SHIELD_2026-11-06.md)
+adds opponent shield decisions using *observed completed moves*, public
+energy ranges and the full legal source-possible Charged Attack envelope.
+It does not inspect the actual hidden thrown move: early cheap moves can be
+called before any meaningful nuke is affordable, while possible lethal moves
+can provoke shields even when the actual throw is a bait. Source uncertainty
+conservatively protects. Two named policies are available in complete-team
+comparisons, including frozen holdouts. No human calibration, strategic
+optimality or universal nuke timing inference is claimed. Next: teamwide
+shield opportunity costs and adaptive attacker/defender best responses.
+
 # November 6: optional elapsed real-time switch clock (research only)
 
 [First conditional clock implementation](docs/ELAPSED_SWITCH_CLOCK_2026-11-06.md):

@@ -84,6 +84,12 @@ def capabilities(catalog):
                 "legacy_default": "pvp_turn_proxy_unverified",
                 "real_animation_duration_measured": False,
                 "independent_2026_game_parity": False},
+            "optional_public_credible_lethal_shield_policies": {
+                "policy_ids": ["public_threat_pressure", "public_threat_bank"],
+                "uses_hidden_thrown_move": False,
+                "source_wide_lethal_attack_and_public_energy_bound": True,
+                "teamwide_optimal_shield_decision": False,
+                "human_shield_probability_calibrated": False},
             "optional_public_information_coverage_banking_policies": True,
             "public_survival_forecast": {
                 "available": True,

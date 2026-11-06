@@ -1,0 +1,49 @@
+name: Public shield threat focused regression
+on:
+  push:
+    branches: [feature/public-nuke-shield-20261106]
+    paths:
+      - research_engine/public_shield_threat.py
+      - research_engine/test_public_shield_threat.py
+      - research_engine/ordinary_team_battle.py
+      - research_engine/scenario_policy_battery.py
+      - countercurrent/experiments.py
+      - examples/public-shield-counterplay-hypothesis.json
+      - tests/test_public_shield_policy_integration.py
+      - .github/workflows/public-shield-regression.yml
+  workflow_dispatch:
+jobs:
+  public-shield:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Public-only opponent shield tactics
+        working-directory: research_engine
+        run: python -m unittest test_public_shield_threat -v
+      - name: Prior public-history and survival invariants
+        working-directory: research_engine
+        run: python -m unittest test_public_battle_history test_public_survival -v
+      - name: Complete-team experiment and cache invariants
+        run: python -m unittest discover -s tests -p 'test_banked_policy_workflows.py' -v
+      - name: Public nuke shield integrated ranking and frozen holdout
+        run: python -m unittest discover -s tests -p 'test_public_shield_policy_integration.py' -v
+      - name: Reproduce non-private complete-team policy comparison
+        run: python -m countercurrent.run_search --request examples/public-shield-counterplay-hypothesis.json --output-dir /tmp/public-shield-demo --db /tmp/public-shield-demo.sqlite3 --top 1
+      - name: Assert all proposed policies and cells survived saved run
+        run: |
+          python - <<'PY'
+          import json
+          p=json.load(open('/tmp/public-shield-demo/report.json'))
+          assert p['battery_cells']==24, p['battery_cells']
+          assert p['results'][0]['total_cells']==24
+          assert p['results'][0]['resolved_cells']==24, p['results'][0]['unresolved_reasons']
+          assert set(p['results'][0]['policy_results'])=={
+            'public_threat_pressure','public_threat_bank','protect_cheap','preserve_expensive'}
+          assert p['eligible_for_strategic_ranking'] is False
+          assert p['human_behavior_model_used'] is False
+          print('24 fully resolved, explicitly hypothetical policy-stress cells')
+          PY

@@ -53,6 +53,21 @@ two-sided CMP, cancellation, one-turn quick swaps, and cache isolation.
 Issue #119 remains open until independently measured 2026 footage, interval
 reasoning, and public-history tactical planning pass.
 
+### Public credible-lethal shielding (first counterplay increment)
+
+The [November 6 conditional shield checkpoint](docs/PUBLIC_NUKE_SHIELD_2026-11-06.md)
+adds two explicitly hypothetical full-team policies,
+`public_threat_pressure` and `public_threat_bank`. These shield only for
+a **publicly affordable source-possible lethal hit**, not because the hidden
+queued attack is a nuke. When energy counting shows that no source-consistent
+move could KO, the policy calls the throw. Source conflicts/unknown options
+conservatively shield; this is **not** an expert-human shield probability,
+teamwide must-shield planner or unconditional competitive advantage. Compare
+both against protect/preserve and other policies under identical complete-team
+batteries, preserve negative outcomes and freeze holdout. The future
+best-response search must incorporate non-KO debuffs, partner energy/HP,
+switch-clock availability and opponent bait choices.
+
 ### Permanent competitive strategy contract
 
 Read [the sourced strategy library](docs/STRATEGY_INTELLIGENCE_2026-11-05.md) before proposing a competitive lineup, even when a chat has no prior strategy context. It distinguishes mechanics established by Niantic, elite-competitor analysis, dated community anecdotes, and not-yet-calibrated hypotheses. The corresponding `countercurrent/strategy_intelligence.py` code is connected to each complete team through `team_characteristics.strategic_playbook`. These facts are a **diagnostic foundation, never a fabricated win-rate bonus**.

@@ -39,6 +39,8 @@ from research_engine.scenario_policy_battery import Policy
 
 
 POLICIES = {
+    "public_threat_pressure": Policy("public_threat", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
+    "public_threat_bank": Policy("public_threat", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
     "survival_protect": Policy("protect", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
     "survival_preserve": Policy("preserve", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
     "protect_cheap": Policy("protect", "cheap", "throw_ready", "stay", False, "a"),
@@ -737,7 +739,7 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 if options is not None:
                     knowledge[species_id] = options
         combat_knowledge = None
-        if any(POLICIES[p].charge == 'survival' for p in (pa, pb)):
+        if any(POLICIES[p].charge == 'survival' or POLICIES[p].shield == 'public_threat' for p in (pa, pb)):
             effective_rules = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
             combat_knowledge = {}
             for species_id in {build.species_id for build in (*own, *opponent)}:
