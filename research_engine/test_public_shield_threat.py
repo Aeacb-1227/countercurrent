@@ -93,7 +93,7 @@ class PublicShieldThreatTests(unittest.TestCase):
         attacker = side("enemy", fast=FAST, charged=(CHEAP,), shields=0)
         defender = side("own", fast=DEF_FAST, charged=(CHEAP,), shields=2)
         r = run_battle(attacker, defender, BASE, DEFEND, max_turns=3,
-                       public_combat={"enemy": PUBLIC_SOURCE}, fresh_battle=True)
+                       public_combat={"enemy0": replace(PUBLIC_SOURCE, species_id="enemy0")}, fresh_battle=True)
         throws = [x for x in r.events if x.startswith("a:charge:CHEAP:")]
         self.assertEqual(len(throws), 1)
         self.assertIn("shield=0", throws[0])
@@ -106,7 +106,7 @@ class PublicShieldThreatTests(unittest.TestCase):
         attacker = side("enemy", fast=FAST, charged=(NUKE,), shields=0)
         defender = side("own", fast=DEF_FAST, charged=(CHEAP,), shields=2)
         r = run_battle(attacker, defender, replace(BASE, charge="expensive"), DEFEND,
-                       max_turns=4, public_combat={"enemy": PUBLIC_SOURCE},
+                       max_turns=4, public_combat={"enemy0": replace(PUBLIC_SOURCE, species_id="enemy0")},
                        fresh_battle=True)
         throws = [x for x in r.events if x.startswith("a:charge:NUKE:")]
         self.assertEqual(len(throws), 1)
