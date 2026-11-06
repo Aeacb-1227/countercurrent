@@ -9,7 +9,7 @@ the declared resource utility. Both shields may rationally be preserved.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 import json
 from math import ceil
 
@@ -19,12 +19,14 @@ if __package__:
     from .public_combat import PublicCombatOptions
     from .public_team_shield import assess_team_reserve_shield
     from .public_shield_threat import PublicShieldDecision
+    from .public_survival import incoming_forecast
 else:
     from battle_state_core import Combatant, Move, SpecialMechanicRequired, ordinary_damage, _effect_vectors
     from observable_policy import choose_charge, typed_power
     from public_combat import PublicCombatOptions
     from public_team_shield import assess_team_reserve_shield
     from public_shield_threat import PublicShieldDecision
+    from public_survival import incoming_forecast
 
 # These are explicit sensitivity weights, NOT calibrated win probabilities.
 HP_WEIGHT = 0.65
@@ -33,6 +35,7 @@ SHIELD_WEIGHT = 0.21
 ENERGY_WEIGHT = 0.03
 EPS = 1e-9
 MAX_BRANCHES = 1500
+MAX_BANK_FAST_ATTACKS = 8
 
 
 class UnresolvedCounterplay(ValueError):
@@ -66,6 +69,28 @@ class CandidateResult:
 
 
 @dataclass(frozen=True)
+class TimedBankingLine:
+    """Conservative no-shield wait, followed by a charge/call comparison.
+
+    These are conditional source bounds and synthetic continuation utilities,
+    never a human shield probability or a certified throw/switch deadline.
+    """
+    target_move_id: str
+    throw_move_id: str
+    fast_attacks: int
+    wait_turns: int
+    energy_on_arrival: int
+    own_hp_lower: int | None
+    target_damage_lower: int | None
+    throw_damage_lower: int | None
+    called_utility: float | None
+    shielded_utility: float | None
+    worst_utility: float | None
+    selectable: bool
+    status: str
+
+
+@dataclass(frozen=True)
 class CounterplayPlan:
     action: str
     move: Move | None
@@ -74,6 +99,8 @@ class CounterplayPlan:
     candidates: tuple[CandidateResult, ...]
     opponent_switch_status: str
     catch_delay: bool = False
+    banking_lines: tuple[TimedBankingLine, ...] = ()
+    bank_target_move_id: str | None = None
 
     def event(self):
         return json.dumps({
@@ -95,6 +122,10 @@ class CounterplayPlan:
             "queued_charge_energy": "spent_only_if_move_fires",
             "fast_completions_during_charge": "publicly_possible_post_charge_branches",
             "utility_basis": "declared_synthetic_resource_weights_not_win_rate",
+            "bank_target_move_id": self.bank_target_move_id,
+            "timed_banking_lines": [asdict(line) for line in self.banking_lines],
+            "timed_banking_scope": "last_opponent_only_no_shields_spent_during_wait",
+            "banking_plan_rechecked_each_decision": True,
         }, sort_keys=True, separators=(",", ":"))
 
 
@@ -403,7 +434,8 @@ class PublicCounterplayContext:
                                          if move.is_charged else
                                          min(100, pos.foe_energy_upper + move.energy_gain)))
 
-    def enemy_replies(self, pos, mode, own_move=None):
+    def enemy_replies(self, pos, mode, own_move=None, *,
+                      opponent_shield_commitment=None):
         if pos.foe_hp == 0:
             return (("enemy_active_fainted_next_identity_unknown", pos),)
         if mode == "charged":
@@ -411,12 +443,18 @@ class PublicCounterplayContext:
             # attack *without charging*, OR commit any currently affordable
             # source-possible charged move on the same turn.
             opponent_shields = (False, True) if pos.foe_shields else (False,)
+            if opponent_shield_commitment is not None:
+                if (type(opponent_shield_commitment) is not bool or
+                        opponent_shield_commitment not in opponent_shields):
+                    raise ValueError("invalid public opponent shield commitment")
+            selected_opponent_shields = (opponent_shields if opponent_shield_commitment is None
+                                         else (opponent_shield_commitment,))
             # A non-charging opponent can have an in-flight Fast Attack
             # complete AFTER our Charged Attack. The public record does not
             # certify its exact phase, so retain both no-fast and fast-leak
             # branches. Never credit damage/energy to a fainted opponent.
             replies = []
-            for shield in opponent_shields:
+            for shield in selected_opponent_shields:
                 for effect_name, outcome in self.own_charge_outcomes(
                         pos, own_move, shield):
                     prefix = ("opponent_not_charging:foe_shield" +
@@ -441,7 +479,7 @@ class PublicCounterplayContext:
                 commitments = {}
                 for shielding in (False, True) if pos.own_shields else (False,):
                     branches = [
-                        outcome
+                        (foe_shield, outcome)
                         for foe_move in affordable
                         for foe_shield in opponent_shields
                         for order in self.cmp_orders(pos)
@@ -449,12 +487,16 @@ class PublicCounterplayContext:
                             pos, own_move, foe_move, foe_shield, shielding, order)]
                     commitments[shielding] = branches
                 no_shield_worst = min(self.utility(state)
-                                      for _, state in commitments[False])
+                                      for _, (_, state) in commitments[False])
                 use_shield = (pos.own_shields > 0 and
                               min(self.utility(state)
-                                  for _, state in commitments[True]) >
+                                  for _, (_, state) in commitments[True]) >
                               no_shield_worst + EPS)
-                replies.extend(commitments[bool(use_shield)])
+                # Diagnostic call/shield columns must retain the SAME own
+                # shield commitment across the opponent's unknown response.
+                # In foe-first CMP their later shield choice is still hidden.
+                replies.extend(outcome for foe_shield, outcome in commitments[bool(use_shield)]
+                               if foe_shield in selected_opponent_shields)
             return tuple(replies)
         # Enemy may continue farming, OR throw any publicly affordable charge.
         result = [(f"opponent_fast_{move.move_id}:" + effect_name, next_pos)
@@ -597,6 +639,104 @@ class PublicCounterplayContext:
             best = max(best, worst)
         return best
 
+    def timed_banking_lines(self):
+        """Extend the short horizon to each reachable charged energy threshold.
+
+        The *entire* multi-fast wait pays a source-wide incoming damage bound
+        using both Fast Attack durations, public energy and possible charged
+        races. No shield is assumed spent during the wait. At the earned
+        threshold, compare every equipped affordable throw against BOTH call
+        and shield, with the existing public CMP and continuation branches.
+
+        Opponent switching/replacement during a longer wait is not solved.
+        Only a publicly established last opposing survivor permits selection.
+        Stages during the wait and any exhausted bound remain unknown. Failed
+        extensions never discard an already evaluated two-window baseline.
+        """
+        pos = self.initial()
+        own = self.view.own[pos.active]
+        if own.fast.energy_gain <= 0:
+            return ()
+        targets = tuple(move for move in own.charged
+                        if pos.energy[pos.active] < move.energy_cost <= 100)
+        lines = []
+        budget = [0]
+        snapshot = self.view.public_opponent
+        # A contradictory count must not turn an observed bench into a final
+        # opponent. Do not use the actual private team to repair the snapshot.
+        only_last_opponent = (snapshot.remaining_count == 1 and
+                              sum(not member.fainted for member in snapshot.members) == 1)
+        effects_unknown = any(move.buff_apply_chance for move in (
+            own.fast, *self.fast, *self.charge))
+        for target in targets:
+            count = ceil((target.energy_cost - pos.energy[pos.active]) / own.fast.energy_gain)
+            turns = count * own.fast.turns
+            arrival_energy = min(100, pos.energy[pos.active] + count * own.fast.energy_gain)
+            throws = tuple(move for move in own.charged
+                           if 0 < move.energy_cost <= arrival_energy)
+            status = "bounded_last_opponent_bank"
+            forecast = None
+            projected = None
+            if not only_last_opponent:
+                status = "opponent_switch_or_replacement_unresolved"
+            elif count > MAX_BANK_FAST_ATTACKS:
+                status = "bank_fast_attack_limit"
+            elif effects_unknown:
+                status = "bank_stage_continuation_unknown"
+            else:
+                forecast = incoming_forecast(
+                    self.view, turns, protect=False, returning_charge=False)
+                if forecast.hp_loss_upper is None:
+                    status = "bank_survival_unknown:" + forecast.status
+                elif not forecast.survives_bound:
+                    status = "cannot_exclude_knockout_during_bank"
+                else:
+                    fast_damage = self.outgoing_damage(pos, own.fast)
+                    if count * fast_damage >= pos.foe_hp:
+                        # Do not credit fast energy after an already guaranteed
+                        # farm-down, or pretend a charge can hit a fainted foe.
+                        status = "fast_finish_before_charge_target"
+                    else:
+                        hp, energy = list(pos.hp), list(pos.energy)
+                        hp[pos.active] -= forecast.hp_loss_upper
+                        energy[pos.active] = arrival_energy
+                        # Ignore charged energy expenditure in this *upper*
+                        # envelope. Combining maximum pressure and maximum
+                        # remaining energy is pessimistic, never hidden truth.
+                        foe_gain = max(ceil(turns / fast.turns) * fast.energy_gain
+                                       for fast in self.fast)
+                        projected = replace(
+                            pos, hp=tuple(hp), energy=tuple(energy),
+                            foe_hp=pos.foe_hp - count * fast_damage,
+                            foe_energy_upper=min(100, pos.foe_energy_upper + foe_gain))
+            for throw in throws:
+                values = {}
+                row_status = status
+                if projected is not None:
+                    try:
+                        for shielding in (False, True) if projected.foe_shields else (False,):
+                            replies = self.enemy_replies(
+                                projected, "charged", throw,
+                                opponent_shield_commitment=shielding)
+                            budget[0] += len(replies)
+                            if budget[0] > MAX_BRANCHES:
+                                raise UnresolvedCounterplay("branch_limit")
+                            values[shielding] = min(
+                                self.maximin(after, 1, budget) for _, after in replies)
+                    except (UnresolvedCounterplay, SpecialMechanicRequired, ValueError) as error:
+                        values = {}
+                        row_status = "bank_continuation_unknown:" + str(error)
+                lines.append(TimedBankingLine(
+                    target.move_id, throw.move_id, count, turns, arrival_energy,
+                    (pos.hp[pos.active] - forecast.hp_loss_upper
+                     if forecast is not None and forecast.hp_loss_upper is not None else None),
+                    self.outgoing_damage(projected, target) if projected is not None else None,
+                    self.outgoing_damage(projected, throw) if projected is not None else None,
+                    values.get(False), values.get(True),
+                    min(values.values()) if values else None,
+                    bool(values), row_status))
+        return tuple(lines)
+
     def analyze(self):
         pos = self.initial()
         budget = [0]
@@ -624,6 +764,18 @@ class PublicCounterplayContext:
             entry[0][0] == "fast",
             -(entry[0][1].energy_cost if entry[0][1] else 0),
             -(entry[0][2] or 0)))
+        banking = self.timed_banking_lines()
+        bank = max((line for line in banking if line.selectable),
+                   key=lambda line: (line.worst_utility, -line.wait_turns,
+                                     line.target_move_id, line.throw_move_id), default=None)
+        if bank is not None and bank.worst_utility > max(
+                result.worst_utility for _, result in selectable) + EPS:
+            # Commit only the next legal Fast Attack. Every following public
+            # decision recomputes HP/energy, new reveals and all alternatives.
+            return CounterplayPlan(
+                "fast", None, None, "bounded_timed_bank_last_opponent",
+                tuple(result for _, result in ranked), self.opponent_switch_status,
+                banking_lines=banking, bank_target_move_id=bank.target_move_id)
         return CounterplayPlan(
             chosen[0], chosen[1], chosen[2],
             ("bounded_two_decision_public_maximin_counter_switch_unscored"
@@ -631,6 +783,7 @@ class PublicCounterplayContext:
              "bounded_two_decision_public_maximin_opponent_switch_locked"),
             tuple(result for _, result in ranked),
             self.opponent_switch_status,
+            banking_lines=banking,
         )
 
 

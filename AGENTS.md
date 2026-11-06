@@ -135,6 +135,18 @@ before describing it as a skillful GBL strategic advantage.
 
 ### Permanent competitive strategy contract
 
+**Owner clarification, November 6:** banking, nuking and baiting are contextual
+decisions, not a missing owner preference or a request for one universal rule.
+Use both equipped Fast Attack timings, plausible opposing energy/charges,
+remaining HP/shields, alignment and progress. A bait must reach a meaningful
+nuke's actual energy first, have evidence for a likely shield if claiming an
+expected advantage, and retain a viable continuation if called. Otherwise keep
+shield/call outcomes separate and compare robust alternatives. Do not ask the
+owner to solve this planning problem. The bounded
+[timed banking increment](docs/TIMED_BANKING_2026-11-06.md) extends the opt-in
+counterplay policy past its two-decision horizon only against the publicly
+known last opposing survivor; general long-wait alignment remains unresolved.
+
 Read [the sourced strategy library](docs/STRATEGY_INTELLIGENCE_2026-11-05.md) before proposing a competitive lineup, even when a chat has no prior strategy context. It distinguishes mechanics established by Niantic, elite-competitor analysis, dated community anecdotes, and not-yet-calibrated hypotheses. The corresponding `countercurrent/strategy_intelligence.py` code is connected to each complete team through `team_characteristics.strategic_playbook`. These facts are a **diagnostic foundation, never a fabricated win-rate bonus**.
 
 A team must be optimized for **what skilled opponents actually do**: count energy, infer plausible moves, deliberately shield/call cheap baits, overfarm safely, counter-switch pivots, bank charges, catch, use CMP and exploit the 45-second switch clock. Evaluate genuine nuke-or-bait dilemmas only when the expensive move could already be reached *and* deals meaningful damage; compare outcomes if the opponent shields, calls the bait, or switches. Do not presume a percent chance of shielding from popularity, unfamiliarity, a faster charged move, or an anecdotal rank bracket. A nuke that cannot yet be reached is not a credible bluff to a counting opponent.

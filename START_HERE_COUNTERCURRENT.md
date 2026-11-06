@@ -1,3 +1,18 @@
+# November 6: contextual timed banking beyond one Fast Attack
+
+[Timed banking checkpoint](docs/TIMED_BANKING_2026-11-06.md) extends the opt-in
+`public_counterplay` comparison to earned equipped charge thresholds needing
+several Fast Attacks. The entire wait must survive the public-source race
+bound without spending a shield. At arrival, every ready equipped throw keeps
+separate opponent shield/call continuations and public CMP branches. The plan
+commits only the next Fast Attack and replans after new public information.
+Selection is restricted to the publicly known final opposing survivor;
+longer midgame switch/alignment trees, stat effects during the wait, equal-time
+regret and measured human shield likelihood remain unresolved. The owner's
+contextual strategic requirement is recorded; no universal owner banking rule
+is pending. A native resumed-endgame fixture changes a loss into a win, with
+unsafe waits and immediate cheaper KOs retained as negative controls.
+
 # November 6: revealed opposing backline counter-switches, no hidden roster
 
 [Publicly seen counter-switch checkpoint](docs/REVEALED_COUNTER_SWITCH_2026-11-06.md):
