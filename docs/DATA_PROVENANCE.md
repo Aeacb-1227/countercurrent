@@ -40,6 +40,8 @@ Scheduled GitHub Actions can be delayed or omitted. The monitor is not instantan
 
 `countercurrent/observations.py` accepts JSONL battle events with date, source kind, exact cup/format, Elo (only if known), lead, revealed backline and revealed moves. `null` means unknown, not absent. Recency-weighted sample shares are descriptive and explicitly *not* population estimates: nonrandom sources, selective submissions and duplicate submitters still require robust calibration.
 
+Reviewed owner notes live in `data/battle_logs/`. A blank battle date is unknown; the day the note arrived is not a substitute. Opponent-only copies live in `data/meta/` and omit wins, ratings, and the owner's team. Those files are not a population sample. Raw battle dumps from other sites are not added unless their terms allow republication. Videos, consent records, and exact private rosters stay outside Git.
+
 ## Next independent validations
 
 - Niantic/official availability and active league rule signals.
