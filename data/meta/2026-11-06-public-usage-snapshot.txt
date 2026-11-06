@@ -1,0 +1,38 @@
+# Meta snapshot collected 2026-11-06 (by Mikasa, browser read of public pages, no login)
+# Format: section: pokemon:count:trend% (GO Battle Log) or pokemon:pct (BattleFlow). '?' = site's unknown bucket.
+# NOTE: UL/ML GO Battle Log second/third/backline lists were captured but omitted here for size; recapture if needed.
+
+## SOURCE: GO Battle Log https://gobattlelog.com/  (crowd-sourced logs)
+
+### GREAT Mega, floor 0 - 424 battles, 2026-10-12..11-06
+top_teams: melmetal/mimikyu/altaria 3W/4L
+top_cores: melmetal+sableye_mega 4-0; mimikyu+melmetal 7-7; mimikyu+florges 3-0; mimikyu+houndoom 3-0; melmetal+tinkaton 3-0; ninetales+quagsire 3-0; florges+houndoom 3-0; mimikyu+tinkaton 5-4; mimikyu+morpeko_full_belly 4-2; azumarill+morpeko_full_belly 4-2; mimikyu+quagsire 3-1; melmetal+altaria 6-10; altaria+dunsparce 3-1; melmetal+quagsire 2-0; mimikyu+sableye_mega 2-0
+meta: mimikyu:64:+51; melmetal:48:; azumarill:42:+34; cramorant:42:-3; altaria:42:-13; clodsire:34:+18; tinkaton:33:+10; greninja:30:+7; morpeko_full_belly:28:-27; quagsire:26:+24; charjabug:25:+45; ninetales:25:-51; talonflame:24:; marowak:24:-15; dunsparce:21:-3; stunfisk:19:-14; forretress:18:+12; jellicent:18:-10; cradily:18:-10; umbreon:15:+7; ninetales_shadow:15:+88; corviknight:15:-46; sableye_mega:13:-6; florges:12:+34; toxapex:10:-19; quagsire_shadow:10:-59; jumpluff:10:-59; feraligatr:9:-10; gastrodon:9:+34; swampert:9:+124
+lead: cramorant:19:+5; melmetal:18:-11; altaria:17:-29; mimikyu:16:+50; charjabug:12:+66; cradily:12:+33; morpeko_full_belly:11:-27; tinkaton:11:+9; greninja:11:-63; quagsire:9:+122; azumarill:8:+100; forretress:8:; talonflame:8:; clodsire:8:; stunfisk:6:-33; marowak:6:-33; houndoom_shadow:6:-33; florges:5:-20; drifblim:5:+59; ninetales_shadow:5:+59; corviknight:5:; jellicent:4:; sableye_mega:4:+100; galvantula:4:; salazzle:4:+100; seismitoad:4:; nidoqueen:4:; feraligatr:4:; raichu:4:; wigglytuff:3:+33
+second: mimikyu:21:+33; azumarill:20:; altaria:15:+6; melmetal:14:-14; clodsire:13:+53; cramorant:11:+9; tinkaton:11:+45; talonflame:11:+9; ninetales:11:-63; quagsire:10:-60; charjabug:9:+33; marowak:9:-11; forretress:8:+50; greninja:8:+100; dunsparce:8:+100; stunfisk:7:+14; umbreon:6:-33; florges:6:+100; morpeko_full_belly:6:-33; sableye_mega:6:; feraligatr:5:+59; ?:5:+59; jellicent:5:-20; gastrodon:5:+59; thievul:5:; sableye:5:; seismitoad:4:+100; furret:4:; blastoise:4:+100; ninetales_shadow:4:
+third: ?:39:+23; mimikyu:27:+62; melmetal:16:+24; azumarill:14:+42; clodsire:13:-7; cramorant:12:-33; ninetales:11:-27; tinkaton:11:-27; greninja:11:+9; morpeko_full_belly:11:-27; dunsparce:10:-60; altaria:10:-20; jellicent:9:-11; marowak:9:-11; quagsire:7:+14; toxapex:6:+33; ninetales_shadow:6:+166; umbreon:6:+33; corviknight:6:-33; stunfisk:6:-33; venusaur:5:-20; diggersby:5:+59; talonflame:5:-20; empoleon:5:-20; hypno:4:; marowak_shadow:4:+100; jumpluff:4:; clefable:4:; gastrodon:4:; charjabug:4:
+backline: mimikyu:48:+50; ?:44:+27; azumarill:34:+17; melmetal:30:+6; clodsire:26:+23; altaria:25:-4; cramorant:23:-13; tinkaton:22:+9; ninetales:22:-45; greninja:19:+47; dunsparce:18:+11; marowak:18:-11; quagsire:17:-29; morpeko_full_belly:17:-29; talonflame:16:; jellicent:14:-14; charjabug:13:+23; stunfisk:13:-7; umbreon:12:; forretress:10:+19; ninetales_shadow:10:+100; corviknight:10:-20; gastrodon:9:+33; sableye_mega:9:-55; toxapex:8:; florges:7:+71; empoleon:7:-42; quagsire_shadow:7:-42; jumpluff:7:-42; venusaur:6:+33
+
+### GREAT Mega, floor 2000 - 311 battles, 2026-10-12..11-06
+meta: mimikyu:46:+55; azumarill:35:+2; cramorant:33:+20; melmetal:31:+41; altaria:29:-3; clodsire:26:-8; tinkaton:25:-4; charjabug:22:+44; greninja:21:-5; morpeko_full_belly:21:-62; dunsparce:19:+4; quagsire:19:+4; ninetales:18:-33; marowak:18:-33; talonflame:14:+42; stunfisk:14:-14; forretress:14:+13; ninetales_shadow:12:+165; sableye_mega:12:; umbreon:12:-66; cradily:11:+8; corviknight:11:-63; florges:10:+99; jellicent:10:+59; furret:8:; swampert:8:+49; quagsire_shadow:8:-50; jumpluff:8:-50; marowak_alolan:7:+70; wigglytuff:7:-43
+lead: cramorant:16:; melmetal:15:+6; altaria:13:-38; mimikyu:13:+53; charjabug:11:+117; tinkaton:7:-43; morpeko_full_belly:7:-43; cradily:7:+13; forretress:6:+32; quagsire:6:+99; houndoom_shadow:6:-33; azumarill:6:-33; talonflame:6:-33; clodsire:6:; stunfisk:5:-20; greninja:5:; florges:4:+99; sableye_mega:4:+99; marowak:4:; seismitoad:4:
+top_cores: mimikyu+florges 3-0; mimikyu+houndoom 3-0; melmetal+sableye_mega 3-0; mimikyu+melmetal 6-7; azumarill+morpeko_full_belly 4-2; altaria+dunsparce 3-1; mimikyu+altaria 4-7; altaria+melmetal 4-7; mimikyu+tinkaton 3-4
+
+### ULTRA Mega, floor 0 - 552 battles, 2026-10-08..11-05
+meta: skeledirge:87:-20; feraligatr:82:-10; ampharos:74:-6; florges:72:+40; tinkaton:56:-27; swampert:52:-22; giratina_altered:51:+3; corviknight:44:+56; empoleon:40:-8; snorlax:33:-26; zygarde_complete:33:+59; guzzlord:31:-21; melmetal:30:-32; virizion:30:-18; greninja:28:; rillaboom:22:+29; typhlosion:21:+35; togekiss:20:-18; feraligatr_shadow:19:+28; walrein:18:+57
+lead: florges:31:+41; ampharos:28:; feraligatr:21:-23; giratina_altered:17:+41; tinkaton:17:-29; melmetal:17:-76; swampert:16:+24; skeledirge:16:-50; corviknight:15:+60; guzzlord:13:-7; greninja:10:-20; toucannon:10:+60; empoleon:10:-60; rillaboom:10:-20
+top_cores: tinkaton+snorlax 8-1; feraligatr+snorlax 7-1; feraligatr+tinkaton 10-7; feraligatr+ampharos 8-4; feraligatr+skeledirge 8-5; feraligatr+melmetal 6-3; ampharos+giratina_altered 5-2; feraligatr+florges 6-5
+
+### MASTER Mega, floor 0 - 604 battles, 2026-09-27..11-06
+meta: zacian_crowned_sword:237:+6; mewtwo_mega_y:211:+5; kyogre_primal:123:+2; yveltal:94:+16; gyarados_mega:76:-41; dialga_origin:74:+20; palkia_origin:70:-12; ho_oh:57:-35; zekrom:48:+60; mewtwo_mega_x:47:+29; kyurem_white:46:-38; xerneas:42:-3; metagross_mega:42:-32; kyurem_black:41:+8; lunala:39:-27
+lead: mewtwo_mega_y:98:+6; zacian_crowned_sword:83:; kyogre_primal:38:-5; gyarados_mega:36:-44; yveltal:35:+14; dialga_origin:22:+45; mewtwo_mega_x:21:+33; metagross_mega:19:-15
+top_cores: zacian_crowned_sword+mewtwo_mega_y 39-63; zacian_crowned_sword+kyogre_primal 20-22; zacian_crowned_sword+yveltal 16-16; mewtwo_mega_y+dialga_origin 13-13; yveltal+mewtwo_mega_x 13-11; kyogre_primal+yveltal 9-5; kyogre_primal+zekrom 9-6
+
+## SOURCE: BattleFlow https://battleflow.app/usage/great-league-mega-edition/
+### GREAT Mega, all ratings - 316 battles, 2026-11-03..11-10 (in progress)
+most_used: Mimikyu:17.5; Melmetal:15.1; Altaria:10.0; Tinkaton:9.9; Cramorant:9.6; Azumarill:9.5; Dunsparce:8.7; Clodsire:8.3; Charjabug:7.7; Morpeko(Full Belly):6.6; Quagsire:6.6; Corviknight:6.6; Sableye(Mega):6.4; Marowak:5.3; Ninetales:5.2; Araquanid:4.6; Forretress:4.2; Quagsire(2nd entry as shown):4.2; Greninja:3.7; Rillaboom:3.7
+leads: Melmetal:6.1; Altaria:4.4; Cramorant:4.1; Tinkaton:3.6; Corviknight:3.2; Rillaboom:2.9; Thievul:2.7; Morpeko(Full Belly):2.6; Mimikyu:2.6; Azumarill:2.2
+switches: Dunsparce:7.1; Azumarill:7.1; Mimikyu:5.5; Charjabug:5.1; Cramorant:4.0; Melmetal:3.5; Quagsire:2.7; Corviknight:2.7; Altaria:2.5; Vigoroth:2.4
+closers: Mimikyu:10.8; Melmetal:6.3; Clodsire:5.4; Tinkaton:5.1; Altaria:3.8; Morpeko(Full Belly):3.7; Sableye(Mega):3.3; Dunsparce:2.1; Ninetales:2.1; Fearow:1.8
+cores: Altaria+Melmetal:5.7; Melmetal+Mimikyu:4.8; Mimikyu+Tinkaton:2.5; Dunsparce+Melmetal:2.4; Altaria+Dunsparce:2.1; Melmetal+Sableye(Mega):2.0; Azumarill+Clodsire:1.9; Dunsparce+Machamp:1.8; Clodsire+Mimikyu:1.8; Altaria+Mimikyu:1.8
+(UL/ML BattleFlow pages did not load in browser; not captured.)
