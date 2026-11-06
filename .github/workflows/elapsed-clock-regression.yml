@@ -1,0 +1,26 @@
+name: Elapsed switch clock focused regression
+on:
+  push:
+    branches: [fix/switch-elapsed-clock-20261106]
+    paths:
+      - research_engine/elapsed_clock.py
+      - research_engine/ordinary_team_battle.py
+      - research_engine/test_elapsed_clock.py
+      - countercurrent/experiments.py
+      - tests/test_elapsed_clock_integration.py
+      - .github/workflows/elapsed-clock-regression.yml
+  workflow_dispatch:
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test real-time clock turn-order conditions
+        working-directory: research_engine
+        run: python -m unittest test_elapsed_clock -v
+      - name: Test experiment request clock profile and cache
+        run: python -m unittest discover -s tests -p 'test_elapsed_clock_integration.py' -v
