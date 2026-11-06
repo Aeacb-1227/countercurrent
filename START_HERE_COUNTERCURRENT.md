@@ -1,3 +1,17 @@
+# November 6: source-only two-window counterplay and full-team opportunity cost
+
+[The next strategy checkpoint](docs/PUBLIC_COUNTERPLAY_2026-11-06.md)
+implements `public_counterplay` as an opt-in, bounded maximin two-decision
+policy. It enumerates own charged/fast/voluntary-switch actions and public
+opponent charged/fast/shield/call responses, with uncertain stage effects
+and fast-interruption branches. All three own HP/energy/shields influence
+choices. It does not read actual hidden attacks or opponent bench; possible
+unknown counter-switch is flagged and excludes proactive switch from the
+selected action. The saved 128-cell hypothetical full-team adversarial
+comparison is a sensitivity study, NOT a live calibrated win rate or a
+2026 scheduler-parity result. Next: tested CMP/catch timing, known revealed
+counter-switch trees, regret and empirical play-reaction calibration.
+
 # November 6: teamwide reserve shielding can save BOTH opening shields
 
 [The new conditional reserve handoff](docs/TEAMWIDE_SHIELD_RESERVE_2026-11-06.md)

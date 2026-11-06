@@ -36,6 +36,15 @@ python -m countercurrent.run_search \
 
 The example has **four hypothetical opponent trios**, including three separately labeled stress teams from the open-agent fixture: six own policies by three opponent policies by two unobserved backline orders by four scenarios = **144 battle cells**. It is **not** ladder data. Compare its policy results and unresolved outcomes; never report its win fraction as GBL win rate. Freeze any selected variant before an independent later opponent holdout and match the exact complete teams/movesets/seeds. No source or form coverage gate, global legality gate or independent game parity gate is waived.
 
+## Subsequent two-decision counterplay work
+
+The newer [public two-window counterplay experiment](PUBLIC_COUNTERPLAY_2026-11-06.md)
+pairs source-possible opponent response branches with charged/fast/own-switch
+choices and a complete own trio resource score. It still does not optimize
+the full observed and hidden 3v3 game tree, nor establish real human odds
+or precise 2026 animation timing. Compare the old reserve variants as
+unchanged baselines in each declared battle battery.
+
 ## Checks and next strategic tasks
 
 - `research_engine/test_team_shield_reserve.py`: two shields held at first possible nuke; identical decision for hidden bait/nuke and attacker stat; missing observed Fast Attack, unavailable reserve, earned active charge and stage-effect guards; real three-Pokémon trajectory and intact shield count.
