@@ -96,6 +96,100 @@ class PublicCounterplayTests(unittest.TestCase):
             {"OP_BAIT", "OP_NUKE"},
         )
 
+    def test_cmp_priority_uses_public_attack_bounds_not_hidden_attack(self):
+        source = view(own_energy=80, energy=60, shields=0, foe_shields=0)
+        ranges = [
+            ((90., 100.), ("own_first",)),
+            ((120., 140.), ("opponent_first",)),
+            ((100., 130.), ("own_first", "opponent_first")),
+            ((110., 110.), ("own_first", "opponent_first")),
+        ]
+        for attack_range, expected in ranges:
+            with self.subTest(attack_range=attack_range):
+                v = replace(source, opponent_combat_options=replace(
+                    PUBLIC, attack_range=attack_range))
+                ctx = PublicCounterplayContext.from_view(v)
+                self.assertEqual(ctx.cmp_orders(ctx.initial()), expected)
+
+    def test_cmp_winner_ko_cancels_second_throw_without_spending_energy(self):
+        overkill = replace(OWN_NUKE, power=500)
+        initial = view(own_energy=80, energy=60, shields=0, foe_shields=0,
+                       active_hp=1)
+        own0 = replace(initial.own[0], charged=(overkill,))
+        src = replace(initial, own=(own0, *initial.own[1:]))
+        # Attack range entirely below our known unmodified Attack.
+        winning = replace(src, opponent_combat_options=replace(
+            PUBLIC, attack_range=(90., 100.)))
+        ctx = PublicCounterplayContext.from_view(winning)
+        pos = ctx.initial()
+        resolved = ctx.enemy_replies(pos, "charged", overkill)
+        cmp_branches = [(label, state) for label, state in resolved
+                        if label.startswith("simultaneous_cmp_")]
+        self.assertTrue(cmp_branches)
+        self.assertTrue(all("cmp_own_first" in label and
+                            "foe_charge_canceled_by_ko" in label
+                            for label, _ in cmp_branches))
+        self.assertTrue(all(state.foe_hp == 0 and state.hp[0] == 1 and
+                            state.energy[0] == 20 and
+                            state.foe_energy_upper == pos.foe_energy_upper
+                            for _, state in cmp_branches))
+
+        # A stronger public source range guarantees the opponent fires first.
+        # Their first charge KOs at 1 HP; our unthrown charged move remains
+        # fully banked (and does not spend a shield of the opposing player).
+        losing = replace(src, opponent_combat_options=replace(
+            PUBLIC, attack_range=(140., 155.)))
+        ctx = PublicCounterplayContext.from_view(losing)
+        pos = ctx.initial()
+        cmp_branches = [(label, state) for label, state in
+                        ctx.enemy_replies(pos, "charged", overkill)
+                        if label.startswith("simultaneous_cmp_")]
+        self.assertTrue(cmp_branches)
+        self.assertTrue(all("cmp_opponent_first" in label and
+                            "own_charge_canceled_by_ko" in label and
+                            state.hp[0] == 0 and state.energy[0] == 80
+                            for label, state in cmp_branches))
+
+    def test_uncertain_cmp_keeps_both_priorities_and_hidden_shield_commitment(self):
+        v = view(own_energy=80, energy=60, shields=2, foe_shields=1)
+        ctx = PublicCounterplayContext.from_view(v)
+        pos = ctx.initial()
+        branches = ctx.enemy_replies(pos, "charged", OWN_NUKE)
+        simultaneous = [label for label, _ in branches
+                        if label.startswith("simultaneous_cmp_")]
+        self.assertTrue(any("cmp_own_first" in label for label in simultaneous))
+        self.assertTrue(any("cmp_opponent_first" in label for label in simultaneous))
+        # Both affordable hidden throws must receive the same shield/call
+        # commitment. This is an actual information limit, not merely a
+        # string naming convention for a probability model.
+        choices = {
+            ("own_shield1" in label)
+            for label in simultaneous
+            if "foe_move_OP_" in label
+        }
+        self.assertEqual(len(choices), 1)
+        self.assertIn("same_turn_cmp", analyze_public_counterplay(v).event())
+
+    def test_stage_effect_from_cmp_winner_alters_losers_damage(self):
+        debuff = replace(OWN_BAIT, buff_apply_chance=1.,
+                         buff_target="opponent", buffs_opponent=(-2, 0))
+        v = view(own_energy=80, energy=60, foe_shields=0, shields=0)
+        own0 = replace(v.own[0], charged=(debuff,))
+        v = replace(v, own=(own0, *v.own[1:]),
+                    opponent_combat_options=replace(PUBLIC, attack_range=(90., 100.)))
+        ctx = PublicCounterplayContext.from_view(v)
+        pos = ctx.initial()
+        cmp_first = ctx.simultaneous_charge_outcomes(
+            pos, debuff, FOE_NUKE, False, False, "own_first")
+        self.assertTrue(cmp_first)
+        self.assertTrue(all(state.foe_attack_stage == -2
+                            for _, state in cmp_first))
+        post_debuff_hp = cmp_first[0][1].hp[0]
+        neutral = replace(debuff, buff_apply_chance=0., buffs_opponent=(0, 0))
+        unchanged = ctx.simultaneous_charge_outcomes(
+            pos, neutral, FOE_NUKE, False, False, "own_first")
+        self.assertGreater(post_debuff_hp, unchanged[0][1].hp[0])
+
     def test_switch_clock_gate_and_bench_are_real_own_resources(self):
         locked = analyze_public_counterplay(view(switch_ready=False))
         self.assertFalse(any(c.action == "switch" for c in locked.candidates))
