@@ -240,6 +240,37 @@ class PublicCounterplayTests(unittest.TestCase):
         context = PublicCounterplayContext.from_view(high_stage)
         self.assertEqual(context.cmp_orders(context.initial()), ("opponent_first",))
 
+    def test_opponent_fast_completion_after_charge_is_optional_and_ordered(self):
+        v = view(own_energy=40, energy=0, foe_shields=0,
+                 shields=0, active_hp=65)
+        ctx = PublicCounterplayContext.from_view(v)
+        pos = ctx.initial()
+        branches = ctx.enemy_replies(pos, "charged", OWN_BAIT)
+        no_fast = [state for label, state in branches
+                   if "no_fast_completion" in label]
+        completed = [state for label, state in branches
+                     if "public_fast_completion_OP_FAST" in label]
+        self.assertTrue(no_fast)
+        self.assertTrue(completed)
+        self.assertEqual({state.energy[0] for state in no_fast}, {5})
+        self.assertEqual({state.energy[0] for state in completed}, {5})
+        self.assertEqual({state.foe_energy_upper for state in no_fast}, {0})
+        self.assertEqual({state.foe_energy_upper for state in completed}, {20})
+        self.assertLess(completed[0].hp[0], no_fast[0].hp[0])
+        self.assertEqual(completed[0].foe_hp, no_fast[0].foe_hp)
+
+        # No post-charge Fast Attack completion is granted if the
+        # first Charged Attack fainted its user.
+        strong = replace(OWN_NUKE, power=500)
+        v = view(own_energy=80, energy=0, foe_shields=0, shields=0)
+        v = replace(v, own=(replace(v.own[0], charged=(strong,)),
+                            *v.own[1:]))
+        ctx = PublicCounterplayContext.from_view(v)
+        finished = ctx.enemy_replies(ctx.initial(), "charged", strong)
+        self.assertTrue(finished)
+        self.assertFalse(any("public_fast_completion_" in label
+                             for label, _ in finished))
+
     def test_stage_effect_from_cmp_winner_alters_losers_damage(self):
         debuff = replace(OWN_BAIT, buff_apply_chance=1.,
                          buff_target="opponent", buffs_opponent=(-2, 0))
