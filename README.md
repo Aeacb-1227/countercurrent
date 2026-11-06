@@ -408,7 +408,7 @@ only**, not estimated percentages. With 20+ it may display personal observed
 shares, but it **never converts them directly to GBL-population meta weights**,
 automatically changes a team, trains on battle records, or declares strategy
 improvements. Date, opponent and team data stay in the explicitly selected
-local path outside the Git repository. Reported human matchup outcomes are
+local path outside the Git repository. A note that should be kept with the project is a different file: save it in `data/battle_logs/` and do not paste this journal into Git, because the journal treats the first teammate as the lead. Reported human matchup outcomes are
 still observational, and two teams with different opponents cannot support
 an uncontaminated causal conclusion.
 
@@ -604,8 +604,10 @@ but **not calibrated against independent real-world human battle outcomes**:
 
 ### Import owner battle history
 
+Reviewed notes that should stay with the project live in `data/battle_logs/`. See that folder's README for the shorthand, the session record, and what must be left unknown. The converted JSONL below is a working copy; write it outside the repository.
+
 ```bash
-python -m countercurrent.cli import-owner-log --input GBL_BATTLE_LOG.csv --cup "Mega Edition" --format-id great-mega --output observations/owner-great-mega.jsonl
+python -m countercurrent.cli import-owner-log --input data/battle_logs/2026-11-06-received.csv --cup "Mega Edition" --format-id great-mega --output /tmp/owner-great-mega.jsonl
 ```
 
 ### Evaluate observed shield decisions

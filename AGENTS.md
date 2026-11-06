@@ -9,6 +9,21 @@ reconciliation and its explicit acceptance gates. Do not substitute an inventory
 count for legal coverage or start another competing roadmap. Dated audits and
 old “next task” paragraphs are historical when superseded by the current plan.
 
+## Owner battle logs belong in Git
+
+When the owner sends a battle log, commit it under `data/battle_logs/` in the
+format described in [data/battle_logs/README.md](data/battle_logs/README.md).
+Keep his raw note verbatim beside the converted file. Opponent-only summaries
+go in `data/meta/` with wins, rating, and his team removed. Read that folder's
+README before adding a file.
+
+Do not invent a battle date, a per-battle lead, a league, or teammates he did
+not name. A rating written after a set is not the rating before each battle.
+Session-level leads stay on the session record. Never commit videos, other
+players' trainer names, consent records, or exact private rosters. Do not
+commit raw battle dumps from other sites unless their terms allow it. Team
+search does not open this folder by itself.
+
 ## Historical equipment coverage requirement
 
 Read [the historical battle coverage checkpoint](docs/HISTORICAL_BATTLE_COVERAGE_2026-11-05.md).
@@ -183,7 +198,7 @@ For a tractable user-declared pool/core, the optimizer evaluates the full ordere
 
 After broad discovery, use `--refine-report <completed report.json>` with its saved request and a new output directory to seed targeted move/order/member-combination exploration. The best tested parent remains evaluated under the identical full battery, and the complete parent report is preserved. This changes computation priorities, never species/combination eligibility. Untested combinations remain unknown, and every newly evaluated candidate remains saved. Broad discovery retains its established proposal default because an unseeded mixed prototype had regressions. Refinement is optional development/discovery work; no improvement or global optimality is guaranteed.
 
-The artifact directory contains the effective request, full report, concise summary and dependency/completion manifest. Budget/collection transformations preserve `input-request.json`. Outputs and caches remain outside Git; do not commit private rosters, battle logs or personal reports. Saved requests are the reproducibility source, not conversation memory.
+The artifact directory contains the effective request, full report, concise summary and dependency/completion manifest. Budget/collection transformations preserve `input-request.json`. Outputs and caches remain outside Git. Do not commit recordings, consent records, exact private rosters, or private `today_log` journals. Owner battle logs are the exception: save them in `data/battle_logs/` as described above. Saved requests are the reproducibility source, not conversation memory.
 
 For a question about rare/unique typings or movesets, use the cheap
 `python -m countercurrent.source_distinctiveness` typing census or add

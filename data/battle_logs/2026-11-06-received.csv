@@ -1,0 +1,11 @@
+battle_id,date_time_local,reported_date,league,cup,cup_rotation,elo_before,rating_after_set,opp_lead,opp_second,opp_third,result,video_file_ref,reviewed
+received-2026-11-06-set1-01,,2026-11-06,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2183,Jellicent,Drapion,Azumarill,L,,True
+received-2026-11-06-set1-02,,2026-11-06,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2183,Florges,Forretress,Altaria,L,,True
+received-2026-11-06-set1-03,,2026-11-06,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2183,Shadow Mightyena,Charjabug,Shadow Dragonair,W,,True
+received-2026-11-06-set1-04,,2026-11-06,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2183,Forretress,Dunsparce,Mimikyu,W,,True
+received-2026-11-06-set1-05,,2026-11-06,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2183,Altaria,Melmetal,Mega Sableye,L,,True
+received-2026-11-06-set2-01,,2026-11-06,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2227,Kingdra,Sableye,Furret,W,,True
+received-2026-11-06-set2-02,,2026-11-06,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2227,Greninja,Sableye,Abomasnow,W,,True
+received-2026-11-06-set2-03,,2026-11-06,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2227,Ampharos,Cradily,Gourgeist,W,,True
+received-2026-11-06-set2-04,,2026-11-06,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2227,Quagsire,Fearow,Melmetal,L,,True
+received-2026-11-06-set2-05,,2026-11-06,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2227,Cramorant,Mimikyu,Shadow Quagsire,W,,True

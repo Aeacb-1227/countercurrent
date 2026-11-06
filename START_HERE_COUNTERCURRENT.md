@@ -1,3 +1,14 @@
+# Save the owner's battle logs in the repository
+
+When the owner sends a battle log, commit it in `data/battle_logs/` using
+[that folder's README](data/battle_logs/README.md). Keep the raw note verbatim.
+Do not invent a missing battle date, a per-battle lead, or Pokémon he did not
+name. A post-set rating is not the rating before each battle. Session leads
+stay on the session record. Opponent-only summaries go in `data/meta/` without
+his wins, rating, or team. Do not commit videos, other players' names, consent
+records, exact private rosters, or raw battle data from other sites unless
+those sites' terms allow it. Team search does not open this folder on its own.
+
 # November 6: contextual timed banking beyond one Fast Attack
 
 [Timed banking checkpoint](docs/TIMED_BANKING_2026-11-06.md) extends the opt-in

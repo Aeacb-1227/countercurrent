@@ -8,6 +8,10 @@ Countercurrent can now run a saved search without a browser, HTTP server, or Cha
 
 This is an instruction template, not a promise that the current engine finds the global optimum. For ordinary runs, the assistant should use the commands below rather than write a new optimizer or manually simulate battles.
 
+## Owner battle logs
+
+When the owner gives you a battle log, save it in `data/battle_logs/` in the format described in [data/battle_logs/README.md](../data/battle_logs/README.md). Keep his raw wording verbatim. Do not invent a battle date, a per-battle lead, or teammates he did not name. Do not commit videos or other players' trainer names. Opponent-only summaries belong in `data/meta/`.
+
 ## Find unusual source typings/loadouts
 
 Use `python -m countercurrent.source_distinctiveness --species ledian` for

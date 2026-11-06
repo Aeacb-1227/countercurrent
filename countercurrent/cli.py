@@ -75,7 +75,7 @@ def make_parser() -> argparse.ArgumentParser:
     meta.add_argument("--rating-max",type=int)
     meta.add_argument("--days",type=int,default=30)
     importer=sub.add_parser("import-owner-log",
-            help="Convert reviewed owner CSV to self-reported evidence without inferring unknowns")
+            help="Convert a reviewed owner battle CSV without inventing dates, leads, or missing Pokémon")
     importer.add_argument("--input",required=True)
     importer.add_argument("--format-id",required=True)
     importer.add_argument("--cup",required=True)

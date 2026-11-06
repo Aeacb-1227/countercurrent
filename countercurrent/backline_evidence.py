@@ -71,6 +71,8 @@ def backline_evidence(rows, *, as_of: date, format_id: str, league: str,
     excluded_partial=0
     ruled_out_by_observed_slots=0
     for row in unique.values():
+        if row.observed_date is None:
+            continue
         age=(as_of-row.observed_date).days
         if (row.format_id,row.league,row.source_kind,row.opponent_lead) != (
                 format_id,league,source_kind,lead):
