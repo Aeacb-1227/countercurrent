@@ -134,7 +134,7 @@ alternatives=[team(keys) for _,keys in viable if team(keys)!=baseline]
 req={
  "mode":"review","format_id":"Mega Great November 2026 public-composition stress test",
  "ruleset_id":"mega_great_1500_v1","cp_cap":1500,"eligibility_mode":"source_released",
- "team":baseline,"alternatives":alternatives,
+ "team":baseline,"alternatives":alternatives,"max_candidates":200,
  "own_policies":["revealed_matchup_protect","bank_for_coverage_protect"],
  "opponent_policies":["revealed_matchup_protect","preserve_expensive"],
  "scenarios":scenarios,"seeds":[0],"max_turns":900,"max_battles":100000}
