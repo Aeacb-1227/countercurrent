@@ -27,14 +27,14 @@ ATTACK = Combatant("enemy0", ("normal",), 160, 100, 100, 100)
 
 
 def own_member(name, types, hp, max_hp, defense, energy, fast, charged):
-    combatant = Combatant(name, types, 100, defense, hp, max_hp, energy=energy)
+    combatant = Combatant(name, types, 100, defense, max_hp, hp, energy=energy)
     return OwnMember(types, hp, max_hp, energy, fast, charged, combatant=combatant)
 
 
 def view(*, shields=2, active_hp=30, active_energy=40, bench_hp=120,
-         bench_types=("steel",), fast_revealed=True, source=SOURCE):
+         bench_types=("steel",), active_types=("normal",), fast_revealed=True, source=SOURCE):
     own = (
-        own_member("active", ("normal",), active_hp, 120, 100, active_energy, SLOW, (LATE,)),
+        own_member("active", active_types, active_hp, 120, 100, active_energy, SLOW, (LATE,)),
         own_member("bench", bench_types, bench_hp, 120, 200, 0, BENCH_FAST, (BENCH_CHARGE,)),
         own_member("fainted", ("normal",), 0, 120, 100, 0, SLOW, (LATE,)),
     )
@@ -80,7 +80,7 @@ class TeamReserveShieldTests(unittest.TestCase):
     def test_no_final_shield_gate_and_bench_feasibility(self):
         self.assertFalse(assess_team_reserve_shield(view(shields=1)).shield)
         self.assertTrue(assess_team_reserve_shield(view(bench_hp=35)).shield)
-        self.assertTrue(assess_team_reserve_shield(view(bench_types=("normal",))).shield)
+        self.assertTrue(assess_team_reserve_shield(view(active_types=("steel",), bench_types=("normal",))).shield)
         self.assertTrue(assess_team_reserve_shield(view(fast_revealed=False)).shield)
         self.assertTrue(assess_team_reserve_shield(view(active_energy=85)).shield)
         self.assertFalse(assess_team_reserve_shield(view(shields=0)).shield)
