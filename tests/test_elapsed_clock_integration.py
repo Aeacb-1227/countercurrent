@@ -45,7 +45,9 @@ class ExperimentElapsedClockTests(unittest.TestCase):
             "evidence_basis": "synthetic_sensitivity",
         }
         out = experiment_request(self.catalog, raw)
-        self.assertEqual(out["elapsed_clock_model"], raw["elapsed_clock_model"])
+        self.assertEqual(out["elapsed_clock_model"]["extra_ms_per_charge"], 9000)
+        self.assertEqual(out["elapsed_clock_model"]["evidence_basis"], "synthetic_sensitivity")
+        self.assertIsNone(out["elapsed_clock_model"]["source_id"])
         self.assertFalse(out["elapsed_clock_calibrated_to_live_play"])
         self.assertFalse(out["eligible_for_strategic_ranking"])
         self.assertEqual(out["battery_cells"], 2)
