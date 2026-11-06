@@ -93,6 +93,7 @@ class CounterplayPlan:
             "stage_effects": "enumerated_possible_outcomes_without_probabilities",
             "same_turn_cmp": "public_attack_bounds_both_orders_if_uncertain",
             "queued_charge_energy": "spent_only_if_move_fires",
+            "fast_completions_during_charge": "publicly_possible_post_charge_branches",
             "utility_basis": "declared_synthetic_resource_weights_not_win_rate",
         }, sort_keys=True, separators=(",", ":"))
 
@@ -357,12 +358,25 @@ class PublicCounterplayContext:
             # attack *without charging*, OR commit any currently affordable
             # source-possible charged move on the same turn.
             opponent_shields = (False, True) if pos.foe_shields else (False,)
-            replies = [
-                ("opponent_not_charging:foe_shield" + str(int(shield)) +
-                 ":" + effect_name, outcome)
-                for shield in opponent_shields
+            # A non-charging opponent can have an in-flight Fast Attack
+            # complete AFTER our Charged Attack. The public record does not
+            # certify its exact phase, so retain both no-fast and fast-leak
+            # branches. Never credit damage/energy to a fainted opponent.
+            replies = []
+            for shield in opponent_shields:
                 for effect_name, outcome in self.own_charge_outcomes(
-                    pos, own_move, shield)]
+                        pos, own_move, shield):
+                    prefix = ("opponent_not_charging:foe_shield" +
+                              str(int(shield)) + ":" + effect_name)
+                    replies.append((prefix + ":no_fast_completion", outcome))
+                    if outcome.foe_hp > 0:
+                        replies.extend((
+                            prefix + ":public_fast_completion_" +
+                            fast.move_id + ":" + fast_effect, after
+                        ) for fast in self.fast
+                          for fast_effect, after in self.effect_options(
+                              self.after_opponent_move(outcome, fast, False),
+                              fast, own_attacking=False))
             affordable = [move for move in self.charge
                           if move.energy_cost <= pos.foe_energy_upper]
             if affordable:
