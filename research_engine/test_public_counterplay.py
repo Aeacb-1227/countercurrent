@@ -5,7 +5,7 @@ import unittest
 
 from battle_state_core import Combatant, Move
 from observable_policy import OwnMember, PolicyView
-from ordinary_team_battle import Member, SideState, _shield, run_battle
+from ordinary_team_battle import Member, SideState, _policy_view, _shield, run_battle
 from public_battle_history import PublicHistory
 from public_combat import PublicCombatOptions
 from public_counterplay import (PublicCounterplayContext, analyze_public_counterplay,
@@ -59,7 +59,232 @@ def view(*, energy=60, own_energy=60, shields=2, foe_shields=1,
     )
 
 
+BENCH_FAST = Move("BENCH_FAST", "electric", 120, energy_gain=12, turns=1)
+BENCH_CHARGE = Move("BENCH_CHARGE", "electric", 140, energy_cost=45)
+BENCH_SOURCE = PublicCombatOptions("foe1", (100., 130.), (95., 145.),
+                                   (90, 130), (BENCH_FAST,), (BENCH_CHARGE,))
+
+
+def revealed_bench_view(*, remaining=2, known_source=True, last_switch_turn=0,
+                        snapshot_turn=91, bench_hp=90, bench_energy=0):
+    """Fictional public sightings, never backfilled from the actual bench."""
+    history = PublicHistory(initial_energy_known_zero=True,
+                            initial_stages_known_zero=True)
+    history.observe_active("foe1", ("electric",), (bench_hp, bench_hp),
+                           remaining, 0)
+    history.observe_fast(BENCH_FAST.move_id, BENCH_FAST.energy_gain, 0)
+    history.observe_voluntary_switch(last_switch_turn)
+    history.observe_active("foe0", ("normal",), (76, 76),
+                           remaining, last_switch_turn)
+    snap = history.snapshot(snapshot_turn)
+    past = snap.members[0]
+    snap = replace(snap, members=(replace(past, energy_range=(bench_energy,
+                                                             bench_energy)),
+                                  snap.members[1]))
+    v = view(own_energy=40, energy=0, active_hp=100, foe_shields=0,
+             switch_ready=True)
+    return replace(v, public_opponent=snap,
+                   opponent_revealed_combat_options=(
+                       BENCH_SOURCE if known_source else None, PUBLIC),
+                   opponent_fast_type=None)
+
+
 class PublicCounterplayTests(unittest.TestCase):
+    def test_known_revealed_bench_counter_switch_is_a_real_worst_response(self):
+        v = revealed_bench_view()
+        context = PublicCounterplayContext.from_view(v)
+        self.assertEqual(context.opponent_switch_status,
+                         "revealed_counter_switch_publicly_branched")
+        state = context.initial()
+        choice = ("switch", None, 1)
+        counters = context.publicly_revealed_counter_switches(state, choice)
+        self.assertEqual(len(counters), 1)
+        label, opponent, projected = counters[0]
+        self.assertIn("revealed_counter_switch_seen_0_foe1", label)
+        self.assertEqual(opponent.options.species_id, "foe1")
+        self.assertEqual(opponent.view.opponent_types, ("electric",))
+        self.assertEqual(projected.foe_energy_upper, 0)
+        self.assertEqual(projected.active, 1)
+        self.assertFalse(projected.switch_ready)
+        self.assertEqual(projected.hp, state.hp)
+        self.assertEqual(projected.energy, state.energy)
+        self.assertEqual(opponent.opponent_switch_status,
+                         "opponent_switch_unavailable_in_public_window")
+        worst, _ = context.worst_continuation(state, choice, 1, [0])
+        self.assertTrue(worst.startswith(("revealed_counter_switch_",
+                                         "opponent_")))
+        self.assertIn(
+            "revealed_counter_switch_publicly_branched",
+            analyze_public_counterplay(v).opponent_switch_status)
+
+    def test_public_counter_switch_preserves_known_bench_resources(self):
+        v = revealed_bench_view()
+        context = PublicCounterplayContext.from_view(v)
+        state = context.initial()
+        # A public counter-switch merely changes who is active. It cannot
+        # replenish or erase the health/energy of the two known opponents.
+        old_total = context.utility(state)
+        label, switched, shifted = context.publicly_revealed_counter_switches(
+            state, ("switch", None, 1))[0]
+        after_total = switched.utility(shifted)
+        self.assertAlmostEqual(after_total, old_total, places=7)
+
+    def test_prior_damage_and_energy_do_not_reset_when_counter_switched_out(self):
+        v = revealed_bench_view()
+        context = PublicCounterplayContext.from_view(v)
+        pos = context.initial()
+        # The active foe has lost HP and gained energy after the public
+        # snapshot. Its resource value must remain on the known bench
+        # after a hypothetical reactive switch, rather than being
+        # replenished from the original observed HP bar.
+        pos = replace(pos, foe_hp=37, foe_energy_upper=66)
+        _, swapped, projected = context.publicly_revealed_counter_switches(
+            pos, ("switch", None, 1))[0]
+        self.assertEqual(swapped.sidelined_resources, ((1, 37, 66),))
+        self.assertAlmostEqual(
+            context.utility(pos), swapped.utility(projected), places=7)
+        self.assertEqual(projected.foe_hp,
+                         (BENCH_SOURCE.max_hp_range[1] * 90 + 99) // 100)
+        self.assertEqual(projected.foe_energy_upper, 0)
+
+    def test_unknown_or_missing_source_prevents_optimistic_pivot(self):
+        for kwargs, expected in (
+            ({"remaining": 3}, "possible_unknown_opponent_counter_switch_not_scored"),
+            ({"known_source": False}, "revealed_counter_switch_source_missing_not_scored"),
+            ({"last_switch_turn": 90, "snapshot_turn": 91},
+             "opponent_switch_unavailable_in_public_window"),
+        ):
+            with self.subTest(kwargs=kwargs):
+                v = revealed_bench_view(**kwargs)
+                c = PublicCounterplayContext.from_view(v)
+                self.assertEqual(c.opponent_switch_status, expected)
+                self.assertEqual(
+                    c.publicly_revealed_counter_switches(
+                        c.initial(), ("switch", None, 1)), ())
+                plan = analyze_public_counterplay(v)
+                if expected.endswith("not_scored"):
+                    self.assertNotEqual(plan.action, "switch")
+                # Every diagnostic status is based on public evidence
+                # and does not read an actual unrevealed team member.
+
+    def test_two_distinct_previously_seen_counter_switches_are_both_considered(self):
+        h = PublicHistory(initial_energy_known_zero=True,
+                          initial_stages_known_zero=True)
+        h.observe_active("foe2", ("grass",), (51, 52), 3, 0)
+        h.observe_voluntary_switch(1)
+        h.observe_active("foe1", ("electric",), (90, 90), 3, 1)
+        h.observe_voluntary_switch(91)
+        h.observe_active("foe0", ("normal",), (76, 76), 3, 91)
+        snap = h.snapshot(181)
+        src2 = replace(PUBLIC, species_id="foe2")
+        v = replace(view(own_energy=40, energy=0, active_hp=100,
+                         foe_shields=0), public_opponent=snap,
+                    opponent_fast_type=None,
+                    opponent_revealed_combat_options=(src2, BENCH_SOURCE, PUBLIC))
+        ctx = PublicCounterplayContext.from_view(v)
+        self.assertEqual(ctx.opponent_switch_status,
+                         "revealed_counter_switch_publicly_branched")
+        counters = ctx.publicly_revealed_counter_switches(
+            ctx.initial(), ("switch", None, 1))
+        self.assertEqual([entry[0] for entry in counters], [
+            "revealed_counter_switch_seen_0_foe2",
+            "revealed_counter_switch_seen_1_foe1",
+        ])
+        self.assertEqual({entry[1].options.species_id for entry in counters},
+                         {"foe2", "foe1"})
+        # Each branch uses its own previously seen HP/resource envelope,
+        # not the currently active foe0, a fabricated unknown or a copy of
+        # whichever earlier opponent happened to be revealed first.
+        self.assertEqual(
+            [p.foe_hp for _, _, p in counters],
+            [(src2.max_hp_range[1] * 52 + 99) // 100,
+             (BENCH_SOURCE.max_hp_range[1] * 90 + 99) // 100])
+        self.assertTrue(all(not p.switch_ready for _, _, p in counters))
+        plan = analyze_public_counterplay(v)
+        self.assertEqual(plan.opponent_switch_status,
+                         "revealed_counter_switch_publicly_branched")
+        self.assertTrue(any(c.action == "switch" for c in plan.candidates))
+
+    def test_revealed_counter_switch_uses_last_public_hp_and_energy(self):
+        v = revealed_bench_view(bench_hp=10, bench_energy=45)
+        context = PublicCounterplayContext.from_view(v)
+        _, opponent, projected = context.publicly_revealed_counter_switches(
+            context.initial(), ("switch", None, 2))[0]
+        self.assertEqual(projected.foe_hp,
+                         (BENCH_SOURCE.max_hp_range[1] * 10 + 99) // 100)
+        self.assertEqual(projected.foe_energy_upper, 45)
+        self.assertTrue(any(m.move_id == BENCH_CHARGE.move_id
+                            for m in opponent.charge))
+        self.assertTrue(
+            any("opponent_charge_BENCH_CHARGE" in label
+                for label, _ in opponent.enemy_replies(projected, "waiting")))
+
+    def test_public_view_exposes_only_previously_seen_sources_not_actual_hidden_species(self):
+        known = revealed_bench_view(remaining=3)
+        self_team = SideState(tuple(
+            Member(m.combatant, m.fast, m.charged) for m in known.own))
+        active = Member(Combatant("foe0", ("normal",), 110, 115, 100, 100),
+                        FOE_FAST, (FOE_BAIT, FOE_NUKE))
+        hidden_a = Member(Combatant("secretA", ("grass",), 180, 110, 100, 100),
+                          FOE_FAST, (FOE_BAIT,))
+        hidden_b = Member(Combatant("secretB", ("water",), 90, 160, 100, 100),
+                          FOE_FAST, (FOE_NUKE,))
+        bench = Member(Combatant("foe1", ("electric",), 130, 110, 100, 100),
+                       BENCH_FAST, (BENCH_CHARGE,))
+        other_a = SideState((active, bench, hidden_a))
+        other_b = SideState((active, bench, hidden_b))
+        public_source = {
+            "foe0": PUBLIC, "foe1": BENCH_SOURCE,
+            "secretA": replace(PUBLIC, species_id="secretA"),
+            "secretB": replace(PUBLIC, species_id="secretB")}
+        va = _policy_view(
+            self_team, other_a, public_opponent=known.public_opponent,
+            public_combat=public_source)
+        vb = _policy_view(
+            self_team, other_b, public_opponent=known.public_opponent,
+            public_combat=public_source)
+        self.assertEqual(va, vb)
+        self.assertEqual(
+            tuple(m.species_id if m else None
+                  for m in va.opponent_revealed_combat_options),
+            ("foe1", "foe0"))
+        self.assertEqual(va.opponent_revealed_combat_options,
+                         (BENCH_SOURCE, PUBLIC))
+        # No content in this public decision may depend on the secret
+        # identity, energy, equipped charged moves or actual opponent IVs.
+        self.assertEqual(analyze_public_counterplay(va),
+                         analyze_public_counterplay(vb))
+
+    def test_known_counter_switch_worsens_switch_projection_for_bad_alignment(self):
+        ready = revealed_bench_view(remaining=2)
+        locked = revealed_bench_view(
+            remaining=2, last_switch_turn=90, snapshot_turn=91)
+        ctx_ready = PublicCounterplayContext.from_view(ready)
+        ctx_locked = PublicCounterplayContext.from_view(locked)
+        action = ("switch", None, 1)
+        ready_worst, ready_value = ctx_ready.worst_continuation(
+            ctx_ready.initial(), action, 1, [0])
+        locked_worst, locked_value = ctx_locked.worst_continuation(
+            ctx_locked.initial(), action, 1, [0])
+        self.assertLessEqual(ready_value, locked_value + 1e-9)
+        self.assertIn("publicly_branched", ctx_ready.opponent_switch_status)
+        self.assertEqual(ctx_locked.opponent_switch_status,
+                         "opponent_switch_unavailable_in_public_window")
+
+    def test_revealed_bench_source_is_not_unknown_backline_oracle(self):
+        v = revealed_bench_view(remaining=3)
+        first = analyze_public_counterplay(v)
+        # Giving the caller a *different actual hidden Pokémon* is
+        # impossible through PolicyView: the unrevealed member is absent.
+        # A source map containing entries for that hidden species must not
+        # alter anything when only the previously seen entries are passed.
+        wrong = replace(v, opponent_revealed_combat_options=(
+            BENCH_SOURCE, PUBLIC, None))
+        self.assertIn("public_revealed_source_count_conflict",
+                      analyze_public_counterplay(wrong).reason)
+        self.assertEqual(first.opponent_switch_status,
+                         "possible_unknown_opponent_counter_switch_not_scored")
+
     def test_enumerates_fast_cheap_nuke_and_available_switches(self):
         plan = analyze_public_counterplay(view())
         labels = {(c.action, c.move_id, c.target) for c in plan.candidates}

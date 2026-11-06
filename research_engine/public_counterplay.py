@@ -108,6 +108,11 @@ class PublicCounterplayContext:
     enemy: Combatant
     target: Combatant
     opponent_switch_status: str
+    revealed_options: tuple[PublicCombatOptions | None, ...]
+    # Source-public counterfactuals may already have damaged the former
+    # opponent active. Never resurrect its pre-projection HP or energy
+    # when it is moved to the known bench.
+    sidelined_resources: tuple[tuple[int, int, int], ...] = ()
 
     @classmethod
     def from_view(cls, view):
@@ -153,10 +158,38 @@ class PublicCounterplayContext:
                           options.defense_range[1], foe_max_hp, foe_max_hp,
                           attack_stage=member.attack_stage_range[1], shadow=options.shadow)
         target = replace(enemy, defense_stage=member.defense_stage_range[1])
-        opp_can_switch = snapshot.remaining_count > 1 and snapshot.switch_remaining_range[0] == 0
-        status = ("possible_unknown_opponent_counter_switch_not_scored"
-                  if opp_can_switch else "opponent_switch_unavailable_in_public_window")
-        return cls(view, options, fast, charges, foe_max_hp, enemy, target, status)
+        # Only previously observed species may be attached to a source option.
+        # The Game Master may contain every possible species, but looking up
+        # an unrevealed opponent's actual slot would violate hidden information.
+        revealed = view.opponent_revealed_combat_options
+        if revealed and len(revealed) != len(snapshot.members):
+            raise UnresolvedCounterplay("public_revealed_source_count_conflict")
+        if not revealed:
+            revealed = tuple(options if p.seen_index == snapshot.active_seen_index
+                             else None for p in snapshot.members)
+        if any(o is not None and (
+                not isinstance(o, PublicCombatOptions) or o.species_id != p.species_id)
+                for p, o in zip(snapshot.members, revealed)):
+            raise UnresolvedCounterplay("public_revealed_source_identity_conflict")
+        alive = [p for p in snapshot.members if not p.fainted]
+        known_bench = [p for p in alive if p.seen_index != snapshot.active_seen_index]
+        unseen = snapshot.remaining_count - len(alive)
+        if unseen < 0:
+            raise UnresolvedCounterplay("public_remaining_count_inconsistent")
+        can_switch = (snapshot.remaining_count > 1 and
+                      snapshot.switch_remaining_range[0] == 0)
+        if not can_switch:
+            status = "opponent_switch_unavailable_in_public_window"
+        elif unseen:
+            status = "possible_unknown_opponent_counter_switch_not_scored"
+        elif any(revealed[p.seen_index] is None for p in known_bench):
+            status = "revealed_counter_switch_source_missing_not_scored"
+        elif known_bench:
+            status = "revealed_counter_switch_publicly_branched"
+        else:
+            status = "possible_unknown_opponent_counter_switch_not_scored"
+        return cls(view, options, fast, charges, foe_max_hp, enemy, target,
+                   status, revealed)
 
     def initial(self):
         pub = self.view.public_opponent.members[self.view.public_opponent.active_seen_index]
@@ -232,6 +265,26 @@ class PublicCounterplayContext:
                + (SURVIVOR_WEIGHT if pos.foe_hp > 0 else 0)
                + ENERGY_WEIGHT * pos.foe_energy_upper / 100
                + SHIELD_WEIGHT * pos.foe_shields)
+        # Previously revealed living opponents on the BENCH still have
+        # resources. If an opponent counter-switches, the active changes,
+        # but those resources do not vanish or materialize. Use only known
+        # public HP/energy upper envelopes; unseen slots are never filled.
+        snapshot = self.view.public_opponent
+        sidelined = {seen_index: (hp, energy) for seen_index, hp, energy
+                     in self.sidelined_resources}
+        for member in snapshot.members:
+            if member.seen_index == snapshot.active_seen_index or member.fainted:
+                continue
+            option = self.revealed_options[member.seen_index]
+            if option is None:
+                continue
+            hp_up, energy_up = sidelined.get(
+                member.seen_index,
+                (ceil(option.max_hp_range[1] * member.hp_percent_range[1] / 100),
+                 member.energy_range[1]))
+            foe += (HP_WEIGHT * hp_up / option.max_hp_range[1]
+                    + (SURVIVOR_WEIGHT if hp_up else 0)
+                    + ENERGY_WEIGHT * energy_up / 100)
         return own - foe
 
     def actions(self, pos):
@@ -450,6 +503,87 @@ class PublicCounterplayContext:
                 if label.startswith("opponent_charge_"))
         return tuple(responses)
 
+    def publicly_revealed_counter_switches(self, pos, action):
+        """Counter-switch only to a previously revealed living identity.
+
+        This is a reactive branch of our *proactive own switch*, not a claim
+        that the opponent will actually pivot or that a hidden Pokémon has
+        any guessed properties. A source-unknown/partly-unseen backline does
+        not authorize an optimistic switch recommendation.
+        """
+        if (action[0] != "switch" or
+                self.opponent_switch_status != "revealed_counter_switch_publicly_branched"):
+            return ()
+        after, kind = self.own_step(pos, action)
+        if kind != "waiting":
+            raise UnresolvedCounterplay("invalid_switch_projection")
+        snapshot = self.view.public_opponent
+        alternatives = []
+        for member in snapshot.members:
+            if member.fainted or member.seen_index == snapshot.active_seen_index:
+                continue
+            option = self.revealed_options[member.seen_index]
+            if option is None:
+                raise UnresolvedCounterplay("counter_switch_source_missing")
+            # Construct a counterfactual PUBLIC view, not an actual state:
+            # the candidate species, its last publicly known HP/energy and
+            # previously revealed attacks are the only new facts.
+            candidate_snapshot = replace(
+                snapshot, active_seen_index=member.seen_index,
+                switch_remaining_range=(90, 90))
+            candidates = [m for m in option.fast
+                          if m.move_id in member.fast_moves_seen]
+            candidate_view = replace(
+                self.view, public_opponent=candidate_snapshot,
+                opponent_types=member.types,
+                opponent_fast_type=(candidates[0].move_type
+                                    if len(candidates) == 1 and
+                                    len(member.fast_moves_seen) == 1 else None),
+                opponent_combat_options=option)
+            opponent = PublicCounterplayContext.from_view(candidate_view)
+            # A hypothetical earlier attack may have reduced the original
+            # active's HP and its publicly possible energy. Carry both
+            # amounts onto the BENCH when that opponent counterswitches.
+            # Previous known bench overrides, if any, are also preserved.
+            prior = {idx: (hp, energy) for idx, hp, energy
+                     in self.sidelined_resources}
+            prior[snapshot.active_seen_index] = (
+                pos.foe_hp, pos.foe_energy_upper)
+            opponent = replace(opponent, sidelined_resources=tuple(
+                (idx, hp, energy) for idx, (hp, energy)
+                in sorted(prior.items())))
+            projected = opponent.initial()
+            projected = replace(
+                projected, hp=after.hp, energy=after.energy,
+                active=after.active, own_shields=after.own_shields,
+                switch_ready=False,
+                own_attack_stages=after.own_attack_stages,
+                own_defense_stages=after.own_defense_stages)
+            alternatives.append((
+                f"revealed_counter_switch_seen_{member.seen_index}_"
+                f"{member.species_id}", opponent, projected))
+        return tuple(alternatives)
+
+    def worst_continuation(self, pos, action, depth, budget):
+        """Evaluate all replies using the correct newly visible foe source."""
+        branches = self.branch(pos, action)
+        budget[0] += len(branches)
+        if budget[0] > MAX_BRANCHES:
+            raise UnresolvedCounterplay("branch_limit")
+        possible = [
+            (label, self.maximin(next_pos, depth, budget))
+            for label, next_pos in branches]
+        known = self.publicly_revealed_counter_switches(pos, action)
+        budget[0] += len(known)
+        if budget[0] > MAX_BRANCHES:
+            raise UnresolvedCounterplay("branch_limit")
+        possible.extend((
+            label, context.maximin(projected, depth, budget)
+        ) for label, context, projected in known)
+        if not possible:
+            raise UnresolvedCounterplay("no_public_reply")
+        return min(possible, key=lambda pair: pair[1])
+
     def maximin(self, pos, depth, budget):
         if depth <= 0 or pos.foe_hp == 0 or not any(pos.hp):
             return self.utility(pos)
@@ -458,12 +592,8 @@ class PublicCounterplayContext:
             return self.utility(pos)
         best = float("-inf")
         for action in possible:
-            branches = self.branch(pos, action)
-            budget[0] += len(branches)
-            if budget[0] > MAX_BRANCHES:
-                raise UnresolvedCounterplay("branch_limit")
-            worst = min(self.maximin(next_pos, depth - (action[0] != "replace"), budget)
-                        for _, next_pos in branches)
+            _, worst = self.worst_continuation(
+                pos, action, depth - (action[0] != "replace"), budget)
             best = max(best, worst)
         return best
 
@@ -472,13 +602,7 @@ class PublicCounterplayContext:
         budget = [0]
         ranked = []
         for action in self.actions(pos):
-            branches = self.branch(pos, action)
-            budget[0] += len(branches)
-            if budget[0] > MAX_BRANCHES:
-                raise UnresolvedCounterplay("branch_limit")
-            worst_reason, worst = min(
-                ((label, self.maximin(nxt, 1, budget)) for label, nxt in branches),
-                key=lambda pair: pair[1])
+            worst_reason, worst = self.worst_continuation(pos, action, 1, budget)
             ranked.append((action, CandidateResult(action[0],
                            action[1].move_id if action[1] else None,
                            action[2], worst_reason, worst)))
@@ -489,8 +613,10 @@ class PublicCounterplayContext:
         # Do not claim an opponent-proof voluntary switch when the opponent
         # might immediately counter-switch into an unrevealed teammate.
         selectable = [item for item in ranked if not (
-            item[0][0] == "switch" and
-            self.opponent_switch_status.startswith("possible_unknown_"))]
+            item[0][0] == "switch" and (
+                self.opponent_switch_status.startswith("possible_unknown_") or
+                self.opponent_switch_status ==
+                "revealed_counter_switch_source_missing_not_scored"))]
         if not selectable:
             selectable = ranked
         chosen, _ = max(selectable, key=lambda entry: (

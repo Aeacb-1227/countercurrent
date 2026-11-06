@@ -1,7 +1,7 @@
 name: Public counterplay two-window regression
 on:
   push:
-    branches: [feature/public-counterplay-branches-20261106, feature/public-cmp-replies-20261106]
+    branches: [feature/public-counterplay-branches-20261106, feature/public-cmp-replies-20261106, feature/revealed-counter-switch-20261106]
     paths:
       - research_engine/public_counterplay.py
       - research_engine/test_public_counterplay.py

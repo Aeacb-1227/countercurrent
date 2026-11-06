@@ -49,6 +49,9 @@ class PolicyView:
     own_shields: int = 0
     own_switch_ready: bool = False
     own_switch_remaining_ms: int | None = None
+    # Publicly revealed opponent identities ONLY, ordered by first sighting.
+    # Missing source entries stay None; the unseen backline is never guessed.
+    opponent_revealed_combat_options: tuple[object | None, ...] = ()
 
 
 def typed_power(member: OwnMember, move: Move, types: tuple[str, ...]) -> float:
