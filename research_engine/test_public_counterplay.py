@@ -167,6 +167,44 @@ class PublicCounterplayTests(unittest.TestCase):
                 # Every diagnostic status is based on public evidence
                 # and does not read an actual unrevealed team member.
 
+    def test_two_distinct_previously_seen_counter_switches_are_both_considered(self):
+        h = PublicHistory(initial_energy_known_zero=True,
+                          initial_stages_known_zero=True)
+        h.observe_active("foe2", ("grass",), (51, 52), 3, 0)
+        h.observe_voluntary_switch(1)
+        h.observe_active("foe1", ("electric",), (90, 90), 3, 1)
+        h.observe_voluntary_switch(91)
+        h.observe_active("foe0", ("normal",), (76, 76), 3, 91)
+        snap = h.snapshot(181)
+        src2 = replace(PUBLIC, species_id="foe2")
+        v = replace(view(own_energy=40, energy=0, active_hp=100,
+                         foe_shields=0), public_opponent=snap,
+                    opponent_fast_type=None,
+                    opponent_revealed_combat_options=(src2, BENCH_SOURCE, PUBLIC))
+        ctx = PublicCounterplayContext.from_view(v)
+        self.assertEqual(ctx.opponent_switch_status,
+                         "revealed_counter_switch_publicly_branched")
+        counters = ctx.publicly_revealed_counter_switches(
+            ctx.initial(), ("switch", None, 1))
+        self.assertEqual([entry[0] for entry in counters], [
+            "revealed_counter_switch_seen_0_foe2",
+            "revealed_counter_switch_seen_1_foe1",
+        ])
+        self.assertEqual({entry[1].options.species_id for entry in counters},
+                         {"foe2", "foe1"})
+        # Each branch uses its own previously seen HP/resource envelope,
+        # not the currently active foe0, a fabricated unknown or a copy of
+        # whichever earlier opponent happened to be revealed first.
+        self.assertEqual(
+            [p.foe_hp for _, _, p in counters],
+            [(src2.max_hp_range[1] * 52 + 99) // 100,
+             (BENCH_SOURCE.max_hp_range[1] * 90 + 99) // 100])
+        self.assertTrue(all(not p.switch_ready for _, _, p in counters))
+        plan = analyze_public_counterplay(v)
+        self.assertEqual(plan.opponent_switch_status,
+                         "revealed_counter_switch_publicly_branched")
+        self.assertTrue(any(c.action == "switch" for c in plan.candidates))
+
     def test_revealed_counter_switch_uses_last_public_hp_and_energy(self):
         v = revealed_bench_view(bench_hp=10, bench_energy=45)
         context = PublicCounterplayContext.from_view(v)
