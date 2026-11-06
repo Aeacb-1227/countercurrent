@@ -1,5 +1,10 @@
 # Persistent exact-loadout facts and joint team search
 
+The [historical coverage supplement](HISTORICAL_BATTLE_COVERAGE_2026-11-05.md)
+now expands the default battle catalog and profiles one-charge Smeargle facts.
+The raw-source counts and deferred two-charge union below describe the original
+source-only checkpoint; they are not the current complete battle-catalog counts.
+
 The factual/index layer of #115 is now implemented in `countercurrent/loadout_atlas.py`.
 It combines typing and source reference stats with each exact Fast plus one/two
 Charged Attack combination. It consumes move effects, energy, cadence and source

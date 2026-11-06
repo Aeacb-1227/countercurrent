@@ -46,6 +46,8 @@ def move_access(pokemon, move_id, slot):
     listed = type(declared) is list and type(move_id) is str and move_id in declared
     classes = []
     if listed and type(move_id) is str:
+        if move_id in pokemon.get('historicalAccess', {}):
+            classes.append(pokemon['historicalAccess'][move_id]['access'])
         if move_id in set(pokemon.get("eliteMoves") or ()):
             classes.append("source_elite")
         if move_id in set(pokemon.get("legacyMoves") or ()):
@@ -59,6 +61,8 @@ def move_access(pokemon, move_id, slot):
         "reason": "listed_in_source_move_pool" if listed else "not_in_source_declared_move_list",
         "access_classes": classes,
         "current_obtainability_verified": False,
+        **({'historical_access': pokemon['historicalAccess'][move_id]}
+           if listed and move_id in pokemon.get('historicalAccess', {}) else {}),
     }
 
 
@@ -74,6 +78,9 @@ def team_source_legality(catalog, team, mode):
             "admitted_for_mode": admitted,
             "reason": reason,
             "source_release_flag": flag if type(flag) is bool else None,
+            **({'upstream_source_release_flag':pokemon['sourceReleasedFlag'],
+                'release_evidence':pokemon['releaseEvidence']}
+               if 'sourceReleasedFlag' in pokemon else {}),
             "moves": [move_access(pokemon, build.fast_move, "fast"),
                       *[move_access(pokemon, move, "charged") for move in build.charged_moves]],
             "live_legality_verified": False,
@@ -145,6 +152,7 @@ def release_manifest(catalog, mode):
         "live_legality_verified": False,
         "independent_corroboration": None,
         "obtainable_equipment_verified": False,
+        "battle_catalog_supplement": catalog.raw.get('battle_catalog'),
         "uncertainty": (
             "Release status is PvPoke's pokemon.released boolean on this pinned snapshot. "
             "The upstream_timestamp is the snapshot's own timestamp. "

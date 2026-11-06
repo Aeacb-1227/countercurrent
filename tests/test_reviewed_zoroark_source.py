@@ -20,7 +20,7 @@ class ReviewedZoroarkSourceTests(unittest.TestCase):
         cls.raw = (ROOT / 'data/pvpoke/gamemaster.json').read_bytes()
         cls.current = json.loads(cls.raw)
         cls.review = json.loads((ROOT / 'data/pvpoke/review-2026-10-12.json').read_text())
-        cls.catalog = Catalog.pinned()
+        cls.catalog = Catalog.pinned(source_only=True)
 
     def test_reviewed_pin_and_exact_reconstructable_prior_snapshot(self):
         later = json.loads((ROOT / 'data/pvpoke/review-2026-10-31.json').read_text())

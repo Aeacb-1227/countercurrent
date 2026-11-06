@@ -110,6 +110,8 @@ def validate_source_team_member(catalog, member: TeamMember) -> None:
         raise ValueError("Unknown source fast attack: " + member.fast_move)
     if any(x not in p["chargedMoves"] for x in member.charged_moves):
         raise ValueError("Unknown source charged attack for " + member.species_id)
+    if len(member.charged_moves) > p.get('maximumChargedSlots', 2):
+        raise ValueError(member.species_id + ' cannot equip a second Charged Attack')
 
 
 def source_species_key(catalog, species_id):

@@ -218,7 +218,7 @@ class TraitIndexTests(unittest.TestCase):
         })
         self.assertTrue(out["has_more_matching_results"])
         self.assertEqual(out["page_size"], 5)
-        self.assertEqual(out["all_source_species_form_entries"], 1752)
+        self.assertEqual(out["all_source_species_form_entries"], len(self.catalog.species))
         self.assertFalse(out["owned_collection_consulted"])
         self.assertFalse(out["live_legality_independently_verified"])
         self.assertEqual(out["strategic_rankings"], [])
@@ -255,14 +255,16 @@ class TraitIndexTests(unittest.TestCase):
     def test_smeargle_huge_source_form_can_be_narrowly_queried(self):
         out = search_traits(self.catalog, {
             "species_id": "smeargle", "fast_move": "THUNDER_SHOCK",
-            "charged_slots": 2, "contains_charged_moves": ["ICE_BEAM"],
+            "charged_slots": 1,
             "limit": 3,
         })
         self.assertEqual(out["page_size"], 3)
         self.assertTrue(out["has_more_matching_results"])
         self.assertTrue(all(x["species_id"] == "smeargle" and
-                            "ICE_BEAM" in x["charged_moves"]
+                            len(x["charged_moves"]) == 1
                             for x in out["results"]))
+        excluded=search_traits(self.catalog,dict(species_id='smeargle',charged_slots=2,limit=3))
+        self.assertEqual(excluded['page_size'],0)
 
 
     def test_near_miss_finds_alternative_moves_without_pretending_rank(self):

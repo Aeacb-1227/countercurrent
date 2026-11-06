@@ -87,15 +87,18 @@ class LoadoutAtlasTests(unittest.TestCase):
             self.atlas.query(changed, species_id='cradily', cursor=old['results'][0]['loadout_key'],
                 expected_version_id=old['version_id'], expected_query_sha256=old['query_sha256'])
 
-    def test_special_dispositions_and_smeargle_cartesian_counts_remain_visible(self):
+    def test_smeargle_one_charge_facts_and_special_form_routes(self):
         report = self.atlas.build(self.catalog, species_ids=['smeargle', 'minior_core', 'aegislash_shield'])
         row = next(r for r in report['forms'] if r['species_id'] == 'smeargle')
         source = source_candidate_census(self.catalog, species_id='smeargle')['listed_species'][0]
         total = source['one_charge_slot_candidates'] + source['two_charge_slot_candidates']
-        self.assertEqual(row['deferred_factual_rows'], total)
-        self.assertEqual(row['factual_rows'], 0)
-        self.assertIn('acquisition', row['disposition'])
-        self.assertFalse(report['all_source_loadouts_have_factual_profiles'])
+        self.assertEqual(source['two_charge_slot_candidates'], 0)
+        self.assertEqual(row['deferred_factual_rows'], 0)
+        self.assertEqual(row['factual_rows'], total)
+        self.assertFalse(report['all_source_loadouts_have_factual_profiles'])  # explicitly partial index
+        query=self.atlas.query(self.catalog,species_id='smeargle',limit=1)
+        self.assertTrue(query['all_query_scope_loadouts_profiled'])
+        self.assertFalse(report['live_legality_verified'])
         for sid in ('minior_core', 'aegislash_shield'):
             result = self.atlas.query(self.catalog, species_id=sid, limit=1)['results'][0]
             self.assertGreater(result['modelable_profile_count'], 0)
@@ -116,11 +119,13 @@ class LoadoutAtlasTests(unittest.TestCase):
     def test_indexed_mega_pool_keeps_all_levels_and_release_exclusions(self):
         identity='mega_great_1500_v1'
         ids=['beedrill_mega','chandelure_mega']
-        self.atlas.build(self.catalog,species_ids=ids,ruleset_id=identity)
+        catalog=self.catalog.snapshot()
+        catalog.species['chandelure_mega']['released']=False
+        self.atlas.build(catalog,species_ids=ids,ruleset_id=identity)
         raw=dict(format_id='great-mega-hypothesis',ruleset_id=identity,candidate_species=ids)
-        pool,_=self.atlas.source_pool(self.catalog,raw)
-        rules=ruleset_preflight(raw,catalog=self.catalog)
-        self.assertEqual(pool,source_pool(self.catalog,ids,ruleset=rules))
+        pool,_=self.atlas.source_pool(catalog,raw)
+        rules=ruleset_preflight(raw,catalog=catalog)
+        self.assertEqual(pool,source_pool(catalog,ids,ruleset=rules))
         self.assertEqual({b.mega_level or 3 for group in pool[0].values() for b in group},{1,2,3,4})
         excluded=next(r for r in pool[1] if r['species_id']=='chandelure_mega')
         self.assertEqual(excluded['mega_profile_coverage']['modelable_levels'],[])

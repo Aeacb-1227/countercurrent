@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from copy import deepcopy
 from itertools import combinations
+from heapq import merge
 from math import floor, isfinite, sqrt
 from pathlib import Path
 import json
@@ -17,6 +18,23 @@ from .source_monitor import validate
 _ROOT = Path(__file__).resolve().parent.parent
 _CPM_REFERENCE = _ROOT / "data/reference/cpms_pvpoke.json"
 _GM_REFERENCE = _ROOT / "data/pvpoke/gamemaster.json"
+
+
+def charged_slot_combinations(pokemon, *, include_one=True):
+    """All selectable slot sets, with acquisition-specific slot limits."""
+    charged = sorted(set(pokemon['chargedMoves']))
+    maximum = pokemon.get('maximumChargedSlots', 2)
+    if type(maximum) is not int or maximum not in (1, 2):
+        raise ValueError('Unsupported maximumChargedSlots')
+    singles = ((m,) for m in charged) if include_one or maximum == 1 or len(charged) == 1 else ()
+    pairs = combinations(charged, 2) if maximum == 2 else ()
+    return merge(singles, pairs)
+
+
+def slot_count(pokemon):
+    n = len(set(pokemon['chargedMoves']))
+    return len(set(pokemon['fastMoves'])) * (n + (n * (n - 1) // 2
+        if pokemon.get('maximumChargedSlots', 2) == 2 else 0))
 
 
 @dataclass(frozen=True)
@@ -161,8 +179,18 @@ class Catalog:
                         raise ValueError(f"{pokemon['speciesId']} refers to unknown {move_id}")
 
     @classmethod
-    def pinned(cls, path: Path = _GM_REFERENCE) -> "Catalog":
-        return cls(json.loads(Path(path).read_text(encoding="utf-8")))
+    def pinned(cls, path: Path = _GM_REFERENCE, *, source_only=False) -> "Catalog":
+        """Default battle catalog includes separately reviewed retained options.
+
+        ``source_only=True`` reproduces the exact upstream feed for source
+        monitoring and historical review; it is not the complete battle pool.
+        Custom source paths stay exact unless callers expand them deliberately.
+        """
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+        if not source_only and Path(path).resolve() == _GM_REFERENCE.resolve():
+            from .battle_catalog import expand_battle_catalog
+            raw = expand_battle_catalog(raw)
+        return cls(raw)
 
     def snapshot(self) -> "Catalog":
         """Detach a run's source and lookup indexes from the caller's mutable data."""
@@ -183,14 +211,11 @@ class Catalog:
         # Special mechanic attacks are not ordinary selectable charged slots.
         # They are exposed distinctly and require state-dependent legality.
         # Single-move sets are informational; a fully built PvP Pokémon normally uses two.
-        charged_pairs = (list(combinations(charged, 2)) if len(charged) >= 2
-                         else [(charged[0],)] if charged else [])
+        charged_pairs = list(charged_slot_combinations(p, include_one=include_one_charge_variants))
         # A Pokémon can legally have only its first Charged Attack unlocked,
         # even if additional attacks are source-declared. The default keeps
         # historical two-slot move-set counts stable, while the unranked
         # source census enumerates both one-slot and two-slot alternatives.
-        if include_one_charge_variants and len(charged) >= 2:
-            charged_pairs = [(move,) for move in charged] + charged_pairs
         return tuple(
             MoveSet(species_id, f, pair,
                     tuple(m for m in (f, *pair) if m in elite),

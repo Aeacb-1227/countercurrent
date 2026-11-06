@@ -1,3 +1,16 @@
+# November 5: historically retained equipment coverage
+
+The default battle catalog now supplements the intact upstream pin with Return,
+Frustration, 535 separate purified identities (including Mega/Primal routes),
+retained Incarnate signature moves and the reviewed Sableye/Chandelure update.
+Spewpa, Cosmog and Cosmoem receive independently cited release overrides.
+Smeargle enters with one Charged Attack; fictional two-charge combinations are
+excluded. See [implementation and remaining evidence](docs/HISTORICAL_BATTLE_COVERAGE_2026-11-05.md).
+The new `Battle form coverage` workflow enumerates/classifies every actual
+equipment profile and exercises every modelable entry in all eight rulesets.
+Historical acquisition constraints remain explicitly unverified. Preserve the
+new complete battle catalog and raw `source_only=True` audit distinction.
+
 # November 5: exact moveset facts feed joint complete-team search
 
 Read [the implementation checkpoint](docs/LOADOUT_ATLAS_2026-11-05.md). The persistent
