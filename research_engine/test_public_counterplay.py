@@ -271,6 +271,36 @@ class PublicCounterplayTests(unittest.TestCase):
         self.assertFalse(any("public_fast_completion_" in label
                              for label, _ in finished))
 
+    def test_fast_completion_after_our_charge_matches_native_scheduler(self):
+        # This is an internal consistency check for ordinary 2026-style
+        # charged-before-fast resolution, not a video-observed timing proof.
+        our_policy = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
+        their_policy = Policy("preserve", "cheap", "throw_ready", "stay", False, "b")
+
+        def team(prefix, fast, move, energy, *, hp=120, types=("steel",)):
+            return SideState(tuple(Member(
+                Combatant(f"{prefix}{i}", types, 110, 130, 120,
+                          hp if i == 0 else 120, energy if i == 0 else 0),
+                fast, (move,)) for i in range(3)))
+
+        ours = team("a", WEAK_FAST, OWN_BAIT, 40, hp=65)
+        foe = team("b", FOE_FAST, FOE_BAIT, 0, hp=100,
+                   types=("normal",))
+        native = run_battle(ours, foe, our_policy, their_policy,
+                            max_turns=1)
+        self.assertEqual(native.a.members[0].combatant.energy, 5)
+        self.assertEqual(native.b.members[0].combatant.energy, 20)
+        self.assertLess(native.a.members[0].combatant.hp, 65)
+        self.assertLess(native.b.members[0].combatant.hp, 100)
+
+        stronger = team("a", WEAK_FAST, replace(OWN_NUKE, power=500),
+                        80, hp=65)
+        canceled = run_battle(stronger, foe, our_policy, their_policy,
+                              max_turns=1)
+        self.assertEqual(canceled.b.members[0].combatant.hp, 0)
+        self.assertEqual(canceled.b.members[0].combatant.energy, 0)
+        self.assertEqual(canceled.a.members[0].combatant.hp, 65)
+
     def test_stage_effect_from_cmp_winner_alters_losers_damage(self):
         debuff = replace(OWN_BAIT, buff_apply_chance=1.,
                          buff_target="opponent", buffs_opponent=(-2, 0))
