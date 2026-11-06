@@ -5,7 +5,7 @@ import unittest
 
 from battle_state_core import Combatant, Move
 from observable_policy import OwnMember, PolicyView
-from ordinary_team_battle import Member, SideState, _shield, run_battle
+from ordinary_team_battle import Member, SideState, _policy_view, _shield, run_battle
 from public_battle_history import PublicHistory
 from public_combat import PublicCombatOptions
 from public_counterplay import (PublicCounterplayContext, analyze_public_counterplay,
@@ -162,6 +162,58 @@ class PublicCounterplayTests(unittest.TestCase):
         self.assertTrue(
             any("opponent_charge_BENCH_CHARGE" in label
                 for label, _ in opponent.enemy_replies(projected, "waiting")))
+
+    def test_public_view_exposes_only_previously_seen_sources_not_actual_hidden_species(self):
+        known = revealed_bench_view(remaining=3)
+        self_team = SideState(tuple(
+            Member(m.combatant, m.fast, m.charged) for m in known.own))
+        active = Member(Combatant("foe0", ("normal",), 110, 115, 100, 100),
+                        FOE_FAST, (FOE_BAIT, FOE_NUKE))
+        hidden_a = Member(Combatant("secretA", ("grass",), 180, 110, 100, 100),
+                          FOE_FAST, (FOE_BAIT,))
+        hidden_b = Member(Combatant("secretB", ("water",), 90, 160, 100, 100),
+                          FOE_FAST, (FOE_NUKE,))
+        bench = Member(Combatant("foe1", ("electric",), 130, 110, 100, 100),
+                       BENCH_FAST, (BENCH_CHARGE,))
+        other_a = SideState((active, bench, hidden_a))
+        other_b = SideState((active, bench, hidden_b))
+        public_source = {
+            "foe0": PUBLIC, "foe1": BENCH_SOURCE,
+            "secretA": replace(PUBLIC, species_id="secretA"),
+            "secretB": replace(PUBLIC, species_id="secretB")}
+        va = _policy_view(
+            self_team, other_a, public_opponent=known.public_opponent,
+            public_combat=public_source)
+        vb = _policy_view(
+            self_team, other_b, public_opponent=known.public_opponent,
+            public_combat=public_source)
+        self.assertEqual(va, vb)
+        self.assertEqual(
+            tuple(m.species_id if m else None
+                  for m in va.opponent_revealed_combat_options),
+            ("foe1", "foe0"))
+        self.assertEqual(va.opponent_revealed_combat_options,
+                         (BENCH_SOURCE, PUBLIC))
+        # No content in this public decision may depend on the secret
+        # identity, energy, equipped charged moves or actual opponent IVs.
+        self.assertEqual(analyze_public_counterplay(va),
+                         analyze_public_counterplay(vb))
+
+    def test_known_counter_switch_worsens_switch_projection_for_bad_alignment(self):
+        ready = revealed_bench_view(remaining=2)
+        locked = revealed_bench_view(
+            remaining=2, last_switch_turn=90, snapshot_turn=91)
+        ctx_ready = PublicCounterplayContext.from_view(ready)
+        ctx_locked = PublicCounterplayContext.from_view(locked)
+        action = ("switch", None, 1)
+        ready_worst, ready_value = ctx_ready.worst_continuation(
+            ctx_ready.initial(), action, 1, [0])
+        locked_worst, locked_value = ctx_locked.worst_continuation(
+            ctx_locked.initial(), action, 1, [0])
+        self.assertLessEqual(ready_value, locked_value + 1e-9)
+        self.assertIn("publicly_branched", ctx_ready.opponent_switch_status)
+        self.assertEqual(ctx_locked.opponent_switch_status,
+                         "opponent_switch_unavailable_in_public_window")
 
     def test_revealed_bench_source_is_not_unknown_backline_oracle(self):
         v = revealed_bench_view(remaining=3)
