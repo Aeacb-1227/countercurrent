@@ -11,6 +11,17 @@ from random import Random
 from typing import Callable, Optional
 
 if __package__:
+    from .elapsed_clock import (
+        ElapsedClockModel, SWITCH_COOLDOWN_MS, advance_switch_clock,
+        projected_switch_turns,
+    )
+else:
+    from elapsed_clock import (
+        ElapsedClockModel, SWITCH_COOLDOWN_MS, advance_switch_clock,
+        projected_switch_turns,
+    )
+
+if __package__:
     from .execution_inputs import ExecutionInputs, ExecutionProfile
 else:
     from execution_inputs import ExecutionInputs, ExecutionProfile
@@ -108,6 +119,10 @@ class SideState:
     switch_clock: int = 0
     pending_fast: int = 0
     swaps_used: int = 0
+    # None means the legacy half-second-turn proxy, not a measured clock.
+    # In real-time sensitivity mode this authoritative duration is tracked
+    # independently; switch_clock remains a backwards-compatible projection.
+    switch_remaining_ms: int | None = None
 
     def __post_init__(self):
         if (type(self.members) is not tuple or len(self.members) != 3 or
@@ -118,6 +133,16 @@ class SideState:
         if any(type(n) is not int or n < 0 for n in
                (self.pending_fast, self.switch_clock, self.swaps_used)):
             raise ValueError("pending fast, switch clock and swap count must be nonnegative integers")
+        if self.switch_remaining_ms is not None:
+            if type(self.switch_remaining_ms) is not int or self.switch_remaining_ms < 0:
+                raise ValueError("Real-time switch cooldown requires nonnegative integer milliseconds")
+            if self.switch_clock != projected_switch_turns(self.switch_remaining_ms):
+                raise ValueError("Real-time switch cooldown conflicts with projected turn clock")
+
+    @property
+    def switch_ready(self) -> bool:
+        return (self.switch_remaining_ms == 0 if self.switch_remaining_ms is not None
+                else self.switch_clock == 0)
 
     @property
     def current(self) -> Member:
@@ -140,7 +165,7 @@ class SideState:
     def swap(self, target: int, *, forced: bool = False) -> "SideState":
         if target == self.active or target not in self.remaining:
             raise ValueError("swap target unavailable")
-        if not forced and self.switch_clock:
+        if not forced and not self.switch_ready:
             raise ValueError("switch clock not ready")
         old = self.current.combatant
         special = self.current.special_state
@@ -160,11 +185,24 @@ class SideState:
             state = state.replace_member(replace(state.current, special_state=AegislashState()))
         return replace(state, active=target, pending_fast=0,
                        switch_clock=self.switch_clock if forced else 90,
+                       switch_remaining_ms=(self.switch_remaining_ms if forced else
+                                            SWITCH_COOLDOWN_MS
+                                            if self.switch_remaining_ms is not None else None),
                        swaps_used=self.swaps_used + (0 if forced else 1))
 
-    def tick(self) -> "SideState":
-        return replace(self, switch_clock=max(0, self.switch_clock - 1),
-                       pending_fast=max(0, self.pending_fast - 1))
+    def tick(self, *, elapsed_ms: int | None = None) -> "SideState":
+        """Advance one PvP action turn, with optional independent real elapsed time."""
+        pending = max(0, self.pending_fast - 1)
+        if self.switch_remaining_ms is None:
+            if elapsed_ms is not None:
+                raise ValueError("Real-time elapsed_ms requires an initialized real-time clock")
+            return replace(self, switch_clock=max(0, self.switch_clock - 1),
+                           pending_fast=pending)
+        if type(elapsed_ms) is not int or elapsed_ms < 0:
+            raise ValueError("Real-time elapsed_ms must be nonnegative integer milliseconds")
+        remaining = advance_switch_clock(self.switch_remaining_ms, elapsed_ms)
+        return replace(self, switch_clock=projected_switch_turns(remaining),
+                       switch_remaining_ms=remaining, pending_fast=pending)
 
 
 @dataclass(frozen=True)
@@ -177,6 +215,8 @@ class BattleRecord:
     events: tuple[str, ...]
     oracle_assumptions: tuple[str, ...] = ()
     mechanics_parity_status: str = "experimental_not_independently_replay_validated"
+    switch_timing_basis: str = "legacy_half_second_turn_proxy_unverified"
+    elapsed_real_ms: int | None = None
 
     @property
     def eligible_for_strategic_ranking(self) -> bool:
@@ -357,7 +397,7 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
                       other_policy: Policy, turns: int, view: PolicyView | None = None,
                       other_charge_allowlists: tuple[tuple[str, ...], ...] | None = None) -> Optional[int]:
     options = [i for i in side.remaining if i != side.active]
-    if not options or side.switch_clock:
+    if not options or not side.switch_ready:
         return None
     if policy.switch == "revealed_matchup":
         if view is None:
@@ -384,7 +424,7 @@ def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | Non
     fainted, or a Fast Attack remains pending. The latter is conservative
     until fast-leak/post-charge alignment is independently replay-verified.
     """
-    if (policy.switch not in {"after_charge_first", "revealed_matchup"} or side.switch_clock != 0
+    if (policy.switch not in {"after_charge_first", "revealed_matchup"} or not side.switch_ready
             or side.pending_fast or side.current.combatant.hp <= 0):
         return side, None
     eligible = [i for i in side.remaining if i != side.active]
