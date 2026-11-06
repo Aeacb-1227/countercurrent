@@ -77,6 +77,25 @@ class PublicCounterplayTests(unittest.TestCase):
         self.assertTrue(event["opponent_intent_hidden"])
         self.assertEqual(len(event["candidate_worst_responses"]), 5)
 
+    def test_public_credible_charge_can_interrupt_unearned_fast(self):
+        base = view(energy=40, own_energy=0)
+        context = PublicCounterplayContext.from_view(base)
+        state = context.initial()
+        # A source-wide 60-energy nuke is not a legal reply to 40 energy.
+        self.assertEqual([m.move_id for m in context.charge
+                          if m.energy_cost <= state.foe_energy_upper], ["OP_BAIT"])
+        branches = context.branch(state, ("fast", None, None))
+        delayed = [p for label, p in branches
+                   if label.startswith("possible_charge_before_fast_completion")]
+        self.assertTrue(delayed)
+        self.assertTrue(all(p.energy[state.active] == state.energy[state.active]
+                            for p in delayed))
+        self.assertEqual(
+            {m.move_id for m in PublicCounterplayContext.from_view(
+                view(energy=60)).charge},
+            {"OP_BAIT", "OP_NUKE"},
+        )
+
     def test_switch_clock_gate_and_bench_are_real_own_resources(self):
         locked = analyze_public_counterplay(view(switch_ready=False))
         self.assertFalse(any(c.action == "switch" for c in locked.candidates))
