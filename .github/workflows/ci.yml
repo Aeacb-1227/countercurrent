@@ -4,7 +4,7 @@ on:
   pull_request:
   workflow_dispatch:
 jobs:
-  unit:
+  owner-team-screen:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,6 +13,13 @@ jobs:
           python-version: '3.12'
       - name: Run owner team top-30 1v1 screen
         run: python scripts/owner_team_top30_screen.py
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Run source-monitor tests
         run: python -m unittest discover -s tests -v
       - name: Run migrated mechanical tests
