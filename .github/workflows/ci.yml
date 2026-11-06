@@ -13,6 +13,8 @@ jobs:
           python-version: '3.12'
       - name: Run owner team top-30 1v1 screen
         run: python scripts/owner_team_top30_screen.py
+      - name: Run owner screen regression tests
+        run: python -m unittest discover -s tests -p 'test_owner_team_top30_screen.py' -v
   unit:
     runs-on: ubuntu-latest
     steps:
