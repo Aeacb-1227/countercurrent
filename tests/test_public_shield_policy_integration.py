@@ -31,7 +31,7 @@ OPPONENT = [
 def request():
     return {
         "mode": "review",
-        "format_id": "great-synthetic-public-shield",
+        "format_id": "Mega Great public shield hypothesis",
         "ruleset_id": "mega_great_1500_v1",
         "team": TEAM,
         "max_candidates": 1,
