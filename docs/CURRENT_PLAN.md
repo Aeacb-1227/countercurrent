@@ -88,6 +88,15 @@ metrics. No strategic-ranking eligibility gate is changed by this plan.
    Treat the 128-cell hypothetical full-team battery as a regression,
    not a measured ladder improvement.
 
+   [The revealed-reserve counter-switch increment](REVEALED_COUNTER_SWITCH_2026-11-06.md)
+   now conditions a voluntary pivot on possible adversarial switches to
+   *already seen* surviving opponent species, with public moves/source
+   stats and conserved HP and energy across the known enemy team.
+   An unknown surviving third member or missing known source keeps
+   optimistic pivots excluded; opponent timing/reaction and all unknown
+   backline continuations remain unverified. Do not equate this bounded
+   two-window search with expert full-tree team play.
+
 3. **Contextual roles and joint equipment search.** Measure what an exact kit
    contributes to a trio under paired opponent/state conditions. Changing a move
    must reopen partner equipment, team order and policies unless explicitly
