@@ -32,7 +32,8 @@ class StrategyIntelligenceTests(unittest.TestCase):
         self.assertEqual(kb["schema_version"],SCHEMA_VERSION)
         ids={row["id"] for row in kb["strategies"]}
         self.assertTrue({"charge_timing","bait_nuke","automatic_bait",
-                         "post_charge_swap","blind_default_moveset","abb_lure"} <= ids)
+                         "post_charge_swap","blind_default_moveset","abb_lure",
+                         "shield_piercing_debuff_value","self_debuff_and_switch_reset"} <= ids)
         self.assertFalse(kb["uses_private_battles"])
         self.assertFalse(kb["validated_high_elo_win_rates"])
         for rule in kb["strategies"]:
