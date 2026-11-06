@@ -1,6 +1,7 @@
 """Bounded, observable-information opponent-response counterplay research.
 
-Two decision windows; NOT full Pokemon GO game-tree search, human play-rate
+Two decision windows with public CMP order branches; NOT full Pokemon GO
+game-tree search, human play-rate
 calibration, or exact 2026 simultaneous-action parity. Every opponent charge
 is selected from public source options + publicly possible energy, never the
 queued hidden move/equipment/IV/bench. All three *own* members contribute to
@@ -90,6 +91,8 @@ class CounterplayPlan:
             "opponent_intent_hidden": True,
             "human_probabilities_used": False,
             "stage_effects": "enumerated_possible_outcomes_without_probabilities",
+            "same_turn_cmp": "public_attack_bounds_both_orders_if_uncertain",
+            "queued_charge_energy": "spent_only_if_move_fires",
             "utility_basis": "declared_synthetic_resource_weights_not_win_rate",
         }, sort_keys=True, separators=(",", ":"))
 
@@ -241,6 +244,71 @@ class PublicCounterplayContext:
                           if i != pos.active and hp > 0)
         return tuple(result)
 
+    def cmp_orders(self, pos):
+        """Possible *unmodified Attack* priorities from public source ranges.
+
+        Equal Attack is randomly ordered; source ranges spanning our actual
+        Attack cannot be collapsed to the unknown opponent's actual IVs.
+        Neither attack-stage buffs nor Shadow damage bonuses alter CMP.
+        """
+        own_attack = self.view.own[pos.active].combatant.attack
+        low, high = self.options.attack_range
+        if own_attack > high:
+            return ("own_first",)
+        if own_attack < low:
+            return ("opponent_first",)
+        return ("own_first", "opponent_first")
+
+    def own_charge_outcomes(self, pos, move, opponent_shields):
+        """Spend energy only if our queued Charged Attack actually fires."""
+        energy = list(pos.energy)
+        energy[pos.active] -= move.energy_cost
+        damage = 1 if opponent_shields else self.outgoing_damage(pos, move)
+        projected = replace(
+            pos, energy=tuple(energy),
+            foe_hp=max(0, pos.foe_hp - damage),
+            foe_shields=pos.foe_shields - int(opponent_shields))
+        return self.effect_options(projected, move, own_attacking=True)
+
+    def opponent_charge_outcomes(self, pos, move, own_shields):
+        """Apply the foe's charged attack before any later queued hit."""
+        after = self.after_opponent_move(pos, move, own_shields)
+        return self.effect_options(after, move, own_attacking=False)
+
+    def simultaneous_charge_outcomes(self, pos, own_move, foe_move,
+                                     foe_shield, own_shield, cmp_order):
+        """One source-possible simultaneous-Charged-Attack resolution branch.
+
+        The losing CMP throw is cancelled without energy consumption if its
+        actor faints to the first throw. Both possible effect outcomes stay
+        explicit and effects on a shielded hit still apply.
+        """
+        label = (
+            f"simultaneous_cmp_{cmp_order}:foe_move_{foe_move.move_id}:"
+            f"foe_shield{int(foe_shield)}:own_shield{int(own_shield)}")
+        results = []
+        if cmp_order == "own_first":
+            for own_effect, first in self.own_charge_outcomes(
+                    pos, own_move, foe_shield):
+                if first.foe_hp == 0:
+                    results.append((label + ":" + own_effect +
+                                    ":foe_charge_canceled_by_ko", first))
+                    continue
+                for foe_effect, final in self.opponent_charge_outcomes(
+                        first, foe_move, own_shield):
+                    results.append((label + ":" + own_effect + ":" + foe_effect, final))
+        else:
+            for foe_effect, first in self.opponent_charge_outcomes(
+                    pos, foe_move, own_shield):
+                if first.hp[first.active] == 0:
+                    results.append((label + ":" + foe_effect +
+                                    ":own_charge_canceled_by_ko", first))
+                    continue
+                for own_effect, final in self.own_charge_outcomes(
+                        first, own_move, foe_shield):
+                    results.append((label + ":" + foe_effect + ":" + own_effect, final))
+        return tuple(results)
+
     def own_step(self, pos, action):
         kind, move, target = action
         if kind == "replace":
@@ -262,8 +330,9 @@ class PublicCounterplayContext:
             return replace(pos, energy=tuple(energy),
                            foe_hp=max(0, pos.foe_hp - damage)), "waiting"
         if kind == "charge":
-            energy[pos.active] -= move.energy_cost
-            return replace(pos, energy=tuple(energy)), "charged"
+            # The opponent may win CMP and KO before this move is fired.
+            # Energy must not be charged to an action that never resolves.
+            return pos, "charged"
         raise ValueError("unknown bounded action")
 
     def after_opponent_move(self, pos, move, shield):
@@ -280,16 +349,42 @@ class PublicCounterplayContext:
         if pos.foe_hp == 0:
             return (("enemy_active_fainted_next_identity_unknown", pos),)
         if mode == "charged":
-            replies = [(f"opponent_calls_{own_move.move_id}", replace(
-                pos, foe_hp=max(0, pos.foe_hp - self.outgoing_damage(pos, own_move))))]
-            if pos.foe_shields:
-                replies.append((f"opponent_shields_{own_move.move_id}", replace(
-                    pos, foe_shields=pos.foe_shields - 1,
-                    foe_hp=max(0, pos.foe_hp - 1))))
-            return tuple((label + ":" + effect_name, outcome)
-                         for label, projected in replies
-                         for effect_name, outcome in
-                         self.effect_options(projected, own_move, own_attacking=True))
+            # No source-confirmed intent: the opponent can call or shield our
+            # attack *without charging*, OR commit any currently affordable
+            # source-possible charged move on the same turn.
+            opponent_shields = (False, True) if pos.foe_shields else (False,)
+            replies = [
+                ("opponent_not_charging:foe_shield" + str(int(shield)) +
+                 ":" + effect_name, outcome)
+                for shield in opponent_shields
+                for effect_name, outcome in self.own_charge_outcomes(
+                    pos, own_move, shield)]
+            affordable = [move for move in self.charge
+                          if move.energy_cost <= pos.foe_energy_upper]
+            if affordable:
+                # The defender chooses a single shield/call commitment across
+                # all unobserved foe move IDs, their possible stat outcomes,
+                # both foe-shield responses and all public CMP orders.
+                # Choosing a different shield after seeing each hidden move
+                # would secretly create an impossible opponent-move oracle.
+                commitments = {}
+                for shielding in (False, True) if pos.own_shields else (False,):
+                    branches = [
+                        outcome
+                        for foe_move in affordable
+                        for foe_shield in opponent_shields
+                        for order in self.cmp_orders(pos)
+                        for outcome in self.simultaneous_charge_outcomes(
+                            pos, own_move, foe_move, foe_shield, shielding, order)]
+                    commitments[shielding] = branches
+                no_shield_worst = min(self.utility(state)
+                                      for _, state in commitments[False])
+                use_shield = (pos.own_shields > 0 and
+                              min(self.utility(state)
+                                  for _, state in commitments[True]) >
+                              no_shield_worst + EPS)
+                replies.extend(commitments[bool(use_shield)])
+            return tuple(replies)
         # Enemy may continue farming, OR throw any publicly affordable charge.
         result = [(f"opponent_fast_{move.move_id}:" + effect_name, next_pos)
                   for move in self.fast
