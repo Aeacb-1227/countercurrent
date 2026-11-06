@@ -239,7 +239,19 @@ def analyze_complete_team_strategy(catalog, team):
         fast = Move.from_gm(catalog.moves[build.fast_move])
         charges = [Move.from_gm(catalog.moves[mid]) for mid in build.charged_moves]
         if not fast.is_fast or not all(c.is_charged for c in charges):
-            raise ValueError("Source attacks do not match Fast and Charged slots")
+            # Some valid source-declared/experimental slots have no ordinary
+            # energy route. Never delete the candidate or invent turn counts.
+            members.append({"slot":slot, "species_id":sid, "fast_move":fast.move_id,
+                            "status":"unsupported_ordinary_energy_route",
+                            "fast_turns":fast.turns, "fast_energy_gain":fast.energy_gain,
+                            "charged_moves":[{"move_id":c.move_id, "energy_cost":c.energy_cost,
+                                              "timing_windows_by_opposing_fast_duration":None}
+                                             for c in charges],
+                            "potential_bait_pairs":[],
+                            "unsupported_reason":"no ordinary positive Fast energy and Charged cost route",
+                            "special_form_or_extra_attack":bool(species.get("formChange") or species.get("extraChargedMoves") or species.get("nativeStatBuffs")),
+                            "conditional_damage_requires_opponent_types_stats":True})
+            continue
         moves = []
         for c in charges:
             windows = {str(d): charge_timing_windows(fast.turns, fast.energy_gain, c.energy_cost, d)
@@ -268,7 +280,9 @@ def analyze_complete_team_strategy(catalog, team):
                         "special_form_or_extra_attack":bool(species.get("formChange") or species.get("extraChargedMoves") or species.get("nativeStatBuffs")),
                         "conditional_damage_requires_opponent_types_stats":True})
     return {"schema_version":SCHEMA_VERSION,
-            "status":"whole_team_source_strategy_diagnostics_unranked",
+            "status":("whole_team_source_strategy_diagnostics_partial_unknown"
+                      if any(m.get("status") == "unsupported_ordinary_energy_route" for m in members)
+                      else "whole_team_source_strategy_diagnostics_unranked"),
             "members":members,
             "team_order":[m["species_id"] for m in members],
             "whole_team_stress_cases":[
