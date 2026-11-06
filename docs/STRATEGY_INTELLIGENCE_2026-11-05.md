@@ -32,6 +32,21 @@ The product remains **joint full-team search**: species/forms, each exact fast a
 - [PvPoke's complete team guide](https://pvpoke.com/articles/strategy/ultimate-guide-to-team-building/) stresses core complements, pivot safety, shield/bait consistency and alternative energy states. It explicitly warns that default zero-energy simulations miss different switch and energy positions.
 - [PvPoke's tournament strategy guide](https://pvpoke.com/articles/strategy/tournament-guide/) explains safe-switch counterplay, ABB lures and how bench pressure in S6P3 differs from blind GBL. ABB is **not inherently bad**; it is bad when the predicted counter does not get trapped or when the opponent has redundant answers.
 
+### November 6 public credible-threat policy increment
+
+The first deliberately bounded shield rule is implemented in
+[PUBLIC_NUKE_SHIELD_2026-11-06.md](PUBLIC_NUKE_SHIELD_2026-11-06.md).
+It checks publicly possible energy and source-wide lethal Charged Attacks
+against own exact HP; it will not "fear" a nuke that the opponent cannot yet
+afford. It uses no hidden actual thrown move. Unlike `protect`, it may call
+an early nonlethal throw; unlike oracle `lethal`, it cannot know which charge
+the opponent selected. Missing contradictory evidence conservatively shields.
+It remains vulnerable to late cheap baits, public source superset uncertainty,
+status/debuff and teamwide endgame consequences; no human probabilities,
+best-response equilibrium or live win-rate calibration is claimed. Compare
+the new policy against existing `protect`/`preserve` in *entire 3v3*
+batteries and preserve frozen holdouts.
+
 ### Practical strategy register — conditional rather than universal
 
 | Strategy | Use it when | Failure to model / poor habit |
