@@ -8,6 +8,7 @@ on:
       - research_engine/ordinary_team_battle.py
       - research_engine/scenario_policy_battery.py
       - countercurrent/experiments.py
+      - tests/test_public_shield_policy_integration.py
       - .github/workflows/public-shield-regression.yml
   workflow_dispatch:
 jobs:
@@ -27,3 +28,5 @@ jobs:
         run: python -m unittest test_public_battle_history test_public_survival -v
       - name: Complete-team experiment and cache invariants
         run: python -m unittest discover -s tests -p 'test_banked_policy_workflows.py' -v
+      - name: Public nuke shield integrated ranking and frozen holdout
+        run: python -m unittest discover -s tests -p 'test_public_shield_policy_integration.py' -v
