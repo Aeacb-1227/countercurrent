@@ -68,6 +68,21 @@ batteries, preserve negative outcomes and freeze holdout. The future
 best-response search must incorporate non-KO debuffs, partner energy/HP,
 switch-clock availability and opponent bait choices.
 
+### Conditional teamwide reserve calls, including BOTH shields
+
+[The November 6 reserve-shield checkpoint](docs/TEAMWIDE_SHIELD_RESERVE_2026-11-06.md)
+introduces `team_reserve_pressure` and `team_reserve_bank`. Unlike a last-shield
+heuristic, these can **call a credible possible KO with two shields still
+available** if a strictly healthier reserve has demonstrably better currently
+visible matchup pressure/resistance and survives the public source's upper
+charge-plus-fast bound. The active must have no ready charge, the opposing
+Fast Attack must have been observed, and possible charged stage effects keep
+the conservative shield. Both options are hypothesis-only complete-team policy
+alternatives. A saved two-shield call is not a proven optimal endgame;
+the unseen backline, counter-switch, continuation and human behavior remain
+unmodeled. Do not silently replace the original `public_threat` baseline or
+report synthetic results as ladder percentages.
+
 ### Permanent competitive strategy contract
 
 Read [the sourced strategy library](docs/STRATEGY_INTELLIGENCE_2026-11-05.md) before proposing a competitive lineup, even when a chat has no prior strategy context. It distinguishes mechanics established by Niantic, elite-competitor analysis, dated community anecdotes, and not-yet-calibrated hypotheses. The corresponding `countercurrent/strategy_intelligence.py` code is connected to each complete team through `team_characteristics.strategic_playbook`. These facts are a **diagnostic foundation, never a fabricated win-rate bonus**.

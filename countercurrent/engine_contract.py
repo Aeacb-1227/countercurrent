@@ -90,6 +90,13 @@ def capabilities(catalog):
                 "source_wide_lethal_attack_and_public_energy_bound": True,
                 "teamwide_optimal_shield_decision": False,
                 "human_shield_probability_calibrated": False},
+            "optional_public_team_reserve_shield_policies": {
+                "policy_ids": ["team_reserve_pressure", "team_reserve_bank"],
+                "can_preserve_both_shields_on_credible_lethal": True,
+                "only_own_team_and_public_opponent_active_used": True,
+                "conservative_bench_survival_and_fast_pressure_gates": True,
+                "teamwide_optimal_shield_decision": False,
+                "human_shield_probability_calibrated": False},
             "optional_public_information_coverage_banking_policies": True,
             "public_survival_forecast": {
                 "available": True,

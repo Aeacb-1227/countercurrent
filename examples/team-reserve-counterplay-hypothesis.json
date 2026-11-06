@@ -1,0 +1,173 @@
+{
+  "mode": "review",
+  "format_id": "Great full-team shield reserve sensitivity hypothesis",
+  "ruleset_id": "ordinary_great_1500_v1",
+  "team": [
+    {
+      "species_id": "quagsire",
+      "fast_move": "MUD_SHOT",
+      "charged_moves": [
+        "MUD_BOMB",
+        "STONE_EDGE"
+      ]
+    },
+    {
+      "species_id": "melmetal",
+      "fast_move": "THUNDER_SHOCK",
+      "charged_moves": [
+        "ROCK_SLIDE",
+        "SUPER_POWER"
+      ]
+    },
+    {
+      "species_id": "altaria",
+      "fast_move": "DRAGON_BREATH",
+      "charged_moves": [
+        "SKY_ATTACK",
+        "DRAGON_PULSE"
+      ]
+    }
+  ],
+  "alternatives": [],
+  "max_candidates": 1,
+  "scenarios": [
+    {
+      "id": "source-declared-neutral-hypothesis",
+      "basis": "hypothesis",
+      "team": [
+        {
+          "species_id": "melmetal",
+          "fast_move": "THUNDER_SHOCK",
+          "charged_moves": [
+            "DOUBLE_IRON_BASH",
+            "DYNAMIC_PUNCH"
+          ]
+        },
+        {
+          "species_id": "clodsire",
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "STONE_EDGE"
+          ]
+        },
+        {
+          "species_id": "tinkaton",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "GIGATON_HAMMER",
+            "BULLDOZE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fairy_steel_water_tinkaton_corviknight_feraligatr",
+      "basis": "adversarial",
+      "team": [
+        {
+          "species_id": "tinkaton",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "GIGATON_HAMMER",
+            "BULLDOZE"
+          ]
+        },
+        {
+          "species_id": "corviknight",
+          "fast_move": "SAND_ATTACK",
+          "charged_moves": [
+            "SKY_ATTACK",
+            "PAYBACK"
+          ]
+        },
+        {
+          "species_id": "feraligatr",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "HYDRO_CANNON",
+            "CRUNCH"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fire_ghost_dark_talonflame_jellicent_mandibuzz",
+      "basis": "adversarial",
+      "team": [
+        {
+          "species_id": "talonflame",
+          "fast_move": "INCINERATE",
+          "charged_moves": [
+            "FLY",
+            "FLAME_CHARGE"
+          ]
+        },
+        {
+          "species_id": "jellicent",
+          "fast_move": "HEX",
+          "charged_moves": [
+            "SURF",
+            "SHADOW_BALL"
+          ]
+        },
+        {
+          "species_id": "mandibuzz",
+          "fast_move": "SNARL",
+          "charged_moves": [
+            "FOUL_PLAY",
+            "AERIAL_ACE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "water_rock_grass_feraligatr_dunsparce_whimsicott",
+      "basis": "hypothesis",
+      "team": [
+        {
+          "species_id": "feraligatr",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "HYDRO_CANNON",
+            "CRUNCH"
+          ]
+        },
+        {
+          "species_id": "dunsparce",
+          "fast_move": "ROLLOUT",
+          "charged_moves": [
+            "DRILL_RUN",
+            "ROCK_SLIDE"
+          ]
+        },
+        {
+          "species_id": "whimsicott",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "GRASS_KNOT",
+            "MOONBLAST"
+          ]
+        }
+      ]
+    }
+  ],
+  "own_policies": [
+    "team_reserve_pressure",
+    "team_reserve_bank",
+    "public_threat_pressure",
+    "public_threat_bank",
+    "protect_cheap",
+    "preserve_expensive"
+  ],
+  "opponent_policies": [
+    "public_threat_pressure",
+    "protect_cheap",
+    "preserve_expensive"
+  ],
+  "seeds": [
+    0
+  ],
+  "max_turns": 900,
+  "max_battles": 200
+}

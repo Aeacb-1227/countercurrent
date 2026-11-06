@@ -1,14 +1,17 @@
 name: Public shield threat focused regression
 on:
   push:
-    branches: [feature/public-nuke-shield-20261106]
+    branches: [feature/public-nuke-shield-20261106, feature/teamwide-shield-reserve-20261106]
     paths:
       - research_engine/public_shield_threat.py
+      - research_engine/public_team_shield.py
+      - research_engine/test_team_shield_reserve.py
       - research_engine/test_public_shield_threat.py
       - research_engine/ordinary_team_battle.py
       - research_engine/scenario_policy_battery.py
       - countercurrent/experiments.py
       - examples/public-shield-counterplay-hypothesis.json
+      - examples/team-reserve-counterplay-hypothesis.json
       - tests/test_public_shield_policy_integration.py
       - .github/workflows/public-shield-regression.yml
   workflow_dispatch:
@@ -24,6 +27,9 @@ jobs:
       - name: Public-only opponent shield tactics
         working-directory: research_engine
         run: python -m unittest test_public_shield_threat -v
+      - name: Teamwide shield reserve and two-shield sacrifice invariants
+        working-directory: research_engine
+        run: python -m unittest test_team_shield_reserve -v
       - name: Prior public-history and survival invariants
         working-directory: research_engine
         run: python -m unittest test_public_battle_history test_public_survival -v
@@ -46,4 +52,23 @@ jobs:
           assert p['eligible_for_strategic_ranking'] is False
           assert p['human_behavior_model_used'] is False
           print('24 fully resolved, explicitly hypothetical policy-stress cells')
+          PY
+      - name: Reproduce six-policy two-shield-reserve sensitivity
+        run: python -m countercurrent.run_search --request examples/team-reserve-counterplay-hypothesis.json --output-dir /tmp/team-reserve-demo --db /tmp/team-reserve-demo.sqlite3 --top 1
+      - name: Verify complete hypothetical team reserve battery and ranking disclaimer
+        run: |
+          python - <<'PY'
+          import json
+          p = json.load(open('/tmp/team-reserve-demo/report.json'))
+          assert p['battery_cells'] == 144, p['battery_cells']
+          row = p['results'][0]
+          assert row['total_cells'] == 144
+          assert row['resolved_cells'] == 144, row['unresolved_reasons']
+          assert set(row['policy_results']) == {
+              'team_reserve_pressure', 'team_reserve_bank',
+              'public_threat_pressure', 'public_threat_bank',
+              'protect_cheap', 'preserve_expensive'}
+          assert p['human_behavior_model_used'] is False
+          assert p['eligible_for_strategic_ranking'] is False
+          print('144 resolved, hypothetical, non-certified policy-stress cells')
           PY

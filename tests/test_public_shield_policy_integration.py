@@ -66,6 +66,25 @@ class PublicShieldWorkflowTests(unittest.TestCase):
                 self.assertEqual(one["results"], second["results"])
                 self.assertGreater(cache.hits, 0)
 
+    def test_two_shield_reserve_variants_survive_complete_team_battery(self):
+        raw = request()
+        raw["own_policies"] = [
+            "team_reserve_pressure", "team_reserve_bank", "public_threat_bank"
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            with ExperimentCache(Path(directory) / "reserve.sqlite") as cache:
+                experiment = experiment_request(self.catalog, raw, cache=cache)
+                self.assertEqual(experiment["battery_cells"], 12)
+                self.assertEqual(set(experiment["results"][0]["policy_results"]),
+                                 set(raw["own_policies"]))
+                self.assertEqual(experiment["results"][0]["total_cells"], 12)
+                self.assertFalse(experiment["human_behavior_model_used"])
+                self.assertFalse(experiment["eligible_for_strategic_ranking"])
+                with patch("countercurrent.experiments.battle_cell",
+                           side_effect=AssertionError("expected exact cache replay")):
+                    replay = experiment_request(self.catalog, raw, cache=cache)
+                self.assertEqual(experiment["results"], replay["results"])
+
     def test_frozen_public_threat_policy_is_not_reselected_on_holdout(self):
         raw = request()
         raw["own_policies"] = ["public_threat_bank"]

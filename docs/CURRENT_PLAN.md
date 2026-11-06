@@ -65,7 +65,11 @@ metrics. No strategic-ranking eligibility gate is changed by this plan.
    cannot possibly be ready, while respecting a possible lethal attack once
    enough energy is public. It does not see the hidden charged button. This is
    a conservative uncalibrated shield hypothesis, not a whole-team must-shield
-   solution. Next: develop *paired* nuke/bait/call/bank/pivot responses from
+   solution. A second [bounded team-reserve hypothesis](TEAMWIDE_SHIELD_RESERVE_2026-11-06.md)
+   now tests credible-lethal **calls with both shields unused**, but only where
+   publicly visible active-matchup evidence and surviving own reserves establish
+   strict dominance gates. This is not calibrated or globally optimal.
+   Next: develop *paired* nuke/bait/call/bank/pivot responses from
    observable state, compare teamwide opportunity costs and both clock windows,
    and test adversarial best responses. No guessed shield percentages, hidden
    move intent or automatic pressure bonus.
