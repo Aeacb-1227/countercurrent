@@ -24,3 +24,8 @@ jobs:
         run: python -m unittest test_elapsed_clock -v
       - name: Test experiment request clock profile and cache
         run: python -m unittest discover -s tests -p 'test_elapsed_clock_integration.py' -v
+      - name: Regression check pre-existing battle cache tamper evidence
+        run: python -m unittest discover -s tests -p 'test_battle_result_integrity.py' -v
+      - name: Regression check 2026 turn and swap ordering
+        working-directory: research_engine
+        run: python -m unittest test_2026_turn_order_evidence -v
