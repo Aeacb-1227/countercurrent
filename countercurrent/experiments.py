@@ -837,8 +837,8 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
             key_data = {"dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
                         "pa": pa, "pb": pb, "seed": seed, "tie": tie, "cap": cap,
                         'ruleset_id': ruleset['ruleset_id'],
-                        'elapsed_clock_model': asdict(elapsed_clock_model)
-                        if elapsed_clock_model is not None else None,
+                        **({'elapsed_clock_model': asdict(elapsed_clock_model)}
+                           if elapsed_clock_model is not None else {}),
                         **described["cache"]}
             key = digest(key_data)
             result = cached_battle_result(cache, key, max_turns=cap)
