@@ -31,7 +31,7 @@ def assess_team_reserve_shield(view):
     followed by the observed fast hit, both at conservative upper damage.
 
     This only checks the currently visible opponent. The unseen backline,
-    counter-switch, future throws, team shields and weather of human reactions
+    counter-switch, future throws, team shields and future human responses
     remain unresolved; therefore this rule must be tested as an alternative
     finite policy, never asserted as an optimal sacrifice.
     """
