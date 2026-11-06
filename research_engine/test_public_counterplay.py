@@ -93,8 +93,14 @@ class PublicCounterplayTests(unittest.TestCase):
         # decision. Freezing the initial affordable set omits that threat.
         advanced = context.after_opponent_move(state, FOE_FAST, False)
         self.assertEqual(advanced.foe_energy_upper, 60)
+        narrow = PublicCounterplayContext.from_view(replace(
+            base, opponent_combat_options=replace(PUBLIC, charged=(FOE_NUKE,))))
+        no_nuke = narrow.initial()
+        self.assertFalse(any("opponent_charge_OP_NUKE" in label
+                             for label, _ in narrow.enemy_replies(no_nuke, "waiting")))
+        after_fast = narrow.after_opponent_move(no_nuke, FOE_FAST, False)
         self.assertTrue(any("opponent_charge_OP_NUKE" in label
-                            for label, _ in context.enemy_replies(advanced, "waiting")))
+                            for label, _ in narrow.enemy_replies(after_fast, "waiting")))
         branches = context.branch(state, ("fast", None, None))
         delayed = [p for label, p in branches
                    if label.startswith("possible_charge_before_fast_completion")]
