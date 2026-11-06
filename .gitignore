@@ -9,6 +9,9 @@ dist/
 .DS_Store
 
 # Personal recordings and raw videos must never be committed.
+# Owner battle logs in data/battle_logs/ and opponent-only summaries in
+# data/meta/ are tracked on purpose. Do not add a rule that re-includes
+# videos, consent records, or exact private rosters inside those folders.
 *.mp4
 *.mov
 *.mkv

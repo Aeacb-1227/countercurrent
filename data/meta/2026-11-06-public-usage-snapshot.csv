@@ -1,0 +1,358 @@
+source,league,cup,rating_floor,battles,window_start,window_end,section,pokemon,value,value_kind,trend_pct
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,top_teams,melmetal/mimikyu/altaria,3-4,wl,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,top_cores,melmetal+sableye_mega,4-0,wl,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,top_cores,mimikyu+melmetal,7-7,wl,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,top_cores,mimikyu+florges,3-0,wl,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,top_cores,mimikyu+houndoom,3-0,wl,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,top_cores,melmetal+tinkaton,3-0,wl,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,top_cores,ninetales+quagsire,3-0,wl,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,top_cores,florges+houndoom,3-0,wl,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,top_cores,mimikyu+tinkaton,5-4,wl,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,top_cores,mimikyu+morpeko_full_belly,4-2,wl,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,top_cores,azumarill+morpeko_full_belly,4-2,wl,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,top_cores,mimikyu+quagsire,3-1,wl,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,top_cores,melmetal+altaria,6-10,wl,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,top_cores,altaria+dunsparce,3-1,wl,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,top_cores,melmetal+quagsire,2-0,wl,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,top_cores,mimikyu+sableye_mega,2-0,wl,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,mimikyu,64,count,+51
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,melmetal,48,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,azumarill,42,count,+34
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,cramorant,42,count,-3
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,altaria,42,count,-13
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,clodsire,34,count,+18
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,tinkaton,33,count,+10
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,greninja,30,count,+7
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,morpeko_full_belly,28,count,-27
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,quagsire,26,count,+24
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,charjabug,25,count,+45
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,ninetales,25,count,-51
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,talonflame,24,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,marowak,24,count,-15
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,dunsparce,21,count,-3
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,stunfisk,19,count,-14
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,forretress,18,count,+12
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,jellicent,18,count,-10
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,cradily,18,count,-10
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,umbreon,15,count,+7
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,ninetales_shadow,15,count,+88
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,corviknight,15,count,-46
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,sableye_mega,13,count,-6
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,florges,12,count,+34
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,toxapex,10,count,-19
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,quagsire_shadow,10,count,-59
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,jumpluff,10,count,-59
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,feraligatr,9,count,-10
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,gastrodon,9,count,+34
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,meta,swampert,9,count,+124
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,cramorant,19,count,+5
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,melmetal,18,count,-11
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,altaria,17,count,-29
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,mimikyu,16,count,+50
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,charjabug,12,count,+66
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,cradily,12,count,+33
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,morpeko_full_belly,11,count,-27
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,tinkaton,11,count,+9
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,greninja,11,count,-63
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,quagsire,9,count,+122
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,azumarill,8,count,+100
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,forretress,8,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,talonflame,8,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,clodsire,8,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,stunfisk,6,count,-33
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,marowak,6,count,-33
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,houndoom_shadow,6,count,-33
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,florges,5,count,-20
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,drifblim,5,count,+59
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,ninetales_shadow,5,count,+59
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,corviknight,5,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,jellicent,4,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,sableye_mega,4,count,+100
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,galvantula,4,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,salazzle,4,count,+100
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,seismitoad,4,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,nidoqueen,4,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,feraligatr,4,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,raichu,4,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,lead,wigglytuff,3,count,+33
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,mimikyu,21,count,+33
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,azumarill,20,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,altaria,15,count,+6
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,melmetal,14,count,-14
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,clodsire,13,count,+53
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,cramorant,11,count,+9
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,tinkaton,11,count,+45
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,talonflame,11,count,+9
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,ninetales,11,count,-63
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,quagsire,10,count,-60
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,charjabug,9,count,+33
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,marowak,9,count,-11
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,forretress,8,count,+50
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,greninja,8,count,+100
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,dunsparce,8,count,+100
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,stunfisk,7,count,+14
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,umbreon,6,count,-33
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,florges,6,count,+100
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,morpeko_full_belly,6,count,-33
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,sableye_mega,6,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,feraligatr,5,count,+59
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,?,5,count,+59
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,jellicent,5,count,-20
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,gastrodon,5,count,+59
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,thievul,5,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,sableye,5,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,seismitoad,4,count,+100
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,furret,4,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,blastoise,4,count,+100
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,second,ninetales_shadow,4,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,?,39,count,+23
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,mimikyu,27,count,+62
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,melmetal,16,count,+24
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,azumarill,14,count,+42
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,clodsire,13,count,-7
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,cramorant,12,count,-33
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,ninetales,11,count,-27
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,tinkaton,11,count,-27
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,greninja,11,count,+9
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,morpeko_full_belly,11,count,-27
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,dunsparce,10,count,-60
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,altaria,10,count,-20
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,jellicent,9,count,-11
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,marowak,9,count,-11
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,quagsire,7,count,+14
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,toxapex,6,count,+33
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,ninetales_shadow,6,count,+166
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,umbreon,6,count,+33
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,corviknight,6,count,-33
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,stunfisk,6,count,-33
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,venusaur,5,count,-20
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,diggersby,5,count,+59
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,talonflame,5,count,-20
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,empoleon,5,count,-20
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,hypno,4,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,marowak_shadow,4,count,+100
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,jumpluff,4,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,clefable,4,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,gastrodon,4,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,third,charjabug,4,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,mimikyu,48,count,+50
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,?,44,count,+27
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,azumarill,34,count,+17
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,melmetal,30,count,+6
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,clodsire,26,count,+23
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,altaria,25,count,-4
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,cramorant,23,count,-13
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,tinkaton,22,count,+9
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,ninetales,22,count,-45
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,greninja,19,count,+47
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,dunsparce,18,count,+11
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,marowak,18,count,-11
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,quagsire,17,count,-29
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,morpeko_full_belly,17,count,-29
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,talonflame,16,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,jellicent,14,count,-14
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,charjabug,13,count,+23
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,stunfisk,13,count,-7
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,umbreon,12,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,forretress,10,count,+19
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,ninetales_shadow,10,count,+100
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,corviknight,10,count,-20
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,gastrodon,9,count,+33
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,sableye_mega,9,count,-55
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,toxapex,8,count,
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,florges,7,count,+71
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,empoleon,7,count,-42
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,quagsire_shadow,7,count,-42
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,jumpluff,7,count,-42
+GO Battle Log,great,Mega,0,424,2026-10-12,2026-11-06,backline,venusaur,6,count,+33
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,mimikyu,46,count,+55
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,azumarill,35,count,+2
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,cramorant,33,count,+20
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,melmetal,31,count,+41
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,altaria,29,count,-3
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,clodsire,26,count,-8
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,tinkaton,25,count,-4
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,charjabug,22,count,+44
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,greninja,21,count,-5
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,morpeko_full_belly,21,count,-62
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,dunsparce,19,count,+4
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,quagsire,19,count,+4
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,ninetales,18,count,-33
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,marowak,18,count,-33
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,talonflame,14,count,+42
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,stunfisk,14,count,-14
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,forretress,14,count,+13
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,ninetales_shadow,12,count,+165
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,sableye_mega,12,count,
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,umbreon,12,count,-66
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,cradily,11,count,+8
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,corviknight,11,count,-63
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,florges,10,count,+99
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,jellicent,10,count,+59
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,furret,8,count,
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,swampert,8,count,+49
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,quagsire_shadow,8,count,-50
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,jumpluff,8,count,-50
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,marowak_alolan,7,count,+70
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,meta,wigglytuff,7,count,-43
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,cramorant,16,count,
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,melmetal,15,count,+6
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,altaria,13,count,-38
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,mimikyu,13,count,+53
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,charjabug,11,count,+117
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,tinkaton,7,count,-43
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,morpeko_full_belly,7,count,-43
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,cradily,7,count,+13
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,forretress,6,count,+32
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,quagsire,6,count,+99
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,houndoom_shadow,6,count,-33
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,azumarill,6,count,-33
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,talonflame,6,count,-33
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,clodsire,6,count,
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,stunfisk,5,count,-20
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,greninja,5,count,
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,florges,4,count,+99
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,sableye_mega,4,count,+99
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,marowak,4,count,
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,lead,seismitoad,4,count,
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,top_cores,mimikyu+florges,3-0,wl,
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,top_cores,mimikyu+houndoom,3-0,wl,
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,top_cores,melmetal+sableye_mega,3-0,wl,
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,top_cores,mimikyu+melmetal,6-7,wl,
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,top_cores,azumarill+morpeko_full_belly,4-2,wl,
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,top_cores,altaria+dunsparce,3-1,wl,
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,top_cores,mimikyu+altaria,4-7,wl,
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,top_cores,altaria+melmetal,4-7,wl,
+GO Battle Log,great,Mega,2000,311,2026-10-12,2026-11-06,top_cores,mimikyu+tinkaton,3-4,wl,
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,skeledirge,87,count,-20
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,feraligatr,82,count,-10
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,ampharos,74,count,-6
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,florges,72,count,+40
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,tinkaton,56,count,-27
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,swampert,52,count,-22
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,giratina_altered,51,count,+3
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,corviknight,44,count,+56
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,empoleon,40,count,-8
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,snorlax,33,count,-26
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,zygarde_complete,33,count,+59
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,guzzlord,31,count,-21
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,melmetal,30,count,-32
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,virizion,30,count,-18
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,greninja,28,count,
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,rillaboom,22,count,+29
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,typhlosion,21,count,+35
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,togekiss,20,count,-18
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,feraligatr_shadow,19,count,+28
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,meta,walrein,18,count,+57
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,lead,florges,31,count,+41
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,lead,ampharos,28,count,
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,lead,feraligatr,21,count,-23
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,lead,giratina_altered,17,count,+41
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,lead,tinkaton,17,count,-29
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,lead,melmetal,17,count,-76
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,lead,swampert,16,count,+24
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,lead,skeledirge,16,count,-50
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,lead,corviknight,15,count,+60
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,lead,guzzlord,13,count,-7
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,lead,greninja,10,count,-20
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,lead,toucannon,10,count,+60
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,lead,empoleon,10,count,-60
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,lead,rillaboom,10,count,-20
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,top_cores,tinkaton+snorlax,8-1,wl,
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,top_cores,feraligatr+snorlax,7-1,wl,
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,top_cores,feraligatr+tinkaton,10-7,wl,
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,top_cores,feraligatr+ampharos,8-4,wl,
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,top_cores,feraligatr+skeledirge,8-5,wl,
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,top_cores,feraligatr+melmetal,6-3,wl,
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,top_cores,ampharos+giratina_altered,5-2,wl,
+GO Battle Log,ultra,Mega,0,552,2026-10-08,2026-11-05,top_cores,feraligatr+florges,6-5,wl,
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,meta,zacian_crowned_sword,237,count,+6
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,meta,mewtwo_mega_y,211,count,+5
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,meta,kyogre_primal,123,count,+2
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,meta,yveltal,94,count,+16
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,meta,gyarados_mega,76,count,-41
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,meta,dialga_origin,74,count,+20
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,meta,palkia_origin,70,count,-12
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,meta,ho_oh,57,count,-35
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,meta,zekrom,48,count,+60
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,meta,mewtwo_mega_x,47,count,+29
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,meta,kyurem_white,46,count,-38
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,meta,xerneas,42,count,-3
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,meta,metagross_mega,42,count,-32
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,meta,kyurem_black,41,count,+8
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,meta,lunala,39,count,-27
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,lead,mewtwo_mega_y,98,count,+6
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,lead,zacian_crowned_sword,83,count,
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,lead,kyogre_primal,38,count,-5
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,lead,gyarados_mega,36,count,-44
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,lead,yveltal,35,count,+14
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,lead,dialga_origin,22,count,+45
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,lead,mewtwo_mega_x,21,count,+33
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,lead,metagross_mega,19,count,-15
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,top_cores,zacian_crowned_sword+mewtwo_mega_y,39-63,wl,
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,top_cores,zacian_crowned_sword+kyogre_primal,20-22,wl,
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,top_cores,zacian_crowned_sword+yveltal,16-16,wl,
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,top_cores,mewtwo_mega_y+dialga_origin,13-13,wl,
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,top_cores,yveltal+mewtwo_mega_x,13-11,wl,
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,top_cores,kyogre_primal+yveltal,9-5,wl,
+GO Battle Log,master,Mega,0,604,2026-09-27,2026-11-06,top_cores,kyogre_primal+zekrom,9-6,wl,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Mimikyu,17.5,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Melmetal,15.1,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Altaria,10.0,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Tinkaton,9.9,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Cramorant,9.6,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Azumarill,9.5,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Dunsparce,8.7,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Clodsire,8.3,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Charjabug,7.7,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Morpeko(Full Belly),6.6,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Quagsire,6.6,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Corviknight,6.6,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Sableye(Mega),6.4,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Marowak,5.3,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Ninetales,5.2,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Araquanid,4.6,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Forretress,4.2,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Quagsire(2nd entry as shown),4.2,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Greninja,3.7,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,most_used,Rillaboom,3.7,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,leads,Melmetal,6.1,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,leads,Altaria,4.4,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,leads,Cramorant,4.1,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,leads,Tinkaton,3.6,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,leads,Corviknight,3.2,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,leads,Rillaboom,2.9,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,leads,Thievul,2.7,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,leads,Morpeko(Full Belly),2.6,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,leads,Mimikyu,2.6,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,leads,Azumarill,2.2,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,switches,Dunsparce,7.1,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,switches,Azumarill,7.1,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,switches,Mimikyu,5.5,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,switches,Charjabug,5.1,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,switches,Cramorant,4.0,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,switches,Melmetal,3.5,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,switches,Quagsire,2.7,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,switches,Corviknight,2.7,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,switches,Altaria,2.5,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,switches,Vigoroth,2.4,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,closers,Mimikyu,10.8,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,closers,Melmetal,6.3,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,closers,Clodsire,5.4,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,closers,Tinkaton,5.1,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,closers,Altaria,3.8,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,closers,Morpeko(Full Belly),3.7,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,closers,Sableye(Mega),3.3,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,closers,Dunsparce,2.1,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,closers,Ninetales,2.1,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,closers,Fearow,1.8,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,cores,Altaria+Melmetal,5.7,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,cores,Melmetal+Mimikyu,4.8,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,cores,Mimikyu+Tinkaton,2.5,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,cores,Dunsparce+Melmetal,2.4,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,cores,Altaria+Dunsparce,2.1,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,cores,Melmetal+Sableye(Mega),2.0,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,cores,Azumarill+Clodsire,1.9,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,cores,Dunsparce+Machamp,1.8,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,cores,Clodsire+Mimikyu,1.8,pct,
+BattleFlow,great,Mega,all,316,2026-11-03,2026-11-10,cores,Altaria+Mimikyu,1.8,pct,

@@ -2,6 +2,9 @@
 
 This layer describes *what was observed*, not the population distribution.
 It never infers unrevealed backline, moves, or skill from a team archetype.
+A missing battle date stays missing. The day a note was received is not a
+battle date, and a rating written after a set is not the rating at the
+start of each battle.
 """
 from __future__ import annotations
 from dataclasses import dataclass
@@ -21,7 +24,7 @@ RESULTS = frozenset({"win", "loss", "tie", None})
 class Observation:
     source: str
     battle_id: str
-    observed_date: date
+    observed_date: date | None
     format_id: str
     league: str
     source_kind: str
@@ -30,6 +33,9 @@ class Observation:
     opponent_moves_seen: tuple[tuple[str, str], ...] = ()
     rating: int | None = None
     result: str | None = None
+    reported_date: date | None = None
+    rating_after_set: int | None = None
+    cup_rotation: str = ""
 
     def __post_init__(self):
         if any(not isinstance(value, str) or not value.strip() for value in
@@ -37,10 +43,17 @@ class Observation:
             raise ValueError("Missing observation identity or format")
         if self.source_kind not in KINDS or self.result not in RESULTS:
             raise ValueError("Unsupported source kind or result")
-        if type(self.observed_date) is not date:
-            raise ValueError("observed_date must be a calendar date")
-        if self.rating is not None and (type(self.rating) is not int or not 0 <= self.rating <= 5000):
-            raise ValueError("Invalid or ungrounded rating")
+        if self.observed_date is None and self.reported_date is None:
+            raise ValueError("A battle needs a battle date or the date the note was received")
+        if self.observed_date is not None and type(self.observed_date) is not date:
+            raise ValueError("observed_date must be a calendar date or unknown")
+        if self.reported_date is not None and type(self.reported_date) is not date:
+            raise ValueError("reported_date must be a calendar date or unknown")
+        if type(self.cup_rotation) is not str:
+            raise ValueError("Cup rotation must be text")
+        for label, rating in (("rating", self.rating), ("rating_after_set", self.rating_after_set)):
+            if rating is not None and (type(rating) is not int or not 0 <= rating <= 5000):
+                raise ValueError(f"Invalid or ungrounded {label}")
         if type(self.opponent_backline) is not tuple or len(self.opponent_backline) != 2:
             raise ValueError("Backline must contain a tuple with two entries (use None for unseen)")
         for token in (self.opponent_lead, *self.opponent_backline):
@@ -56,11 +69,21 @@ class Observation:
     def from_json(cls, row: dict) -> "Observation":
         known = {"source", "battle_id", "observed_date", "format_id", "league",
                  "source_kind", "opponent_lead", "opponent_backline",
-                 "opponent_moves_seen", "rating", "result"}
+                 "opponent_moves_seen", "rating", "result", "reported_date",
+                 "rating_after_set", "cup_rotation"}
         if type(row) is not dict or set(row) - known:
             raise ValueError("Unknown observation fields; schema mismatch")
         copy = dict(row)
-        copy["observed_date"] = date.fromisoformat(copy["observed_date"])
+        raw_day = copy["observed_date"]
+        copy["observed_date"] = date.fromisoformat(raw_day) if raw_day else None
+        if "reported_date" in copy:
+            raw_reported = copy["reported_date"]
+            copy["reported_date"] = date.fromisoformat(raw_reported) if raw_reported else None
+        if copy.get("cup_rotation") is None:
+            copy["cup_rotation"] = ""
+        if "rating_after_set" in copy and copy["rating_after_set"] is not None:
+            if type(copy["rating_after_set"]) is not int:
+                raise ValueError("rating_after_set must be an integer or unknown")
         if "opponent_backline" in copy:
             copy["opponent_backline"] = require_json_array(
                 copy["opponent_backline"], "opponent_backline")
@@ -132,10 +155,15 @@ def lead_distribution(observations: Iterable[Observation], *, format_id: str,
     eligible = 0
     unseen_leads = 0
     incomplete_teams = 0
+    unknown_battle_date = 0
     for row in deduped.values():
-        age = (as_of - row.observed_date).days
         if row.format_id != format_id or row.league != league or row.source_kind != source_kind:
             continue
+        # A receipt date must not stand in for the day the battle was played.
+        if row.observed_date is None:
+            unknown_battle_date += 1
+            continue
+        age = (as_of - row.observed_date).days
         if age < 0 or age > max_age_days:
             continue
         if (rating_min is not None or rating_max is not None) and row.rating is None:
@@ -174,6 +202,7 @@ def lead_distribution(observations: Iterable[Observation], *, format_id: str,
         "max_age_days":max_age_days, "half_life_days":half_life_days,
         "eligible_battles":eligible, "known_leads":len(accepted),
         "complete_opponent_teams":len(accepted), "excluded_incomplete_teams":incomplete_teams,
+        "excluded_unknown_battle_date":unknown_battle_date,
         "unseen_leads":unseen_leads, "effective_n":ess,
         "lead_rates":rates,
         "warning":"Observational sample only; intervals do not correct selection, uploader, or reporting bias.",
