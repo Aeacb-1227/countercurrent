@@ -84,6 +84,17 @@ class PublicCounterplayTests(unittest.TestCase):
         # A source-wide 60-energy nuke is not a legal reply to 40 energy.
         self.assertEqual([m.move_id for m in context.charge
                           if m.energy_cost <= state.foe_energy_upper], ["OP_BAIT"])
+        self.assertEqual({m.move_id for m in context.charge},
+                         {"OP_BAIT", "OP_NUKE"})
+        self.assertFalse(any("opponent_charge_OP_NUKE" in label
+                             for label, _ in context.enemy_replies(state, "waiting")))
+        # But one observed Fast Attack can carry the public upper energy
+        # from 40 to 60, making the source-possible nuke legal on the next
+        # decision. Freezing the initial affordable set omits that threat.
+        advanced = context.after_opponent_move(state, FOE_FAST, False)
+        self.assertEqual(advanced.foe_energy_upper, 60)
+        self.assertTrue(any("opponent_charge_OP_NUKE" in label
+                            for label, _ in context.enemy_replies(advanced, "waiting")))
         branches = context.branch(state, ("fast", None, None))
         delayed = [p for label, p in branches
                    if label.startswith("possible_charge_before_fast_completion")]
