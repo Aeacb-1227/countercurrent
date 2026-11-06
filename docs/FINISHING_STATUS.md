@@ -4,6 +4,12 @@
 
 # What remains before the planned engine is complete
 
+**Current review: November 5.** Read [CURRENT_PLAN](CURRENT_PLAN.md) for the
+active strategy/data split and current work order. Older dated checkpoints below
+are historical. In particular, wrong-charge sensitivity, factual atlas storage,
+the five connected special entries and generated Mega Levels 1–4 are implemented.
+Historical objective acquisition and real-time switch-clock parity remain open.
+
 Updated October 12, 2026. This is an implementation/acceptance checklist, not a
 percentage estimate. The owner asks to finish the original engine so later work
 can be maintenance, new extensions and interfaces. The material core gaps below
@@ -76,7 +82,7 @@ The [integrity checkpoint](BATTLE_RESULT_INTEGRITY.md) now validates cached/fres
 | Mechanics and eligibility | Dated format/release/move-access manifests with expiration/promotion/rollback; supported exceptional state routes and Mega/extra-charge treatment | Independent stat/rules/timing/replay expected values for every advertised route; reviewed live availability/cup rules |
 | Realistic opponents | Representative reviewed battery maintenance, broader uncertainty/sensitivity and independent discovery/tuning/test protocols | Current complete opposing teams with real dates/identity/provenance; source/reveal/selection bias and support |
 | Decisions under hidden information | Versioned observation/history; feasible energy/backline/move beliefs; legal action lookahead and adaptive bait/shield/catch/pivot/endgame behavior; connect existing evidence models | Source/chronological held-out calibration, abstention on sparse/unseen contexts; no oracle leakage |
-| Own-player execution | Initial missed throw/shield/switch and fixed throw-delay paired comparison shipped; counting/wrong-move/forced-replacement/latency/complexity models, recovery and practical policy optimization remain | Real execution evidence before claiming measured error rates, difficulty or personal skill |
+| Own-player execution | Missed throw/shield/switch, fixed delay and wrong-charge comparison shipped; counting/forced-replacement/latency/complexity models, recovery and practical policy optimization remain | Real execution evidence before claiming measured error rates, difficulty or personal skill |
 | Strategic search and useful plans | Wider measured joint team/move/order/contingent-policy optimization, opponent countersearch, execution/robustness frontier and scenario-backed failure/recovery playbooks | Exhaustive tractable references/declared baselines, later holdouts and independent prospective outcomes |
 | Teams actually buildable | Exact supplied ready-profile generation/evaluation shipped; future acquisition/resource/upgrade constraints and cost/performance tradeoffs remain | Explicit current supplied specimens/resources and actual legal access; unknown stays unknown |
 | Supported/durable engine | Full nested result/error schemas, early eligibility preflight, initial durable API job/history/resume/export/delete shipped; selected-team/collection persistence shipped; cross-version migration and supported-platform release checks remain | Real restart/cancellation/migration/rollback and portability checks; physical Android/browser checks for advertised delivery |

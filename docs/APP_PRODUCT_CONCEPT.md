@@ -1,5 +1,9 @@
 # Countercurrent as a phone/desktop application — product concept
 
+This future product concept is secondary to the strategy/data priorities in
+[CURRENT_PLAN](CURRENT_PLAN.md). Existing Python/CLI/HTTP delivery and durable
+workspace features must be preserved; this proposal is not a native-app release.
+
 **Status: design proposal, NOT a shipped Android/iOS/Linux application.**
 The Python source-data and pure-query foundations exist, but a validated
 2026 full battle strategy model and licensed, sufficiently sampled human

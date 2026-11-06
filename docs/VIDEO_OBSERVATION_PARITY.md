@@ -1,5 +1,11 @@
 # Video-observation vs experimental full-team replay — milestone #29
 
+**Current review:** this observation harness exists; independent source/annotation
+acceptance remains open. Follow [CURRENT_PLAN](CURRENT_PLAN.md) and the
+[objective-data assignment](OBJECTIVE_DATA_COMPLETION_HANDOFF.md). Preserve
+unknown/ranged opponent state and real frame timestamps; never invent hidden
+facts, recording rights or independent reviewer identities to satisfy a schema.
+
 ## Why we need a second comparator
 
 Countercurrent's existing \`phase_trace_parity.compare_phase_traces\`

@@ -1,5 +1,10 @@
 # Countercurrent
 
+Start development from [the current plan](docs/CURRENT_PLAN.md). The
+[objective-data handoff](docs/OBJECTIVE_DATA_COMPLETION_HANDOFF.md) defines the
+historical coverage, acquisition, evidence and validation assignment; the primary
+reasoning track prioritizes complete-team strategy and joint moveset search.
+
 The default simulator now includes a [reviewed historical-equipment supplement](docs/HISTORICAL_BATTLE_COVERAGE_2026-11-05.md):
 separate purified forms with Return, Shadow Frustration, retained Incarnate
 signature moves, one-charge Smeargle and the reviewed Mega Sableye/Chandelure

@@ -141,5 +141,15 @@ class HistoricalBattleCoverageTests(unittest.TestCase):
         member=modeled_member(self.catalog,b,self.cpms)
         self.assertGreater(member.combatant.hp,0)
 
+    def test_coverage_trajectory_partners_respect_halloween_and_little_rules(self):
+        from countercurrent.battle_coverage import audit_battle_coverage
+        c=self.catalog.snapshot()
+        ids=['sableye_purified','bulbasaur','weedle','caterpie','wurmple']
+        c.species={sid:c.species[sid] for sid in ids}
+        for rule in ['mega_halloween_1500_v1','ordinary_little_500_v1']:
+            r=audit_battle_coverage(c,ruleset_id=rule,exercise_entries=True)
+            self.assertTrue(r['no_unexpected_model_exclusions'])
+            self.assertEqual(len(r['entry_trajectory_checks']),r['modelable_forms'])
+
 
 if __name__=='__main__':unittest.main()

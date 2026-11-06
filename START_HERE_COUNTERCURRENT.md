@@ -1,3 +1,12 @@
+# Active work order — reviewed November 5
+
+Read [CURRENT_PLAN](docs/CURRENT_PLAN.md) for current implementation status,
+strategy priorities, objective-data delegation, plan supersession and acceptance.
+The data agent's executable assignment is
+[OBJECTIVE_DATA_COMPLETION_HANDOFF](docs/OBJECTIVE_DATA_COMPLETION_HANDOFF.md).
+Older checkpoint counts and “next” directions below are historical. Refresh live
+main/PR/CI/source state before resuming; pending PRs are not shipped features.
+
 # November 5: historically retained equipment coverage
 
 The default battle catalog now supplements the intact upstream pin with Return,

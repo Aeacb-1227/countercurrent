@@ -1,3 +1,9 @@
+# Archived issue triage
+
+This is the October 12 checkpoint, not current issue state or work order. Use
+[CURRENT_PLAN](CURRENT_PLAN.md) and refresh live GitHub issues/PRs before acting.
+Preserved findings below explain the historical fixes and remaining acceptance.
+
 # GitHub issue triage — October 12, 2026
 
 The owner asked whether the GitHub issues had been dealt with. Nine open issues

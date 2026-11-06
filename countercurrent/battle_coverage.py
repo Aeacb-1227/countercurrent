@@ -36,8 +36,8 @@ def audit_battle_coverage(catalog, *, ruleset_id='ordinary_great_1500_v1', exerc
     if exercise_entries:
         # Deterministic ordinary partners, selected for compatibility rather
         # than competitive strength. These are explicitly software fixtures.
-        probes = [('bulbasaur','VINE_WHIP','SEED_BOMB'),('charmander','EMBER','FLAMETHROWER'),
-                  ('squirtle','BUBBLE','AQUA_JET'),('pidgey','TACKLE','AERIAL_ACE')]
+        probes = [('bulbasaur','VINE_WHIP','SEED_BOMB'),('weedle','BUG_BITE','STRUGGLE'),
+                  ('caterpie','BUG_BITE','STRUGGLE'),('wurmple','BUG_BITE','STRUGGLE')]
         by_form = {}
         for choices in groups.values():
             for build in choices:

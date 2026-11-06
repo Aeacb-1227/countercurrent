@@ -101,9 +101,9 @@ class MegaHalloweenTests(unittest.TestCase):
         self.assertAlmostEqual(ordinary_mega.mega_move_multiplier, 1.2)
         self.assertEqual(len(modeled_member(
             self.catalog, parse_build(self.catalog, MEGA_SABLEYE),
-            self.cpms, ruleset=self.rules).charged), 2)
+            self.cpms, ruleset=self.rules).charged), 3)
         with self.assertRaisesRegex(ValueError, "Super Max"):
-            parse_build(self.catalog, dict(MEGA_SABLEYE, mega_level=4))
+            parse_build(self.catalog, build('venusaur_mega','VINE_WHIP','FRENZY_PLANT','SLUDGE_BOMB',mega_level=4))
         with self.assertRaisesRegex(ValueError, "mega_level"):
             parse_build(self.catalog, dict(MIMIKYU, mega_level=4))
         # A high-level Mega retains its supplied specimen while using the

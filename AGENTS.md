@@ -1,5 +1,14 @@
 # Countercurrent: instructions for repository-capable assistants
 
+Read [the current work order](docs/CURRENT_PLAN.md) before choosing a development
+task. The primary reasoning track prioritizes advanced complete-team strategy
+and joint moveset search. If assigned objective data collection, execute
+[the objective-data work packet](docs/OBJECTIVE_DATA_COMPLETION_HANDOFF.md),
+including historical acquisition, joint equipment constraints, independent
+reconciliation and its explicit acceptance gates. Do not substitute an inventory
+count for legal coverage or start another competing roadmap. Dated audits and
+old “next task” paragraphs are historical when superseded by the current plan.
+
 ## Historical equipment coverage requirement
 
 Read [the historical battle coverage checkpoint](docs/HISTORICAL_BATTLE_COVERAGE_2026-11-05.md).

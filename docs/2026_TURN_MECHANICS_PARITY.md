@@ -1,5 +1,12 @@
 # Pokémon GO PvP 2026 turn resolution — evidence and parity coverage
 
+**November 5 priority correction:** the 90-turn cooldown checks below lock current
+software behavior; they do not validate 45 seconds of real elapsed time through
+charged animations. Separate clocks and independent timing traces are critical
+[#119](https://github.com/Aeacb-1227/countercurrent/issues/119) work in
+[CURRENT_PLAN](CURRENT_PLAN.md). Five special-form entry adapters and Mega extra
+slots exist, while their independent live parity remains open.
+
 **Status: incomplete mechanics parity.** This is a documented acceptance
 plan, not a statement that Countercurrent can simulate accurate full 3v3
 battles or assign validated win probabilities.

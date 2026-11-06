@@ -1,5 +1,10 @@
 # October 30 audit and next implementation sequence
 
+**Archived checkpoint.** Its merge/next-step sequence is superseded by
+[CURRENT_PLAN](CURRENT_PLAN.md). #96 and later survival/history work have shipped;
+retain this document as evidence of the October 30 review, not an instruction
+to redo those changes or use its dated meta observations as current ladder data.
+
 This checkpoint resumes existing implementation before adding a new opponent
 policy. The forecast date is October 31, 2026. It is not a claim that mechanics,
 human prediction or competitive ranking acceptance gates have passed.

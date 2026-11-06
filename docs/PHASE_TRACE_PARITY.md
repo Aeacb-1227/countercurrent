@@ -1,3 +1,10 @@
+# Current status pointer
+
+Read [CURRENT_PLAN](CURRENT_PLAN.md) for active priorities. This comparator is
+implemented; independent live-game parity is not established by its synthetic
+fixtures. Three source-connected Mega charged slots are supported. Do not infer
+hidden exact opponent state from footage merely to fill this protocol.
+
 # Full-team phase trace comparator — experimental acceptance harness
 
 This module advances issue #29 by making individual intermediate transitions
