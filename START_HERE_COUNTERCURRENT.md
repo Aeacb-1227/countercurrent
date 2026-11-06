@@ -1,3 +1,17 @@
+# November 6: CMP counterplay, charge cancellation and future earned-energy threats
+
+[New source-only CMP continuation checkpoint](docs/PUBLIC_CMP_COUNTERPLAY_2026-11-06.md)
+extends the `public_counterplay` policy with both possible priority orders
+when enemy Attack is source-uncertain; same-turn charged threats and
+cancellation without spending the slower fainted Pokémon's energy; source
+stage effects before a second charge; and optional post-charge opponent
+Fast completion. It fixes a serious prior oversight: the possible opposing
+Charged Attack list is **not frozen to the first window's energy**, so a
+newly earned nuke is considered later. Internal three-Pokémon native
+resolution tests pass separately from still-unverified 2026 real-game
+animation, CMP trigger and switch/catch timing. Never promote hypothetical
+128-cell battery utility into ladder win probability.
+
 # November 6: source-only two-window counterplay and full-team opportunity cost
 
 [The next strategy checkpoint](docs/PUBLIC_COUNTERPLAY_2026-11-06.md)

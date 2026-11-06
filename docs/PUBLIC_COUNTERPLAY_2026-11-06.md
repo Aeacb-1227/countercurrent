@@ -2,6 +2,15 @@
 
 **Status:** opt-in, experimental two-decision *public-source maximin resource model*. It is not a solved legal 2026 GBL game tree, not an empirical human shield model, and is **ineligible for certified strategic ranking**. This increment builds on [public credible-threat shielding](PUBLIC_NUKE_SHIELD_2026-11-06.md), [team reserve shielding](TEAMWIDE_SHIELD_RESERVE_2026-11-06.md), and [the current plan](CURRENT_PLAN.md).
 
+## Later timing and energy correctness increment
+
+See the [public same-turn CMP and earned-energy checkpoint](PUBLIC_CMP_COUNTERPLAY_2026-11-06.md).
+After this initial two-window implementation, the same opt-in policy gained
+source-bounded simultaneous Charged Attack CMP order branches, canceled
+charge energy conservation, optional post-Charged Fast Attack completions,
+and future source Charged Attacks becoming affordable after Fast energy.
+The model is still not independently certified against live 2026 timing.
+
 ## What was implemented
 
 The fixed named policy `public_counterplay` now uses a common public-information planner at:

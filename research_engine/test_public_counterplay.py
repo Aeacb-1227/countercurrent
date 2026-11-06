@@ -84,6 +84,23 @@ class PublicCounterplayTests(unittest.TestCase):
         # A source-wide 60-energy nuke is not a legal reply to 40 energy.
         self.assertEqual([m.move_id for m in context.charge
                           if m.energy_cost <= state.foe_energy_upper], ["OP_BAIT"])
+        self.assertEqual({m.move_id for m in context.charge},
+                         {"OP_BAIT", "OP_NUKE"})
+        self.assertFalse(any("opponent_charge_OP_NUKE" in label
+                             for label, _ in context.enemy_replies(state, "waiting")))
+        # But one observed Fast Attack can carry the public upper energy
+        # from 40 to 60, making the source-possible nuke legal on the next
+        # decision. Freezing the initial affordable set omits that threat.
+        advanced = context.after_opponent_move(state, FOE_FAST, False)
+        self.assertEqual(advanced.foe_energy_upper, 60)
+        narrow = PublicCounterplayContext.from_view(replace(
+            base, opponent_combat_options=replace(PUBLIC, charged=(FOE_NUKE,))))
+        no_nuke = narrow.initial()
+        self.assertFalse(any("opponent_charge_OP_NUKE" in label
+                             for label, _ in narrow.enemy_replies(no_nuke, "waiting")))
+        after_fast = narrow.after_opponent_move(no_nuke, FOE_FAST, False)
+        self.assertTrue(any("opponent_charge_OP_NUKE" in label
+                            for label, _ in narrow.enemy_replies(after_fast, "waiting")))
         branches = context.branch(state, ("fast", None, None))
         delayed = [p for label, p in branches
                    if label.startswith("possible_charge_before_fast_completion")]
@@ -95,6 +112,214 @@ class PublicCounterplayTests(unittest.TestCase):
                 view(energy=60)).charge},
             {"OP_BAIT", "OP_NUKE"},
         )
+
+    def test_cmp_priority_uses_public_attack_bounds_not_hidden_attack(self):
+        source = view(own_energy=80, energy=60, shields=0, foe_shields=0)
+        ranges = [
+            ((90., 100.), ("own_first",)),
+            ((120., 140.), ("opponent_first",)),
+            ((100., 130.), ("own_first", "opponent_first")),
+            ((110., 110.), ("own_first", "opponent_first")),
+        ]
+        for attack_range, expected in ranges:
+            with self.subTest(attack_range=attack_range):
+                v = replace(source, opponent_combat_options=replace(
+                    PUBLIC, attack_range=attack_range))
+                ctx = PublicCounterplayContext.from_view(v)
+                self.assertEqual(ctx.cmp_orders(ctx.initial()), expected)
+
+    def test_cmp_winner_ko_cancels_second_throw_without_spending_energy(self):
+        overkill = replace(OWN_NUKE, power=500)
+        initial = view(own_energy=80, energy=60, shields=0, foe_shields=0,
+                       active_hp=1)
+        own0 = replace(initial.own[0], charged=(overkill,))
+        src = replace(initial, own=(own0, *initial.own[1:]))
+        # Attack range entirely below our known unmodified Attack.
+        winning = replace(src, opponent_combat_options=replace(
+            PUBLIC, attack_range=(90., 100.)))
+        ctx = PublicCounterplayContext.from_view(winning)
+        pos = ctx.initial()
+        resolved = ctx.enemy_replies(pos, "charged", overkill)
+        cmp_branches = [(label, state) for label, state in resolved
+                        if label.startswith("simultaneous_cmp_")]
+        self.assertTrue(cmp_branches)
+        self.assertTrue(all("cmp_own_first" in label and
+                            "foe_charge_canceled_by_ko" in label
+                            for label, _ in cmp_branches))
+        self.assertTrue(all(state.foe_hp == 0 and state.hp[0] == 1 and
+                            state.energy[0] == 20 and
+                            state.foe_energy_upper == pos.foe_energy_upper
+                            for _, state in cmp_branches))
+
+        # A stronger public source range guarantees the opponent fires first.
+        # Their first charge KOs at 1 HP; our unthrown charged move remains
+        # fully banked (and does not spend a shield of the opposing player).
+        losing = replace(src, opponent_combat_options=replace(
+            PUBLIC, attack_range=(140., 155.)))
+        ctx = PublicCounterplayContext.from_view(losing)
+        pos = ctx.initial()
+        cmp_branches = [(label, state) for label, state in
+                        ctx.enemy_replies(pos, "charged", overkill)
+                        if label.startswith("simultaneous_cmp_")]
+        self.assertTrue(cmp_branches)
+        self.assertTrue(all("cmp_opponent_first" in label and
+                            "own_charge_canceled_by_ko" in label and
+                            state.hp[0] == 0 and state.energy[0] == 80
+                            for label, state in cmp_branches))
+
+    def test_uncertain_cmp_keeps_both_priorities_and_hidden_shield_commitment(self):
+        v = view(own_energy=80, energy=60, shields=2, foe_shields=1)
+        ctx = PublicCounterplayContext.from_view(v)
+        pos = ctx.initial()
+        branches = ctx.enemy_replies(pos, "charged", OWN_NUKE)
+        simultaneous = [label for label, _ in branches
+                        if label.startswith("simultaneous_cmp_")]
+        self.assertTrue(any("cmp_own_first" in label for label in simultaneous))
+        self.assertTrue(any("cmp_opponent_first" in label for label in simultaneous))
+        # Both affordable hidden throws must receive the same shield/call
+        # commitment. This is an actual information limit, not merely a
+        # string naming convention for a probability model.
+        choices = {
+            ("own_shield1" in label)
+            for label in simultaneous
+            if "foe_move_OP_" in label
+        }
+        self.assertEqual(len(choices), 1)
+        self.assertIn("same_turn_cmp", analyze_public_counterplay(v).event())
+
+    def test_cmp_cancellation_matches_native_battle_resolver(self):
+        # This is a concrete same-turn, three-member comparison against the
+        # repository's already-implemented ordinary CMP resolver, not a claim
+        # of independent 2026 footage parity.
+        lethal = replace(OWN_NUKE, power=500)
+        our_policy = Policy("preserve", "expensive", "throw_ready", "stay", False, "a")
+        their_policy = Policy("preserve", "expensive", "throw_ready", "stay", False, "b")
+        def trio(prefix, attack, hp, energy, fast, charge, types):
+            return SideState(tuple(
+                Member(Combatant(f"{prefix}{i}", types, attack, 130, 120,
+                                 hp if i == 0 else 120,
+                                 energy=energy if i == 0 else 0),
+                       fast, (charge,))
+                for i in range(3)))
+        ours = trio("own", 110, 1, 80, WEAK_FAST, lethal, ("steel",))
+        for foe_attack, our_charge_fires in ((90, True), (140, False)):
+            foe = trio("foe", foe_attack, 100, 60, FOE_FAST,
+                       FOE_NUKE, ("normal",))
+            native = run_battle(
+                ours, foe, our_policy, their_policy,
+                max_turns=1)
+            with self.subTest(foe_attack=foe_attack):
+                self.assertEqual(native.reason, "turn_cap")
+                self.assertEqual(
+                    native.a.members[0].combatant.energy,
+                    20 if our_charge_fires else 80)
+                self.assertEqual(
+                    native.b.members[0].combatant.energy,
+                    60 if our_charge_fires else 0)
+                self.assertEqual(
+                    native.a.members[0].combatant.hp,
+                    1 if our_charge_fires else 0)
+                self.assertEqual(
+                    native.b.members[0].combatant.hp,
+                    0 if our_charge_fires else 100)
+                self.assertEqual(
+                    any("a:charge:OWN_NUKE:" in e for e in native.events),
+                    our_charge_fires)
+                self.assertEqual(
+                    any("b:charge:OP_NUKE:" in e for e in native.events),
+                    not our_charge_fires)
+
+    def test_cmp_ignores_combat_stage_changes_to_underlying_attack(self):
+        high_stage = view(own_energy=80, energy=60)
+        lead = high_stage.own[0]
+        high_stage = replace(high_stage, own=(
+            replace(lead, combatant=replace(lead.combatant,
+                                           attack_stage=4)),
+            *high_stage.own[1:]),
+            opponent_combat_options=replace(PUBLIC, attack_range=(120., 130.)))
+        context = PublicCounterplayContext.from_view(high_stage)
+        self.assertEqual(context.cmp_orders(context.initial()), ("opponent_first",))
+
+    def test_opponent_fast_completion_after_charge_is_optional_and_ordered(self):
+        v = view(own_energy=40, energy=0, foe_shields=0,
+                 shields=0, active_hp=65)
+        ctx = PublicCounterplayContext.from_view(v)
+        pos = ctx.initial()
+        branches = ctx.enemy_replies(pos, "charged", OWN_BAIT)
+        no_fast = [state for label, state in branches
+                   if "no_fast_completion" in label]
+        completed = [state for label, state in branches
+                     if "public_fast_completion_OP_FAST" in label]
+        self.assertTrue(no_fast)
+        self.assertTrue(completed)
+        self.assertEqual({state.energy[0] for state in no_fast}, {5})
+        self.assertEqual({state.energy[0] for state in completed}, {5})
+        self.assertEqual({state.foe_energy_upper for state in no_fast}, {0})
+        self.assertEqual({state.foe_energy_upper for state in completed}, {20})
+        self.assertLess(completed[0].hp[0], no_fast[0].hp[0])
+        self.assertEqual(completed[0].foe_hp, no_fast[0].foe_hp)
+
+        # No post-charge Fast Attack completion is granted if the
+        # first Charged Attack fainted its user.
+        strong = replace(OWN_NUKE, power=500)
+        v = view(own_energy=80, energy=0, foe_shields=0, shields=0)
+        v = replace(v, own=(replace(v.own[0], charged=(strong,)),
+                            *v.own[1:]))
+        ctx = PublicCounterplayContext.from_view(v)
+        finished = ctx.enemy_replies(ctx.initial(), "charged", strong)
+        self.assertTrue(finished)
+        self.assertFalse(any("public_fast_completion_" in label
+                             for label, _ in finished))
+
+    def test_fast_completion_after_our_charge_matches_native_scheduler(self):
+        # This is an internal consistency check for ordinary 2026-style
+        # charged-before-fast resolution, not a video-observed timing proof.
+        our_policy = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
+        their_policy = Policy("preserve", "cheap", "throw_ready", "stay", False, "b")
+
+        def team(prefix, fast, move, energy, *, hp=120, types=("steel",)):
+            return SideState(tuple(Member(
+                Combatant(f"{prefix}{i}", types, 110, 130, 120,
+                          hp if i == 0 else 120, energy if i == 0 else 0),
+                fast, (move,)) for i in range(3)))
+
+        ours = team("a", WEAK_FAST, OWN_BAIT, 40, hp=65)
+        foe = team("b", FOE_FAST, FOE_BAIT, 0, hp=100,
+                   types=("normal",))
+        native = run_battle(ours, foe, our_policy, their_policy,
+                            max_turns=1)
+        self.assertEqual(native.a.members[0].combatant.energy, 5)
+        self.assertEqual(native.b.members[0].combatant.energy, 20)
+        self.assertLess(native.a.members[0].combatant.hp, 65)
+        self.assertLess(native.b.members[0].combatant.hp, 100)
+
+        stronger = team("a", WEAK_FAST, replace(OWN_NUKE, power=500),
+                        80, hp=65)
+        canceled = run_battle(stronger, foe, our_policy, their_policy,
+                              max_turns=1)
+        self.assertEqual(canceled.b.members[0].combatant.hp, 0)
+        self.assertEqual(canceled.b.members[0].combatant.energy, 0)
+        self.assertEqual(canceled.a.members[0].combatant.hp, 65)
+
+    def test_stage_effect_from_cmp_winner_alters_losers_damage(self):
+        debuff = replace(OWN_BAIT, buff_apply_chance=1.,
+                         buff_target="opponent", buffs_opponent=(-2, 0))
+        v = view(own_energy=80, energy=60, foe_shields=0, shields=0)
+        own0 = replace(v.own[0], charged=(debuff,))
+        v = replace(v, own=(own0, *v.own[1:]),
+                    opponent_combat_options=replace(PUBLIC, attack_range=(90., 100.)))
+        ctx = PublicCounterplayContext.from_view(v)
+        pos = ctx.initial()
+        cmp_first = ctx.simultaneous_charge_outcomes(
+            pos, debuff, FOE_NUKE, False, False, "own_first")
+        self.assertTrue(cmp_first)
+        self.assertTrue(all(state.foe_attack_stage == -2
+                            for _, state in cmp_first))
+        post_debuff_hp = cmp_first[0][1].hp[0]
+        neutral = replace(debuff, buff_apply_chance=0., buffs_opponent=(0, 0))
+        unchanged = ctx.simultaneous_charge_outcomes(
+            pos, neutral, FOE_NUKE, False, False, "own_first")
+        self.assertGreater(post_debuff_hp, unchanged[0][1].hp[0])
 
     def test_switch_clock_gate_and_bench_are_real_own_resources(self):
         locked = analyze_public_counterplay(view(switch_ready=False))

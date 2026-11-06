@@ -78,9 +78,15 @@ metrics. No strategic-ranking eligibility gate is changed by this plan.
    publicly possible opponent fast/charge/shield/call responses and possible
    stage effects with a bounded **all-three-own-member** resource utility.
    Early two-shield calls remain eligible. Unknown counter-switches are
-   explicitly unscored; full CMP/catch/animation and hidden bench trees
-   are not yet solved. Treat the 128-cell hypothetical full-team battery
-   as a regression, not a measured ladder improvement.
+   explicitly unscored. [Public CMP continuation](PUBLIC_CMP_COUNTERPLAY_2026-11-06.md)
+   now branches on source-bounded simultaneous Charged Attack priority,
+   cancels unthrown KOs without consuming energy, and evaluates nukes
+   becoming affordable after later Fast Attacks. These paths are
+   cross-checked with the native ordinary 3v3 resolver, but comprehensive
+   independently verified 2026 CMP/queued Fast timing, catch/animation,
+   unknown backline and counter-switch trees are **not** yet solved.
+   Treat the 128-cell hypothetical full-team battery as a regression,
+   not a measured ladder improvement.
 
 3. **Contextual roles and joint equipment search.** Measure what an exact kit
    contributes to a trio under paired opponent/state conditions. Changing a move
