@@ -28,6 +28,16 @@ For a known finite source form with F unique Fast Attacks and C unique ordinary 
 
 **Off-meta preference:** A rarely used species or move receives no performance points merely for unfamiliarity. A nonstandard combination deserves recommendation only if it improves the **whole team's** measured prospects, flexibility or robustness against credible opposing lines, including strong opponents who do not panic.
 
+## Advanced play requirement: credible threats plus switch-clock synchronization
+
+Tracked as critical mechanics/strategy work in [#119](https://github.com/Aeacb-1227/countercurrent/issues/119), dependent on validation with [turn mechanics #29](https://github.com/Aeacb-1227/countercurrent/issues/29). **Not yet a verified capability.**
+
+At competitive rating bands, opponents often read common move pools, energy and obvious baits. Optimize for *consequential* decisions, not raw energy-per-second or a fictitious willingness to shield. A setup needs at least one of: a genuinely threatening reachable nuke with a cheaper move whose no-shield outcome is still useful; direct immediate damage; guaranteed/probabilistic stat pressure that matters under likely switches; or a **battle-clock alignment line** that realizes a throw-and-switch/catch/energy-bank window even against strong defense. A rare move is not a bluff multiplier by itself. Explicitly compare opponents who shield, call, hold, swap and counter-swap.
+
+The **45-second switch clock is real elapsed time** and continues through Charged Attack minigames and animations. It is **not** the same as the 90 ordinary PvP turns that `research_engine/ordinary_team_battle.py` decrements, one per simulated turn. The simulator currently advances only one 0.5-second turn for a Charged Attack sequence; until a separately validated time model is in place, derived switch-clock expiration windows and post-throw escape opportunities cannot be ranked as accurate. The 2026 engine also has next-turn charge initiation, swap-before-damage ordering, one-turn quick swaps and zero-turn end-of-charge swaps; keep these distinct, with provenance and exact patch rules. Verify exact animation durations and clock behavior via independent trace/footage before assigning tactical outcome utility.
+
+Joint team evaluation must search **turn-aware throw timing × opponent Fast Attack duration × both switch clocks × revealed/possible moves × shield/energy state × partner order and moves**. Evaluate the option to throw at a useful fast-move boundary, let the clock reach readiness through charge animation, and swap immediately after the Charged Attack; also the option of banking, delaying, calling a bait or catching an opponent nuke. Treat losing CMP, being locked into the wrong bench member, missing a 1-turn window, and bait failure as first-class outcomes. Penalize tight execution reliance and claims based on unvalidated opponent shield probabilities. Compare complete teams under common real-time and observable-state benchmarks, with independent human decision evidence and adversarial counters.
+
 ## Existing work to extend (not duplicate)
 
 | Existing module/document | Works today | What's still missing |
