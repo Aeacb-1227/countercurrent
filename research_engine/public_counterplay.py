@@ -1,0 +1,371 @@
+"""Bounded, observable-information opponent-response counterplay research.
+
+Two decision windows; NOT full Pokemon GO game-tree search, human play-rate
+calibration, or exact 2026 simultaneous-action parity. Every opponent charge
+is selected from public source options + publicly possible energy, never the
+queued hidden move/equipment/IV/bench. All three *own* members contribute to
+the declared resource utility. Both shields may rationally be preserved.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+import json
+from math import ceil
+
+if __package__:
+    from .battle_state_core import Combatant, Move, SpecialMechanicRequired, ordinary_damage
+    from .observable_policy import choose_charge, typed_power
+    from .public_combat import PublicCombatOptions
+    from .public_team_shield import assess_team_reserve_shield
+    from .public_shield_threat import PublicShieldDecision
+else:
+    from battle_state_core import Combatant, Move, SpecialMechanicRequired, ordinary_damage
+    from observable_policy import choose_charge, typed_power
+    from public_combat import PublicCombatOptions
+    from public_team_shield import assess_team_reserve_shield
+    from public_shield_threat import PublicShieldDecision
+
+# These are explicit sensitivity weights, NOT calibrated win probabilities.
+HP_WEIGHT = 0.65
+SURVIVOR_WEIGHT = 0.35
+SHIELD_WEIGHT = 0.21
+ENERGY_WEIGHT = 0.03
+EPS = 1e-9
+MAX_BRANCHES = 1500
+
+
+class UnresolvedCounterplay(ValueError):
+    """A public/source/special-mechanic fact cannot support this approximation."""
+
+
+@dataclass(frozen=True)
+class AbstractPosition:
+    """Hypothetical resource projection, not actual enemy private battle state."""
+    hp: tuple[int, ...]
+    energy: tuple[int, ...]
+    active: int
+    own_shields: int
+    foe_hp: int
+    foe_energy_upper: int
+    foe_shields: int
+    switch_ready: bool
+
+
+@dataclass(frozen=True)
+class CandidateResult:
+    action: str
+    move_id: str | None
+    target: int | None
+    worst_response: str
+    worst_utility: float
+
+
+@dataclass(frozen=True)
+class CounterplayPlan:
+    action: str
+    move: Move | None
+    target: int | None
+    reason: str
+    candidates: tuple[CandidateResult, ...]
+    opponent_switch_status: str
+    catch_delay: bool = False
+
+    def event(self):
+        return json.dumps({
+            "schema_version": 1,
+            "action": self.action,
+            "move_id": self.move.move_id if self.move is not None else None,
+            "target": self.target,
+            "reason": self.reason,
+            "candidate_worst_responses": [
+                {"action": c.action, "move_id": c.move_id, "target": c.target,
+                 "worst_response": c.worst_response, "utility": round(c.worst_utility, 6)}
+                for c in self.candidates],
+            "opponent_switch_status": self.opponent_switch_status,
+            "depth": 2,
+            "opponent_intent_hidden": True,
+            "human_probabilities_used": False,
+            "utility_basis": "declared_synthetic_resource_weights_not_win_rate",
+        }, sort_keys=True, separators=(",", ":"))
+
+
+@dataclass(frozen=True)
+class PublicCounterplayContext:
+    view: object
+    options: PublicCombatOptions
+    fast: tuple[Move, ...]
+    charge: tuple[Move, ...]
+    foe_max_hp: int
+    enemy: Combatant
+    target: Combatant
+    opponent_switch_status: str
+
+    @classmethod
+    def from_view(cls, view):
+        snapshot = view.public_opponent
+        options = view.opponent_combat_options
+        if (snapshot is None or snapshot.active_seen_index is None or
+                not isinstance(options, PublicCombatOptions) or
+                view.opponent_types is None):
+            raise UnresolvedCounterplay("missing_public_combat_or_active")
+        member = snapshot.members[snapshot.active_seen_index]
+        if (member.fainted or member.species_id != options.species_id or
+                member.types != view.opponent_types or
+                not set(member.fast_moves_seen).issubset(m.move_id for m in options.fast) or
+                not set(member.charged_moves_seen).issubset(m.move_id for m in options.charged) or
+                len(member.fast_moves_seen) > 1):
+            raise UnresolvedCounterplay("contradictory_public_source")
+        if (view.opponent_disguise_intact or
+                any(m.hp > 0 and (not m.dynamic_form_forecast_supported or
+                    not isinstance(m.combatant, Combatant) or m.disguise_intact)
+                    for m in view.own)):
+            raise UnresolvedCounterplay("special_form_continuation_unknown")
+        fast = tuple(m for m in options.fast if
+                     not member.fast_moves_seen or m.move_id in member.fast_moves_seen)
+        if not fast:
+            raise UnresolvedCounterplay("missing_public_fast_options")
+        # All source-possible affordable charge effects MUST be modeled or
+        # explicitly abstained from. A shield does not necessarily block debuffs.
+        charges = tuple(m for m in options.charged if m.energy_cost <= member.energy_range[1])
+        for move in (*fast, *charges, *(m for o in view.own if o.hp > 0 for m in (o.fast, *o.charged))):
+            if move.damage_method or move.is_mega_move or (
+                move.buff_apply_chance > 0 and
+                (move.buffs != (0, 0) or move.buffs_self != (0, 0) or
+                 move.buffs_opponent != (0, 0))):
+                raise UnresolvedCounterplay("dynamic_move_or_stat_effect")
+        if any(o.hp > 0 and (o.combatant.attack_stage != 0 or
+                            o.combatant.defense_stage != 0) for o in view.own):
+            raise UnresolvedCounterplay("own_stage_projection_not_modeled")
+        foe_max_hp = options.max_hp_range[1]
+        enemy = Combatant(member.species_id, member.types, options.attack_range[1],
+                          options.defense_range[1], foe_max_hp, foe_max_hp,
+                          attack_stage=member.attack_stage_range[1], shadow=options.shadow)
+        target = replace(enemy, defense_stage=member.defense_stage_range[1])
+        opp_can_switch = snapshot.remaining_count > 1 and snapshot.switch_remaining_range[0] == 0
+        status = ("possible_unknown_opponent_counter_switch_not_scored"
+                  if opp_can_switch else "opponent_switch_unavailable_in_public_window")
+        return cls(view, options, fast, charges, foe_max_hp, enemy, target, status)
+
+    def initial(self):
+        pub = self.view.public_opponent.members[self.view.public_opponent.active_seen_index]
+        return AbstractPosition(
+            tuple(m.hp for m in self.view.own),
+            tuple(m.energy for m in self.view.own),
+            self.view.active, self.view.own_shields,
+            max(1, ceil(self.foe_max_hp * pub.hp_percent_range[1] / 100)),
+            pub.energy_range[1], self.view.opponent_shields,
+            self.view.own_switch_ready,
+        )
+
+    def _combatant(self, pos):
+        own = self.view.own[pos.active]
+        return replace(own.combatant, hp=pos.hp[pos.active], energy=pos.energy[pos.active])
+
+    def outgoing_damage(self, pos, move):
+        return ordinary_damage(self._combatant(pos), self.target, move,
+                               charge_multiplier=self.view.own[pos.active].charge_multiplier)
+
+    def incoming_damage(self, pos, move):
+        return ordinary_damage(self.enemy, self._combatant(pos), move)
+
+    def utility(self, pos):
+        # Known enemy active only: unknown enemy bench is never given invented
+        # identities/stats. Own bench retains exact HP and energy resources.
+        own = sum(HP_WEIGHT * hp / m.max_hp + (SURVIVOR_WEIGHT if hp > 0 else 0)
+                  + ENERGY_WEIGHT * en / 100
+                  for hp, en, m in zip(pos.hp, pos.energy, self.view.own))
+        own += SHIELD_WEIGHT * pos.own_shields
+        foe = (HP_WEIGHT * pos.foe_hp / self.foe_max_hp
+               + (SURVIVOR_WEIGHT if pos.foe_hp > 0 else 0)
+               + ENERGY_WEIGHT * pos.foe_energy_upper / 100
+               + SHIELD_WEIGHT * pos.foe_shields)
+        return own - foe
+
+    def actions(self, pos):
+        if pos.foe_hp == 0:
+            return ()
+        if pos.hp[pos.active] == 0:
+            return tuple(("replace", None, i)
+                         for i, hp in enumerate(pos.hp) if hp > 0)
+        member = self.view.own[pos.active]
+        result = [("fast", None, None)]
+        result.extend(("charge", move, None) for move in member.charged
+                      if move.energy_cost <= pos.energy[pos.active])
+        if pos.switch_ready:
+            result.extend(("switch", None, i) for i, hp in enumerate(pos.hp)
+                          if i != pos.active and hp > 0)
+        return tuple(result)
+
+    def own_step(self, pos, action):
+        kind, move, target = action
+        if kind == "replace":
+            return replace(pos, active=target), "forced"
+        if kind == "switch":
+            return replace(pos, active=target, switch_ready=False), "waiting"
+        hp = list(pos.hp)
+        energy = list(pos.energy)
+        own = self.view.own[pos.active]
+        if kind == "fast":
+            damage = self.outgoing_damage(pos, own.fast)
+            energy[pos.active] = min(100, energy[pos.active] + own.fast.energy_gain)
+            return replace(pos, energy=tuple(energy),
+                           foe_hp=max(0, pos.foe_hp - damage)), "waiting"
+        if kind == "charge":
+            energy[pos.active] -= move.energy_cost
+            return replace(pos, energy=tuple(energy)), "charged"
+        raise ValueError("unknown bounded action")
+
+    def after_opponent_move(self, pos, move, shield):
+        dmg = self.incoming_damage(pos, move)
+        hp = list(pos.hp)
+        hp[pos.active] = max(0, hp[pos.active] - (1 if shield else dmg))
+        return replace(pos, hp=tuple(hp),
+                       own_shields=pos.own_shields - int(shield),
+                       foe_energy_upper=(pos.foe_energy_upper - move.energy_cost
+                                         if move.is_charged else
+                                         min(100, pos.foe_energy_upper + move.energy_gain)))
+
+    def enemy_replies(self, pos, mode, own_move=None):
+        if pos.foe_hp == 0:
+            return (("enemy_active_fainted_next_identity_unknown", pos),)
+        if mode == "charged":
+            result = [(f"opponent_calls_{own_move.move_id}", replace(
+                pos, foe_hp=max(0, pos.foe_hp - self.outgoing_damage(pos, own_move))))]
+            if pos.foe_shields:
+                result.append((f"opponent_shields_{own_move.move_id}", replace(
+                    pos, foe_shields=pos.foe_shields - 1,
+                    foe_hp=max(0, pos.foe_hp - 1))))
+            return tuple(result)
+        # Enemy may continue farming, OR throw any publicly affordable charge.
+        result = [(f"opponent_fast_{move.move_id}",
+                   self.after_opponent_move(pos, move, False)) for move in self.fast]
+        affordable = [m for m in self.charge
+                      if m.energy_cost <= pos.foe_energy_upper]
+        if affordable:
+            # Defender commits one shield decision before identifying the throw.
+            # A different shield decision for each hidden move would be an oracle.
+            for use_shield in (False, True) if pos.own_shields else (False,):
+                projected = [(f"opponent_charge_{move.move_id}_shield{int(use_shield)}",
+                              self.after_opponent_move(pos, move, use_shield))
+                             for move in affordable]
+                yield_candidate = min(projected, key=lambda pair: self.utility(pair[1]))
+                # Compare shield/call under all affordable moves. We only
+                # expose the strongest *defender commitment*, then the
+                # opponent's worst response to that commitment.
+                if use_shield:
+                    shielded = yield_candidate
+                else:
+                    called = yield_candidate
+            selected = called
+            if pos.own_shields and self.utility(shielded[1]) > self.utility(called[1]) + EPS:
+                selected = shielded
+            result.append(selected)
+        return tuple(result)
+
+    def branch(self, pos, action):
+        next_pos, kind = self.own_step(pos, action)
+        if kind == "forced":
+            return (("forced_own_replacement", next_pos),)
+        return self.enemy_replies(next_pos, kind,
+                                  action[1] if kind == "charged" else None)
+
+    def maximin(self, pos, depth, budget):
+        if depth <= 0 or pos.foe_hp == 0 or not any(pos.hp):
+            return self.utility(pos)
+        possible = self.actions(pos)
+        if not possible:
+            return self.utility(pos)
+        best = float("-inf")
+        for action in possible:
+            branches = self.branch(pos, action)
+            budget[0] += len(branches)
+            if budget[0] > MAX_BRANCHES:
+                raise UnresolvedCounterplay("branch_limit")
+            worst = min(self.maximin(next_pos, depth - (action[0] != "replace"), budget)
+                        for _, next_pos in branches)
+            best = max(best, worst)
+        return best
+
+    def analyze(self):
+        pos = self.initial()
+        budget = [0]
+        ranked = []
+        for action in self.actions(pos):
+            branches = self.branch(pos, action)
+            budget[0] += len(branches)
+            if budget[0] > MAX_BRANCHES:
+                raise UnresolvedCounterplay("branch_limit")
+            worst_reason, worst = min(
+                ((label, self.maximin(nxt, 1, budget)) for label, nxt in branches),
+                key=lambda pair: pair[1])
+            ranked.append((action, CandidateResult(action[0],
+                           action[1].move_id if action[1] else None,
+                           action[2], worst_reason, worst)))
+        if not ranked:
+            raise UnresolvedCounterplay("no_legal_candidate")
+        # Tie: retain more energy, then prefer a ready action to avoid
+        # claiming a new advantage from an arbitrary candidate ordering.
+        chosen, _ = max(ranked, key=lambda entry: (
+            entry[1].worst_utility, entry[0][0] == "charge",
+            entry[0][0] == "fast",
+            -(entry[0][1].energy_cost if entry[0][1] else 0),
+            -(entry[0][2] or 0)))
+        return CounterplayPlan(
+            chosen[0], chosen[1], chosen[2],
+            "bounded_two_decision_public_maximin_active_opponent_stays",
+            tuple(result for _, result in ranked),
+            self.opponent_switch_status,
+        )
+
+
+def analyze_public_counterplay(view) -> CounterplayPlan:
+    """Choose charge / one Fast Attack / legal swap by public two-step maximin."""
+    try:
+        return PublicCounterplayContext.from_view(view).analyze()
+    except (UnresolvedCounterplay, SpecialMechanicRequired, ValueError) as error:
+        # When unsupported source detail arises, fail to a clearly labeled
+        # existing action instead of manufacturing confident best responses.
+        baseline = choose_charge(view)
+        return CounterplayPlan(
+            "charge" if baseline else "fast", baseline, None,
+            "unknown_public_continuation_baseline:" + str(error),
+            (), "unresolved",
+        )
+
+
+def assess_public_counterplay_shield(view):
+    """One shield commitment vs all legal source threats; follow with own action.
+
+    The defender's shield/call decision NEVER depends on the *actual* queued
+    move. Worst-case attacker chooses from source-wide affordable moves, then
+    defender may take its best legal next action. No guessed move probabilities.
+    """
+    base = assess_team_reserve_shield(view)
+    if (view.own_shields == 0 or base.reason in {
+            "fainted", "intact_disguise_absorbs_first_charge",
+            "shield_chip_would_faint_active"}):
+        return base
+    try:
+        context = PublicCounterplayContext.from_view(view)
+        pos = context.initial()
+        legal = tuple(move for move in context.charge
+                      if move.energy_cost <= pos.foe_energy_upper)
+        if not legal:
+            return base
+        if len(legal) > 16:
+            raise UnresolvedCounterplay("unbounded_source_charged_options")
+        budget = [0]
+        values = {}
+        for shielding in (False, True):
+            outcomes = []
+            for move in legal:
+                projected = context.after_opponent_move(pos, move, shielding)
+                outcomes.append(context.maximin(projected, 1, budget))
+            values[shielding] = min(outcomes)
+        use = values[True] > values[False] + EPS
+        return PublicShieldDecision(use, "counterplay_maximin_shield" if use else
+                                    "counterplay_maximin_call",
+                                    base.energy_range, base.credible_lethal_moves,
+                                    knowledge_status="public_source_two_step_maximin_not_human_calibration")
+    except (UnresolvedCounterplay, SpecialMechanicRequired, ValueError):
+        return replace(base, reason="counterplay_unresolved_keep_public_reserve:" + base.reason)
