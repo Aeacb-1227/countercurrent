@@ -71,6 +71,21 @@ class StrategyIntelligenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             bait_credibility(55,55,35)
 
+    def test_valid_source_without_ordinary_energy_is_explicitly_unknown(self):
+        # Source-declared exotic/unsupported attacks must never crash team
+        # evaluation or be assigned a fabricated timing advantage.
+        self.catalog.moves["FAST"] = {
+            "moveId":"FAST","type":"normal","power":0,"turns":2,
+            "energyGain":0}
+        report=analyze_complete_team_strategy(self.catalog,self.team)
+        self.assertEqual(report["status"],
+                         "whole_team_source_strategy_diagnostics_partial_unknown")
+        self.assertEqual(len(report["members"]),3)
+        for member in report["members"]:
+            self.assertEqual(member["status"],"unsupported_ordinary_energy_route")
+            self.assertIsNone(member["charged_moves"][0]["timing_windows_by_opposing_fast_duration"])
+        self.assertIsNone(report["recommendation_or_win_probability"])
+
     def test_switch_clock_requires_real_time_not_pvp_turns(self):
         self.assertEqual(post_charge_switch_window(2.0)["status"],
                          "unknown_without_real_elapsed_time")
