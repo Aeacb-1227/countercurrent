@@ -290,7 +290,9 @@ def _policy_view(side: SideState, other: SideState, revealed_fast_type: str | No
                       if public_moves is not None and other.current.combatant.hp > 0 else None,
                       public_combat.get(other.current.combatant.species_id)
                       if public_combat is not None and other.current.combatant.hp > 0 else None,
-                      side.shields, side.switch_ready, side.switch_remaining_ms)
+                      side.shields, side.switch_ready, side.switch_remaining_ms,
+                      tuple(public_combat.get(m.species_id) for m in public_opponent.members)
+                      if public_combat is not None and public_opponent is not None else ())
 
 
 def _charged_choice(side: SideState, policy: Policy,

@@ -1,3 +1,18 @@
+# November 6: revealed opposing backline counter-switches, no hidden roster
+
+[Publicly seen counter-switch checkpoint](docs/REVEALED_COUNTER_SWITCH_2026-11-06.md):
+`public_counterplay` now considers each source-validated, previously
+observed living opposing Pokémon as a possible *reactive answer to our
+voluntary switch* when every survivor is known and the public cooldown
+might allow switching. It evaluates the new observed species' own
+typing, moves, HP and energy, not the old active's surrogate.
+Previously dealt damage and banked energy persist when the previous
+active is benched. Still unknown or source-missing backlines prohibit
+optimistic proactive-pivot selection; real input reaction, CMP queue and
+independent 2026 video timing parity remain to be validated. This is
+a synthetic teamwide adversarial policy increment, not human win-rate
+calibration.
+
 # November 6: CMP counterplay, charge cancellation and future earned-energy threats
 
 [New source-only CMP continuation checkpoint](docs/PUBLIC_CMP_COUNTERPLAY_2026-11-06.md)

@@ -11,6 +11,14 @@ charge energy conservation, optional post-Charged Fast Attack completions,
 and future source Charged Attacks becoming affordable after Fast energy.
 The model is still not independently certified against live 2026 timing.
 
+## Subsequent revealed-opponent continuation
+
+The newer [publicly revealed counter-switch research](REVEALED_COUNTER_SWITCH_2026-11-06.md)
+adds adversarial proactive-switch responses from source-validated living
+foes already visible in public history. Their HP/energy resource bounds
+persist through hypothetical switching. It does not fill unknown hidden
+roster slots or claim independent exact 2026 switch-timing parity.
+
 ## What was implemented
 
 The fixed named policy `public_counterplay` now uses a common public-information planner at:

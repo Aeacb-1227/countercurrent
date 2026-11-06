@@ -34,7 +34,7 @@ def opponent(kind="fire", *, fainted=False):
 class ObservablePolicyTests(unittest.TestCase):
     def test_schema_does_not_carry_hidden_opponent_state(self):
         self.assertEqual({f.name for f in fields(PolicyView)},
-                         {"own", "active", "opponent_types", "opponent_shields", "opponent_fast_type", "opponent_disguise_intact", "public_opponent", "opponent_move_options", "opponent_combat_options", "own_shields", "own_switch_ready", "own_switch_remaining_ms"})
+                         {"own", "active", "opponent_types", "opponent_shields", "opponent_fast_type", "opponent_disguise_intact", "public_opponent", "opponent_move_options", "opponent_combat_options", "own_shields", "own_switch_ready", "own_switch_remaining_ms", "opponent_revealed_combat_options"})
 
     def test_switch_time_is_only_our_own_clock(self):
         source = own()
