@@ -4,6 +4,8 @@ on:
     branches: [feature/public-nuke-shield-20261106]
     paths:
       - research_engine/public_shield_threat.py
+      - research_engine/public_team_shield.py
+      - research_engine/test_team_shield_reserve.py
       - research_engine/test_public_shield_threat.py
       - research_engine/ordinary_team_battle.py
       - research_engine/scenario_policy_battery.py
@@ -24,6 +26,9 @@ jobs:
       - name: Public-only opponent shield tactics
         working-directory: research_engine
         run: python -m unittest test_public_shield_threat -v
+      - name: Teamwide shield reserve and two-shield sacrifice invariants
+        working-directory: research_engine
+        run: python -m unittest test_team_shield_reserve -v
       - name: Prior public-history and survival invariants
         working-directory: research_engine
         run: python -m unittest test_public_battle_history test_public_survival -v
