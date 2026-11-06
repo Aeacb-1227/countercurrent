@@ -134,7 +134,11 @@ class PublicCounterplayContext:
             raise UnresolvedCounterplay("missing_public_fast_options")
         # All source-possible affordable charge effects MUST be modeled or
         # explicitly abstained from. A shield does not necessarily block debuffs.
-        charges = tuple(m for m in options.charged if m.energy_cost <= member.energy_range[1])
+        # Preserve the ENTIRE source move inventory. A nuke that is not
+        # affordable in this window may become affordable after one Fast
+        # Attack in the next hypothetical window. Branches, not construction,
+        # apply each position's public-energy upper bound.
+        charges = tuple(options.charged)
         for move in (*fast, *charges, *(m for o in view.own if o.hp > 0 for m in (o.fast, *o.charged))):
             if move.damage_method or move.is_mega_move:
                 raise UnresolvedCounterplay("dynamic_damage_or_mega_move")
