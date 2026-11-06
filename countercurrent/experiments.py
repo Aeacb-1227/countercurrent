@@ -739,7 +739,7 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 if options is not None:
                     knowledge[species_id] = options
         combat_knowledge = None
-        if any(POLICIES[p].charge == 'survival' for p in (pa, pb)):
+        if any(POLICIES[p].charge == 'survival' or POLICIES[p].shield == 'public_threat' for p in (pa, pb)):
             effective_rules = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
             combat_knowledge = {}
             for species_id in {build.species_id for build in (*own, *opponent)}:
