@@ -1,0 +1,19 @@
+name: Nov 5 remaining-set team research
+on:
+  push:
+    branches: [research/quick-gbl-teams-20261105]
+    paths:
+      - scripts/research_remaining_sets_20261105.py
+      - .github/workflows/research-remaining-sets-20261105.yml
+  workflow_dispatch:
+jobs:
+  compare-teams:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compare complete teams against declared public structures
+        run: PYTHONPATH=. python scripts/research_remaining_sets_20261105.py
