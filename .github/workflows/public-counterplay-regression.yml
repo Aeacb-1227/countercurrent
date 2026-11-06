@@ -1,10 +1,12 @@
 name: Public counterplay two-window regression
 on:
   push:
-    branches: [feature/public-counterplay-branches-20261106, feature/public-cmp-replies-20261106, feature/revealed-counter-switch-20261106]
+    branches: [feature/public-counterplay-branches-20261106, feature/public-cmp-replies-20261106, feature/revealed-counter-switch-20261106, feature/timed-banking-20261106]
     paths:
       - research_engine/public_counterplay.py
       - research_engine/test_public_counterplay.py
+      - research_engine/test_timed_banking.py
+      - research_engine/public_survival.py
       - research_engine/ordinary_team_battle.py
       - research_engine/observable_policy.py
       - research_engine/scenario_policy_battery.py
@@ -25,7 +27,7 @@ jobs:
           python-version: '3.12'
       - name: Bounded counterplay and private-information invariants
         working-directory: research_engine
-        run: python -m unittest test_public_counterplay -v
+        run: python -m unittest test_public_counterplay test_timed_banking -v
       - name: Prior credible-threat and reserve policies
         working-directory: research_engine
         run: python -m unittest test_public_shield_threat test_team_shield_reserve -v

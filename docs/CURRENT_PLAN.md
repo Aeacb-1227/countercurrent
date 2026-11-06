@@ -97,6 +97,15 @@ metrics. No strategic-ranking eligibility gate is changed by this plan.
    backline continuations remain unverified. Do not equate this bounded
    two-window search with expert full-tree team play.
 
+   The [timed banking increment](TIMED_BANKING_2026-11-06.md) adds complete
+   multi-fast wait bounds to equipped charged-energy thresholds, followed by
+   separate shield/call continuation scores. It can select the next Fast Attack
+   toward a stronger threat beyond the original two-window horizon, only when
+   public history establishes the last opposing survivor. Opponent effects
+   during the wait, longer switch/alignment trees, equal-time regret and human
+   shield likelihood remain unresolved. The owner has clarified the strategic
+   requirement; no universal bank/bait rule or owner decision is pending.
+
 3. **Contextual roles and joint equipment search.** Measure what an exact kit
    contributes to a trio under paired opponent/state conditions. Changing a move
    must reopen partner equipment, team order and policies unless explicitly

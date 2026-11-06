@@ -65,6 +65,14 @@ The factual atlas, dynamic entry routes and Mega Levels 1–4 are implemented in
 
 ## P3: information-set decision planner (first strategic leap)
 
+**November 6 timed-bank checkpoint:**
+[TIMED_BANKING_2026-11-06.md](TIMED_BANKING_2026-11-06.md) extends the opt-in
+public planner to a complete multi-fast no-shield wait bound and separate
+earned-threshold shield/call continuations against the known last opponent.
+This implements a bounded part of the owner's contextual race/bait requirement;
+longer midgame alignment, equal-time regret and human response likelihood remain
+open. The owner is not required to select a universal banking rule.
+
 Keep the existing named policies as transparent baselines. Add an opt-in, bounded, reproducible planner with three layers:
 
 1. **Belief state:** probability/interval hypotheses for revealed moves, energy, shields, cooldown, remaining unrevealed Pokémon and likely opposing strategy. Never let a hidden scenario truth cross the information boundary.

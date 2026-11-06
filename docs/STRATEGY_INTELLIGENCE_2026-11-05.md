@@ -49,6 +49,16 @@ batteries and preserve frozen holdouts.
 
 ### Practical strategy register — conditional rather than universal
 
+**Owner clarification (November 6):** a threatening bank must fit the actual
+race and preserve team progress/alignment. With shields up, build enough energy
+for a meaningful nuke before treating a cheaper move as a credible bait. A
+claim that a bait is worthwhile needs evidence about shielding and a viable
+called-bait continuation. These are planning requirements, not owner choices
+between unconditional rules. The
+[timed banking checkpoint](TIMED_BANKING_2026-11-06.md) implements a bounded
+last-opponent comparison with separate call/shield results; it does not supply
+human shield probabilities or solve longer midgame alignment.
+
 | Strategy | Use it when | Failure to model / poor habit |
 | --- | --- | --- |
 | **Count energy and moves** | Opposing Fast Attack and plausible charged move pool are known or bounded | Assume exact energy/moves not revealed; overfarm into lethal charge |

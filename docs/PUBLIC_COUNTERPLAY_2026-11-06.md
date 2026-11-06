@@ -21,6 +21,13 @@ roster slots or claim independent exact 2026 switch-timing parity.
 
 ## What was implemented
 
+The subsequent [timed banking checkpoint](TIMED_BANKING_2026-11-06.md) extends
+the short horizon to multi-fast charged-energy thresholds for the publicly
+known last opponent. It uses a complete no-shield wait damage bound and keeps
+call/shield continuations separate. These longer, conservative candidates and
+the original two-window candidates are heuristic comparisons; equal-elapsed
+regret, human shield likelihood and midgame long-bank switching remain open.
+
 The fixed named policy `public_counterplay` now uses a common public-information planner at:
 - **Ready action boundary:** enumerate every currently *affordable equipped* Charged Attack, one Fast Attack (farm/bank), and each legal voluntary switch to an alive own teammate. It chooses a bounded two-own-decision maximin continuation, not a single move-power ratio.
 - **Incoming Charged Attack boundary:** commit to **shield or call before knowing the actual opposing move**. For each commitment, enumerate every currently affordable **source-possible** attack under the public energy upper bound and evaluate its worst possible continuation after choosing the next own action. Both shields can remain untouched.
