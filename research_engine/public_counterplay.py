@@ -109,6 +109,10 @@ class PublicCounterplayContext:
     target: Combatant
     opponent_switch_status: str
     revealed_options: tuple[PublicCombatOptions | None, ...]
+    # Source-public counterfactuals may already have damaged the former
+    # opponent active. Never resurrect its pre-projection HP or energy
+    # when it is moved to the known bench.
+    sidelined_resources: tuple[tuple[int, int, int], ...] = ()
 
     @classmethod
     def from_view(cls, view):
@@ -266,16 +270,21 @@ class PublicCounterplayContext:
         # but those resources do not vanish or materialize. Use only known
         # public HP/energy upper envelopes; unseen slots are never filled.
         snapshot = self.view.public_opponent
+        sidelined = {seen_index: (hp, energy) for seen_index, hp, energy
+                     in self.sidelined_resources}
         for member in snapshot.members:
             if member.seen_index == snapshot.active_seen_index or member.fainted:
                 continue
             option = self.revealed_options[member.seen_index]
             if option is None:
                 continue
-            hp_up = ceil(option.max_hp_range[1] * member.hp_percent_range[1] / 100)
+            hp_up, energy_up = sidelined.get(
+                member.seen_index,
+                (ceil(option.max_hp_range[1] * member.hp_percent_range[1] / 100),
+                 member.energy_range[1]))
             foe += (HP_WEIGHT * hp_up / option.max_hp_range[1]
                     + (SURVIVOR_WEIGHT if hp_up else 0)
-                    + ENERGY_WEIGHT * member.energy_range[1] / 100)
+                    + ENERGY_WEIGHT * energy_up / 100)
         return own - foe
 
     def actions(self, pos):
@@ -532,6 +541,17 @@ class PublicCounterplayContext:
                                     len(member.fast_moves_seen) == 1 else None),
                 opponent_combat_options=option)
             opponent = PublicCounterplayContext.from_view(candidate_view)
+            # A hypothetical earlier attack may have reduced the original
+            # active's HP and its publicly possible energy. Carry both
+            # amounts onto the BENCH when that opponent counterswitches.
+            # Previous known bench overrides, if any, are also preserved.
+            prior = {idx: (hp, energy) for idx, hp, energy
+                     in self.sidelined_resources}
+            prior[snapshot.active_seen_index] = (
+                pos.foe_hp, pos.foe_energy_upper)
+            opponent = replace(opponent, sidelined_resources=tuple(
+                (idx, hp, energy) for idx, (hp, energy)
+                in sorted(prior.items())))
             projected = opponent.initial()
             projected = replace(
                 projected, hp=after.hp, energy=after.energy,
