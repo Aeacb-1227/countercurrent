@@ -170,6 +170,59 @@ class PublicCounterplayTests(unittest.TestCase):
         self.assertEqual(len(choices), 1)
         self.assertIn("same_turn_cmp", analyze_public_counterplay(v).event())
 
+    def test_cmp_cancellation_matches_native_battle_resolver(self):
+        # This is a concrete same-turn, three-member comparison against the
+        # repository's already-implemented ordinary CMP resolver, not a claim
+        # of independent 2026 footage parity.
+        lethal = replace(OWN_NUKE, power=500)
+        our_policy = Policy("preserve", "expensive", "throw_ready", "stay", False, "a")
+        their_policy = Policy("preserve", "expensive", "throw_ready", "stay", False, "b")
+        def trio(prefix, attack, hp, energy, fast, charge, types):
+            return SideState(tuple(
+                Member(Combatant(f"{prefix}{i}", types, attack, 130, 120,
+                                 hp if i == 0 else 120,
+                                 energy=energy if i == 0 else 0),
+                       fast, (charge,))
+                for i in range(3)))
+        ours = trio("own", 110, 1, 80, WEAK_FAST, lethal, ("steel",))
+        for foe_attack, our_charge_fires in ((90, True), (140, False)):
+            foe = trio("foe", foe_attack, 100, 60, FOE_FAST,
+                       FOE_NUKE, ("normal",))
+            native = run_battle(
+                ours, foe, our_policy, their_policy,
+                max_turns=1)
+            with self.subTest(foe_attack=foe_attack):
+                self.assertEqual(native.reason, "turn_cap")
+                self.assertEqual(
+                    native.a.members[0].combatant.energy,
+                    20 if our_charge_fires else 80)
+                self.assertEqual(
+                    native.b.members[0].combatant.energy,
+                    60 if our_charge_fires else 0)
+                self.assertEqual(
+                    native.a.members[0].combatant.hp,
+                    1 if our_charge_fires else 0)
+                self.assertEqual(
+                    native.b.members[0].combatant.hp,
+                    0 if our_charge_fires else 100)
+                self.assertEqual(
+                    any("a:charge:OWN_NUKE:" in e for e in native.events),
+                    our_charge_fires)
+                self.assertEqual(
+                    any("b:charge:OP_NUKE:" in e for e in native.events),
+                    not our_charge_fires)
+
+    def test_cmp_ignores_combat_stage_changes_to_underlying_attack(self):
+        high_stage = view(own_energy=80, energy=60)
+        lead = high_stage.own[0]
+        high_stage = replace(high_stage, own=(
+            replace(lead, combatant=replace(lead.combatant,
+                                           attack_stage=4)),
+            *high_stage.own[1:]),
+            opponent_combat_options=replace(PUBLIC, attack_range=(120., 130.)))
+        context = PublicCounterplayContext.from_view(high_stage)
+        self.assertEqual(context.cmp_orders(context.initial()), ("opponent_first",))
+
     def test_stage_effect_from_cmp_winner_alters_losers_damage(self):
         debuff = replace(OWN_BAIT, buff_apply_chance=1.,
                          buff_target="opponent", buffs_opponent=(-2, 0))
