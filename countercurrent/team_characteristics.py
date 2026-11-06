@@ -7,6 +7,7 @@ from dataclasses import asdict
 
 from .catalog import load_reference_cpm
 from .trait_index import TYPES
+from .strategy_intelligence import analyze_complete_team_strategy
 from research_engine.battle_state_core import SpecialMechanicRequired, type_effectiveness
 
 
@@ -53,4 +54,5 @@ def describe_team(catalog, team, ruleset):
                 resistance_backup_routes=backups,equipped_attack_types=attack_types,
                 equipped_stage_effect_options=effects,
                 contextual_roles='require_full_team_scenarios_not_assigned_from_tags',
-                trait_totals_used_as_team_score=False)
+                trait_totals_used_as_team_score=False,
+                strategic_playbook=analyze_complete_team_strategy(catalog, team))
