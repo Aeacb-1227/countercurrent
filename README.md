@@ -727,3 +727,31 @@ Source data and reference material from [PvPoke](https://github.com/pvpoke/pvpok
 The phone dashboard now offers a guided **Build around a Pokémon** flow with
 optional JSON: automatic opponent teams are explicit source-sampled hypotheses,
 not a live meta estimate. [Guided use and assumptions](docs/RUNNING_COUNTERCURRENT.md#build-around-a-pokémon-without-json).
+
+
+### Owner team versus top-30 Great Mega usage (hypothetical 1v1 screen)
+
+From a repository checkout, run:
+
+```bash
+python scripts/owner_team_top30_screen.py
+# Or supply a JSON array of three exact build objects (species_id, fast_move,
+# charged_moves, ivs; optional level):
+python scripts/owner_team_top30_screen.py --team-json /path/to/team.json
+```
+
+This reads `data/meta/2026-11-06-public-usage-snapshot.csv` and selects the
+30 highest-count species in the **GO Battle Log / Great Mega / 2000+ / meta**
+slice (not the separate lead, all-rating or BattleFlow slices). Each team
+member faces each opposing species at **0-0, 1-1 and 2-2 shields**, using the
+native battle engine with one living member on each side, both CMP tie orders,
+a fixed seed, and identical `typed_pressure_protect` policies. The table
+shows per-member W/L/D/? pairs and aggregate outcomes; the bottom lists the
+five most difficult **fully resolved** opponents by 1v1 wins.
+
+**Important:** The usage CSV has no movesets or complete opponents. Each
+opponent therefore receives the *first source-listed Fast Attack and first
+two source-listed Charged Attacks*, at source reference CP-capped IVs/level.
+Those arbitrary, disclosed kits are **not observed, recommended, or optimized**.
+Results are a deterministic mechanics sensitivity screen, not a three-member
+team win rate, calibrated meta strength, or a prediction of human play.
