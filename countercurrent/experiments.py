@@ -39,6 +39,8 @@ from research_engine.scenario_policy_battery import Policy
 
 
 POLICIES = {
+    "public_threat_pressure": Policy("public_threat", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
+    "public_threat_bank": Policy("public_threat", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
     "survival_protect": Policy("protect", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
     "survival_preserve": Policy("preserve", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
     "protect_cheap": Policy("protect", "cheap", "throw_ready", "stay", False, "a"),
