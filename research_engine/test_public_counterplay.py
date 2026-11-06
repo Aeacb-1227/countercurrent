@@ -8,7 +8,8 @@ from observable_policy import OwnMember, PolicyView
 from ordinary_team_battle import Member, SideState, _shield, run_battle
 from public_battle_history import PublicHistory
 from public_combat import PublicCombatOptions
-from public_counterplay import analyze_public_counterplay, assess_public_counterplay_shield
+from public_counterplay import (PublicCounterplayContext, analyze_public_counterplay,
+                                assess_public_counterplay_shield)
 from scenario_policy_battery import Policy
 
 FOE_FAST = Move("OP_FAST", "normal", 3, energy_gain=20, turns=1)
@@ -67,6 +68,7 @@ class PublicCounterplayTests(unittest.TestCase):
         self.assertIn(("charge", "OWN_NUKE", None), labels)
         self.assertIn(("switch", None, 1), labels)
         self.assertIn(("switch", None, 2), labels)
+        self.assertNotEqual(plan.action, "switch")  # opponent counter-switch unknown
         self.assertIn(plan.action, {"fast", "charge", "switch"})
         self.assertIn("counter_switch_not_scored", plan.opponent_switch_status)
         event = json.loads(plan.event())
@@ -114,16 +116,35 @@ class PublicCounterplayTests(unittest.TestCase):
         self.assertIn("counterplay_unresolved_keep_public_reserve:",
                       assess_public_counterplay_shield(view(with_source=False)).reason)
 
-    def test_unsupported_effects_do_not_become_fake_exact_forecasts(self):
+    def test_stage_debuff_and_chance_branches_are_publicly_valued(self):
         effects = replace(FOE_BAIT, buff_apply_chance=1.,
                           buff_target="opponent", buffs_opponent=(0, -1))
-        unsupported = view()
-        unsupported = replace(unsupported, opponent_combat_options=replace(
+        supported = replace(view(), opponent_combat_options=replace(
             PUBLIC, charged=(effects, FOE_NUKE)))
-        result = analyze_public_counterplay(unsupported)
-        self.assertIn("dynamic_move_or_stat_effect", result.reason)
-        self.assertEqual(result.candidates, ())
-        shield = assess_public_counterplay_shield(unsupported)
+        context = PublicCounterplayContext.from_view(supported)
+        pos = context.initial()
+        options = context.effect_options(pos, effects, own_attacking=False)
+        self.assertEqual(len(options), 1)
+        self.assertEqual(options[0][1].own_defense_stages[0], -1)
+        plan = analyze_public_counterplay(supported)
+        self.assertTrue(plan.candidates)
+        self.assertIn("stage_effects", plan.event())
+        chance = replace(effects, buff_apply_chance=.5)
+        outcomes = context.effect_options(pos, chance, own_attacking=False)
+        self.assertEqual({key for key, _ in outcomes},
+                         {"effect_none", "effect_applies"})
+        self.assertEqual({state.own_defense_stages[0] for _, state in outcomes},
+                         {0, -1})
+
+    def test_unresolved_both_target_source_does_not_fake_stage_math(self):
+        unverified = replace(FOE_BAIT, buff_apply_chance=1.,
+                             buff_target="both", buffs=(0, -1))
+        v = replace(view(), opponent_combat_options=replace(
+            PUBLIC, charged=(unverified, FOE_NUKE)))
+        plan = analyze_public_counterplay(v)
+        self.assertEqual(plan.candidates, ())
+        self.assertIn("unresolved_stage_vector", plan.reason)
+        shield = assess_public_counterplay_shield(v)
         self.assertIn("counterplay_unresolved_keep_public_reserve", shield.reason)
 
     def test_counterplay_respects_actual_fresh_three_pokemon_scheduler(self):
