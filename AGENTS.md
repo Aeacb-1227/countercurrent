@@ -116,6 +116,23 @@ but never after their faint. These bounds are tested against native
 ordinary battle resolution, not proven independent 2026 live timing parity.
 Do not silently award Fast energy or read hidden queued actions.
 
+### Publicly seen enemy counter-switch research (November 6)
+
+[The revealed counter-switch checkpoint](docs/REVEALED_COUNTER_SWITCH_2026-11-06.md)
+adds adversarial two-window responses to our own voluntary switch from
+**previously observed living enemy members only**. Their identity, typing,
+last public HP and energy envelope, possible source moves and observed
+moves are first-sighting-indexed in the immutable public snapshot; the
+actual hidden third species and private slot/build do not enter the view.
+Continue to *decline optimistic new pivots* if an unseen living enemy
+or an unavailable previously seen source could be a counter-switch.
+Preserve **all known opponent team** HP and banked energy while swapping
+active identities, including resources altered in an earlier hypothetical
+window. The model branches switch-stays and known counter-switches;
+it does not invent real 2026 reaction latency or prove timing parity.
+Compare with original fixed policies and independent real observations
+before describing it as a skillful GBL strategic advantage.
+
 ### Permanent competitive strategy contract
 
 Read [the sourced strategy library](docs/STRATEGY_INTELLIGENCE_2026-11-05.md) before proposing a competitive lineup, even when a chat has no prior strategy context. It distinguishes mechanics established by Niantic, elite-competitor analysis, dated community anecdotes, and not-yet-calibrated hypotheses. The corresponding `countercurrent/strategy_intelligence.py` code is connected to each complete team through `team_characteristics.strategic_playbook`. These facts are a **diagnostic foundation, never a fabricated win-rate bonus**.
