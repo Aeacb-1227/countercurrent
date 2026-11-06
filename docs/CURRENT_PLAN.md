@@ -46,12 +46,16 @@ metrics. No strategic-ranking eligibility gate is changed by this plan.
 
 ## Next strategy implementation sequence
 
-1. **Time and legal decision boundaries — critical #119.** The engine's 90-turn
-   cooldown representation does not establish a 45-second real-time clock through
-   charged animations. Carry separate turn/elapsed-time state or validated timing
-   intervals. Unknown animation durations stay unknown. Test throw-then-swap near
-   expiry, too-early throws, ordinary versus zero-turn switches, pending fast
-   attacks, shields, KO and two-sided timing against independent observations.
+1. **Time and legal decision boundaries — critical #119.** The first
+   opt-in implementation now tracks a separate millisecond switch countdown
+   alongside PvP turns and compares late versus too-early post-charge swaps,
+   cancelled CMP charges and zero-turn versus regular switches. See
+   [the November 6 conditional-clock checkpoint](ELAPSED_SWITCH_CLOCK_2026-11-06.md).
+   It requires an explicit hypothetical extra Charged Attack duration and does
+   NOT establish real gameplay accuracy. Next: independently timestamp live
+   Charged Attack sequences, add event-specific timing intervals, reconcile
+   public cooldown beliefs and test both players' decision windows against
+   footage. The legacy 90-turn proxy remains the labeled default.
    Reuse `strategy_intelligence.py` timing/threat diagnostics and existing public
    history rather than adding a competing heuristic timer.
 2. **Credible threats and complete-team counterplay.** Generate ready throws,
