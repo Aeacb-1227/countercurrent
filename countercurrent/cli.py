@@ -81,6 +81,14 @@ def make_parser() -> argparse.ArgumentParser:
     importer.add_argument("--cup",required=True)
     importer.add_argument("--output",required=True)
     importer.add_argument("--source",default="owner-gbl-log")
+    logs=sub.add_parser("analyze-battle-logs",
+            help="Describe owner-log outcomes and annotation gaps; no causal team/play diagnosis")
+    logs.add_argument("--log-dir",default="data/battle_logs")
+    logs.add_argument("--league",choices=["great", "ultra", "master"])
+    logs.add_argument("--cup")
+    logs.add_argument("--my-lead")
+    logs.add_argument("--min-sample",type=int,default=10,
+                      help="Flag smaller W+L samples (default 10); not a significance test")
     pred=sub.add_parser("evaluate-shields",
             help="Chronological held-out evaluation of observed shield decisions only")
     pred.add_argument("--input",required=True)
@@ -211,6 +219,10 @@ def run(args: list[str]) -> dict:
                 revealed_backline=tuple(ns.revealed),
                 rating_min=ns.rating_min,rating_max=ns.rating_max,
                 max_age_days=ns.days,top_n=ns.top)
+    if ns.command=="analyze-battle-logs":
+        from .battle_log_analysis import analyze_directory
+        return analyze_directory(ns.log_dir, league=ns.league, cup=ns.cup,
+                                 my_lead=ns.my_lead, min_sample=ns.min_sample)
     if ns.command=="import-owner-log":
         rows=parse_owner_log(Path(ns.input).read_text(encoding="utf-8"),
                              format_id=ns.format_id,expected_cup=ns.cup,source=ns.source)

@@ -37,7 +37,7 @@ concrete correctness defects before building a recommendation on them.
 | Decisions | Public history, bounded banking/catch/endgame/survival policies; static/shield-phase move commitments | Adaptive full-team counterplay, inferred beliefs, action planning and measured regret |
 | Strategy knowledge | Sourced strategy library and team timing/threat diagnostics | Diagnostics do not yet drive a validated tactical planner or score bonus |
 | Execution | Frozen paired missed-input/delay and wrong-charge sensitivity (#114) | Calibrated rates, counting/latency/recovery and execution-aware plans |
-| Evidence | Canonical opponent ensembles, missing facts, family/date splits, frozen holdout and observation comparators | Representative current observations, independent annotation/parity and population calibration |
+| Evidence | Canonical opponent ensembles, missing facts, family/date splits, frozen holdout and observation comparators; optional owner battle annotations and descriptive log analysis | Representative current observations, independent annotation/parity and population calibration; log associations and author loss labels are not causal diagnoses |
 | Persistence/delivery | Saved CLI/Python/HTTP workflows, durable jobs, explicit resume, rosters/selections | Full supported-platform/device acceptance, migration and remaining schema/product work |
 
 Catalog coverage, factual-profile coverage, modelable forms, evaluated candidate

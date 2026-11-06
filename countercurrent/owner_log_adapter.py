@@ -13,8 +13,9 @@ from datetime import date, datetime
 from io import StringIO
 import json
 
-from .meta_opponent_log import MetaOpponentTeam
+from .meta_opponent_log import MetaOpponentTeam, canonical_token
 from .observations import Observation
+from .battle_log_details import details_from_csv, moves_from_csv
 
 EXPECTED = frozenset({
     "battle_id", "date_time_local", "league", "cup", "elo_before",
@@ -22,10 +23,10 @@ EXPECTED = frozenset({
     "video_file_ref", "reviewed",
 })
 
-# These name a lead or the owner's team for one battle. Session facts use
-# the session file instead, so a battle row cannot assign them.
+# Session facts and ambiguous legacy aliases cannot assign a per-battle lead.
+# The optional my_lead column is an explicitly recorded lead for THIS battle.
 BATTLE_LEAD_COLUMNS = frozenset({
-    "owner_lead", "your_lead", "my_lead", "your_team", "owner_team",
+    "owner_lead", "your_lead", "your_team", "owner_team",
     "owner_team_named_order", "session_opening_lead", "session_later_lead",
     "lead_note", "lead_note_verbatim", "lead_clarification",
     "lead_switch_battle", "per_battle_lead",
@@ -74,7 +75,11 @@ def _species(value: str) -> str | None:
 def _headers(reader: csv.DictReader) -> tuple[str, ...]:
     if reader.fieldnames is None:
         raise ValueError("Missing expected owner battle-log columns")
-    return tuple((name or "").strip() for name in reader.fieldnames)
+    headers = tuple((name or "").strip() for name in reader.fieldnames)
+    if len(set(headers)) != len(headers) or any(not name for name in headers):
+        raise ValueError("Duplicate or blank battle-log column")
+    reader.fieldnames = list(headers)
+    return headers
 
 
 def _rating(value: str, *, row_number: int, label: str) -> int | None:
@@ -121,9 +126,11 @@ def parse_owner_log(csv_text: str, *, format_id: str, expected_cup: str,
             + ", ".join(sorted(leaked_names)))
     records = {}
     for n, row in enumerate(reader, 2):
+        if None in row or any(row[name] is None for name in EXPECTED):
+            raise ValueError(f"Malformed CSV at row {n}; quote JSON cells with csv.DictWriter")
         if not _bool(row["reviewed"]):
             continue
-        if (row["cup"] or "").strip().casefold() != expected_cup.strip().casefold():
+        if canonical_token(row["cup"] or "") != canonical_token(expected_cup):
             continue
         identifier = (row["battle_id"] or "").strip()
         if not identifier:
@@ -151,6 +158,15 @@ def parse_owner_log(csv_text: str, *, format_id: str, expected_cup: str,
         mapped = {"W": "win", "L": "loss", "T": "tie", "": "unknown"}
         if result not in mapped:
             raise ValueError(f"Unknown result at row {n}")
+        try:
+            details = details_from_csv(row)
+            moves = moves_from_csv(row)
+        except ValueError as exc:
+            raise ValueError(f"Invalid battle details at row {n}: {exc}") from exc
+        seen = {_species(row[name]) for name in ("opp_lead", "opp_second", "opp_third")}
+        if any(pokemon.strip().casefold() not in {s.casefold() for s in seen if s}
+               for pokemon, _ in moves):
+            raise ValueError(f"Observed move at row {n} must name a seen opponent")
         obs = Observation(
             source=source, battle_id=identifier, observed_date=battle_date,
             format_id=format_id, league=LEAGUE_IDS[league],
@@ -160,6 +176,7 @@ def parse_owner_log(csv_text: str, *, format_id: str, expected_cup: str,
             rating=rating, result=mapped[result] if result in {"W", "L", "T"} else None,
             reported_date=reported, rating_after_set=rating_after,
             cup_rotation=(row.get("cup_rotation") or "").strip(),
+            opponent_moves_seen=moves, battle_details=details,
         )
         if obs.battle_id in records and records[obs.battle_id] != obs:
             raise ValueError(f"Conflicting duplicate battle id {obs.battle_id}")
@@ -182,6 +199,8 @@ def export_observations(rows: tuple[Observation, ...]) -> str:
             "rating": obs.rating, "rating_after_set": obs.rating_after_set,
             "cup_rotation": obs.cup_rotation, "result": obs.result,
         }
+        if obs.battle_details is not None:
+            value["battle_details"] = obs.battle_details.as_record()
         out.append(json.dumps(value, sort_keys=True))
     return "\n".join(out) + "\n" if out else ""
 
