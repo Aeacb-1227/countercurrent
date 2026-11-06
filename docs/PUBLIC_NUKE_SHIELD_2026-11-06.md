@@ -115,6 +115,14 @@ the actual hidden thrown move as a decision input.
   frozen later-hypothesis holdout.
 - Focused GitHub workflow: `.github/workflows/public-shield-regression.yml`.
 
+## Subsequent conditional experiment
+
+[Teamwide reserve shield hypothesis](TEAMWIDE_SHIELD_RESERVE_2026-11-06.md)
+now tests a conservative possible **two-shield opening call** against the
+original policy in a full-team battery. It is one bounded Pareto-style handoff
+gate, **not** a general teamwide shield-opportunity-cost optimizer.
+The follow-up items below still apply.
+
 ## Required follow-up
 
 1. Separate **plausible KO** and **teamwide must-shield** decisions. Opportunity

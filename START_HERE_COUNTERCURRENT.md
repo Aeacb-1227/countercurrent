@@ -1,3 +1,16 @@
+# November 6: teamwide reserve shielding can save BOTH opening shields
+
+[The new conditional reserve handoff](docs/TEAMWIDE_SHIELD_RESERVE_2026-11-06.md)
+adds `team_reserve_pressure` and `team_reserve_bank` to full 3v3 tests.
+When the active lacks a ready charge, a demonstrably stronger healthy teammate
+may justify **calling an already credible lethal attack even with both shields
+unused**. This requires observed opponent Fast Attack, source-wide upper-bound
+bench survival and no affordable charged stat-stage effects; otherwise the
+older conservative shield rule stays. Run the saved 36-cell hypothetical
+sensitivity battery against `public_threat` and always-shield/preserve
+baselines. This is not a full opponent-adaptive planner or calibrated PvP policy.
+Next: contingent 3v3 best responses, actual 2026 timing and human evidence.
+
 # November 6: public-only lethal-nuke shielding (conditional research)
 
 [First credible-threat counterplay increment](docs/PUBLIC_NUKE_SHIELD_2026-11-06.md)
