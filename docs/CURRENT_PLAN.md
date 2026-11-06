@@ -58,12 +58,17 @@ metrics. No strategic-ranking eligibility gate is changed by this plan.
    footage. The legacy 90-turn proxy remains the labeled default.
    Reuse `strategy_intelligence.py` timing/threat diagnostics and existing public
    history rather than adding a competing heuristic timer.
-2. **Credible threats and complete-team counterplay.** Generate ready throws,
-   banks, farms, shield/call, pivots, catches and replacements from observable
-   state. A cheap attack is a credible bluff only when a meaningful expensive
-   attack could already be available. Compare bait/nuke/call/counter-switch lines
-   across all three members, reserve health/energy, shields and both clocks.
-   No guessed shield percentages, hidden move intent or automatic pressure bonus.
+2. **Credible threats and complete-team counterplay.** The first
+   [public lethal-threat shield increment](PUBLIC_NUKE_SHIELD_2026-11-06.md)
+   now uses observed completed moves, source-wide possible attack costs and
+   damage envelopes. It can call an early cheap throw when the stronger nuke
+   cannot possibly be ready, while respecting a possible lethal attack once
+   enough energy is public. It does not see the hidden charged button. This is
+   a conservative uncalibrated shield hypothesis, not a whole-team must-shield
+   solution. Next: develop *paired* nuke/bait/call/bank/pivot responses from
+   observable state, compare teamwide opportunity costs and both clock windows,
+   and test adversarial best responses. No guessed shield percentages, hidden
+   move intent or automatic pressure bonus.
 3. **Contextual roles and joint equipment search.** Measure what an exact kit
    contributes to a trio under paired opponent/state conditions. Changing a move
    must reopen partner equipment, team order and policies unless explicitly
