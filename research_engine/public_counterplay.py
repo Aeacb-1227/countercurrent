@@ -321,8 +321,21 @@ class PublicCounterplayContext:
         next_pos, kind = self.own_step(pos, action)
         if kind == "forced":
             return (("forced_own_replacement", next_pos),)
-        return self.enemy_replies(next_pos, kind,
-                                  action[1] if kind == "charged" else None)
+        responses = list(self.enemy_replies(
+            next_pos, kind, action[1] if kind == "charged" else None))
+        if action[0] == "fast" and any(
+                m.energy_cost <= pos.foe_energy_upper for m in self.charge):
+            # The 2026 turn scheduler may allow a ready opposing Charged Attack
+            # before this newly selected Fast Attack completes. The regular
+            # branch represents its completed gain/hit; this conservative
+            # separate branch deliberately does NOT credit unearned Fast
+            # damage or energy. It is an uncertainty bound, not a fabricated
+            # exact CMP, queue or animation timeline.
+            responses.extend((
+                "possible_charge_before_fast_completion:" + label, incoming)
+                for label, incoming in self.enemy_replies(pos, "waiting")
+                if label.startswith("opponent_charge_"))
+        return tuple(responses)
 
     def maximin(self, pos, depth, budget):
         if depth <= 0 or pos.foe_hp == 0 or not any(pos.hp):
