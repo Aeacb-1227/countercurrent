@@ -64,6 +64,22 @@ policies are preserved. Freeze the selected strategy before held-out
 scenarios instead of reselecting based on test outcomes. No exact moveset
 is substituted after ranking.
 
+A runnable, **non-private** frozen policy-stress example is saved in
+[`examples/public-shield-counterplay-hypothesis.json`](../examples/public-shield-counterplay-hypothesis.json).
+From the checkout root:
+
+```bash
+python -m countercurrent.run_search \
+  --request examples/public-shield-counterplay-hypothesis.json \
+  --output-dir /tmp/public-shield-counterplay-001 \
+  --db /tmp/public-shield-counterplay-001.sqlite3 --top 1
+```
+
+Its opponent trio is **hypothetical**, not a live sampled meta prior.
+Read both unresolved reasons and each policy's performance: a policy that
+works for one counter-example may fail against another. The focused CI
+checks that all declared experiment cells survive.
+
 A hypothetical request excerpt (all required ordinary fields still apply):
 
 ```json
