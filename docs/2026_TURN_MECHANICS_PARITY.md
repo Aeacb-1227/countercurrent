@@ -11,6 +11,19 @@ slots exist, while their independent live parity remains open.
 plan, not a statement that Countercurrent can simulate accurate full 3v3
 battles or assign validated win probabilities.
 
+## November 6 opt-in elapsed-clock increment
+
+[The implementation checkpoint](ELAPSED_SWITCH_CLOCK_2026-11-06.md) records
+an optional real-time switch countdown using explicitly declared additional
+Charged Attack sequence milliseconds. `switch_clock` is a legacy projection;
+`switch_remaining_ms` becomes authoritative **only** in opt-in mode.
+One PvP turn still advances Fast Attack resolution by one turn, while real
+switch time advances by 500 ms plus declared extra time for each actually
+resolved charge. Both players' clocks advance. Tested synthetic near-expiry,
+too-early, simultaneous and CMP-cancelled cases are not independent game
+measurements. No default Charged Attack animation duration has been invented;
+replay parity and full human-strategy optimization remain open in #119.
+
 ## Evidence hierarchy
 
 1. Official rules description: [Pokémon GO battle update](https://pokemongo.com/news/pvp-updates2026)
