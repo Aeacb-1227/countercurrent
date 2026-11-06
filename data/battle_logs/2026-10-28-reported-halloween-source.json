@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "scope": "owner historical 1500 CP battle notes",
+  "original_source": "User message 2026-10-29T03:48:01Z; Countercurrent_Halloween_Evening_Review_2026-10-28.md",
+  "source_note": "Original battle-line excerpts recovered from conversation and assembled in written order. Surrounding message prose is not reconstructed. Slazzle and Ground/Ghost Runigerus are normalized only in CSV; Qwilfish form remains unspecified.",
+  "raw_note_available": true,
+  "reported_date": "2026-10-28",
+  "battle_date": "2026-10-28",
+  "battle_date_basis": "User said battles for today. October 29 03:48 UTC was October 28 in America/New_York; contemporary October 28 review agrees.",
+  "battle_date_earliest": null,
+  "battle_date_latest": null,
+  "date_timezone": "America/New_York",
+  "format_id": "great-mega-halloween",
+  "cp_limit": 1500,
+  "format_note": "Retained historical conversation/source label; not inferred from ratings or species.",
+  "set_end_ratings": {
+    "1": 2125,
+    "2": 2168,
+    "3": 2155
+  },
+  "battles": [
+    {
+      "id": "chat-20261028-halloween-set1-match1",
+      "set": 1,
+      "match": 1,
+      "opponents": [
+        "Thievul",
+        "Mimikyu",
+        "Morpeko"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261028-halloween-set1-match2",
+      "set": 1,
+      "match": 2,
+      "opponents": [
+        "Clodsire",
+        "Clefable",
+        "Jellicent"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261028-halloween-set1-match3",
+      "set": 1,
+      "match": 3,
+      "opponents": [
+        "Forretress",
+        "Drapion",
+        "Mega Sableye"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261028-halloween-set1-match4",
+      "set": 1,
+      "match": 4,
+      "opponents": [
+        "Mega Sableye",
+        "Mimikyu",
+        "Nidoqueen"
+      ],
+      "result": "L",
+      "notes": "(lost CPM with my Forretress to his Nidoqueen)"
+    },
+    {
+      "id": "chat-20261028-halloween-set1-match5",
+      "set": 1,
+      "match": 5,
+      "opponents": [
+        "Golbat",
+        "Forretress",
+        "Jellicent"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261028-halloween-set2-match1",
+      "set": 2,
+      "match": 1,
+      "opponents": [
+        "Clodsire",
+        "Shadow Forretress",
+        "Thievul"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261028-halloween-set2-match2",
+      "set": 2,
+      "match": 2,
+      "opponents": [
+        "Greninja",
+        "Nidoqueen",
+        "Wigglytuff"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261028-halloween-set2-match3",
+      "set": 2,
+      "match": 3,
+      "opponents": [
+        "Tinkaton",
+        "Salazzle",
+        "Jellicent"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261028-halloween-set2-match4",
+      "set": 2,
+      "match": 4,
+      "opponents": [
+        "Gourgeist",
+        "Nidoqueen",
+        null
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261028-halloween-set2-match5",
+      "set": 2,
+      "match": 5,
+      "opponents": [
+        "Golisopod",
+        "Thievul",
+        "Forretress"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261028-halloween-set3-match1",
+      "set": 3,
+      "match": 1,
+      "opponents": [
+        "Murkrow",
+        "Dusknoir",
+        "Shadow Forretress"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261028-halloween-set3-match2",
+      "set": 3,
+      "match": 2,
+      "opponents": [
+        "Qwilfish",
+        "Clodsire",
+        "Azumarill"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261028-halloween-set3-match3",
+      "set": 3,
+      "match": 3,
+      "opponents": [
+        "Galarian Weezing",
+        "Runerigus",
+        "Araquanid"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261028-halloween-set3-match4",
+      "set": 3,
+      "match": 4,
+      "opponents": [
+        "Thievul",
+        "Clodsire",
+        "Araquanid"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261028-halloween-set3-match5",
+      "set": 3,
+      "match": 5,
+      "opponents": [
+        "Charjabug",
+        "Clodsire",
+        "Greninja"
+      ],
+      "result": "W",
+      "notes": ""
+    }
+  ]
+}

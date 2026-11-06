@@ -1,0 +1,31 @@
+battle_id,date_time_local,reported_date,league,cup,cup_rotation,elo_before,rating_after_set,opp_lead,opp_second,opp_third,result,video_file_ref,reviewed
+chat-20261011-set1-match1,2026-10-11,2026-10-11,Great League,Mega Edition,,,2072,Tentacruel,Furret,Charjabug,L,,True
+chat-20261011-set1-match2,2026-10-11,2026-10-11,Great League,Mega Edition,,,2072,Forretress,Swampert,Wigglytuff,W,,True
+chat-20261011-set1-match3,2026-10-11,2026-10-11,Great League,Mega Edition,,,2072,Cramorant,Shadow Ninetales,Gourgeist,L,,True
+chat-20261011-set1-match4,2026-10-11,2026-10-11,Great League,Mega Edition,,,2072,Cramorant,Mega Sableye,Tinkaton,W,,True
+chat-20261011-set1-match5,2026-10-11,2026-10-11,Great League,Mega Edition,,,2072,Shadow Dragonite,Cradily,Armarouge,W,,True
+chat-20261011-set2-match1,2026-10-11,2026-10-11,Great League,Mega Edition,,,2115,Galarian Corsola,Feraligatr,Tinkaton,W,,True
+chat-20261011-set2-match2,2026-10-11,2026-10-11,Great League,Mega Edition,,,2115,Stunfisk,Umbreon,Ludicolo,W,,True
+chat-20261011-set2-match3,2026-10-11,2026-10-11,Great League,Mega Edition,,,2115,Ninetales,Umbreon,Azumarill,W,,True
+chat-20261011-set2-match4,2026-10-11,2026-10-11,Great League,Mega Edition,,,2115,Morpeko,Seaking,Jumpluff,W,,True
+chat-20261011-set2-match5,2026-10-11,2026-10-11,Great League,Mega Edition,,,2115,Melmetal,Lanturn,Fearow,L,,True
+chat-20261011-set3-match1,2026-10-11,2026-10-11,Great League,Mega Edition,,,2104,Cramorant,Mimikyu,Ninetales,L,,True
+chat-20261011-set3-match2,2026-10-11,2026-10-11,Great League,Mega Edition,,,2104,Melmetal,Altaria,Marowak,W,,True
+chat-20261011-set3-match3,2026-10-11,2026-10-11,Great League,Mega Edition,,,2104,Mimikyu,Altaria,Corviknight,W,,True
+chat-20261011-set3-match4,2026-10-11,2026-10-11,Great League,Mega Edition,,,2104,Shadow Cacturne,Bastiodon,Forretress,L,,True
+chat-20261011-set3-match5,2026-10-11,2026-10-11,Great League,Mega Edition,,,2104,Stunfisk,Fearow,Annihilape,L,,True
+chat-20261011-set4-match1,2026-10-11,2026-10-11,Great League,Mega Edition,,,2117,Morpeko,Mimikyu,Shadow Hypno,L,,True
+chat-20261011-set4-match2,2026-10-11,2026-10-11,Great League,Mega Edition,,,2117,Dunsparce,Oranguru,Drifblim,L,,True
+chat-20261011-set4-match3,2026-10-11,2026-10-11,Great League,Mega Edition,,,2117,Melmetal,Marowak,Mega Sableye,W,,True
+chat-20261011-set4-match4,2026-10-11,2026-10-11,Great League,Mega Edition,,,2117,Hisuian Electrode,Swampert,Ninetales,W,,True
+chat-20261011-set4-match5,2026-10-11,2026-10-11,Great League,Mega Edition,,,2117,Arbok,Quagsire,Araquanid,W,,True
+chat-20261011-set5-match1,2026-10-11,2026-10-11,Great League,Mega Edition,,,2100,Cradily,Charjabug,Mega Dragonite,W,,True
+chat-20261011-set5-match2,2026-10-11,2026-10-11,Great League,Mega Edition,,,2100,Hypno,Swampert,Talonflame,L,,True
+chat-20261011-set5-match3,2026-10-11,2026-10-11,Great League,Mega Edition,,,2100,Shadow Hydreigon,Araquanid,Mimikyu,L,,True
+chat-20261011-set5-match4,2026-10-11,2026-10-11,Great League,Mega Edition,,,2100,Shadow Hypno,Togetic,Gourgeist,W,,True
+chat-20261011-set5-match5,2026-10-11,2026-10-11,Great League,Mega Edition,,,2100,Clodsire,Forretress,Araquanid,L,,True
+chat-20261011-set6-match1,2026-10-11,2026-10-11,Great League,Mega Edition,,,2115,Umbreon,Pachirisu,Mimikyu,W,,True
+chat-20261011-set6-match2,2026-10-11,2026-10-11,Great League,Mega Edition,,,2115,Shadow Machamp,Shadow Steelix,Mimikyu,L,,True
+chat-20261011-set6-match3,2026-10-11,2026-10-11,Great League,Mega Edition,,,2115,Camerupt,Dragonair,Rillaboom,W,,True
+chat-20261011-set6-match4,2026-10-11,2026-10-11,Great League,Mega Edition,,,2115,Stunfisk,Corviknight,Thievul,L,,True
+chat-20261011-set6-match5,2026-10-11,2026-10-11,Great League,Mega Edition,,,2115,Jumpluff,Walrein,Marowak,W,,True

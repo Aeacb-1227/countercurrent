@@ -46,3 +46,21 @@ David states he has permission to pull logs from mainstream log sites. That is h
 | trend_pct | The page's trend when it printed one, with its plus or minus. Blank when the page left the trend empty. |
 
 A GO Battle Log record written `3W/4L` is stored as wins-losses `3-4`. A record written `4-0` stays `4-0`. Percents stay as printed, including `10.0`. These rows are the sites' published figures for those windows. They are not a ladder probability and they are not the owner's own ten battles.
+
+## Historical owner observations recovered on 6 November
+
+The `*-reported*-opponents.csv` files add 121 complete opposing teams from the
+owner's older 1500 CP notes. Together with the ten already saved, there are 131
+complete opposing teams. Eleven incomplete or unreported opposing teams stay
+in `data/battle_logs/` and contribute no row here. The three aggregate-only
+sets likewise contribute no invented opponents.
+
+Dates and leagues are retained separately per historical session; see the
+[historical import register](../battle_logs/HISTORICAL_IMPORT_2026-11-06.md).
+In particular, the Halloween records use `great-mega-halloween`, and the
+October 13 `great` source label is not silently recast as `great-mega`. Unknown
+actual dates stay blank, even when the report date is known. Use stable
+source/battle IDs when importing again; a repeated team in a different battle
+is still a separate observation. These are self-selected owner observations,
+not calibrated population frequencies. Wins, rating and owner team information
+are absent from every opponent CSV.

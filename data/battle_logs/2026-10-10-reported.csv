@@ -1,0 +1,26 @@
+battle_id,date_time_local,reported_date,league,cup,cup_rotation,elo_before,rating_after_set,opp_lead,opp_second,opp_third,result,video_file_ref,reviewed
+chat-20261010-set1-match1,,2026-10-10,Great League,Mega Edition,,,1976,Dunsparce,Golisopod,Charjabug,W,,True
+chat-20261010-set1-match2,,2026-10-10,Great League,Mega Edition,,,1976,Shadow Ninetales,Shadow Swampert,Shadow Feraligatr,L,,True
+chat-20261010-set1-match3,,2026-10-10,Great League,Mega Edition,,,1976,Talonflame,Castform (Normal),Shadow Cradily,W,,True
+chat-20261010-set1-match4,,2026-10-10,Great League,Mega Edition,,,1976,Magcargo,Abomasnow,Clodsire,L,,True
+chat-20261010-set1-match5,,2026-10-10,Great League,Mega Edition,,,1976,Melmetal,Mimikyu,Araquanid,L,,True
+chat-20261010-set2-match1,,2026-10-10,Great League,Mega Edition,,,1991,,,,L,,True
+chat-20261010-set2-match2,,2026-10-10,Great League,Mega Edition,,,1991,Wigglytuff,Jellicent,Venusaur,W,,True
+chat-20261010-set2-match3,,2026-10-10,Great League,Mega Edition,,,1991,Skeledirge,Raichu,Cradily,W,,True
+chat-20261010-set2-match4,,2026-10-10,Great League,Mega Edition,,,1991,Lapras,Cherrim (Overcast),Morpeko,W,,True
+chat-20261010-set2-match5,,2026-10-10,Great League,Mega Edition,,,1991,Shadow Talonflame,Shadow Charjabug,Shadow Quagsire,L,,True
+chat-20261010-set3-match1,,2026-10-10,Great League,Mega Edition,,,2033,Shadow Magnezone,Azumarill,Quagsire,W,,True
+chat-20261010-set3-match2,,2026-10-10,Great League,Mega Edition,,,2033,Talonflame,Azumarill,,L,,True
+chat-20261010-set3-match3,,2026-10-10,Great League,Mega Edition,,,2033,Kommo-o,Cradily,Seismitoad,W,,True
+chat-20261010-set3-match4,,2026-10-10,Great League,Mega Edition,,,2033,Turtonator,Dragonair,Fearow,W,,True
+chat-20261010-set3-match5,,2026-10-10,Great League,Mega Edition,,,2033,Mightyena,Thievul,Togekiss,W,,True
+chat-20261010-set4-match1,,2026-10-10,Great League,Mega Edition,,,2047,Pidgeot,Gastrodon,Lickilicky,W,,True
+chat-20261010-set4-match2,,2026-10-10,Great League,Mega Edition,,,2047,Hypno,Skeledirge,Umbreon,L,,True
+chat-20261010-set4-match3,,2026-10-10,Great League,Mega Edition,,,2047,Quagsire,Melmetal,Altaria,L,,True
+chat-20261010-set4-match4,,2026-10-10,Great League,Mega Edition,,,2047,Shadow Alolan Ninetales,Dunsparce,Annihilape,W,,True
+chat-20261010-set4-match5,,2026-10-10,Great League,Mega Edition,,,2047,Greninja,Gourgeist,Clodsire,W,,True
+chat-20261010-set5-match1,,2026-10-10,Great League,Mega Edition,,,2059,Lickilicky,Hisuian Electrode,Galarian Corsola,L,,True
+chat-20261010-set5-match2,,2026-10-10,Great League,Mega Edition,,,2059,Ninetales,Mimikyu,Altaria,W,,True
+chat-20261010-set5-match3,,2026-10-10,Great League,Mega Edition,,,2059,Morpeko,Jellicent,Hypno,L,,True
+chat-20261010-set5-match4,,2026-10-10,Great League,Mega Edition,,,2059,Clodsire,Pidgeot,Carbink,W,,True
+chat-20261010-set5-match5,,2026-10-10,Great League,Mega Edition,,,2059,Cramorant,Marowak,Ninetales,W,,True

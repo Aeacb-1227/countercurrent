@@ -1,0 +1,11 @@
+battle_id,date_time_local,reported_date,league,cup,cup_rotation,elo_before,rating_after_set,opp_lead,opp_second,opp_third,result,video_file_ref,reviewed
+chat-20261012-set1-match1,2026-10-12,2026-10-12,Great League,Mega Edition,,,2101,Obstagoon,Bronzong,Swalot,W,,True
+chat-20261012-set1-match2,2026-10-12,2026-10-12,Great League,Mega Edition,,,2101,Shadow Pangoro,Shadow Gyarados,Shadow Zekrom,L,,True
+chat-20261012-set1-match3,2026-10-12,2026-10-12,Great League,Mega Edition,,,2101,Shadow Ursaluna,Araquanid,Mimikyu,L,,True
+chat-20261012-set1-match4,2026-10-12,2026-10-12,Great League,Mega Edition,,,2101,Shadow Mightyena,Rillaboom,Carbink,W,,True
+chat-20261012-set1-match5,2026-10-12,2026-10-12,Great League,Mega Edition,,,2101,Quagsire,Tinkaton,Mimikyu,L,,True
+chat-20261012-set2-match1,2026-10-12,2026-10-12,Great League,Mega Edition,,,2058,Shadow Pangoro,Galarian Corsola,,L,,True
+chat-20261012-set2-match2,2026-10-12,2026-10-12,Great League,Mega Edition,,,2058,Empoleon,Fearow,Stunfisk,L,,True
+chat-20261012-set2-match3,2026-10-12,2026-10-12,Great League,Mega Edition,,,2058,Melmetal,Sableye,Shadow Hydreigon,W,,True
+chat-20261012-set2-match4,2026-10-12,2026-10-12,Great League,Mega Edition,,,2058,Blastoise,Morpeko,Annihilape,L,,True
+chat-20261012-set2-match5,2026-10-12,2026-10-12,Great League,Mega Edition,,,2058,Melmetal,Mimikyu,Shadow Marowak,L,,True

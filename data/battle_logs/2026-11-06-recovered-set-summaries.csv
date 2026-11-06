@@ -1,0 +1,4 @@
+summary_id,recovered_date,battle_date,league,cup,after_battle_id,set_sequence,wins,losses,total,rating_after_set,individual_order_known,opponents_known
+followup-to-received-2026-11-06-set1,2026-11-06,,Great League,Mega Edition,received-2026-11-06-set2-05,1,2,3,5,,False,False
+followup-to-received-2026-11-06-set2,2026-11-06,,Great League,Mega Edition,received-2026-11-06-set2-05,2,2,3,5,,False,False
+followup-to-received-2026-11-06-set3,2026-11-06,,Great League,Mega Edition,received-2026-11-06-set2-05,3,5,0,5,,False,False

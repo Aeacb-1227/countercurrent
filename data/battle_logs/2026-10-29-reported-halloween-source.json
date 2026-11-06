@@ -1,0 +1,447 @@
+{
+  "schema_version": 1,
+  "scope": "owner historical 1500 CP battle notes",
+  "original_source": "User message 2026-10-30T03:32:22Z",
+  "source_note": "Battle-line excerpts recovered in multiple conversation searches and assembled in written order. Forgotten thirds are unknown. Shadow Giratina form remains unresolved. Original parenthetical retained.",
+  "raw_note_available": true,
+  "reported_date": "2026-10-29",
+  "battle_date": null,
+  "battle_date_basis": "Original message has no today/yesterday or explicit battle day. Receipt was October 29 23:32 in America/New_York; do not substitute receipt date for battle date.",
+  "battle_date_earliest": null,
+  "battle_date_latest": null,
+  "date_timezone": "America/New_York",
+  "format_id": "great-mega-halloween",
+  "cp_limit": 1500,
+  "format_note": "Retained historical conversation/source label; not inferred from ratings or species.",
+  "set_end_ratings": {
+    "1": 2198,
+    "2": 2241,
+    "3": 2199,
+    "4": 2240,
+    "5": 2313,
+    "6": 2298,
+    "7": 2340
+  },
+  "battles": [
+    {
+      "id": "chat-20261029-halloween-set1-match1",
+      "set": 1,
+      "match": 1,
+      "opponents": [
+        "Araquanid",
+        "Mimikyu",
+        "Mega Malamar"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set1-match2",
+      "set": 1,
+      "match": 2,
+      "opponents": [
+        "Forretress",
+        "Clefable",
+        "Guzzlord"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set1-match3",
+      "set": 1,
+      "match": 3,
+      "opponents": [
+        "Forretress",
+        "Greninja",
+        "Mimikyu"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set1-match4",
+      "set": 1,
+      "match": 4,
+      "opponents": [
+        "Shadow Houndoom",
+        "Azumarill",
+        "Shadow Nidoqueen"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set1-match5",
+      "set": 1,
+      "match": 5,
+      "opponents": [
+        "Nidoqueen",
+        "Mimikyu",
+        "Mega Mawile"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set2-match1",
+      "set": 2,
+      "match": 1,
+      "opponents": [
+        "Shadow Houndoom",
+        "Forretress",
+        "Crobat"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set2-match2",
+      "set": 2,
+      "match": 2,
+      "opponents": [
+        "Morpeko",
+        "Mimikyu",
+        "Mega Mawile"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set2-match3",
+      "set": 2,
+      "match": 3,
+      "opponents": [
+        "Morpeko",
+        "Azumarill",
+        "Mimikyu"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set2-match4",
+      "set": 2,
+      "match": 4,
+      "opponents": [
+        "Greninja",
+        "Azumarill",
+        "Morpeko"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set2-match5",
+      "set": 2,
+      "match": 5,
+      "opponents": [
+        "Mega Houndoom",
+        "Mandibuzz",
+        "Shadow Nidoqueen"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set3-match1",
+      "set": 3,
+      "match": 1,
+      "opponents": [
+        "Clefable",
+        "Araquanid",
+        "Alolan Ninetales"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set3-match2",
+      "set": 3,
+      "match": 2,
+      "opponents": [
+        "Forretress",
+        "Azumarill",
+        "Nidoqueen"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set3-match3",
+      "set": 3,
+      "match": 3,
+      "opponents": [
+        "Clefable",
+        "Golurk",
+        "Nidoqueen"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set3-match4",
+      "set": 3,
+      "match": 4,
+      "opponents": [
+        "Araquanid",
+        "Nidoqueen",
+        "Clodsire"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set3-match5",
+      "set": 3,
+      "match": 5,
+      "opponents": [
+        "Crobat",
+        "Mimikyu",
+        "Spiritomb"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set4-match1",
+      "set": 4,
+      "match": 1,
+      "opponents": [
+        "Jellicent",
+        "Houndoom",
+        "Tinkaton"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set4-match2",
+      "set": 4,
+      "match": 2,
+      "opponents": [
+        "Spidops",
+        "Tinkaton",
+        "Mega Malamar"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set4-match3",
+      "set": 4,
+      "match": 3,
+      "opponents": [
+        "Morpeko",
+        "Forretress",
+        "Azumarill"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set4-match4",
+      "set": 4,
+      "match": 4,
+      "opponents": [
+        "Jellicent",
+        "Mimikyu",
+        "Clodsire"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set4-match5",
+      "set": 4,
+      "match": 5,
+      "opponents": [
+        "Houndoom",
+        "Spidops",
+        "Nidoqueen"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set5-match1",
+      "set": 5,
+      "match": 1,
+      "opponents": [
+        "Mimikyu",
+        "Clodsire",
+        "Tinkaton"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set5-match2",
+      "set": 5,
+      "match": 2,
+      "opponents": [
+        "Greninja",
+        "Gourgeist",
+        "Charjabug"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set5-match3",
+      "set": 5,
+      "match": 3,
+      "opponents": [
+        "Greninja",
+        "Mimikyu",
+        "Carbink"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set5-match4",
+      "set": 5,
+      "match": 4,
+      "opponents": [
+        "Victreebel",
+        "Shadow Mawile",
+        "Greninja"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set5-match5",
+      "set": 5,
+      "match": 5,
+      "opponents": [
+        "Forretress",
+        "Azumarill",
+        null
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set6-match1",
+      "set": 6,
+      "match": 1,
+      "opponents": [
+        "Shadow Hydreigon",
+        "Forretress",
+        "Mimikyu"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set6-match2",
+      "set": 6,
+      "match": 2,
+      "opponents": [
+        "Nidoqueen",
+        "Shadow Amoonguss",
+        "Clodsire"
+      ],
+      "result": "W",
+      "notes": "(epic!!! it ended with him having a shield left and just about to 1 hit KO my defenseless Mimikyu, but both our Nidos fainted simultaneously!!!)"
+    },
+    {
+      "id": "chat-20261029-halloween-set6-match3",
+      "set": 6,
+      "match": 3,
+      "opponents": [
+        "Togekiss",
+        "Forretress",
+        "Araquanid"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set6-match4",
+      "set": 6,
+      "match": 4,
+      "opponents": [
+        "Shadow Crobat",
+        "Shadow Forretress",
+        "Shadow Amoonguss"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set6-match5",
+      "set": 6,
+      "match": 5,
+      "opponents": [
+        "Forretress",
+        "Greninja",
+        null
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set7-match1",
+      "set": 7,
+      "match": 1,
+      "opponents": [
+        "Morpeko",
+        "Forretress",
+        "Clodsire"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set7-match2",
+      "set": 7,
+      "match": 2,
+      "opponents": [
+        "Azumarill",
+        "Charjabug",
+        "Shadow Giratina"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set7-match3",
+      "set": 7,
+      "match": 3,
+      "opponents": [
+        "Shadow Crobat",
+        "Shadow Houndoom",
+        "Shadow Nidoqueen"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set7-match4",
+      "set": 7,
+      "match": 4,
+      "opponents": [
+        "Mega Houndoom",
+        "Togetic",
+        "Azumarill"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261029-halloween-set7-match5",
+      "set": 7,
+      "match": 5,
+      "opponents": [
+        "Charjabug",
+        "Dusclops",
+        "Clodsire"
+      ],
+      "result": "W",
+      "notes": ""
+    }
+  ]
+}

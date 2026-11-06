@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "scope": "owner historical 1500 CP battle notes",
+  "original_source": "GBL_Battle_Log_2026-10-13.json; original user message 2026-10-14T01:29:38Z",
+  "source_note": "Date and ordinary great format retained from saved record; cup was not separately named. Raw opponent lines recovered from conversation. Shadow Palosand spelling corrected to Shadow Palossand only in CSV.",
+  "raw_note_available": true,
+  "reported_date": "2026-10-13",
+  "battle_date": "2026-10-13",
+  "battle_date_basis": "Saved historical records explicitly list observed_date 2026-10-13; report timestamp 2026-10-13T21:29:41-04:00. Original snippet has no separate today/yesterday phrase; no time of battle inferred.",
+  "battle_date_earliest": null,
+  "battle_date_latest": null,
+  "date_timezone": "America/New_York",
+  "format_id": "great",
+  "cp_limit": 1500,
+  "format_note": "Retained historical conversation/source label; not inferred from ratings or species.",
+  "set_end_ratings": {},
+  "battles": [
+    {
+      "id": "chat-20261013-session1-match1",
+      "set": 1,
+      "match": 1,
+      "opponents": [
+        "Charjabug",
+        "Corviknight",
+        "Lickilicky"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261013-session1-match2",
+      "set": 1,
+      "match": 2,
+      "opponents": [
+        "Hypno",
+        "Talonflame",
+        "Cradily"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261013-session1-match3",
+      "set": 1,
+      "match": 3,
+      "opponents": [
+        "Shadow Hydreigon",
+        "Togetic",
+        "Sawsbuck"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261013-session1-match4",
+      "set": 1,
+      "match": 4,
+      "opponents": [
+        "Florges",
+        "Charjabug",
+        "Shadow Palossand"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261013-session1-match5",
+      "set": 1,
+      "match": 5,
+      "opponents": [
+        "Araquanid",
+        "Stunfisk",
+        "Empoleon"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261013-session1-match6",
+      "set": 1,
+      "match": 6,
+      "opponents": [
+        "Altaria",
+        "Bastiodon",
+        null
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261013-session1-match7",
+      "set": 1,
+      "match": 7,
+      "opponents": [
+        "Shadow Ninetales",
+        "Melmetal",
+        "Cramorant"
+      ],
+      "result": "L",
+      "notes": ""
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "scope": "owner historical 1500 CP battle notes",
+  "original_source": "GBL_PRIVATE_PERSONAL_REVIEW_2026-10-12.json; user message 2026-10-13T03:41:50Z",
+  "source_note": "raw_user_report retained without rewriting. Mimimyu becomes Mimikyu and G-sola becomes Galarian Corsola only in converted records; incomplete third remains unknown.",
+  "raw_note_available": true,
+  "reported_date": "2026-10-12",
+  "battle_date": "2026-10-12",
+  "battle_date_basis": "User called first report this is today so far; October 13 03:41 UTC was October 12 in America/New_York. The saved continuation records the same battle date.",
+  "battle_date_earliest": null,
+  "battle_date_latest": null,
+  "date_timezone": "America/New_York",
+  "format_id": "great-mega",
+  "cp_limit": 1500,
+  "format_note": "Retained historical conversation/source label; not inferred from ratings or species.",
+  "set_end_ratings": {
+    "1": 2101,
+    "2": 2058
+  },
+  "battles": [
+    {
+      "id": "chat-20261012-set1-match1",
+      "set": 1,
+      "match": 1,
+      "opponents": [
+        "Obstagoon",
+        "Bronzong",
+        "Swalot"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261012-set1-match2",
+      "set": 1,
+      "match": 2,
+      "opponents": [
+        "Shadow Pangoro",
+        "Shadow Gyarados",
+        "Shadow Zekrom"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261012-set1-match3",
+      "set": 1,
+      "match": 3,
+      "opponents": [
+        "Shadow Ursaluna",
+        "Araquanid",
+        "Mimikyu"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261012-set1-match4",
+      "set": 1,
+      "match": 4,
+      "opponents": [
+        "Shadow Mightyena",
+        "Rillaboom",
+        "Carbink"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261012-set1-match5",
+      "set": 1,
+      "match": 5,
+      "opponents": [
+        "Quagsire",
+        "Tinkaton",
+        "Mimikyu"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261012-set2-match1",
+      "set": 2,
+      "match": 1,
+      "opponents": [
+        "Shadow Pangoro",
+        "Galarian Corsola",
+        null
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261012-set2-match2",
+      "set": 2,
+      "match": 2,
+      "opponents": [
+        "Empoleon",
+        "Fearow",
+        "Stunfisk"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261012-set2-match3",
+      "set": 2,
+      "match": 3,
+      "opponents": [
+        "Melmetal",
+        "Sableye",
+        "Shadow Hydreigon"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261012-set2-match4",
+      "set": 2,
+      "match": 4,
+      "opponents": [
+        "Blastoise",
+        "Morpeko",
+        "Annihilape"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261012-set2-match5",
+      "set": 2,
+      "match": 5,
+      "opponents": [
+        "Melmetal",
+        "Mimikyu",
+        "Shadow Marowak"
+      ],
+      "result": "L",
+      "notes": ""
+    }
+  ]
+}

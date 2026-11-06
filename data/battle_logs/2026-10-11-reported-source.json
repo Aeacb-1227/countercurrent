@@ -1,0 +1,386 @@
+{
+  "schema_version": 1,
+  "scope": "owner historical 1500 CP battle notes",
+  "original_source": "GBL_PRIVATE_PERSONAL_REVIEW_2026-10-11.json; user message 2026-10-11T23:03:19Z",
+  "source_note": "Saved historical structured log, cross-checked against GBL_BATTLE_LOG.csv. Raw full message unavailable; adjacent transcribed file is not labeled verbatim.",
+  "raw_note_available": false,
+  "reported_date": "2026-10-11",
+  "battle_date": "2026-10-11",
+  "battle_date_basis": "User: those are all today's battles, first set was yesterday's team tho. Yesterday refers to the team, not to when the first set was played. Message was October 11 in America/New_York.",
+  "battle_date_earliest": null,
+  "battle_date_latest": null,
+  "date_timezone": "America/New_York",
+  "format_id": "great-mega",
+  "cp_limit": 1500,
+  "format_note": "Retained historical conversation/source label; not inferred from ratings or species.",
+  "set_end_ratings": {
+    "1": 2072,
+    "2": 2115,
+    "3": 2104,
+    "4": 2117,
+    "5": 2100,
+    "6": 2115
+  },
+  "battles": [
+    {
+      "id": "chat-20261011-set1-match1",
+      "set": 1,
+      "match": 1,
+      "opponents": [
+        "Tentacruel",
+        "Furret",
+        "Charjabug"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set1-match2",
+      "set": 1,
+      "match": 2,
+      "opponents": [
+        "Forretress",
+        "Swampert",
+        "Wigglytuff"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set1-match3",
+      "set": 1,
+      "match": 3,
+      "opponents": [
+        "Cramorant",
+        "Shadow Ninetales",
+        "Gourgeist"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set1-match4",
+      "set": 1,
+      "match": 4,
+      "opponents": [
+        "Cramorant",
+        "Mega Sableye",
+        "Tinkaton"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set1-match5",
+      "set": 1,
+      "match": 5,
+      "opponents": [
+        "Shadow Dragonite",
+        "Cradily",
+        "Armarouge"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set2-match1",
+      "set": 2,
+      "match": 1,
+      "opponents": [
+        "Galarian Corsola",
+        "Feraligatr",
+        "Tinkaton"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set2-match2",
+      "set": 2,
+      "match": 2,
+      "opponents": [
+        "Stunfisk",
+        "Umbreon",
+        "Ludicolo"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set2-match3",
+      "set": 2,
+      "match": 3,
+      "opponents": [
+        "Ninetales",
+        "Umbreon",
+        "Azumarill"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set2-match4",
+      "set": 2,
+      "match": 4,
+      "opponents": [
+        "Morpeko",
+        "Seaking",
+        "Jumpluff"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set2-match5",
+      "set": 2,
+      "match": 5,
+      "opponents": [
+        "Melmetal",
+        "Lanturn",
+        "Fearow"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set3-match1",
+      "set": 3,
+      "match": 1,
+      "opponents": [
+        "Cramorant",
+        "Mimikyu",
+        "Ninetales"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set3-match2",
+      "set": 3,
+      "match": 2,
+      "opponents": [
+        "Melmetal",
+        "Altaria",
+        "Marowak"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set3-match3",
+      "set": 3,
+      "match": 3,
+      "opponents": [
+        "Mimikyu",
+        "Altaria",
+        "Corviknight"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set3-match4",
+      "set": 3,
+      "match": 4,
+      "opponents": [
+        "Shadow Cacturne",
+        "Bastiodon",
+        "Forretress"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set3-match5",
+      "set": 3,
+      "match": 5,
+      "opponents": [
+        "Stunfisk",
+        "Fearow",
+        "Annihilape"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set4-match1",
+      "set": 4,
+      "match": 1,
+      "opponents": [
+        "Morpeko",
+        "Mimikyu",
+        "Shadow Hypno"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set4-match2",
+      "set": 4,
+      "match": 2,
+      "opponents": [
+        "Dunsparce",
+        "Oranguru",
+        "Drifblim"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set4-match3",
+      "set": 4,
+      "match": 3,
+      "opponents": [
+        "Melmetal",
+        "Marowak",
+        "Mega Sableye"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set4-match4",
+      "set": 4,
+      "match": 4,
+      "opponents": [
+        "Hisuian Electrode",
+        "Swampert",
+        "Ninetales"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set4-match5",
+      "set": 4,
+      "match": 5,
+      "opponents": [
+        "Arbok",
+        "Quagsire",
+        "Araquanid"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set5-match1",
+      "set": 5,
+      "match": 1,
+      "opponents": [
+        "Cradily",
+        "Charjabug",
+        "Mega Dragonite"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set5-match2",
+      "set": 5,
+      "match": 2,
+      "opponents": [
+        "Hypno",
+        "Swampert",
+        "Talonflame"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set5-match3",
+      "set": 5,
+      "match": 3,
+      "opponents": [
+        "Shadow Hydreigon",
+        "Araquanid",
+        "Mimikyu"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set5-match4",
+      "set": 5,
+      "match": 4,
+      "opponents": [
+        "Shadow Hypno",
+        "Togetic",
+        "Gourgeist"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set5-match5",
+      "set": 5,
+      "match": 5,
+      "opponents": [
+        "Clodsire",
+        "Forretress",
+        "Araquanid"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set6-match1",
+      "set": 6,
+      "match": 1,
+      "opponents": [
+        "Umbreon",
+        "Pachirisu",
+        "Mimikyu"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set6-match2",
+      "set": 6,
+      "match": 2,
+      "opponents": [
+        "Shadow Machamp",
+        "Shadow Steelix",
+        "Mimikyu"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set6-match3",
+      "set": 6,
+      "match": 3,
+      "opponents": [
+        "Camerupt",
+        "Dragonair",
+        "Rillaboom"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set6-match4",
+      "set": 6,
+      "match": 4,
+      "opponents": [
+        "Stunfisk",
+        "Corviknight",
+        "Thievul"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261011-set6-match5",
+      "set": 6,
+      "match": 5,
+      "opponents": [
+        "Jumpluff",
+        "Walrein",
+        "Marowak"
+      ],
+      "result": "W",
+      "notes": ""
+    }
+  ]
+}

@@ -1,0 +1,325 @@
+{
+  "schema_version": 1,
+  "scope": "owner historical 1500 CP battle notes",
+  "original_source": "countercurrent_user_battle_log_2026-10-10.json",
+  "source_note": "Saved historical structured log; original message not recovered verbatim. The adjacent transcribed file is generated from these selected source records.",
+  "raw_note_available": false,
+  "reported_date": "2026-10-10",
+  "battle_date": null,
+  "battle_date_basis": "Not explicitly specified by user; reported_on date is provisional for import use",
+  "battle_date_earliest": null,
+  "battle_date_latest": null,
+  "date_timezone": "America/New_York",
+  "format_id": "great-mega",
+  "cp_limit": 1500,
+  "format_note": "Retained historical conversation/source label; not inferred from ratings or species.",
+  "set_end_ratings": {
+    "1": 1976,
+    "2": 1991,
+    "3": 2033,
+    "4": 2047,
+    "5": 2059
+  },
+  "battles": [
+    {
+      "id": "chat-20261010-set1-match1",
+      "set": 1,
+      "match": 1,
+      "opponents": [
+        "Dunsparce",
+        "Golisopod",
+        "Charjabug"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set1-match2",
+      "set": 1,
+      "match": 2,
+      "opponents": [
+        "Shadow Ninetales",
+        "Shadow Swampert",
+        "Shadow Feraligatr"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set1-match3",
+      "set": 1,
+      "match": 3,
+      "opponents": [
+        "Talonflame",
+        "Castform (Normal)",
+        "Shadow Cradily"
+      ],
+      "result": "W",
+      "notes": "Castform reported as Normal with EB; EB abbreviation unexpanded"
+    },
+    {
+      "id": "chat-20261010-set1-match4",
+      "set": 1,
+      "match": 4,
+      "opponents": [
+        "Magcargo",
+        "Abomasnow",
+        "Clodsire"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set1-match5",
+      "set": 1,
+      "match": 5,
+      "opponents": [
+        "Melmetal",
+        "Mimikyu",
+        "Araquanid"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set2-match1",
+      "set": 2,
+      "match": 1,
+      "opponents": [
+        null,
+        null,
+        null
+      ],
+      "result": "L",
+      "notes": "All opposing Pokemon unknown"
+    },
+    {
+      "id": "chat-20261010-set2-match2",
+      "set": 2,
+      "match": 2,
+      "opponents": [
+        "Wigglytuff",
+        "Jellicent",
+        "Venusaur"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set2-match3",
+      "set": 2,
+      "match": 3,
+      "opponents": [
+        "Skeledirge",
+        "Raichu",
+        "Cradily"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set2-match4",
+      "set": 2,
+      "match": 4,
+      "opponents": [
+        "Lapras",
+        "Cherrim (Overcast)",
+        "Morpeko"
+      ],
+      "result": "W",
+      "notes": "Morpeko form/state unreported"
+    },
+    {
+      "id": "chat-20261010-set2-match5",
+      "set": 2,
+      "match": 5,
+      "opponents": [
+        "Shadow Talonflame",
+        "Shadow Charjabug",
+        "Shadow Quagsire"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set3-match1",
+      "set": 3,
+      "match": 1,
+      "opponents": [
+        "Shadow Magnezone",
+        "Azumarill",
+        "Quagsire"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set3-match2",
+      "set": 3,
+      "match": 2,
+      "opponents": [
+        "Talonflame",
+        "Azumarill",
+        null
+      ],
+      "result": "L",
+      "notes": "Third opponent unrevealed"
+    },
+    {
+      "id": "chat-20261010-set3-match3",
+      "set": 3,
+      "match": 3,
+      "opponents": [
+        "Kommo-o",
+        "Cradily",
+        "Seismitoad"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set3-match4",
+      "set": 3,
+      "match": 4,
+      "opponents": [
+        "Turtonator",
+        "Dragonair",
+        "Fearow"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set3-match5",
+      "set": 3,
+      "match": 5,
+      "opponents": [
+        "Mightyena",
+        "Thievul",
+        "Togekiss"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set4-match1",
+      "set": 4,
+      "match": 1,
+      "opponents": [
+        "Pidgeot",
+        "Gastrodon",
+        "Lickilicky"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set4-match2",
+      "set": 4,
+      "match": 2,
+      "opponents": [
+        "Hypno",
+        "Skeledirge",
+        "Umbreon"
+      ],
+      "result": "L",
+      "notes": "User reported accidental reset to older Hisuian Electrode / Dunsparce / Feraligatr team"
+    },
+    {
+      "id": "chat-20261010-set4-match3",
+      "set": 4,
+      "match": 3,
+      "opponents": [
+        "Quagsire",
+        "Melmetal",
+        "Altaria"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set4-match4",
+      "set": 4,
+      "match": 4,
+      "opponents": [
+        "Shadow Alolan Ninetales",
+        "Dunsparce",
+        "Annihilape"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set4-match5",
+      "set": 4,
+      "match": 5,
+      "opponents": [
+        "Greninja",
+        "Gourgeist",
+        "Clodsire"
+      ],
+      "result": "W",
+      "notes": "Gourgeist size unspecified"
+    },
+    {
+      "id": "chat-20261010-set5-match1",
+      "set": 5,
+      "match": 1,
+      "opponents": [
+        "Lickilicky",
+        "Hisuian Electrode",
+        "Galarian Corsola"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set5-match2",
+      "set": 5,
+      "match": 2,
+      "opponents": [
+        "Ninetales",
+        "Mimikyu",
+        "Altaria"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set5-match3",
+      "set": 5,
+      "match": 3,
+      "opponents": [
+        "Morpeko",
+        "Jellicent",
+        "Hypno"
+      ],
+      "result": "L",
+      "notes": "Morpeko form/state unreported"
+    },
+    {
+      "id": "chat-20261010-set5-match4",
+      "set": 5,
+      "match": 4,
+      "opponents": [
+        "Clodsire",
+        "Pidgeot",
+        "Carbink"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261010-set5-match5",
+      "set": 5,
+      "match": 5,
+      "opponents": [
+        "Cramorant",
+        "Marowak",
+        "Ninetales"
+      ],
+      "result": "W",
+      "notes": "Marowak regional form unspecified"
+    }
+  ]
+}

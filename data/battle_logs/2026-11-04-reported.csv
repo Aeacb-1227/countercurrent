@@ -1,0 +1,11 @@
+battle_id,date_time_local,reported_date,league,cup,cup_rotation,elo_before,rating_after_set,opp_lead,opp_second,opp_third,result,video_file_ref,reviewed
+chat-20261104-mega-great-set1-match1,,2026-11-04,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2239,,,,L,,True
+chat-20261104-mega-great-set1-match2,,2026-11-04,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2239,,,,L,,True
+chat-20261104-mega-great-set1-match3,,2026-11-04,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2239,,,,W,,True
+chat-20261104-mega-great-set1-match4,,2026-11-04,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2239,Shadow Hydreigon,Shadow Rapidash,Corviknight,L,,True
+chat-20261104-mega-great-set1-match5,,2026-11-04,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2239,Shadow Greninja,Mimikyu,Clodsire,L,,True
+chat-20261104-mega-great-set2-match1,,2026-11-04,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2224,Shadow Marowak,Cradily,Shadow Ninetales,W,,True
+chat-20261104-mega-great-set2-match2,,2026-11-04,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2224,Nidoqueen,Mimikyu,Clodsire,L,,True
+chat-20261104-mega-great-set2-match3,,2026-11-04,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2224,Talonflame,Morpeko,Feraligatr,L,,True
+chat-20261104-mega-great-set2-match4,,2026-11-04,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2224,Skeledirge,Cradily,Blastoise,L,,True
+chat-20261104-mega-great-set2-match5,,2026-11-04,Great League,Mega Edition,2026-11-03 to 2026-11-10,,2224,Azumarill,,,W,,True

@@ -1,0 +1,8 @@
+battle_id,date_time_local,reported_date,league,cup,cup_rotation,elo_before,rating_after_set,opp_lead,opp_second,opp_third,result,video_file_ref,reviewed
+chat-20261013-session1-match1,2026-10-13,2026-10-13,Great League,Unspecified,,,,Charjabug,Corviknight,Lickilicky,W,,True
+chat-20261013-session1-match2,2026-10-13,2026-10-13,Great League,Unspecified,,,,Hypno,Talonflame,Cradily,L,,True
+chat-20261013-session1-match3,2026-10-13,2026-10-13,Great League,Unspecified,,,,Shadow Hydreigon,Togetic,Sawsbuck,W,,True
+chat-20261013-session1-match4,2026-10-13,2026-10-13,Great League,Unspecified,,,,Florges,Charjabug,Shadow Palossand,W,,True
+chat-20261013-session1-match5,2026-10-13,2026-10-13,Great League,Unspecified,,,,Araquanid,Stunfisk,Empoleon,W,,True
+chat-20261013-session1-match6,2026-10-13,2026-10-13,Great League,Unspecified,,,,Altaria,Bastiodon,,L,,True
+chat-20261013-session1-match7,2026-10-13,2026-10-13,Great League,Unspecified,,,,Shadow Ninetales,Melmetal,Cramorant,L,,True

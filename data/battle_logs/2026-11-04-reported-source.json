@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "scope": "owner historical 1500 CP battle notes",
+  "original_source": "GBL_PRIVATE_PERSONAL_REVIEW_2026-11-04.json; user message 2026-11-04T20:48:53Z",
+  "source_note": "Original battle-line excerpts recovered from conversation; compare saved structured records. Three entirely unreported teams and one Azumarill-only resignation retained as incomplete observations.",
+  "raw_note_available": true,
+  "reported_date": "2026-11-04",
+  "battle_date": null,
+  "battle_date_basis": "Nov 3–4 (user says last night and today); exact per-battle date unknown",
+  "battle_date_earliest": "2026-11-03",
+  "battle_date_latest": "2026-11-04",
+  "date_timezone": "America/New_York",
+  "format_id": "great-mega",
+  "cp_limit": 1500,
+  "format_note": "Retained historical conversation/source label; not inferred from ratings or species.",
+  "set_end_ratings": {
+    "1": 2239,
+    "2": 2224
+  },
+  "battles": [
+    {
+      "id": "chat-20261104-mega-great-set1-match1",
+      "set": 1,
+      "match": 1,
+      "opponents": [
+        null,
+        null,
+        null
+      ],
+      "result": "L",
+      "notes": "Opponent team completely unreported"
+    },
+    {
+      "id": "chat-20261104-mega-great-set1-match2",
+      "set": 1,
+      "match": 2,
+      "opponents": [
+        null,
+        null,
+        null
+      ],
+      "result": "L",
+      "notes": "Opponent team completely unreported"
+    },
+    {
+      "id": "chat-20261104-mega-great-set1-match3",
+      "set": 1,
+      "match": 3,
+      "opponents": [
+        null,
+        null,
+        null
+      ],
+      "result": "W",
+      "notes": "Opponent team completely unreported"
+    },
+    {
+      "id": "chat-20261104-mega-great-set1-match4",
+      "set": 1,
+      "match": 4,
+      "opponents": [
+        "Shadow Hydreigon",
+        "Shadow Rapidash",
+        "Corviknight"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261104-mega-great-set1-match5",
+      "set": 1,
+      "match": 5,
+      "opponents": [
+        "Shadow Greninja",
+        "Mimikyu",
+        "Clodsire"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261104-mega-great-set2-match1",
+      "set": 2,
+      "match": 1,
+      "opponents": [
+        "Shadow Marowak",
+        "Cradily",
+        "Shadow Ninetales"
+      ],
+      "result": "W",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261104-mega-great-set2-match2",
+      "set": 2,
+      "match": 2,
+      "opponents": [
+        "Nidoqueen",
+        "Mimikyu",
+        "Clodsire"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261104-mega-great-set2-match3",
+      "set": 2,
+      "match": 3,
+      "opponents": [
+        "Talonflame",
+        "Morpeko",
+        "Feraligatr"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261104-mega-great-set2-match4",
+      "set": 2,
+      "match": 4,
+      "opponents": [
+        "Skeledirge",
+        "Cradily",
+        "Blastoise"
+      ],
+      "result": "L",
+      "notes": ""
+    },
+    {
+      "id": "chat-20261104-mega-great-set2-match5",
+      "set": 2,
+      "match": 5,
+      "opponents": [
+        "Azumarill",
+        null,
+        null
+      ],
+      "result": "W",
+      "notes": "Opponent resigned"
+    }
+  ]
+}

@@ -92,3 +92,12 @@ The private day-to-day journal (`python -m countercurrent.today_log`) is a diffe
 - Consent paperwork and the private evidence vault.
 - Your whole collection, levels, and IVs. Naming the three Pokémon for one sitting is not an inventory.
 - Raw battle lists copied from other websites, unless that website's terms say they may be republished. See `data/meta/README.md`.
+
+## Earlier 1500 CP notes recovered on 6 November
+
+[The historical import register](HISTORICAL_IMPORT_2026-11-06.md) lists the saved
+October and November battle notes, their battle days, date evidence and source
+limits. It adds 132 individual battles to the ten above. Three later sets are
+saved separately as aggregate summaries because no individual opponents or
+W/L order were supplied. Unknown battle dates remain unknown; a report day is
+not substituted for a battle day. Read the register before combining files.

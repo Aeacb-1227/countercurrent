@@ -1,0 +1,16 @@
+battle_id,date_time_local,reported_date,league,cup,cup_rotation,elo_before,rating_after_set,opp_lead,opp_second,opp_third,result,video_file_ref,reviewed
+chat-20261028-halloween-set1-match1,2026-10-28,2026-10-28,Great League,Mega Halloween Cup,2026-10-27 to 2026-11-03,,2125,Thievul,Mimikyu,Morpeko,W,,True
+chat-20261028-halloween-set1-match2,2026-10-28,2026-10-28,Great League,Mega Halloween Cup,2026-10-27 to 2026-11-03,,2125,Clodsire,Clefable,Jellicent,W,,True
+chat-20261028-halloween-set1-match3,2026-10-28,2026-10-28,Great League,Mega Halloween Cup,2026-10-27 to 2026-11-03,,2125,Forretress,Drapion,Mega Sableye,W,,True
+chat-20261028-halloween-set1-match4,2026-10-28,2026-10-28,Great League,Mega Halloween Cup,2026-10-27 to 2026-11-03,,2125,Mega Sableye,Mimikyu,Nidoqueen,L,,True
+chat-20261028-halloween-set1-match5,2026-10-28,2026-10-28,Great League,Mega Halloween Cup,2026-10-27 to 2026-11-03,,2125,Golbat,Forretress,Jellicent,W,,True
+chat-20261028-halloween-set2-match1,2026-10-28,2026-10-28,Great League,Mega Halloween Cup,2026-10-27 to 2026-11-03,,2168,Clodsire,Shadow Forretress,Thievul,W,,True
+chat-20261028-halloween-set2-match2,2026-10-28,2026-10-28,Great League,Mega Halloween Cup,2026-10-27 to 2026-11-03,,2168,Greninja,Nidoqueen,Wigglytuff,W,,True
+chat-20261028-halloween-set2-match3,2026-10-28,2026-10-28,Great League,Mega Halloween Cup,2026-10-27 to 2026-11-03,,2168,Tinkaton,Salazzle,Jellicent,W,,True
+chat-20261028-halloween-set2-match4,2026-10-28,2026-10-28,Great League,Mega Halloween Cup,2026-10-27 to 2026-11-03,,2168,Gourgeist,Nidoqueen,,L,,True
+chat-20261028-halloween-set2-match5,2026-10-28,2026-10-28,Great League,Mega Halloween Cup,2026-10-27 to 2026-11-03,,2168,Golisopod,Thievul,Forretress,W,,True
+chat-20261028-halloween-set3-match1,2026-10-28,2026-10-28,Great League,Mega Halloween Cup,2026-10-27 to 2026-11-03,,2155,Murkrow,Dusknoir,Shadow Forretress,L,,True
+chat-20261028-halloween-set3-match2,2026-10-28,2026-10-28,Great League,Mega Halloween Cup,2026-10-27 to 2026-11-03,,2155,Qwilfish,Clodsire,Azumarill,L,,True
+chat-20261028-halloween-set3-match3,2026-10-28,2026-10-28,Great League,Mega Halloween Cup,2026-10-27 to 2026-11-03,,2155,Galarian Weezing,Runerigus,Araquanid,W,,True
+chat-20261028-halloween-set3-match4,2026-10-28,2026-10-28,Great League,Mega Halloween Cup,2026-10-27 to 2026-11-03,,2155,Thievul,Clodsire,Araquanid,L,,True
+chat-20261028-halloween-set3-match5,2026-10-28,2026-10-28,Great League,Mega Halloween Cup,2026-10-27 to 2026-11-03,,2155,Charjabug,Clodsire,Greninja,W,,True
