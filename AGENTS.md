@@ -38,6 +38,21 @@ the matching source/mechanics/ruleset; partial indexes cannot silently restrict
 global searches. Facts combine typing/stats and equipment, while contextual roles
 require complete-team scenarios. Every new source move is included on refresh.
 
+### New conditional elapsed switch-clock model (November 6)
+
+[The elapsed-clock checkpoint](docs/ELAPSED_SWITCH_CLOCK_2026-11-06.md)
+documents the opt-in `ElapsedClockModel` and
+`experiment_request.elapsed_clock_model` input. This adds a **real elapsed
+millisecond** countdown to complete-team trajectories when a caller supplies
+an explicitly hypothetical extra duration for each resolved Charged Attack.
+It does not know the real duration automatically; it is not a verified
+opponent shield or switch-timing policy. Do not put a guessed duration into
+the default open discovery and do not call a team "best timed" from this
+synthetic sensitivity model. Initial tests check post-charge readiness,
+two-sided CMP, cancellation, one-turn quick swaps, and cache isolation.
+Issue #119 remains open until independently measured 2026 footage, interval
+reasoning, and public-history tactical planning pass.
+
 ### Permanent competitive strategy contract
 
 Read [the sourced strategy library](docs/STRATEGY_INTELLIGENCE_2026-11-05.md) before proposing a competitive lineup, even when a chat has no prior strategy context. It distinguishes mechanics established by Niantic, elite-competitor analysis, dated community anecdotes, and not-yet-calibrated hypotheses. The corresponding `countercurrent/strategy_intelligence.py` code is connected to each complete team through `team_characteristics.strategic_playbook`. These facts are a **diagnostic foundation, never a fabricated win-rate bonus**.

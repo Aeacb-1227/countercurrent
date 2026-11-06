@@ -77,6 +77,13 @@ def capabilities(catalog):
             "battle_catalog_supplement": catalog.raw.get('battle_catalog'),
             "purified_and_retaining_frustration_builds": True,
             "smeargle_single_charge_battle_path": True,
+            "optional_elapsed_switch_clock_sensitivity": {
+                "available": True, "request_field": "elapsed_clock_model",
+                "charged_duration_input": "explicit_extra_ms_per_resolved_charge_beyond_500ms_turn",
+                "real_time_switch_cooldown_ms": 45000,
+                "legacy_default": "pvp_turn_proxy_unverified",
+                "real_animation_duration_measured": False,
+                "independent_2026_game_parity": False},
             "optional_public_information_coverage_banking_policies": True,
             "public_survival_forecast": {
                 "available": True,

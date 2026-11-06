@@ -11,6 +11,17 @@ from random import Random
 from typing import Callable, Optional
 
 if __package__:
+    from .elapsed_clock import (
+        ElapsedClockModel, SWITCH_COOLDOWN_MS, advance_switch_clock,
+        projected_switch_turns,
+    )
+else:
+    from elapsed_clock import (
+        ElapsedClockModel, SWITCH_COOLDOWN_MS, advance_switch_clock,
+        projected_switch_turns,
+    )
+
+if __package__:
     from .execution_inputs import ExecutionInputs, ExecutionProfile
 else:
     from execution_inputs import ExecutionInputs, ExecutionProfile
@@ -108,6 +119,10 @@ class SideState:
     switch_clock: int = 0
     pending_fast: int = 0
     swaps_used: int = 0
+    # None means the legacy half-second-turn proxy, not a measured clock.
+    # In real-time sensitivity mode this authoritative duration is tracked
+    # independently; switch_clock remains a backwards-compatible projection.
+    switch_remaining_ms: int | None = None
 
     def __post_init__(self):
         if (type(self.members) is not tuple or len(self.members) != 3 or
@@ -118,6 +133,16 @@ class SideState:
         if any(type(n) is not int or n < 0 for n in
                (self.pending_fast, self.switch_clock, self.swaps_used)):
             raise ValueError("pending fast, switch clock and swap count must be nonnegative integers")
+        if self.switch_remaining_ms is not None:
+            if type(self.switch_remaining_ms) is not int or self.switch_remaining_ms < 0:
+                raise ValueError("Real-time switch cooldown requires nonnegative integer milliseconds")
+            if self.switch_clock != projected_switch_turns(self.switch_remaining_ms):
+                raise ValueError("Real-time switch cooldown conflicts with projected turn clock")
+
+    @property
+    def switch_ready(self) -> bool:
+        return (self.switch_remaining_ms == 0 if self.switch_remaining_ms is not None
+                else self.switch_clock == 0)
 
     @property
     def current(self) -> Member:
@@ -140,7 +165,7 @@ class SideState:
     def swap(self, target: int, *, forced: bool = False) -> "SideState":
         if target == self.active or target not in self.remaining:
             raise ValueError("swap target unavailable")
-        if not forced and self.switch_clock:
+        if not forced and not self.switch_ready:
             raise ValueError("switch clock not ready")
         old = self.current.combatant
         special = self.current.special_state
@@ -160,11 +185,24 @@ class SideState:
             state = state.replace_member(replace(state.current, special_state=AegislashState()))
         return replace(state, active=target, pending_fast=0,
                        switch_clock=self.switch_clock if forced else 90,
+                       switch_remaining_ms=(self.switch_remaining_ms if forced else
+                                            SWITCH_COOLDOWN_MS
+                                            if self.switch_remaining_ms is not None else None),
                        swaps_used=self.swaps_used + (0 if forced else 1))
 
-    def tick(self) -> "SideState":
-        return replace(self, switch_clock=max(0, self.switch_clock - 1),
-                       pending_fast=max(0, self.pending_fast - 1))
+    def tick(self, *, elapsed_ms: int | None = None) -> "SideState":
+        """Advance one PvP action turn, with optional independent real elapsed time."""
+        pending = max(0, self.pending_fast - 1)
+        if self.switch_remaining_ms is None:
+            if elapsed_ms is not None:
+                raise ValueError("Real-time elapsed_ms requires an initialized real-time clock")
+            return replace(self, switch_clock=max(0, self.switch_clock - 1),
+                           pending_fast=pending)
+        if type(elapsed_ms) is not int or elapsed_ms < 0:
+            raise ValueError("Real-time elapsed_ms must be nonnegative integer milliseconds")
+        remaining = advance_switch_clock(self.switch_remaining_ms, elapsed_ms)
+        return replace(self, switch_clock=projected_switch_turns(remaining),
+                       switch_remaining_ms=remaining, pending_fast=pending)
 
 
 @dataclass(frozen=True)
@@ -177,6 +215,8 @@ class BattleRecord:
     events: tuple[str, ...]
     oracle_assumptions: tuple[str, ...] = ()
     mechanics_parity_status: str = "experimental_not_independently_replay_validated"
+    switch_timing_basis: str = "legacy_half_second_turn_proxy_unverified"
+    elapsed_real_ms: int | None = None
 
     @property
     def eligible_for_strategic_ranking(self) -> bool:
@@ -357,7 +397,7 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
                       other_policy: Policy, turns: int, view: PolicyView | None = None,
                       other_charge_allowlists: tuple[tuple[str, ...], ...] | None = None) -> Optional[int]:
     options = [i for i in side.remaining if i != side.active]
-    if not options or side.switch_clock:
+    if not options or not side.switch_ready:
         return None
     if policy.switch == "revealed_matchup":
         if view is None:
@@ -384,7 +424,7 @@ def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | Non
     fainted, or a Fast Attack remains pending. The latter is conservative
     until fast-leak/post-charge alignment is independently replay-verified.
     """
-    if (policy.switch not in {"after_charge_first", "revealed_matchup"} or side.switch_clock != 0
+    if (policy.switch not in {"after_charge_first", "revealed_matchup"} or not side.switch_ready
             or side.pending_fast or side.current.combatant.hp <= 0):
         return side, None
     eligible = [i for i in side.remaining if i != side.active]
@@ -579,7 +619,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                charge_allowlists_a: tuple[tuple[str, ...], ...] | None = None,
                charge_allowlists_b: tuple[tuple[str, ...], ...] | None = None,
                charge_phases_a=None, charge_phases_b=None,
-               public_observer=None, public_moves=None, public_combat=None, fresh_battle=False) -> BattleRecord:
+               public_observer=None, public_moves=None, public_combat=None, fresh_battle=False,
+               elapsed_clock_model: ElapsedClockModel | None = None) -> BattleRecord:
     """Run one explicit policy pairing, returning incomplete on event/turn cap.
 
     The switch/charge timing here is a deliberately bounded ordinary trajectory. Dynamic
@@ -592,6 +633,19 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         raise ValueError("allow_oracle_policies must be an explicit boolean")
     if type(fresh_battle) is not bool:
         raise ValueError('Fresh-battle observation mode must be an explicit boolean')
+    if elapsed_clock_model is not None and type(elapsed_clock_model) is not ElapsedClockModel:
+        raise ValueError("Real-time switch modeling requires an explicit ElapsedClockModel")
+    if elapsed_clock_model is None and any(
+            side.switch_remaining_ms is not None for side in (a, b)):
+        raise ValueError("Real-time switch state requires an explicit elapsed clock model")
+    if elapsed_clock_model is not None:
+        # A modeled clock is authoritative; ordinary turns remain independent.
+        # Existing initial cooldowns are half-second proxies unless an explicit
+        # millisecond countdown is already present in the input state.
+        a = a if a.switch_remaining_ms is not None else replace(
+            a, switch_remaining_ms=a.switch_clock * 500)
+        b = b if b.switch_remaining_ms is not None else replace(
+            b, switch_remaining_ms=b.switch_clock * 500)
     if fresh_battle and any(side.pending_fast or side.switch_clock or side.swaps_used or
                             any(m.combatant.energy or m.combatant.attack_stage or m.combatant.defense_stage
                                 for m in side.members) for side in (a, b)):
@@ -624,6 +678,16 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     eb = ExecutionInputs(execution_b, execution_seed_b) if execution_b is not None else None
     rng = Random(chance_seed) if chance_seed is not None else None
     turns = 0
+    elapsed_real_ms = 0 if elapsed_clock_model is not None else None
+
+    def record(winner, reason):
+        return BattleRecord(
+            winner, reason, turns, a, b, tuple(events), oracle_assumptions,
+            switch_timing_basis=("explicit_" + elapsed_clock_model.evidence_basis
+                                 + "_unverified" if elapsed_clock_model is not None
+                                 else "legacy_half_second_turn_proxy_unverified"),
+            elapsed_real_ms=elapsed_real_ms)
+
     # Separate per-observer memories keyed by the publicly visible species ID.
     # Starting or queued moves are not observations. Even arbitrary initial
     # states begin with no knowledge of the opponent's equipped Fast Attack.
@@ -703,7 +767,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     for _ in range(max_events):
         if not a.remaining or not b.remaining:
             winner = "a" if a.remaining else "b" if b.remaining else None
-            return BattleRecord(winner, "faint", turns, a, b, tuple(events), oracle_assumptions)
+            return record(winner, "faint")
         # Construct both views before either forced choice; otherwise the second
         # chooser would see an unrevealed simultaneous replacement.
         va = view_a() if policy_a.replacement in {"typed_pressure", "revealed_matchup"} else None
@@ -715,7 +779,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         if b.active != old_b:
             events.append(f"b:forced_swap:{b.active}:turn={turns}")
         if turns >= max_turns:
-            return BattleRecord(None, "turn_cap", turns, a, b, tuple(events), oracle_assumptions)
+            return record(None, "turn_cap")
         phase("ready")
         if state_observer is not None:
             state_observer(a, b, turns)
@@ -817,6 +881,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             order = ("a", "b") if ca and not cb else ("b", "a") if cb and not ca else cmp_order(
                 a.current.combatant, b.current.combatant, tie_breaker=policy_a.cmp_tie
             )
+            resolved_charges = 0
             for who in order:
                 if who == "a" and ca and a.current.combatant.hp and b.current.combatant.hp:
                     changes = []
@@ -824,6 +889,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                     a, b, event = _charge(a, b, ca, policy_a, policy_b, rng,
                                           execution_defender=eb, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)))
                     events.append("a:" + event + f":turn={turns + 1}")
+                    resolved_charges += 1
                     if history_b:
                         history_b.observe_charge(revealed.move_id, revealed.energy_cost, turns)
                     stage_events(history_b, history_a, changes)
@@ -833,6 +899,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                     b, a, event = _charge(b, a, cb, policy_b, policy_a, rng,
                                           execution_defender=ea, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)))
                     events.append("b:" + event + f":turn={turns + 1}")
+                    resolved_charges += 1
                     if history_a:
                         history_a.observe_charge(revealed.move_id, revealed.energy_cost, turns)
                     stage_events(history_a, history_b, changes)
@@ -843,8 +910,12 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             phase("after_fast_resolution")
             # Charged actions occupy a PvP turn. Earlier fast actions can float
             # into the following turn after a charge; preserve that pending state.
-            a = a.tick()
-            b = b.tick()
+            tick_ms = (elapsed_clock_model.elapsed_ms(resolved_charges)
+                       if elapsed_clock_model is not None else None)
+            a = a.tick(elapsed_ms=tick_ms)
+            b = b.tick(elapsed_ms=tick_ms)
+            if tick_ms is not None:
+                elapsed_real_ms += tick_ms
             turns += 1
             phase("after_tick")
             # The end-of-charge UI exposes a zero-turn switch opportunity.
@@ -883,7 +954,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         observe_completed_fast()
         a, b = _fast_completions(a, b)
         phase("after_fast_resolution")
-        a, b = a.tick(), b.tick()
+        tick_ms = elapsed_clock_model.elapsed_ms() if elapsed_clock_model is not None else None
+        a, b = a.tick(elapsed_ms=tick_ms), b.tick(elapsed_ms=tick_ms)
+        if tick_ms is not None:
+            elapsed_real_ms += tick_ms
         turns += 1
         phase("after_tick")
-    return BattleRecord(None, "event_cap", turns, a, b, tuple(events), oracle_assumptions)
+    return record(None, "event_cap")

@@ -32,6 +32,7 @@ from .special_adapters import SUPPORTED_ENTRY_FORMS, form_configuration, special
 from .team_characteristics import describe_team
 from .public_knowledge import public_move_options, public_combat_options
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
+from research_engine.elapsed_clock import ElapsedClockModel
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from research_engine.ordinary_team_battle import Member, SideState, run_battle
 from research_engine.scenario_policy_battery import Policy
@@ -722,7 +723,7 @@ def policy_names(value):
 
 def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 execution_profile=None, execution_seed=0, charge_allowlists=None,
-                charge_phases=None, ruleset=None):
+                charge_phases=None, ruleset=None, elapsed_clock_model=None):
     from dataclasses import replace
     if charge_allowlists is not None and charge_phases is not None:
         raise ValueError('charge allowlists and shield-phase commitments cannot be combined')
@@ -747,7 +748,8 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                            chance_seed=seed, max_turns=cap, execution_a=execution_profile,
                            execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
                            charge_phases_a=charge_phases, public_moves=knowledge,
-                           public_combat=combat_knowledge, fresh_battle=True)
+                           public_combat=combat_knowledge, fresh_battle=True,
+                           elapsed_clock_model=elapsed_clock_model)
     except SpecialMechanicRequired as exc:
         return {"status": "unsupported", "reason": str(exc), "utility": None,
                 "events": [], "eligible_for_strategic_ranking": False}
@@ -775,11 +777,17 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     request = deepcopy(request)
     obj(request, {"mode", "format_id", "cp_cap", "team", "alternatives", "anchors", "locked_slots",
                   "candidate_species", "candidate_builds", "max_candidates", "search_seed", "scenarios", "own_policies",
-                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases"},
+                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model"},
         {"mode", "format_id", "scenarios"})
     ruleset = ruleset_preflight(request, catalog=catalog)
     preflight_own_forms(catalog, request)
     charge_mode = strategy_mode(request)
+    raw_elapsed = request.get("elapsed_clock_model")
+    elapsed_clock_model = None
+    if raw_elapsed is not None:
+        obj(raw_elapsed, {"extra_ms_per_charge", "evidence_basis", "source_id"},
+            {"extra_ms_per_charge"})
+        elapsed_clock_model = ElapsedClockModel(**raw_elapsed)
     if type(request["mode"]) is not str or request["mode"] not in {"search", "review"}:
         raise ValueError("mode must be search or review")
     if request["mode"] == "search" and any(k in request for k in ("team", "alternatives", "locked_slots")):
@@ -828,11 +836,15 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
             described = describe_commitment(mask, full_mask)
             key_data = {"dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
                         "pa": pa, "pb": pb, "seed": seed, "tie": tie, "cap": cap,
-                        'ruleset_id': ruleset['ruleset_id'], **described["cache"]}
+                        'ruleset_id': ruleset['ruleset_id'],
+                        **({'elapsed_clock_model': asdict(elapsed_clock_model)}
+                           if elapsed_clock_model is not None else {}),
+                        **described["cache"]}
             key = digest(key_data)
             result = cached_battle_result(cache, key, max_turns=cap)
             if result is None:
-                result = battle_cell(catalog, team, opponent, pa, pb, seed, tie, cap, cpms, ruleset=ruleset,
+                result = battle_cell(catalog, team, opponent, pa, pb, seed, tie, cap, cpms,
+                                     ruleset=ruleset, elapsed_clock_model=elapsed_clock_model,
                                      **described["kwargs"])
                 validate_battle_result(result, max_turns=cap)
                 if cache is not None:
@@ -963,7 +975,10 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         "charge_strategy_mode": charge_mode,
         "contingent_strategy_space_exhausted": False,
         "scenario_weight_basis": "caller_declared_sensitivity_weights_not_GBL_population_probabilities",
-        "human_behavior_model_used": False, "ownership_overlay_loaded": False,
+        "human_behavior_model_used": False,
+        "elapsed_clock_model": asdict(elapsed_clock_model) if elapsed_clock_model else None,
+        "elapsed_clock_calibrated_to_live_play": False,
+        "ownership_overlay_loaded": False,
         "live_format_legality_verified": False, "eligible_for_strategic_ranking": False,
         "limits": ["Ordered only by performance in the declared experimental battery, not live GBL strength.",
                    "Utility is win=1, tie=0.5, loss=0; unresolved cells span 0..1. Bounds are not confidence intervals.",
@@ -975,6 +990,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                    "Reference IVs and selected scenario moves are explicit assumptions; hidden teams are not inferred.",
                    "Search is bounded; coverage and unsupported forms are reported. No optimality claim.",
                    "2026 real-game trajectory parity remains unverified.",
+                    "Elapsed-clock sensitivity uses caller-declared extra Charged Attack duration; no independently verified live animation timing or public-history clock parity.",
                    "Default recommendations use the pinned PvPoke released boolean cited on ruleset.release_manifest. That snapshot is not live Niantic legality, current TM access, or cup certification."],
     }
 

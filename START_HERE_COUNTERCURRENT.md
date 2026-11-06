@@ -1,3 +1,14 @@
+# November 6: optional elapsed real-time switch clock (research only)
+
+[First conditional clock implementation](docs/ELAPSED_SWITCH_CLOCK_2026-11-06.md):
+a distinct millisecond countdown can now be passed explicitly to the 3v3
+simulator and full-team experiment requests. Declared animation time advances
+the 45-second lock without inventing extra PvP turns. It is **not** automatic,
+live-measured, calibrated, or suitable for timing-based ladder win claims.
+Independent footage and public-history decision modeling remain the next
+critical #119 step. The default legacy turn-clock proxy is still labeled
+unverified.
+
 # Active work order — reviewed November 5
 
 Read [CURRENT_PLAN](docs/CURRENT_PLAN.md) for current implementation status,
