@@ -159,7 +159,9 @@ print("BASELINE",[(m["species_id"],m["fast_move"],m["charged_moves"]) for m in b
 # Shape of per-scenario success: compare key practical finalists without assuming shield knowledge.
 for row in rows:
     labels="/".join(m["species_id"] for m in row["team"])
-    if labels in {\n       "nidoqueen/tinkaton/cramorant","nidoqueen/tinkaton/jellicent",\n       "thievul/jellicent/tinkaton","nidoqueen/thievul/cramorant",
+    if labels in {
+       "nidoqueen/tinkaton/cramorant","nidoqueen/tinkaton/jellicent",
+       "thievul/jellicent/tinkaton","nidoqueen/thievul/cramorant",
        "nidoqueen/thievul/cramorant","thievul/nidoqueen/cramorant",
        "thievul/forretress/nidoqueen","nidoqueen/thievul/forretress",
        "nidoqueen/tinkaton/mimikyu","thievul/tinkaton/cramorant",
