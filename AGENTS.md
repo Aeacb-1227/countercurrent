@@ -100,6 +100,22 @@ could legally occur. Two abstract decision windows are not true full-tree
 ranking eligibility have been conferred. Compare against existing policies
 under matched complete-team adversarial batteries and preserve losses.
 
+### Public CMP and earned-energy source correction (November 6)
+
+[The CMP and charge-energy checkpoint](docs/PUBLIC_CMP_COUNTERPLAY_2026-11-06.md)
+corrects the two-window `public_counterplay` lookahead: when **both sides
+charge on one turn**, consider both source-possible CMP orders unless our
+actual unmodified Attack is strictly outside the opposing public Attack
+envelope. First-throw KOs cancel the slower throw **without spending its
+energy**; stage effects resolve in order; one shield/call commitment must be
+used across unknown opposing moves. Preserve *all* source Charged Attacks
+for **future** decision windows, even when they are unaffordable now; check
+affordability at each projected energy state. Non-charging opponents may
+have a source-possible Fast Attack complete **after** our Charged Attack,
+but never after their faint. These bounds are tested against native
+ordinary battle resolution, not proven independent 2026 live timing parity.
+Do not silently award Fast energy or read hidden queued actions.
+
 ### Permanent competitive strategy contract
 
 Read [the sourced strategy library](docs/STRATEGY_INTELLIGENCE_2026-11-05.md) before proposing a competitive lineup, even when a chat has no prior strategy context. It distinguishes mechanics established by Niantic, elite-competitor analysis, dated community anecdotes, and not-yet-calibrated hypotheses. The corresponding `countercurrent/strategy_intelligence.py` code is connected to each complete team through `team_characteristics.strategic_playbook`. These facts are a **diagnostic foundation, never a fabricated win-rate bonus**.
