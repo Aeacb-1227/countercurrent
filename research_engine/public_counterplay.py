@@ -593,9 +593,10 @@ class PublicCounterplayContext:
         # Do not claim an opponent-proof voluntary switch when the opponent
         # might immediately counter-switch into an unrevealed teammate.
         selectable = [item for item in ranked if not (
-            item[0][0] == "switch" and
-            self.opponent_switch_status.startswith("possible_unknown_") or
-            self.opponent_switch_status == "revealed_counter_switch_source_missing_not_scored")]
+            item[0][0] == "switch" and (
+                self.opponent_switch_status.startswith("possible_unknown_") or
+                self.opponent_switch_status ==
+                "revealed_counter_switch_source_missing_not_scored"))]
         if not selectable:
             selectable = ranked
         chosen, _ = max(selectable, key=lambda entry: (
