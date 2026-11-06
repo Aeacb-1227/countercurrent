@@ -34,7 +34,17 @@ def opponent(kind="fire", *, fainted=False):
 class ObservablePolicyTests(unittest.TestCase):
     def test_schema_does_not_carry_hidden_opponent_state(self):
         self.assertEqual({f.name for f in fields(PolicyView)},
-                         {"own", "active", "opponent_types", "opponent_shields", "opponent_fast_type", "opponent_disguise_intact", "public_opponent", "opponent_move_options", "opponent_combat_options", "own_shields"})
+                         {"own", "active", "opponent_types", "opponent_shields", "opponent_fast_type", "opponent_disguise_intact", "public_opponent", "opponent_move_options", "opponent_combat_options", "own_shields", "own_switch_ready", "own_switch_remaining_ms"})
+
+    def test_switch_time_is_only_our_own_clock(self):
+        source = own()
+        a = _policy_view(source, opponent())
+        self.assertTrue(a.own_switch_ready)
+        self.assertIsNone(a.own_switch_remaining_ms)
+        locked = replace(source, switch_clock=23)
+        locked_view = _policy_view(locked, opponent())
+        self.assertFalse(locked_view.own_switch_ready)
+        self.assertIsNone(locked_view.own_switch_remaining_ms)
 
     def test_charge_changes_with_visible_type_and_public_shields(self):
         # Fire is cheaper, but Water has greater typed power/energy vs Fire.

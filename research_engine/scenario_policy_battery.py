@@ -33,11 +33,11 @@ class Policy:
 
     def __post_init__(self):
         allowed = {
-            "shield": {"preserve", "lethal", "protect", "disguise_first", "public_threat", "team_reserve"},
-            "charge": {"cheap", "expensive", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival"},
+            "shield": {"preserve", "lethal", "protect", "disguise_first", "public_threat", "team_reserve", "counterplay"},
+            "charge": {"cheap", "expensive", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"},
             "farm": {"throw_ready", "overfarm_one"},
             "switch": {"stay", "swap_first", "catch", "sacrifice",
-                       "after_charge_first", "revealed_matchup"},
+                       "after_charge_first", "revealed_matchup", "counterplay"},
             "cmp_tie": {"a", "b"},
             "replacement": {"first", "typed_pressure", "revealed_matchup"},
         }

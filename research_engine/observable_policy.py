@@ -47,6 +47,8 @@ class PolicyView:
     opponent_move_options: PublicMoveOptions | None = None
     opponent_combat_options: object = None
     own_shields: int = 0
+    own_switch_ready: bool = False
+    own_switch_remaining_ms: int | None = None
 
 
 def typed_power(member: OwnMember, move: Move, types: tuple[str, ...]) -> float:

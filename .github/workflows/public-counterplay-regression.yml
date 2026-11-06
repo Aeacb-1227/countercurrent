@@ -1,0 +1,49 @@
+name: Public counterplay two-window regression
+on:
+  push:
+    branches: [feature/public-counterplay-branches-20261106]
+    paths:
+      - research_engine/public_counterplay.py
+      - research_engine/test_public_counterplay.py
+      - research_engine/ordinary_team_battle.py
+      - research_engine/observable_policy.py
+      - research_engine/scenario_policy_battery.py
+      - countercurrent/experiments.py
+      - countercurrent/engine_contract.py
+      - tests/test_public_counterplay_integration.py
+      - examples/public-counterplay-adversarial.json
+      - .github/workflows/public-counterplay-regression.yml
+  workflow_dispatch:
+jobs:
+  tactical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Bounded counterplay and private-information invariants
+        working-directory: research_engine
+        run: python -m unittest test_public_counterplay -v
+      - name: Prior credible-threat and reserve policies
+        working-directory: research_engine
+        run: python -m unittest test_public_shield_threat test_team_shield_reserve -v
+      - name: Full 3v3 policy counterplay and cache integrity
+        run: python -m unittest discover -s tests -p 'test_public_counterplay_integration.py' -v
+      - name: Reproduce hypothetical adversarial complete-team comparison
+        run: python -m countercurrent.run_search --request examples/public-counterplay-adversarial.json --output-dir /tmp/public-counterplay-demo --db /tmp/public-counterplay-demo.sqlite3 --top 1
+      - name: Confirm all experimental 3v3 cells and ranking disclaimer
+        run: |
+          python - <<'PY'
+          import json
+          data = json.load(open('/tmp/public-counterplay-demo/report.json'))
+          assert data["battery_cells"] == 128, data["battery_cells"]
+          row = data["results"][0]
+          assert row["total_cells"] == row["resolved_cells"] == 128, row["unresolved_reasons"]
+          assert set(row["policy_results"]) == {
+              "public_counterplay", "team_reserve_pressure", "public_threat_bank", "preserve_expensive"}
+          assert not data["eligible_for_strategic_ranking"]
+          assert not data["human_behavior_model_used"]
+          print("128/128 resolved hypothetical, explicitly uncalibrated battle cells")
+          PY

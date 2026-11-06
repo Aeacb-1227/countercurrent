@@ -46,6 +46,7 @@ if __package__:
     from .public_survival import analyze_survival
     from .public_shield_threat import assess_public_shield
     from .public_team_shield import assess_team_reserve_shield
+    from .public_counterplay import analyze_public_counterplay, assess_public_counterplay_shield
     from .charge_phases import active_allowlists
     from .observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_disguise_pressure, choose_catch_guard, choose_replacement, choose_matchup_replacement, choose_matchup_switch
     from .public_battle_history import PublicHistory
@@ -57,6 +58,7 @@ else:
     from public_survival import analyze_survival
     from public_shield_threat import assess_public_shield
     from public_team_shield import assess_team_reserve_shield
+    from public_counterplay import analyze_public_counterplay, assess_public_counterplay_shield
     from charge_phases import active_allowlists
     from observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_disguise_pressure, choose_catch_guard, choose_replacement, choose_matchup_replacement, choose_matchup_switch
     from public_battle_history import PublicHistory
@@ -288,7 +290,7 @@ def _policy_view(side: SideState, other: SideState, revealed_fast_type: str | No
                       if public_moves is not None and other.current.combatant.hp > 0 else None,
                       public_combat.get(other.current.combatant.species_id)
                       if public_combat is not None and other.current.combatant.hp > 0 else None,
-                      side.shields)
+                      side.shields, side.switch_ready, side.switch_remaining_ms)
 
 
 def _charged_choice(side: SideState, policy: Policy,
@@ -307,6 +309,13 @@ def _charged_choice(side: SideState, policy: Policy,
         if decision_observer is not None:
             decision_observer(decision)
         return decision.move
+    if policy.charge == "counterplay":
+        if view is None:
+            raise ValueError("counterplay charge requires an observable policy view")
+        decision = analyze_public_counterplay(view)
+        if decision_observer is not None:
+            decision_observer(decision)
+        return decision.move if decision.action == "charge" else None
     if not ready:
         return None
     fast_gain = _fast(side).energy_gain
@@ -374,10 +383,12 @@ def _execute_charge(side: SideState, intended: Move | None,
 def _shield(side: SideState, policy: Policy, incoming: Move, target: Combatant, attacker: Combatant,
             *, defender_view: PolicyView | None = None) -> bool:
     # No hidden incoming move/equipment/energy is used by public threat policy.
-    if policy.shield in {"public_threat", "team_reserve"}:
+    if policy.shield in {"public_threat", "team_reserve", "counterplay"}:
         if defender_view is None:
             raise ValueError("Public threat shield policy needs a public-information view")
-        decision = (assess_team_reserve_shield(defender_view)
+        decision = (assess_public_counterplay_shield(defender_view)
+                    if policy.shield == "counterplay" else
+                    assess_team_reserve_shield(defender_view)
                     if policy.shield == "team_reserve" else assess_public_shield(defender_view))
         return bool(side.shields) and decision.shield
     if side.shields == 0 or policy.shield == "preserve":
@@ -411,6 +422,11 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
     options = [i for i in side.remaining if i != side.active]
     if not options or not side.switch_ready:
         return None
+    if policy.switch == "counterplay":
+        if view is None:
+            raise ValueError("counterplay switch requires an observable policy view")
+        decision = analyze_public_counterplay(view)
+        return decision.target if decision.action == "switch" else None
     if policy.switch == "revealed_matchup":
         if view is None:
             raise ValueError("revealed-matchup switch requires an observable view")
@@ -420,7 +436,7 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
     if policy.switch == "catch" and _charged_choice(
             other, other_policy,
             _policy_view(other, side, charge_allowlists=other_charge_allowlists)
-            if other_policy.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival"} else None,
+            if other_policy.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} else None,
             other_charge_allowlists[other.active] if other_charge_allowlists is not None else None) is not None:
         return options[0]
     if policy.switch == "sacrifice" and side.shields == 0:
@@ -436,14 +452,21 @@ def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | Non
     fainted, or a Fast Attack remains pending. The latter is conservative
     until fast-leak/post-charge alignment is independently replay-verified.
     """
-    if (policy.switch not in {"after_charge_first", "revealed_matchup"} or not side.switch_ready
+    if (policy.switch not in {"after_charge_first", "revealed_matchup", "counterplay"} or not side.switch_ready
             or side.pending_fast or side.current.combatant.hp <= 0):
         return side, None
     eligible = [i for i in side.remaining if i != side.active]
     if not eligible:
         return side, None
     target = eligible[0]
-    if policy.switch == "revealed_matchup":
+    if policy.switch == "counterplay":
+        if view is None:
+            raise ValueError("counterplay post-charge switch requires an observable view")
+        plan = analyze_public_counterplay(view)
+        if plan.action != "switch" or plan.target is None:
+            return side, None
+        target = plan.target
+    elif policy.switch == "revealed_matchup":
         if view is None:
             raise ValueError("revealed-matchup post-charge switch requires an observable view")
         target = choose_matchup_switch(view)
@@ -480,10 +503,12 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
     move = _current_charge_move(actor, move)
     shield = _shield(defender, policy_defender, move, defending, attacking,
                      defender_view=defender_view)
-    shield_provenance = ((assess_team_reserve_shield(defender_view)
+    shield_provenance = ((assess_public_counterplay_shield(defender_view)
+                          if policy_defender.shield == "counterplay" else
+                          assess_team_reserve_shield(defender_view)
                           if policy_defender.shield == "team_reserve" else
                           assess_public_shield(defender_view)).event()
-                         if policy_defender.shield in {"public_threat", "team_reserve"} else None)
+                         if policy_defender.shield in {"public_threat", "team_reserve", "counterplay"} else None)
     if execution_defender is not None:
         shield = execution_defender.shield(shield, turn)
     chance = effect_probability(move)
@@ -712,8 +737,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     # states begin with no knowledge of the opponent's equipped Fast Attack.
     seen_by_a, seen_by_b = {}, {}
     track_public = public_observer is not None or any(
-        p.charge in {'catch_guard', 'public_endgame', 'survival'} or
-        p.shield in {'public_threat', 'team_reserve'} for p in (policy_a, policy_b))
+        p.charge in {'catch_guard', 'public_endgame', 'survival', 'counterplay'} or
+        p.shield in {'public_threat', 'team_reserve', 'counterplay'} for p in (policy_a, policy_b))
     history_a = PublicHistory(initial_energy_known_zero=fresh_battle, initial_stages_known_zero=fresh_battle) if track_public else None
     history_b = PublicHistory(initial_energy_known_zero=fresh_battle, initial_stages_known_zero=fresh_battle) if track_public else None
     delayed_a, delayed_b = set(), set()
@@ -804,8 +829,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         phase("ready")
         if state_observer is not None:
             state_observer(a, b, turns)
-        va = view_a() if policy_a.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival"} or policy_a.switch == "revealed_matchup" else None
-        vb = view_b() if policy_b.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival"} or policy_b.switch == "revealed_matchup" else None
+        va = view_a() if policy_a.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} or policy_a.switch in {"revealed_matchup", "counterplay"} else None
+        vb = view_b() if policy_b.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} or policy_b.switch in {"revealed_matchup", "counterplay"} else None
         key_a = (a.active, va.public_opponent.active_entry) if policy_a.charge in {'catch_guard', 'public_endgame', 'survival'} else None
         key_b = (b.active, vb.public_opponent.active_entry) if policy_b.charge in {'catch_guard', 'public_endgame', 'survival'} else None
         decisions_a, decisions_b = [], []
@@ -823,7 +848,9 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             for decision in decisions:
                 if decision.catch_delay:
                     memory.add(key)
-                name = 'survival' if (policy_a if label == 'a' else policy_b).charge == 'survival' else 'public_endgame'
+                charge_mode = (policy_a if label == 'a' else policy_b).charge
+                name = ('counterplay' if charge_mode == 'counterplay' else
+                        'survival' if charge_mode == 'survival' else 'public_endgame')
                 events.append(f'{label}:{name}:turn={turns}:' + decision.event())
         for side, policy, view, choice, key, memory, label in (
                 (a, policy_a, va, ca, key_a, delayed_a, 'a'),
@@ -909,7 +936,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                     revealed = _current_charge_move(a, ca)
                     a, b, event = _charge(a, b, ca, policy_a, policy_b, rng,
                                           execution_defender=eb, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)),
-                                          defender_view=view_b() if policy_b.shield in {"public_threat", "team_reserve"} else None)
+                                          defender_view=view_b() if policy_b.shield in {"public_threat", "team_reserve", "counterplay"} else None)
                     events.append("a:" + event + f":turn={turns + 1}")
                     resolved_charges += 1
                     if history_b:
@@ -920,7 +947,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                     revealed = _current_charge_move(b, cb)
                     b, a, event = _charge(b, a, cb, policy_b, policy_a, rng,
                                           execution_defender=ea, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)),
-                                          defender_view=view_a() if policy_a.shield in {"public_threat", "team_reserve"} else None)
+                                          defender_view=view_a() if policy_a.shield in {"public_threat", "team_reserve", "counterplay"} else None)
                     events.append("b:" + event + f":turn={turns + 1}")
                     resolved_charges += 1
                     if history_a:
@@ -945,8 +972,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             # Apply it *after* charged effects, Fast Attack leak/completion
             # and elapsed-turn cooldown, without consuming another turn.
             # Snapshot both views before either post-charge selection resolves.
-            va = view_a() if policy_a.switch == "revealed_matchup" else None
-            vb = view_b() if policy_b.switch == "revealed_matchup" else None
+            va = view_a() if policy_a.switch in {"revealed_matchup", "counterplay"} else None
+            vb = view_b() if policy_b.switch in {"revealed_matchup", "counterplay"} else None
             proposed_a, next_a = _post_charged_switch(a, policy_a, va)
             proposed_b, next_b = _post_charged_switch(b, policy_b, vb)
             if ea is not None and not ea.switch(next_a, turns):

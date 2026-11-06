@@ -73,6 +73,15 @@ metrics. No strategic-ranking eligibility gate is changed by this plan.
    observable state, compare teamwide opportunity costs and both clock windows,
    and test adversarial best responses. No guessed shield percentages, hidden
    move intent or automatic pressure bonus.
+   The next [public two-window counterplay increment](PUBLIC_COUNTERPLAY_2026-11-06.md)
+   now evaluates exact own charge/fast/switch actions against conditional
+   publicly possible opponent fast/charge/shield/call responses and possible
+   stage effects with a bounded **all-three-own-member** resource utility.
+   Early two-shield calls remain eligible. Unknown counter-switches are
+   explicitly unscored; full CMP/catch/animation and hidden bench trees
+   are not yet solved. Treat the 128-cell hypothetical full-team battery
+   as a regression, not a measured ladder improvement.
+
 3. **Contextual roles and joint equipment search.** Measure what an exact kit
    contributes to a trio under paired opponent/state conditions. Changing a move
    must reopen partner equipment, team order and policies unless explicitly

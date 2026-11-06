@@ -1,0 +1,188 @@
+"""Bounded public-only two-step best responses across actual three-member teams."""
+from dataclasses import replace
+import json
+import unittest
+
+from battle_state_core import Combatant, Move
+from observable_policy import OwnMember, PolicyView
+from ordinary_team_battle import Member, SideState, _shield, run_battle
+from public_battle_history import PublicHistory
+from public_combat import PublicCombatOptions
+from public_counterplay import (PublicCounterplayContext, analyze_public_counterplay,
+                                assess_public_counterplay_shield)
+from scenario_policy_battery import Policy
+
+FOE_FAST = Move("OP_FAST", "normal", 3, energy_gain=20, turns=1)
+FOE_BAIT = Move("OP_BAIT", "normal", 8, energy_cost=35)
+FOE_NUKE = Move("OP_NUKE", "normal", 160, energy_cost=60)
+OWN_FAST = Move("OWN_FAST", "steel", 5, energy_gain=20, turns=1)
+OWN_BAIT = Move("OWN_BAIT", "steel", 5, energy_cost=35)
+OWN_NUKE = Move("OWN_NUKE", "steel", 120, energy_cost=60)
+WEAK_FAST = Move("WEAK_FAST", "normal", 1, energy_gain=2, turns=5)
+PUBLIC = PublicCombatOptions("foe0", (100., 130.), (100., 140.), (80, 120),
+                             (FOE_FAST,), (FOE_BAIT, FOE_NUKE))
+COUNTERPLAY = Policy("counterplay", "counterplay", "throw_ready",
+                     "counterplay", False, "a", "revealed_matchup")
+SIMPLE = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
+
+
+def own(name, hp, energy, *, types=("steel",), fast=OWN_FAST, charged=(OWN_BAIT, OWN_NUKE)):
+    c = Combatant(name, types, 110, 130, 120, hp, energy=energy)
+    return OwnMember(types, hp, 120, energy, fast, charged, combatant=c)
+
+
+def view(*, energy=60, own_energy=60, shields=2, foe_shields=1,
+         reserve_hp=120, switch_ready=True, opponent_switch_range=None,
+         with_source=True, fast_seen=True, active_hp=65):
+    members = (
+        own("own0", active_hp, own_energy, fast=WEAK_FAST),
+        own("own1", reserve_hp, 0),
+        own("own2", 95, 50),
+    )
+    history = PublicHistory(initial_energy_known_zero=True,
+                            initial_stages_known_zero=True)
+    history.observe_active("foe0", ("normal",), (75, 76), 3, 0)
+    if fast_seen:
+        for turn in range(3):
+            history.observe_fast(FOE_FAST.move_id, FOE_FAST.energy_gain, turn)
+    snap = history.snapshot(3)
+    p = snap.members[0]
+    snap = replace(snap, members=(replace(p, energy_range=(energy, energy)),))
+    if opponent_switch_range is not None:
+        snap = replace(snap, switch_remaining_range=opponent_switch_range)
+    return PolicyView(
+        members, 0, ("normal",), foe_shields,
+        opponent_fast_type="normal" if fast_seen else None,
+        public_opponent=snap,
+        opponent_combat_options=PUBLIC if with_source else None,
+        own_shields=shields, own_switch_ready=switch_ready,
+    )
+
+
+class PublicCounterplayTests(unittest.TestCase):
+    def test_enumerates_fast_cheap_nuke_and_available_switches(self):
+        plan = analyze_public_counterplay(view())
+        labels = {(c.action, c.move_id, c.target) for c in plan.candidates}
+        self.assertIn(("fast", None, None), labels)
+        self.assertIn(("charge", "OWN_BAIT", None), labels)
+        self.assertIn(("charge", "OWN_NUKE", None), labels)
+        self.assertIn(("switch", None, 1), labels)
+        self.assertIn(("switch", None, 2), labels)
+        self.assertNotEqual(plan.action, "switch")  # opponent counter-switch unknown
+        self.assertIn(plan.action, {"fast", "charge", "switch"})
+        self.assertIn("counter_switch_not_scored", plan.opponent_switch_status)
+        event = json.loads(plan.event())
+        self.assertEqual(event["depth"], 2)
+        self.assertFalse(event["human_probabilities_used"])
+        self.assertTrue(event["opponent_intent_hidden"])
+        self.assertEqual(len(event["candidate_worst_responses"]), 5)
+
+    def test_public_credible_charge_can_interrupt_unearned_fast(self):
+        base = view(energy=40, own_energy=0)
+        context = PublicCounterplayContext.from_view(base)
+        state = context.initial()
+        # A source-wide 60-energy nuke is not a legal reply to 40 energy.
+        self.assertEqual([m.move_id for m in context.charge
+                          if m.energy_cost <= state.foe_energy_upper], ["OP_BAIT"])
+        branches = context.branch(state, ("fast", None, None))
+        delayed = [p for label, p in branches
+                   if label.startswith("possible_charge_before_fast_completion")]
+        self.assertTrue(delayed)
+        self.assertTrue(all(p.energy[state.active] == state.energy[state.active]
+                            for p in delayed))
+        self.assertEqual(
+            {m.move_id for m in PublicCounterplayContext.from_view(
+                view(energy=60)).charge},
+            {"OP_BAIT", "OP_NUKE"},
+        )
+
+    def test_switch_clock_gate_and_bench_are_real_own_resources(self):
+        locked = analyze_public_counterplay(view(switch_ready=False))
+        self.assertFalse(any(c.action == "switch" for c in locked.candidates))
+        open_plan = analyze_public_counterplay(view(switch_ready=True, reserve_hp=1))
+        self.assertEqual({c.target for c in open_plan.candidates if c.action == "switch"}, {1, 2})
+        # The same external view and source with a fainted teammate changes
+        # the legal action set and the value of future shield expenditures.
+        v = view()
+        no_reserve = replace(v, own=(v.own[0], replace(v.own[1],
+            hp=0, combatant=replace(v.own[1].combatant, hp=0)), v.own[2]))
+        no = analyze_public_counterplay(no_reserve)
+        self.assertEqual({c.target for c in no.candidates if c.action == "switch"}, {2})
+
+    def test_no_ability_to_know_actual_queued_attack_or_hidden_stats(self):
+        v = view()
+        decision = assess_public_counterplay_shield(v)
+        defender = SideState(tuple(Member(m.combatant, m.fast, m.charged)
+                                   for m in v.own), shields=v.own_shields)
+        for hidden_move in (FOE_BAIT, FOE_NUKE):
+            for attack in (50, 1000):
+                with self.subTest(hidden=hidden_move.move_id, attack=attack):
+                    foe = Combatant("foe0", ("normal",), attack, 100, 100, 100)
+                    self.assertEqual(_shield(defender, COUNTERPLAY, hidden_move,
+                                             defender.current.combatant, foe,
+                                             defender_view=v), decision.shield)
+        self.assertIn(decision.reason, {"counterplay_maximin_shield",
+                                       "counterplay_maximin_call"})
+
+    def test_both_shields_may_be_kept_and_missing_source_abstains(self):
+        v = view(active_hp=1, shields=2)
+        decision = assess_public_counterplay_shield(v)
+        self.assertFalse(decision.shield)
+        self.assertEqual(decision.reason, "shield_chip_would_faint_active")
+        unknown = analyze_public_counterplay(view(with_source=False))
+        self.assertTrue(unknown.reason.startswith("unknown_public_continuation_baseline:"))
+        self.assertEqual(unknown.opponent_switch_status, "unresolved")
+        self.assertIn("counterplay_unresolved_keep_public_reserve:",
+                      assess_public_counterplay_shield(view(with_source=False)).reason)
+
+    def test_stage_debuff_and_chance_branches_are_publicly_valued(self):
+        effects = replace(FOE_BAIT, buff_apply_chance=1.,
+                          buff_target="opponent", buffs_opponent=(0, -1))
+        supported = replace(view(), opponent_combat_options=replace(
+            PUBLIC, charged=(effects, FOE_NUKE)))
+        context = PublicCounterplayContext.from_view(supported)
+        pos = context.initial()
+        options = context.effect_options(pos, effects, own_attacking=False)
+        self.assertEqual(len(options), 1)
+        self.assertEqual(options[0][1].own_defense_stages[0], -1)
+        plan = analyze_public_counterplay(supported)
+        self.assertTrue(plan.candidates)
+        self.assertIn("stage_effects", plan.event())
+        chance = replace(effects, buff_apply_chance=.5)
+        outcomes = context.effect_options(pos, chance, own_attacking=False)
+        self.assertEqual({key for key, _ in outcomes},
+                         {"effect_none", "effect_applies"})
+        self.assertEqual({state.own_defense_stages[0] for _, state in outcomes},
+                         {0, -1})
+
+    def test_unresolved_both_target_source_does_not_fake_stage_math(self):
+        unverified = replace(FOE_BAIT, buff_apply_chance=1.,
+                             buff_target="both", buffs=(0, -1))
+        v = replace(view(), opponent_combat_options=replace(
+            PUBLIC, charged=(unverified, FOE_NUKE)))
+        plan = analyze_public_counterplay(v)
+        self.assertEqual(plan.candidates, ())
+        self.assertIn("unresolved_stage_vector", plan.reason)
+        shield = assess_public_counterplay_shield(v)
+        self.assertIn("counterplay_unresolved_keep_public_reserve", shield.reason)
+
+    def test_counterplay_respects_actual_fresh_three_pokemon_scheduler(self):
+        enemy = SideState(tuple(Member(Combatant(
+            "foe" + str(i), ("normal",), 110, 115, 100, 100),
+            FOE_FAST, (FOE_BAIT, FOE_NUKE)) for i in range(3)), shields=1)
+        self_team = SideState(tuple(Member(Combatant(
+            "own" + str(i), ("steel",), 110, 130, 120, 120),
+            OWN_FAST, (OWN_BAIT, OWN_NUKE)) for i in range(3)))
+        record = run_battle(self_team, enemy, COUNTERPLAY, SIMPLE,
+                            public_combat={"foe0": replace(PUBLIC, species_id="foe0"),
+                                           "foe1": replace(PUBLIC, species_id="foe1"),
+                                           "foe2": replace(PUBLIC, species_id="foe2")},
+                            fresh_battle=True, max_turns=35)
+        self.assertTrue(any("a:counterplay:turn=" in e for e in record.events),
+                        record.events)
+        self.assertEqual(record.oracle_assumptions, ())
+        self.assertFalse(record.eligible_for_strategic_ranking)
+        self.assertIn(record.reason, ("faint", "turn_cap"))
+
+if __name__ == "__main__":
+    unittest.main()

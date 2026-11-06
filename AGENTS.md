@@ -83,6 +83,23 @@ the unseen backline, counter-switch, continuation and human behavior remain
 unmodeled. Do not silently replace the original `public_threat` baseline or
 report synthetic results as ladder percentages.
 
+### Two-decision public counterplay experiment (November 6)
+
+[The two-window counterplay checkpoint](docs/PUBLIC_COUNTERPLAY_2026-11-06.md)
+introduces the `public_counterplay` policy across charge, shield, and
+voluntary-switch decisions in the native full three-member evaluator.
+It compares fast/charged/own-switch candidates against publicly affordable
+opposing charges, shield/call, completed Fast Attack and uncertain stat
+effects, including a conservative charge-before-fast-completion branch.
+All three **own** members, energy and shields enter the bounded synthetic
+resource utility; the opponent's unrevealed bench and actual queued move
+never do. Unknown counter-switches **are not scored**; the policy abstains
+from selecting a proactive voluntary swap while an unknown counter-switch
+could legally occur. Two abstract decision windows are not true full-tree
+2026 CMP/switch-timing parity; no calibrated human probabilities or strategic
+ranking eligibility have been conferred. Compare against existing policies
+under matched complete-team adversarial batteries and preserve losses.
+
 ### Permanent competitive strategy contract
 
 Read [the sourced strategy library](docs/STRATEGY_INTELLIGENCE_2026-11-05.md) before proposing a competitive lineup, even when a chat has no prior strategy context. It distinguishes mechanics established by Niantic, elite-competitor analysis, dated community anecdotes, and not-yet-calibrated hypotheses. The corresponding `countercurrent/strategy_intelligence.py` code is connected to each complete team through `team_characteristics.strategic_playbook`. These facts are a **diagnostic foundation, never a fabricated win-rate bonus**.
