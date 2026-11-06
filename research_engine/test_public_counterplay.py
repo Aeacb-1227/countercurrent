@@ -129,6 +129,24 @@ class PublicCounterplayTests(unittest.TestCase):
         after_total = switched.utility(shifted)
         self.assertAlmostEqual(after_total, old_total, places=7)
 
+    def test_prior_damage_and_energy_do_not_reset_when_counter_switched_out(self):
+        v = revealed_bench_view()
+        context = PublicCounterplayContext.from_view(v)
+        pos = context.initial()
+        # The active foe has lost HP and gained energy after the public
+        # snapshot. Its resource value must remain on the known bench
+        # after a hypothetical reactive switch, rather than being
+        # replenished from the original observed HP bar.
+        pos = replace(pos, foe_hp=37, foe_energy_upper=66)
+        _, swapped, projected = context.publicly_revealed_counter_switches(
+            pos, ("switch", None, 1))[0]
+        self.assertEqual(swapped.sidelined_resources, ((1, 37, 66),))
+        self.assertAlmostEqual(
+            context.utility(pos), swapped.utility(projected), places=7)
+        self.assertEqual(projected.foe_hp,
+                         (BENCH_SOURCE.max_hp_range[1] * 90 + 99) // 100)
+        self.assertEqual(projected.foe_energy_upper, 0)
+
     def test_unknown_or_missing_source_prevents_optimistic_pivot(self):
         for kwargs, expected in (
             ({"remaining": 3}, "possible_unknown_opponent_counter_switch_not_scored"),
