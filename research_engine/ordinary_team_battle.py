@@ -45,6 +45,7 @@ if __package__:
     from .public_combat import PublicCombatOptions
     from .public_survival import analyze_survival
     from .public_shield_threat import assess_public_shield
+    from .public_team_shield import assess_team_reserve_shield
     from .charge_phases import active_allowlists
     from .observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_disguise_pressure, choose_catch_guard, choose_replacement, choose_matchup_replacement, choose_matchup_switch
     from .public_battle_history import PublicHistory
@@ -55,6 +56,7 @@ else:
     from public_combat import PublicCombatOptions
     from public_survival import analyze_survival
     from public_shield_threat import assess_public_shield
+    from public_team_shield import assess_team_reserve_shield
     from charge_phases import active_allowlists
     from observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_disguise_pressure, choose_catch_guard, choose_replacement, choose_matchup_replacement, choose_matchup_switch
     from public_battle_history import PublicHistory
@@ -372,10 +374,12 @@ def _execute_charge(side: SideState, intended: Move | None,
 def _shield(side: SideState, policy: Policy, incoming: Move, target: Combatant, attacker: Combatant,
             *, defender_view: PolicyView | None = None) -> bool:
     # No hidden incoming move/equipment/energy is used by public threat policy.
-    if policy.shield == "public_threat":
+    if policy.shield in {"public_threat", "team_reserve"}:
         if defender_view is None:
             raise ValueError("Public threat shield policy needs a public-information view")
-        return bool(side.shields) and assess_public_shield(defender_view).shield
+        decision = (assess_team_reserve_shield(defender_view)
+                    if policy.shield == "team_reserve" else assess_public_shield(defender_view))
+        return bool(side.shields) and decision.shield
     if side.shields == 0 or policy.shield == "preserve":
         return False
     if policy.shield == "protect":
@@ -476,8 +480,10 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
     move = _current_charge_move(actor, move)
     shield = _shield(defender, policy_defender, move, defending, attacking,
                      defender_view=defender_view)
-    shield_provenance = (assess_public_shield(defender_view).event()
-                         if policy_defender.shield == "public_threat" else None)
+    shield_provenance = ((assess_team_reserve_shield(defender_view)
+                          if policy_defender.shield == "team_reserve" else
+                          assess_public_shield(defender_view)).event()
+                         if policy_defender.shield in {"public_threat", "team_reserve"} else None)
     if execution_defender is not None:
         shield = execution_defender.shield(shield, turn)
     chance = effect_probability(move)
@@ -707,7 +713,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     seen_by_a, seen_by_b = {}, {}
     track_public = public_observer is not None or any(
         p.charge in {'catch_guard', 'public_endgame', 'survival'} or
-        p.shield == 'public_threat' for p in (policy_a, policy_b))
+        p.shield in {'public_threat', 'team_reserve'} for p in (policy_a, policy_b))
     history_a = PublicHistory(initial_energy_known_zero=fresh_battle, initial_stages_known_zero=fresh_battle) if track_public else None
     history_b = PublicHistory(initial_energy_known_zero=fresh_battle, initial_stages_known_zero=fresh_battle) if track_public else None
     delayed_a, delayed_b = set(), set()
@@ -903,7 +909,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                     revealed = _current_charge_move(a, ca)
                     a, b, event = _charge(a, b, ca, policy_a, policy_b, rng,
                                           execution_defender=eb, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)),
-                                          defender_view=view_b() if policy_b.shield == "public_threat" else None)
+                                          defender_view=view_b() if policy_b.shield in {"public_threat", "team_reserve"} else None)
                     events.append("a:" + event + f":turn={turns + 1}")
                     resolved_charges += 1
                     if history_b:
@@ -914,7 +920,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                     revealed = _current_charge_move(b, cb)
                     b, a, event = _charge(b, a, cb, policy_b, policy_a, rng,
                                           execution_defender=ea, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)),
-                                          defender_view=view_a() if policy_a.shield == "public_threat" else None)
+                                          defender_view=view_a() if policy_a.shield in {"public_threat", "team_reserve"} else None)
                     events.append("b:" + event + f":turn={turns + 1}")
                     resolved_charges += 1
                     if history_a:
