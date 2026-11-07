@@ -1,5 +1,6 @@
 """Small regression tests for the disclosed owner-team 1v1 meta screen."""
 from collections import Counter
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -9,7 +10,7 @@ from countercurrent.experiments import modeled_member, parse_team
 from countercurrent.rulesets import ruleset_preflight
 from scripts.owner_team_top30_screen import (
     DEFAULT_TEAM, META_CSV, RULESET_INPUT, duel, render, screen, solo_side, top_opponents,
-    source_first_build,
+    load_opponent_kits, render_variants, source_first_build,
 )
 
 
@@ -64,6 +65,36 @@ class OwnerTeamTop30ScreenTests(unittest.TestCase):
         self.assertIn("1. hard: 0 W / 18 L / 0 D", output)
         self.assertNotIn(". unknown:", output)
         self.assertIn("Unranked: 1", output)
+
+    def test_explicit_kits_preserve_dunsparce_fast_move_variants(self):
+        catalog = Catalog.pinned()
+        team = parse_team(catalog, DEFAULT_TEAM)
+        path = META_CSV.parent.parent / "research" / "great_mega_2026_11_06_opponent_kits.json"
+        opponents = top_opponents(META_CSV)
+        kits = load_opponent_kits(catalog, path, opponents)
+        self.assertEqual({b.fast_move for b in kits["dunsparce"]}, {"ROLLOUT", "BITE", "ASTONISH"})
+        rows = screen(catalog, team, [("dunsparce", 19)], opponent_kits=kits)
+        self.assertEqual(len(rows), 3)
+        self.assertEqual({sum(r["counts"].values()) for r in rows}, {18})
+        output = render_variants(rows)
+        for b in kits["dunsparce"]:
+            self.assertIn(b.fast_move, output)
+        self.assertIn("across 3 kit(s)", output)
+
+    def test_exact_kit_file_rejects_missing_and_duplicate_builds(self):
+        catalog = Catalog.pinned()
+        b = {"fast_move": "BITE", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]}
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "kits.json"
+            path.write_text(json.dumps({"schema_version": 1, "opponents": {}}))
+            with self.assertRaisesRegex(ValueError, "Missing"):
+                load_opponent_kits(catalog, path, [("dunsparce", 19)])
+            payload = {"schema_version": 1, "opponents": {
+                "dunsparce": [b, {**b, "charged_moves": list(reversed(b["charged_moves"]))}],
+            }}
+            path.write_text(json.dumps(payload))
+            with self.assertRaisesRegex(ValueError, "Repeated equivalent"):
+                load_opponent_kits(catalog, path, [("dunsparce", 19)])
 
 
 if __name__ == "__main__":

@@ -75,6 +75,31 @@ def source_first_build(catalog: Catalog, species_id: str):
     })
 
 
+def load_opponent_kits(catalog, path, opponents):
+    """Read an exact, complete set of scenario hypotheses for the selected slice."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if (type(raw) is not dict or set(raw) != {"schema_version", "opponents"} or
+            type(raw["schema_version"]) is not int or raw["schema_version"] != 1 or
+            type(raw["opponents"]) is not dict):
+        raise ValueError("Expected schema_version 1 and an opponents object")
+    expected = {sid for sid, _ in opponents}
+    supplied = set(raw["opponents"])
+    if supplied != expected:
+        missing, extra = ", ".join(sorted(expected - supplied)), ", ".join(sorted(supplied - expected))
+        raise ValueError(f"Opponent kits must match the selected slice. Missing [{missing}], extra [{extra}]")
+    result = {}
+    for sid, choices in raw["opponents"].items():
+        if type(choices) is not list or not 1 <= len(choices) <= 12:
+            raise ValueError("Each opponent requires 1–12 exact kits")
+        if any(type(choice) is not dict or "species_id" in choice for choice in choices):
+            raise ValueError("Opponent kit objects inherit their species ID from the map key")
+        kits = tuple(parse_build(catalog, {"species_id": sid, **choice}) for choice in choices)
+        if len({replace(kit, mega_level=None) if kit.mega_level == 3 else kit for kit in kits}) != len(kits):
+            raise ValueError("Repeated equivalent opponent kit for " + sid)
+        result[sid] = kits
+    return result
+
+
 def solo_side(member, shields: int) -> SideState:
     """Keep only one living member in the native 3v3 state machine."""
     fainted = replace(member, combatant=replace(member.combatant, hp=0))
@@ -102,19 +127,55 @@ def duel(catalog, own, enemy, cpms, ruleset, shields: int) -> str:
         return "??"
 
 
-def screen(catalog, team, opponents, *, cpms=None):
+def screen(catalog, team, opponents, *, cpms=None, opponent_kits=None):
     cpms = cpms if cpms is not None else load_reference_cpm()
     ruleset = ruleset_preflight(RULESET_INPUT, catalog=catalog)
     require_released(catalog, [m.species_id for m in team] +
                      [sid for sid, _ in opponents], "source_released", context="1v1 screen")
     rows = []
     for sid, count in opponents:
-        enemy = source_first_build(catalog, sid)
-        cells = tuple(tuple(duel(catalog, own, enemy, cpms, ruleset, shields)
-                            for own in team) for shields in SHIELDS)
-        counts = Counter("".join("".join(group) for group in cells))
-        rows.append({"pokemon": sid, "usage": count, "cells": cells, "counts": counts})
+        choices = (source_first_build(catalog, sid),) if opponent_kits is None else opponent_kits[sid]
+        for enemy in choices:
+            cells = tuple(tuple(duel(catalog, own, enemy, cpms, ruleset, shields)
+                                for own in team) for shields in SHIELDS)
+            counts = Counter("".join("".join(group) for group in cells))
+            rows.append({"pokemon": sid, "usage": count, "cells": cells, "counts": counts, "kit": enemy.json()})
     return rows
+
+
+def render_variants(rows) -> str:
+    out = [
+        "Great Mega / GO Battle Log / rating floor 2000 / top 30 meta count slice",
+        "Exact opponent loadout hypotheses. Usage is per form and is shared across its listed kits.",
+        "Outcomes within a shield cell follow the submitted team order, with each pair giving CMP a/b.",
+        "W=win L=loss D=double KO ?=unsupported or unfinished. Fresh energy and fixed typed-pressure policies.",
+        "",
+        "Opponent | Fast / charged | 0-0 | 1-1 | 2-2 | W-L-D-?",
+        "--- | --- | --- | --- | --- | ---",
+    ]
+    groups = {}
+    for row in rows:
+        kit = row["kit"]
+        details = " / ".join([kit["fast_move"], *kit["charged_moves"]])
+        details += "".join(f" ({key}={kit[key]})" for key in ("ivs", "level", "mega_level") if key in kit)
+        cells = [" / ".join(group) for group in row["cells"]]
+        counts = row["counts"]
+        summary = "-".join(str(counts[k]) for k in "WLD?")
+        out.append(" | ".join([f"{row['pokemon']} ({row['usage']})", details, *cells, summary]))
+        groups.setdefault(row["pokemon"], []).append(row)
+    complete = [(sid, group) for sid, group in groups.items()
+                if all(not row["counts"]["?"] for row in group)]
+    complete.sort(key=lambda item: (
+        min(row["counts"]["W"] for row in item[1]),
+        max(row["counts"]["W"] for row in item[1]), -item[1][0]["usage"], item[0]))
+    out += ["", "Five hardest forms by fewest wins against their hardest tested kit, then against their easiest kit."]
+    for i, (sid, group) in enumerate(complete[:5], 1):
+        wins = [row["counts"]["W"] for row in group]
+        out.append(f"{i}. {sid}: {min(wins)}–{max(wins)} wins per 18 trials across {len(wins)} kit(s)")
+    if len(complete) != len(groups):
+        out.append(f"Unranked forms with unresolved cells: {len(groups) - len(complete)}")
+    out.append("These are isolated 1v1 trajectories. Opposing kits and starting resources are scenario assumptions.")
+    return "\n".join(out)
 
 
 def render(rows) -> str:
@@ -155,13 +216,18 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--meta-csv", type=Path, default=META_CSV)
     parser.add_argument("--team-json", type=Path, help="optional exact 3-member build array")
+    parser.add_argument("--opponent-kits", type=Path, help="optional versioned exact kit hypotheses for every selected form")
     args = parser.parse_args(argv)
     catalog = Catalog.pinned()
     supplied = (json.loads(args.team_json.read_text(encoding="utf-8"))
                 if args.team_json else DEFAULT_TEAM)
     team = parse_team(catalog, supplied)
     opponents = top_opponents(args.meta_csv)
-    print(render(screen(catalog, team, opponents)))
+    if args.opponent_kits is None:
+        print(render(screen(catalog, team, opponents)))
+    else:
+        kits = load_opponent_kits(catalog, args.opponent_kits, opponents)
+        print(render_variants(screen(catalog, team, opponents, opponent_kits=kits)))
 
 
 if __name__ == "__main__":

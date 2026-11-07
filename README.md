@@ -738,6 +738,10 @@ python scripts/owner_team_top30_screen.py
 # Or supply a JSON array of three exact build objects (species_id, fast_move,
 # charged_moves, ivs; optional level):
 python scripts/owner_team_top30_screen.py --team-json /path/to/team.json
+
+# Compare explicit opponent variants with the same shield and CMP grid.
+python scripts/owner_team_top30_screen.py \
+  --opponent-kits data/research/great_mega_2026_11_06_opponent_kits.json
 ```
 
 This reads `data/meta/2026-11-06-public-usage-snapshot.csv` and selects the
@@ -749,9 +753,17 @@ a fixed seed, and identical `typed_pressure_protect` policies. The table
 shows per-member W/L/D/? pairs and aggregate outcomes; the bottom lists the
 five most difficult **fully resolved** opponents by 1v1 wins.
 
-**Important:** The usage CSV has no movesets or complete opponents. Each
-opponent therefore receives the *first source-listed Fast Attack and first
-two source-listed Charged Attacks*, at source reference CP-capped IVs/level.
-Those arbitrary, disclosed kits are **not observed, recommended, or optimized**.
-Results are a deterministic mechanics sensitivity screen, not a three-member
-team win rate, calibrated meta strength, or a prediction of human play.
+Without an opponent kit file, the command uses the first source-listed
+Fast Attack and first two source-listed Charged Attacks at reference CP-capped
+IVs and levels. The usage CSV records appearances and leaves equipment unknown.
+
+The version 1 opponent kit file maps each selected species ID to an array
+of exact builds under `opponents`. Each object has `fast_move` and
+`charged_moves` and can specify `ivs`, `level`, or `mega_level`.
+The November example uses source-valid kit hypotheses informed by
+[community move reports](https://pokemongo-get.com/pvpranking/) and
+[reference movesets](https://pvpoke.com/rankings/mega/1500/overall/).
+It includes Rollout, Bite and Astonish Dunsparce, both ordinary Stunfisk
+fast moves, and varied Mega Sableye builds and Mega levels. Each variant
+gets its own results and each form's hardest and easiest variant remain
+visible. These are deterministic 1v1 trajectories with no modeled alignment.
