@@ -184,8 +184,8 @@ class MegaHalloweenTests(unittest.TestCase):
         self.assertIn("mega_halloween", [x["format_id"] for x in on_oct_27["formats"]])
         before_nov_3 = format_window(datetime.fromisoformat("2026-11-03T20:59:59+00:00"))
         self.assertIn("mega_halloween", [x["format_id"] for x in before_nov_3["formats"]])
-        with self.assertRaisesRegex(ValueError, "Unreviewed schedule"):
-            format_window(datetime.fromisoformat("2026-11-03T21:00:00+00:00"))
+        after_nov_3 = format_window(datetime.fromisoformat("2026-11-03T21:00:00+00:00"))
+        self.assertNotIn("mega_halloween", [x["format_id"] for x in after_nov_3["formats"]])
 
 
 if __name__ == "__main__":

@@ -163,18 +163,18 @@ See [comparative audit and objective validation targets](docs/COMPETITOR_REVIEW_
 The independent source-discovery and battle-study pipeline should not assume
 that the current live cup is the same as an old PvPoke cup or yesterday's
 rotation. A new **fail-closed published-schedule gate** transcribes the
-unambiguous portion of Niantic's September–October 2026 Twilight Trails GBL
+reviewed portion of Niantic's 2026 Twilight Trails GBL
 schedule and handles exact timezone-aware boundaries:
 
 ~~~bash
-python -m countercurrent.official_formats --at 2026-10-10T18:00:00-04:00
+python -m countercurrent.official_formats --at 2026-11-07T12:00:00-05:00
 ~~~
 
-It distinguishes October 6–13 **Great League: Mega Edition** from October
-13–20 **ordinary Great League**, and reports other concurrently available
-formats. Published official plans are **not live in-app verification**,
-special-cup legality isn't implemented, and dates outside the reviewed
-September 8–October 27 interval are refused rather than guessed.
+It distinguishes November 3–10 **Great League: Mega Edition** from
+November 10–17 **ordinary Great League**, and reports the other published
+formats. The reviewed interval runs from September 8 at 20:00 UTC through
+November 17 at 21:00 UTC, exclusive. Live in-app verification and 2026 GO
+LAIC Cup eligibility checks remain separate.
 
 See [source provenance, timezone and integration gates](docs/OFFICIAL_FORMAT_GATE.md).
 

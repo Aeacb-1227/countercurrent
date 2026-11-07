@@ -1,10 +1,8 @@
 """Reviewed partial official GBL rotation gate, without claiming live in-app verification.
 
 Schedule transcription is sourced from Niantic's Twilight Trails announcement.
-It is a *published forecast*, not real-time gameplay legality; the only
-dates included are reviewed through November 3, including the PST switch. A missing
-date or ambiguous future season is rejected, never replaced by an assumed
-league or the latest PvPoke/default cup.
+It is a published forecast through the November 17 boundary, including the
+PST switch. Unreviewed dates raise an error.
 """
 from __future__ import annotations
 
@@ -15,8 +13,8 @@ import json
 from typing import Any
 
 OFFICIAL_SOURCE = "https://pokemongo.com/news/go-battle-league-twilight-trails"
-REVIEWED_SOURCE_DATE = "2026-10-27"
-BOUNDARY_ZONE = "1 PM Los Angeles time: PDT (UTC-07:00) through October 27; PST (UTC-08:00) November 3"
+REVIEWED_SOURCE_DATE = "2026-11-06"
+BOUNDARY_ZONE = "1 PM Los Angeles time, PDT (UTC-07:00) through October 27 and PST (UTC-08:00) from November 3"
 
 # Exact OFFICIAL schedule names, plus narrow format and participation metadata.
 FORMATS = {
@@ -32,8 +30,9 @@ FORMATS = {
     "little": ("Little Cup", 500, False),
     "fantasy": ("Fantasy Cup: Great League Edition", 1500, False),
     "mega_halloween": ("Mega Halloween Cup: Great League Edition", 1500, True),
+    "laic_2026": ("2026 GO LAIC Cup", 1500, False),
 }
-SPECIAL_CUPS = {"willpower", "retro", "mega_color", "little", "fantasy", "mega_halloween"}
+SPECIAL_CUPS = {"willpower", "retro", "mega_color", "little", "fantasy", "mega_halloween", "laic_2026"}
 _ROTATIONS = (
     ("2026-09-08", "2026-09-15", ("great_mega", "ultra_mega", "master_mega")),
     ("2026-09-15", "2026-09-22", ("great", "ultra_mega", "willpower")),
@@ -43,6 +42,8 @@ _ROTATIONS = (
     ("2026-10-13", "2026-10-20", ("great", "ultra_mega", "little")),
     ("2026-10-20", "2026-10-27", ("ultra", "master_mega", "fantasy")),
     ("2026-10-27", "2026-11-03", ("master", "mega_halloween")),
+    ("2026-11-03", "2026-11-10", ("great_mega", "ultra_mega", "master_mega")),
+    ("2026-11-10", "2026-11-17", ("great", "ultra_mega", "laic_2026")),
 )
 
 

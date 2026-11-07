@@ -10,16 +10,15 @@ Mega CP scaling and special mechanics are correctly simulated.
 ## Provenance
 
 - Niantic: https://pokemongo.com/news/go-battle-league-twilight-trails
-- Reviewed transcription date: **October 10, 2026**
-- The season page says the September/October rotations begin and end at
-  **1:00 p.m. PDT (UTC-7)**.
-- The code includes only the seven unambiguous weekly windows from
-  **September 8 at 20:00 UTC through October 27 at 20:00 UTC**.
-- The later published November schedule spans the end of daylight-saving
-  time and includes apparent date gaps/overlaps (Nov 17/18 and Nov 24/25).
-  Rather than silently resolve those ambiguities using guesses, the
-  utility **refuses dates on or after October 27**. A reviewed update with
-  confirmed boundary instants is required.
+- Reviewed November 6, 2026. The gate includes ten windows from
+  **September 8 at 20:00 UTC through November 17 at 21:00 UTC**, exclusive.
+- Rotations start at 1 p.m. Pacific time. The November 3 boundary is in
+  standard time. The exact [November 3 and 10 boundaries](https://leekduck.com/events/gbl-twilight-trails_great-league-mega-edition_ultra-league-mega-edition_master-league-mega-edition-split-3/)
+  and [November 17 boundary](https://pogo.nerfplz.com/events/go-battle-league/)
+  are cross-checked against public calendar listings.
+- The official page's later dates leave a gap on November 17/18 and an
+  overlap on November 24/25. The gate rejects times from November 17 at
+  21:00 UTC pending a reviewed reconciliation.
 
 ## Run
 
@@ -42,6 +41,11 @@ Produces the October 13–20 published rotation:
 - Great League — 1500 CP, **not** Mega Edition
 - Ultra League: Mega Edition — 2500 CP, Mega eligible
 - Little Cup — 500 CP; eligibility other than CP is **unimplemented**
+
+On November 7 the gate returns the three Mega leagues. At 4 p.m. Eastern
+on November 10 it changes to Great League, Ultra League: Mega Edition and
+the 2026 GO LAIC Cup. The GBL version of the LAIC Cup excludes Megas.
+The gate lists that cup with a separate unsupported-eligibility flag.
 
 The same instant in any timezone offset returns the same rotation.
 The boundary is **inclusive** at start, **exclusive** at end. If input
