@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "format_id": "great-mega",
+  "as_of": "2026-11-06",
+  "owner_from": "2026-11-03",
+  "owner_csvs": [
+    "../data/meta/2026-11-04-reported-opponents.csv",
+    "../data/meta/2026-11-06-received-opponents.csv"
+  ],
+  "include_receipt_dated_owner": true,
+  "owner_share": 0.25,
+  "prior_share": 0.15,
+  "public_slices": [
+    {
+      "csv": "../data/meta/2026-11-06-public-usage-snapshot.csv",
+      "source": "GO Battle Log",
+      "rating_floor": "2000",
+      "window_start": "2026-10-12",
+      "window_end": "2026-11-06"
+    },
+    {
+      "csv": "../data/meta/2026-11-06-public-usage-snapshot.csv",
+      "source": "BattleFlow",
+      "rating_floor": "all",
+      "window_start": "2026-11-03",
+      "window_end": "2026-11-10"
+    }
+  ],
+  "form_aliases": {
+    "Mega Sableye": "sableye_mega",
+    "Morpeko": "morpeko_full_belly",
+    "Morpeko(Full Belly)": "morpeko_full_belly",
+    "Sableye(Mega)": "sableye_mega",
+    "Shadow Dragonair": "dragonair_shadow",
+    "Shadow Greninja": "greninja_shadow",
+    "Shadow Hydreigon": "hydreigon_shadow",
+    "Shadow Marowak": "marowak_shadow",
+    "Shadow Mightyena": "mightyena_shadow",
+    "Shadow Ninetales": "ninetales_shadow",
+    "Shadow Quagsire": "quagsire_shadow",
+    "Shadow Rapidash": "rapidash_shadow"
+  }
+}

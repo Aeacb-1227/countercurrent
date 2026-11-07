@@ -18,6 +18,7 @@ from .engine_contract import capabilities, normalize_request
 from .coverage_history import continuation_request, combine_discovery, refinement_request
 from .experiments import count, experiment_request
 from .guided_search import guided_request
+from .meta_weights import attach_meta_weights
 from .today_log import _private_path
 from .team_roster_overlay import overlay_request, roster_diagnostics, validate_roster
 from .validation import evaluate_frozen
@@ -135,6 +136,11 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
                   f"Battery sections: structure hypotheses={len(evidence['battery_sections']['observed_structure_hypotheses'])}, broad probes={len(evidence['battery_sections']['broad_discovery_probes'])}, adversarial stress={len(evidence['battery_sections']['adversarial_stress'])}.",
                   "Unknown moves and IVs remain assumptions; sample weights are not population probabilities.",
                   f"Excluded observations: {len(evidence['excluded_observations'])}; independent later holdout available={evidence['split']['independent_holdout_available']}.", ""]
+    if report.get("meta_weights"):
+        weights = report["meta_weights"]
+        shares = ", ".join(f"{name} {mass:.0%}" for name, mass in weights["shares"].items())
+        lines += [f"Frequency weighting over {weights['distinct_lineups']} opponent lineups ({shares}).",
+                  "Input windows, exclusions, and effective weights are saved in meta-weights.json.", ""]
     if report.get("collection_scope"):
         scope = report["collection_scope"]
         lines += [scope["note"], f"Restricted candidate forms: {', '.join(scope['candidate_species'])}", ""]
@@ -231,6 +237,7 @@ def main(argv=None):
     parser.add_argument("--db", default=str(Path.home() / ".cache/countercurrent/experiments.sqlite3"))
     parser.add_argument("--holdout", help="Optional explicit frozen-evaluation request on separate opponents")
     parser.add_argument("--opponent-evidence", help="Versioned complete-opponent observations; prepare uncertain moves/IV/order and optional family-separated later holdout")
+    parser.add_argument("--meta-weights", type=Path, help="Blend scoped owner and public frequencies over the declared discovery scenarios")
     parser.add_argument("--roster", help="Optional explicit roster JSON; check finalists separately without restricting global search")
     parser.add_argument("--owned-forms-only", action="store_true", help="Separate search restricted to confirmed-owned forms; requires --roster; moves/readiness remain separate")
     parser.add_argument("--top", type=int, default=5)
@@ -280,6 +287,10 @@ def main(argv=None):
             if args.anchor and args.format_id is None:
                 request["request"]["experiment"]["format_id"] = evidence_input.get("format_id")
             request, ensemble, holdout_request = attach_ensemble(catalog, request, evidence_input)
+        meta_weights = None
+        if args.meta_weights is not None:
+            request, meta_weights = attach_meta_weights(catalog, request, _read(args.meta_weights),
+                                                      base_dir=args.meta_weights.parent)
         if args.budget:
             request = budget_request(request, args.budget)
         collection_scope = None
@@ -298,15 +309,19 @@ def main(argv=None):
         output.mkdir(mode=0o700, parents=True, exist_ok=False)
         render = lambda value: json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n"
         _save(output, "request.json", render(request))
-        if collection_scope is not None or args.budget or previous is not None or ensemble is not None:
+        if collection_scope is not None or args.budget or previous is not None or ensemble is not None or meta_weights is not None:
             _save(output, "input-request.json", render(original_request))
         if ensemble is not None:
             _save(output, "opponent-evidence-input.json", render(evidence_input))
             _save(output, "opponent-ensemble.json", render(ensemble))
         if previous is not None:
             _save(output, "prior-report.json", render(previous))
+        if meta_weights is not None:
+            _save(output, "meta-weights.json", render(meta_weights))
         manifest = {"schema_version": 1, "state": "prepared", "request_file": "request.json",
                     "eligible_for_strategic_ranking": False}
+        if meta_weights is not None:
+            manifest["meta_weights_file"] = "meta-weights.json"
         _save(output, "manifest.json", render(manifest))
         if holdout_request is not None:
             _save(output, "holdout-request.json", render(holdout_request))
@@ -334,6 +349,8 @@ def main(argv=None):
                 report["budget_profile"] = args.budget
             if ensemble is not None:
                 report["opponent_evidence"] = ensemble
+            if meta_weights is not None:
+                report["meta_weights"] = meta_weights
             _save(output, "report.json", render(report))
             overlay = overlay_request(catalog, {"format_id": report["format_id"],
                 "teams": [{"team_id": row["team_id"], "team": row["team"]} for row in report["results"]],
