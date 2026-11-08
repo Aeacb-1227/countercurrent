@@ -22,7 +22,7 @@ WEAK_FAST = Move("WEAK_FAST", "normal", 1, energy_gain=2, turns=5)
 PUBLIC = PublicCombatOptions("foe0", (100., 130.), (100., 140.), (80, 120),
                              (FOE_FAST,), (FOE_BAIT, FOE_NUKE))
 COUNTERPLAY = Policy("counterplay", "counterplay", "throw_ready",
-                     "counterplay", False, "a", "revealed_matchup")
+                     "counterplay", False, "a", "counterplay")
 SIMPLE = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
 
 
@@ -130,14 +130,14 @@ class PublicCounterplayTests(unittest.TestCase):
         self.assertAlmostEqual(after_total, old_total, places=7)
 
     def test_prior_damage_and_energy_do_not_reset_when_counter_switched_out(self):
-        v = revealed_bench_view()
+        v = replace(revealed_bench_view(), opponent_shields=1)
         context = PublicCounterplayContext.from_view(v)
         pos = context.initial()
         # The active foe has lost HP and gained energy after the public
         # snapshot. Its resource value must remain on the known bench
         # after a hypothetical reactive switch, rather than being
         # replenished from the original observed HP bar.
-        pos = replace(pos, foe_hp=37, foe_energy_upper=66)
+        pos = replace(pos, foe_hp=37, foe_energy_upper=66, foe_shields=0)
         _, swapped, projected = context.publicly_revealed_counter_switches(
             pos, ("switch", None, 1))[0]
         self.assertEqual(swapped.sidelined_resources, ((1, 37, 66),))
@@ -146,6 +146,67 @@ class PublicCounterplayTests(unittest.TestCase):
         self.assertEqual(projected.foe_hp,
                          (BENCH_SOURCE.max_hp_range[1] * 90 + 99) // 100)
         self.assertEqual(projected.foe_energy_upper, 0)
+        self.assertEqual(projected.foe_shields, 0)
+
+    def test_knockout_continues_against_revealed_reserve_even_when_switch_locked(self):
+        v = revealed_bench_view(last_switch_turn=2, snapshot_turn=3, bench_energy=45)
+        ctx = PublicCounterplayContext.from_view(v)
+        pos = replace(ctx.initial(), foe_hp=1, switch_ready=False)
+        action = ("charge", OWN_BAIT, None)
+        after_ko = ctx.own_charge_outcomes(pos, OWN_BAIT, False)[0][1]
+        reserve = v.public_opponent.members[0]
+        next_ctx, next_pos = ctx.project_opponent_entry(after_ko, reserve, forced=True)
+        self.assertEqual(next_ctx.view.public_opponent.switch_remaining_range, (89, 89))
+        self.assertEqual(next_ctx.view.public_opponent.remaining_count, 1)
+        self.assertTrue(next_ctx.view.public_opponent.members[1].fainted)
+        self.assertFalse(next_pos.switch_ready)
+        self.assertEqual((next_pos.foe_hp, next_pos.foe_energy_upper), (117, 45))
+        self.assertAlmostEqual(ctx.utility(after_ko), next_ctx.utility(next_pos))
+        reason, score = ctx.worst_continuation(pos, action, 1, [0])
+        self.assertIn("forced_replacement_seen_0_foe1", reason)
+        self.assertLess(score, ctx.utility(after_ko))
+        self.assertEqual(ctx.worst_continuation(pos, action, 0, [0])[1],
+                         ctx.utility(after_ko))
+
+    def test_forced_replacement_does_not_guess_unseen_or_source_missing_reserves(self):
+        for kwargs, reason in (
+            ({"remaining": 3}, "unseen_forced_replacement_unscored"),
+            ({"known_source": False}, "revealed_reserve_source_missing"),
+        ):
+            with self.subTest(kwargs=kwargs):
+                ctx = PublicCounterplayContext.from_view(revealed_bench_view(**kwargs))
+                pos = replace(ctx.initial(), foe_hp=1)
+                label, score = ctx.worst_continuation(pos, ("charge", OWN_BAIT, None), 1, [0])
+                self.assertIn(reason, label)
+                self.assertEqual(score, ctx.utility(ctx.own_charge_outcomes(
+                    pos, OWN_BAIT, False)[0][1]))
+
+    def test_fast_knockout_keeps_possible_trade_and_blind_replacements(self):
+        ctx = PublicCounterplayContext.from_view(revealed_bench_view())
+        pos = replace(ctx.initial(), hp=(1, 120, 95), foe_hp=1)
+        branches = ctx.branch(pos, ("fast", None, None))
+        self.assertTrue(any(state.foe_hp == 0 and state.hp[0] > 0
+                            for _, state in branches))
+        label, after = next((label, state) for label, state in branches
+                            if state.foe_hp == state.hp[0] == 0)
+        reason, score = ctx.continue_reply(label, after, 1, [0])
+        self.assertIn("simultaneous_replacements_unscored", reason)
+        self.assertEqual(score, ctx.utility(after))
+
+    def test_fainted_members_cannot_contribute_banked_energy(self):
+        ctx = PublicCounterplayContext.from_view(revealed_bench_view())
+        pos = replace(ctx.initial(), hp=(0, 120, 95), foe_hp=0)
+        unspendable = replace(pos, energy=(100, *pos.energy[1:]), foe_energy_upper=100)
+        self.assertEqual(ctx.utility(pos), ctx.utility(unspendable))
+
+    def test_lookahead_cannot_use_a_pivot_that_root_excludes(self):
+        ctx = PublicCounterplayContext.from_view(view(
+            active_hp=2, energy=0, own_energy=0, shields=0))
+        pos = ctx.initial()
+        stays = ctx.worst_continuation(pos, ("fast", None, None), 0, [0])[1]
+        pivot = ctx.worst_continuation(pos, ("switch", None, 1), 0, [0])[1]
+        self.assertGreater(pivot, stays)
+        self.assertEqual(ctx.maximin(pos, 1, [0]), stays)
 
     def test_unknown_or_missing_source_prevents_optimistic_pivot(self):
         for kwargs, expected in (
@@ -200,6 +261,9 @@ class PublicCounterplayTests(unittest.TestCase):
             [(src2.max_hp_range[1] * 52 + 99) // 100,
              (BENCH_SOURCE.max_hp_range[1] * 90 + 99) // 100])
         self.assertTrue(all(not p.switch_ready for _, _, p in counters))
+        ko_pos = replace(ctx.initial(), foe_hp=1, switch_ready=False)
+        label, _ = ctx.worst_continuation(ko_pos, ("charge", OWN_BAIT, None), 1, [0])
+        self.assertIn("forced_replacement_seen_1_foe1", label)
         plan = analyze_public_counterplay(v)
         self.assertEqual(plan.opponent_switch_status,
                          "revealed_counter_switch_publicly_branched")
@@ -633,6 +697,55 @@ class PublicCounterplayTests(unittest.TestCase):
         self.assertEqual(record.oracle_assumptions, ())
         self.assertFalse(record.eligible_for_strategic_ranking)
         self.assertIn(record.reason, ("faint", "turn_cap"))
+
+    def test_native_forced_choice_uses_banked_charge_and_preserves_clock(self):
+        own_members = (
+            own("spent", 0, 100),
+            own("fast_specialist", 30, 0, fast=replace(OWN_FAST, power=70)),
+            own("closer", 20, 60, fast=WEAK_FAST, charged=(replace(OWN_NUKE, power=360),)),
+        )
+        ours = SideState(tuple(Member(m.combatant, m.fast, m.charged)
+                               for m in own_members), shields=0, switch_clock=60)
+        fast = replace(FOE_FAST, power=100)
+        enemy = SideState(tuple(Member(Combatant(
+            f"foe{i}", ("normal",), 100, 100, 100, 100 if i == 0 else 0),
+            fast, (FOE_NUKE,)) for i in range(3)), shields=0)
+        source = PublicCombatOptions("foe0", (100, 100), (100, 100), (100, 100),
+                                     (fast,), (FOE_NUKE,))
+        kwargs = {"public_combat": {"foe0": source}, "max_turns": 8}
+        legacy = run_battle(ours, enemy, replace(COUNTERPLAY, replacement="revealed_matchup"),
+                            SIMPLE, **kwargs)
+        ready = []
+        record = run_battle(ours, enemy, COUNTERPLAY, SIMPLE, **kwargs,
+                            state_observer=lambda a, b, turn: ready.append(
+                                (turn, a.active, a.switch_clock)))
+        self.assertIn("a:forced_swap:1:turn=0", legacy.events)
+        self.assertEqual((legacy.winner, legacy.a.remaining), ("a", (2,)))
+        self.assertIn("a:forced_swap:2:turn=0", record.events)
+        self.assertEqual((record.winner, record.a.remaining), ("a", (1, 2)))
+        self.assertEqual(ready[0], (0, 2, 60))
+        trace = next(e for e in record.events if e.startswith("a:forced_counterplay:turn=0:"))
+        self.assertEqual(json.loads(trace.split(":", 3)[3])["action"], "replace")
+
+    def test_native_simultaneous_replacements_keep_blind_slot_order(self):
+        def side(prefix):
+            return SideState(tuple(Member(Combatant(
+                prefix + str(i), ("normal",), 100, 100, 100, 1 if i == 0 else 100),
+                FOE_FAST, (FOE_NUKE,)) for i in range(3)), shields=0)
+
+        a, b = side("a"), side("b")
+        sources = {m.combatant.species_id: PublicCombatOptions(
+            m.combatant.species_id, (100, 100), (100, 100), (100, 100),
+            (FOE_FAST,), (FOE_NUKE,)) for m in (*a.members, *b.members)}
+        record = run_battle(a, b, COUNTERPLAY, COUNTERPLAY, public_combat=sources,
+                            fresh_battle=True, max_turns=1)
+        for prefix in ("a", "b"):
+            self.assertIn(f"{prefix}:forced_swap:1:turn=1", record.events)
+            trace = next(e for e in record.events
+                         if e.startswith(f"{prefix}:forced_counterplay:turn=1:"))
+            decision = json.loads(trace.split(":", 3)[3])
+            self.assertEqual(decision["target"], 1)
+            self.assertEqual(decision["opponent_switch_status"], "unresolved")
 
 if __name__ == "__main__":
     unittest.main()

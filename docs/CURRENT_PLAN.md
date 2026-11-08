@@ -1,9 +1,8 @@
 # Current plan and document authority
 
-Reviewed November 5, 2026 against main `0ea1dfe1feccfba3a317885cc5921fedb7f8fa7e`
-(tree `7aa663c655a4403a2111c7046bc054d7c293592a`), the implementation in
-[PR #122](https://github.com/Aeacb-1227/countercurrent/pull/122), live open issues
-and the cited official mechanics/release pages. Verify the live merge status and
+Reviewed November 8, 2026 against main `9df9765ba73561f24642479b6646c9f3a85664dc`
+(tree `5d9d53072e095094a8172b11ba292d5832f266d7`), open work, and the official
+2026 battle-system description. Verify the live merge status and
 exact-head CI before treating a PR as installed. This is the active work order;
 dated audits/checkpoints elsewhere are evidence of their date, not instructions
 to repeat work. A newer owner instruction overrides this order.
@@ -34,7 +33,7 @@ concrete correctness defects before building a recommendation on them.
 | Special forms | Cramorant, Mimikyu, Morpeko, Aegislash and Minior routes (#117) | Independent live parity; some dynamic survival forecasts correctly abstain |
 | Megas | Explicit rulesets, one per team, source extra attacks and Levels 1–4 (#116) | Independent capped scaling, timing and game parity; source declarations are not certification |
 | Historical coverage | #122 supplements Return/Frustration, purified identities, retained Incarnate attacks, one-charge Smeargle and reviewed recent Mega fields | Independent form-aware acquisition history, joint move/stat constraints, current bans and remaining conflicts |
-| Decisions | Public history, bounded banking/catch/endgame/survival policies; static/shield-phase move commitments | Adaptive full-team counterplay, inferred beliefs, action planning and measured regret |
+| Decisions | Public history, bounded banking/catch/endgame/survival policies, revealed forced replacements, static and shield-phase move commitments | Unknown backline, terminal and equal-time scoring, inferred equipment, action planning and measured regret |
 | Strategy knowledge | Sourced strategy library and team timing/threat diagnostics | Diagnostics do not yet drive a validated tactical planner or score bonus |
 | Execution | Frozen paired missed-input/delay and wrong-charge sensitivity (#114) | Calibrated rates, counting/latency/recovery and execution-aware plans |
 | Evidence | Canonical opponent ensembles, missing facts, family/date splits, frozen holdout and observation comparators | Representative current observations, independent annotation/parity and population calibration |
@@ -106,6 +105,22 @@ metrics. No strategic-ranking eligibility gate is changed by this plan.
    shield likelihood remain unresolved. The owner has clarified the strategic
    requirement; no universal bank/bait rule or owner decision is pending.
 
+   **November 8 forced replacements.** The opt-in planner now continues after
+   an opposing knockout when all surviving reserves are previously revealed
+   and have usable public source bounds. It takes the worst supported
+   continuation across their possible entries. On our own knockout it uses
+   the same lookahead to compare our reserves against the surviving visible
+   opponent, with the revealed-matchup fallback for missing data and blind
+   slot order for a simultaneous knockout. Forced entries preserve cooldowns
+   and consume zero turns under the [2026 rules](https://pokemongo.com/news/pvp-updates2026).
+   Unknown enemy entries stay unresolved at the current resource horizon.
+   The audit also corrected projected shield resets on counter-switches,
+   credited energy only to living Pokémon, applied the public pivot gate to
+   both windows, and retained possible simultaneous Fast Attack knockouts.
+   All 128 paired synthetic battle cells resolved. The submitted trio's
+   counterplay policy went from 24 wins to 20 in its 32 cells. All ten outcome
+   changes across the full battery involved the revised opponent policy.
+
 3. **Contextual roles and joint equipment search.** Measure what an exact kit
    contributes to a trio under paired opponent/state conditions. Changing a move
    must reopen partner equipment, team order and policies unless explicitly
@@ -127,6 +142,23 @@ The objective-data track handles #81/#67 and relevant source reviews, supplies
 the timing evidence for #119/#29, and reports exact unresolved cases. S6P3 remains
 a future extension after useful three-member optimization. UI redesign and
 future purchase/resource optimization are secondary to the active strategy work.
+
+## Newly reproduced strategy defects
+
+- **Terminal results and banking horizons.** The planner's resource score can
+  still assign +0.0635 to an actual loss when our team is gone with two shields
+  and the opponent has one HP on its last 100-HP Pokémon. Giving terminal
+  outcomes unconditional priority exposed a separate regression in the timed
+  banking fixture because the short and extended lines end at different times.
+  Evaluate both lines at a matched elapsed horizon before introducing
+  outcome-first scoring. Keep regressions for leftover shields in a loss,
+  immediate guaranteed knockouts, and the existing native banking win.
+- **Publicly revealed Charged Attack slots.** An ordinary opponent with two
+  distinct Charged Attacks already revealed can still be assigned a third
+  source move during shield and counterplay projections. Constrain threats
+  using visible reveals and the source-supported slot limit. Cover ordinary
+  two-slot builds, allowed Mega extra slots, form-dependent move variants,
+  and uncertain histories before narrowing any threat set.
 
 ## Plan review and supersession register
 

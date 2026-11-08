@@ -39,7 +39,7 @@ from research_engine.scenario_policy_battery import Policy
 
 
 POLICIES = {
-    "public_counterplay": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, "a", "revealed_matchup"),
+    "public_counterplay": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, "a", "counterplay"),
     "team_reserve_pressure": Policy("team_reserve", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
     "team_reserve_bank": Policy("team_reserve", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
     "public_threat_pressure": Policy("public_threat", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
