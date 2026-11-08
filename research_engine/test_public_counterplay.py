@@ -208,6 +208,11 @@ class PublicCounterplayTests(unittest.TestCase):
         self.assertGreater(pivot, stays)
         self.assertEqual(ctx.maximin(pos, 1, [0]), stays)
 
+    def test_projected_own_replacement_retains_matchup_fallback_with_unseen_foe(self):
+        ctx = PublicCounterplayContext.from_view(view())
+        pos = replace(ctx.initial(), hp=(0, 30, 95))
+        self.assertEqual(ctx.actions(pos), (("replace", None, 2),))
+
     def test_unknown_or_missing_source_prevents_optimistic_pivot(self):
         for kwargs, expected in (
             ({"remaining": 3}, "possible_unknown_opponent_counter_switch_not_scored"),
@@ -726,6 +731,18 @@ class PublicCounterplayTests(unittest.TestCase):
         self.assertEqual(ready[0], (0, 2, 60))
         trace = next(e for e in record.events if e.startswith("a:forced_counterplay:turn=0:"))
         self.assertEqual(json.loads(trace.split(":", 3)[3])["action"], "replace")
+
+        # With a surviving unseen opponent, the local matchup can mislead
+        # alignment. Keep the same fallback the original scheduler used.
+        with_hidden_reserve = replace(enemy, members=(
+            enemy.members[0],
+            replace(enemy.members[1], combatant=replace(enemy.members[1].combatant, hp=100)),
+            enemy.members[2],
+        ))
+        unknown = run_battle(ours, with_hidden_reserve, COUNTERPLAY, SIMPLE, **kwargs)
+        self.assertIn("a:forced_swap:1:turn=0", unknown.events)
+        trace = next(e for e in unknown.events if e.startswith("a:forced_counterplay:turn=0:"))
+        self.assertIn("own_replacement_alignment_unresolved", json.loads(trace.split(":", 3)[3])["reason"])
 
     def test_native_simultaneous_replacements_keep_blind_slot_order(self):
         def side(prefix):

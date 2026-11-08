@@ -115,6 +115,7 @@ def capabilities(catalog):
                 "publicly_revealed_bench_counter_switch_branched": True,
                 "forced_replacement_branches": {
                     "scope": "all_remaining_opponents_previously_revealed_with_supported_sources",
+                    "own_choice_with_incomplete_lineup": "revealed_matchup_fallback",
                     "unseen_or_simultaneous_choices_projected": False,
                     "preserves_switch_cooldown": True},
                 "public_revealed_source_only": True,

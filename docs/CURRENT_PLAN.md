@@ -109,17 +109,20 @@ metrics. No strategic-ranking eligibility gate is changed by this plan.
    an opposing knockout when all surviving reserves are previously revealed
    and have usable public source bounds. It takes the worst supported
    continuation across their possible entries. On our own knockout it uses
-   the same lookahead to compare our reserves against the surviving visible
-   opponent, with the revealed-matchup fallback for missing data and blind
-   slot order for a simultaneous knockout. Forced entries preserve cooldowns
+   the same lookahead when all surviving opponents have been revealed and
+   have public source bounds. With incomplete lineups, both decision windows
+   use the revealed-matchup fallback. Simultaneous knockouts use blind
+   slot order. Forced entries preserve cooldowns
    and consume zero turns under the [2026 rules](https://pokemongo.com/news/pvp-updates2026).
    Unknown enemy entries stay unresolved at the current resource horizon.
    The audit also corrected projected shield resets on counter-switches,
    credited energy only to living Pokémon, applied the public pivot gate to
    both windows, and retained possible simultaneous Fast Attack knockouts.
-   All 128 paired synthetic battle cells resolved. The submitted trio's
-   counterplay policy went from 24 wins to 20 in its 32 cells. All ten outcome
-   changes across the full battery involved the revised opponent policy.
+   All 128 paired synthetic battle cells resolved. A first pass that chose
+   reserves against partially revealed lineups dropped from 24 to 20 wins
+   in its 32 cells. The complete-lineup gate restored 24 wins. Four outcomes
+   changed across the final full battery, all against the revised opponent
+   policy with a different policy on the submitted trio.
 
 3. **Contextual roles and joint equipment search.** Measure what an exact kit
    contributes to a trio under paired opponent/state conditions. Changing a move

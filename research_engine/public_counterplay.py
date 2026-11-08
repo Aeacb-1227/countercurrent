@@ -140,6 +140,7 @@ class PublicCounterplayContext:
     target: Combatant
     opponent_switch_status: str
     revealed_options: tuple[PublicCombatOptions | None, ...]
+    opponent_reserves_known: bool
     # Source-public counterfactuals may already have damaged the former
     # opponent active. Never resurrect its pre-projection HP or energy
     # when it is moved to the known bench.
@@ -207,22 +208,24 @@ class PublicCounterplayContext:
         unseen = snapshot.remaining_count - len(alive)
         if unseen < 0:
             raise UnresolvedCounterplay("public_remaining_count_inconsistent")
+        missing_source = any(revealed[p.seen_index] is None for p in known_bench)
+        unknown_disguise = any(p.species_id == "mimikyu" for p in known_bench)
         can_switch = (snapshot.remaining_count > 1 and
                       snapshot.switch_remaining_range[0] == 0)
         if not can_switch:
             status = "opponent_switch_unavailable_in_public_window"
         elif unseen:
             status = "possible_unknown_opponent_counter_switch_not_scored"
-        elif any(revealed[p.seen_index] is None for p in known_bench):
+        elif missing_source:
             status = "revealed_counter_switch_source_missing_not_scored"
-        elif any(p.species_id == "mimikyu" for p in known_bench):
+        elif unknown_disguise:
             status = "revealed_counter_switch_disguise_unknown_not_scored"
         elif known_bench:
             status = "revealed_counter_switch_publicly_branched"
         else:
             status = "possible_unknown_opponent_counter_switch_not_scored"
         return cls(view, options, fast, charges, foe_max_hp, enemy, target,
-                   status, revealed)
+                   status, revealed, unseen == 0 and not (missing_source or unknown_disguise))
 
     def initial(self):
         pub = self.view.public_opponent.members[self.view.public_opponent.active_seen_index]
@@ -323,8 +326,16 @@ class PublicCounterplayContext:
         if pos.foe_hp == 0:
             return ()
         if pos.hp[pos.active] == 0:
-            return tuple(("replace", None, i)
-                         for i, hp in enumerate(pos.hp) if hp > 0)
+            targets = tuple(i for i, hp in enumerate(pos.hp) if hp > 0)
+            if len(targets) > 1 and not self.opponent_reserves_known:
+                # With incomplete alignment information, projected choices
+                # use the same revealed-matchup fallback as the scheduler.
+                projected_view = replace(
+                    self.view, active=pos.active,
+                    own=tuple(replace(member, hp=hp)
+                              for member, hp in zip(self.view.own, pos.hp)))
+                targets = (choose_matchup_replacement(projected_view),)
+            return tuple(("replace", None, i) for i in targets)
         member = self.view.own[pos.active]
         result = [("fast", None, None)]
         result.extend(("charge", move, None) for move in member.charged
@@ -770,6 +781,8 @@ class PublicCounterplayContext:
 
     def analyze(self):
         pos = self.initial()
+        if pos.hp[pos.active] == 0 and not self.opponent_reserves_known:
+            raise UnresolvedCounterplay("own_replacement_alignment_unresolved")
         budget = [0]
         ranked = []
         for action in self.actions(pos):

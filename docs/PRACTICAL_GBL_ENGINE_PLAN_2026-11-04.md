@@ -75,8 +75,9 @@ open. The owner is not required to select a universal banking rule.
 
 **November 8 forced replacement checkpoint.** The opt-in two-window planner
 continues against each supported, previously revealed opposing reserve after
-a knockout. It also compares our reserve choices using current banked energy
-and the surviving visible matchup. Simultaneous and unrevealed opponent
+a knockout. It compares our reserve choices using current banked energy and
+the surviving matchup when the opposing lineup has been revealed.
+Simultaneous and unrevealed opponent
 replacements remain explicit unknowns. See the
 [current plan](CURRENT_PLAN.md#newly-reproduced-strategy-defects) for terminal
 outcome scoring at a matched horizon and the confirmed charged-slot gap.
