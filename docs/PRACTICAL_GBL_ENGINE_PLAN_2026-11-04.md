@@ -73,6 +73,15 @@ This implements a bounded part of the owner's contextual race/bait requirement;
 longer midgame alignment, equal-time regret and human response likelihood remain
 open. The owner is not required to select a universal banking rule.
 
+**November 8 forced replacement checkpoint.** The opt-in two-window planner
+continues against each supported, previously revealed opposing reserve after
+a knockout. It compares our reserve choices using current banked energy and
+the surviving matchup when the opposing lineup has been revealed.
+Simultaneous and unrevealed opponent
+replacements remain explicit unknowns. See the
+[current plan](CURRENT_PLAN.md#newly-reproduced-strategy-defects) for terminal
+outcome scoring at a matched horizon and the confirmed charged-slot gap.
+
 Keep the existing named policies as transparent baselines. Add an opt-in, bounded, reproducible planner with three layers:
 
 1. **Belief state:** probability/interval hypotheses for revealed moves, energy, shields, cooldown, remaining unrevealed Pokémon and likely opposing strategy. Never let a hidden scenario truth cross the information boundary.

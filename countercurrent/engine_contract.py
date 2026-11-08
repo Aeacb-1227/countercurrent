@@ -100,7 +100,7 @@ def capabilities(catalog):
             "optional_public_two_window_counterplay": {
                 "policy_ids": ["public_counterplay"],
                 "decision_windows": 2,
-                "legal_own_actions": ["charged", "fast", "voluntary_switch"],
+                "legal_own_actions": ["charged", "fast", "voluntary_switch", "forced_replacement"],
                 "public_opponent_responses": ["call", "shield", "fast",
                                               "source_affordable_charge"],
                 "public_charge_energy_upper_bound": True,
@@ -113,6 +113,11 @@ def capabilities(catalog):
                 "unearned_fast_gains_credited": False,
                 "unknown_opponent_counter_switch_scored": False,
                 "publicly_revealed_bench_counter_switch_branched": True,
+                "forced_replacement_branches": {
+                    "scope": "all_remaining_opponents_previously_revealed_with_supported_sources",
+                    "own_choice_with_incomplete_lineup": "revealed_matchup_fallback",
+                    "unseen_or_simultaneous_choices_projected": False,
+                    "preserves_switch_cooldown": True},
                 "public_revealed_source_only": True,
                 "unseen_survivor_switch_decision_abstains": True,
                 "known_bench_hp_energy_conserved": True,

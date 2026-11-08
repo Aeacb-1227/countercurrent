@@ -406,10 +406,17 @@ def _shield(side: SideState, policy: Policy, incoming: Move, target: Combatant, 
 
 
 def _forced(side: SideState, policy: Policy | None = None,
-            view: PolicyView | None = None) -> SideState:
+            view: PolicyView | None = None, *, decision_observer=None) -> SideState:
     if side.current.combatant.hp > 0:
         return side
     remaining = [i for i in side.remaining if i != side.active]
+    if len(remaining) > 1 and policy is not None and policy.replacement == "counterplay":
+        if view is None:
+            raise ValueError("counterplay replacement requires an observable policy view")
+        plan = analyze_public_counterplay(view)
+        if decision_observer is not None:
+            decision_observer(plan)
+        return side.swap(plan.target, forced=True)
     if remaining and policy is not None and policy.replacement in {"typed_pressure", "revealed_matchup"}:
         if view is None:
             raise ValueError("typed-pressure replacement requires an observable policy view")
@@ -740,7 +747,9 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     seen_by_a, seen_by_b = {}, {}
     track_public = public_observer is not None or any(
         p.charge in {'catch_guard', 'public_endgame', 'survival', 'counterplay'} or
-        p.shield in {'public_threat', 'team_reserve', 'counterplay'} for p in (policy_a, policy_b))
+        p.shield in {'public_threat', 'team_reserve', 'counterplay'} or
+        p.switch == 'counterplay' or p.replacement == 'counterplay'
+        for p in (policy_a, policy_b))
     history_a = PublicHistory(initial_energy_known_zero=fresh_battle, initial_stages_known_zero=fresh_battle) if track_public else None
     history_b = PublicHistory(initial_energy_known_zero=fresh_battle, initial_stages_known_zero=fresh_battle) if track_public else None
     delayed_a, delayed_b = set(), set()
@@ -755,7 +764,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             history.observe_active(active.species_id, active.types, hp_range, len(opposing.remaining), turns)
 
     observe_public_states()
-    if any(p.switch == "revealed_matchup" or p.replacement == "revealed_matchup" for p in (policy_a, policy_b)):
+    if any(p.switch in {"revealed_matchup", "counterplay"} or
+           p.replacement in {"revealed_matchup", "counterplay"} for p in (policy_a, policy_b)):
         if any(len({m.combatant.species_id for m in side.members}) != 3 for side in (a, b)):
             raise SpecialMechanicRequired("revealed-move identity requires distinct visible species")
 
@@ -818,10 +828,13 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             return record(winner, "faint")
         # Construct both views before either forced choice; otherwise the second
         # chooser would see an unrevealed simultaneous replacement.
-        va = view_a() if policy_a.replacement in {"typed_pressure", "revealed_matchup"} else None
-        vb = view_b() if policy_b.replacement in {"typed_pressure", "revealed_matchup"} else None
+        va = view_a() if a.current.combatant.hp == 0 and policy_a.replacement != "first" else None
+        vb = view_b() if b.current.combatant.hp == 0 and policy_b.replacement != "first" else None
         old_a, old_b = a.active, b.active
-        a, b = _forced(a, policy_a, va), _forced(b, policy_b, vb)
+        a = _forced(a, policy_a, va, decision_observer=lambda plan: events.append(
+            f"a:forced_counterplay:turn={turns}:" + plan.event()))
+        b = _forced(b, policy_b, vb, decision_observer=lambda plan: events.append(
+            f"b:forced_counterplay:turn={turns}:" + plan.event()))
         if a.active != old_a:
             events.append(f"a:forced_swap:{a.active}:turn={turns}")
         if b.active != old_b:
