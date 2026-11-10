@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "leagues": {
+    "laic": {
+      "cup_id": "2026-go-laic",
+      "cup_file": "data/cups/2026-go-laic.json",
+      "cp_cap": 1500,
+      "species_stats": "data/classification/laic/species_stats.csv",
+      "moveset_roles": "data/classification/laic/moveset_roles.csv",
+      "dominated_movesets": "data/classification/laic/dominated_movesets.csv"
+    }
+  }
+}

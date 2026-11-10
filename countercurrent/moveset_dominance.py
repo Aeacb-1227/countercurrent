@@ -145,10 +145,45 @@ def _dominated_ids(move_ids, lookup, compare) -> frozenset[str]:
     return frozenset(drop)
 
 
-def prune_movesets(sets, move_table):
-    """Return (kept sets, dropped count) for one species."""
+def _reason(kind: str, stronger: Move, weaker: Move) -> str:
+    parts = []
+    if kind == "fast":
+        if stronger.power != weaker.power:
+            parts.append(f"power {stronger.power:g} vs {weaker.power:g}")
+        if stronger.energy_gain != weaker.energy_gain:
+            parts.append(f"energy gain {stronger.energy_gain} vs {weaker.energy_gain}")
+        if stronger.turns == weaker.turns:
+            parts.append(f"same {stronger.turns}-turn duration")
+    else:
+        if stronger.power != weaker.power:
+            parts.append(f"power {stronger.power:g} vs {weaker.power:g}")
+        if stronger.energy_cost != weaker.energy_cost:
+            parts.append(f"energy {stronger.energy_cost} vs {weaker.energy_cost}")
+    _ok, typing_better = _typing_relation(stronger.move_type, weaker.move_type)
+    if typing_better:
+        parts.append(f"typing {stronger.move_type} is never worse than {weaker.move_type}")
+    _ok, buff_better = _buff_relation(stronger, weaker)
+    if buff_better:
+        parts.append("guaranteed stat changes are better")
+    detail = "; ".join(parts) if parts else "every compared axis is at least as good"
+    return f"{weaker.move_id} is strictly worse than {stronger.move_id} ({detail})"
+
+
+def _dominator(weaker: Move, pool, compare):
+    for stronger in pool:
+        if stronger.move_id != weaker.move_id and compare(stronger, weaker):
+            return stronger
+    return None
+
+
+def pruned_movesets(sets, move_table):
+    """Return kept sets and one reason row for each dropped set.
+
+    A set is dropped only when its fast move or one of its charged moves is
+    strictly dominated. The reason names the move that dominates it.
+    """
     if not sets:
-        return (), 0
+        return (), []
     cache = {}
 
     def lookup(move_id):
@@ -158,14 +193,42 @@ def prune_movesets(sets, move_table):
 
     fast_ids = tuple(dict.fromkeys(item.fast_move for item in sets))
     charged_ids = tuple(dict.fromkeys(move for item in sets for move in item.charged_moves))
+    fast_pool = [lookup(move_id) for move_id in fast_ids]
+    charged_pool = [lookup(move_id) for move_id in charged_ids]
     weak_fast = _dominated_ids(fast_ids, lookup, fast_dominates)
     weak_charged = _dominated_ids(charged_ids, lookup, charged_dominates)
-    kept = tuple(
-        item for item in sets
-        if item.fast_move not in weak_fast
-        and not any(move in weak_charged for move in item.charged_moves)
-    )
-    return kept, len(sets) - len(kept)
+    kept = []
+    dropped = []
+    for item in sets:
+        reasons = []
+        if item.fast_move in weak_fast:
+            weaker = lookup(item.fast_move)
+            stronger = _dominator(weaker, fast_pool, fast_dominates)
+            if stronger is not None:
+                reasons.append(_reason("fast", stronger, weaker))
+        for move_id in item.charged_moves:
+            if move_id not in weak_charged:
+                continue
+            weaker = lookup(move_id)
+            stronger = _dominator(weaker, charged_pool, charged_dominates)
+            if stronger is not None:
+                reasons.append(_reason("charged", stronger, weaker))
+        if reasons:
+            dropped.append({
+                "species_id": item.species_id,
+                "fast_move": item.fast_move,
+                "charged_moves": list(item.charged_moves),
+                "reason": " | ".join(reasons),
+            })
+        else:
+            kept.append(item)
+    return tuple(kept), dropped
+
+
+def prune_movesets(sets, move_table):
+    """Return (kept sets, dropped count) for one species."""
+    kept, dropped = pruned_movesets(sets, move_table)
+    return kept, len(dropped)
 
 
 def static_panel_score(fast_move: dict, charged_moves: list[dict], species_types) -> float:
