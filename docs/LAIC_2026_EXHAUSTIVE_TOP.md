@@ -1,5 +1,10 @@
 # 2026 GO LAIC Cup — top teams from the exhaustive search
 
+This file is the earlier search, from before the shield and bait rules and
+before duplicate Pokédex trios were folded. Use
+[LAIC_2026_SEARCH_RERUN.md](LAIC_2026_SEARCH_RERUN.md) for the later list.
+The Jumpluff / Vigoroth / Runerigus scores below are not the current shortlist.
+
 This is the run of `python -m countercurrent.exhaustive_search` on
 `data/cups/2026-go-laic.json`, finished 10 November 2026. It scored **55,807**
 movesets against a panel of **1,395** species, at 0, 1, and 2 shields on both

@@ -374,6 +374,10 @@ def render_prediction(payload: dict) -> str:
         "This is a model of the field we could actually name. It is not a ladder",
         "win rate, and the cup had no public usage sample when this was written.",
         "The ranking rules are in [LAIC_2026_RANKING_METHODS.md](LAIC_2026_RANKING_METHODS.md).",
+        "The 1v1 search that supplied these teams is in",
+        "[LAIC_2026_SEARCH_RERUN.md](LAIC_2026_SEARCH_RERUN.md). The earlier",
+        "Jumpluff list in [LAIC_2026_EXHAUSTIVE_TOP.md](LAIC_2026_EXHAUSTIVE_TOP.md)",
+        "used the previous duel rule and is not this shortlist.",
         "",
         "Comeback is the worst damage share any teammate can deal to a likely",
         "closer, across 0, 1, and 2 shields. It sits next to the ranking score.",
@@ -437,9 +441,11 @@ def _team_blocks(rows: list[dict], ranked: list[dict]) -> list[str]:
             f"comeback {_pct(row['comeback_worst_share'])}"
         )
         lines.append("")
+        search = row.get("search_score")
+        search_text = "" if search is None else f" Search score {search:.1f}."
         lines.append(
             f"Field score {row['field_score']:.1f}. Synergy {row['synergy']:.2f}. "
-            f"Comeback worst share {row['comeback_worst_share']:.2f}.{gap}"
+            f"Comeback worst share {row['comeback_worst_share']:.2f}.{search_text}{gap}"
         )
         lines.append(_worst_line(row))
         lines.append(f"Beats these published teams on the team model: {web}.")
