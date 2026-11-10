@@ -23,7 +23,38 @@ def side(prefix, *, hp=50, attack=100, energy=0, shields=2, charged=(CHEAP, NUKE
     ), shields=shields)
 
 
+def _charge_turn_numbers(record):
+    return [int(event.rsplit("turn=", 1)[1])
+            for event in record.events if event.startswith("a:charge:")]
+
+
 class TeamBattleTests(unittest.TestCase):
+    def test_two_turn_charged_move_waits_before_the_next_throw(self):
+        # Game Master Muddy Water is 2 turns. A 1-turn move must be allowed
+        # to throw again sooner than that 2-turn move. Bench HP is 0 so the
+        # battle is the active pair only.
+        fast = Move("F", "normal", 0, energy_gain=1, turns=1)
+        one = Move("ONE", "normal", 1, energy_cost=20, turns=1)
+        two = Move("TWO", "normal", 1, energy_cost=20, turns=2)
+
+        def battle(charged):
+            def one_side(prefix):
+                members = []
+                for i in range(3):
+                    hp = 400 if i == 0 else 0
+                    members.append(Member(
+                        Combatant(prefix + str(i), ("normal",), 100, 100, 400, hp,
+                                  energy=40 if i == 0 else 0),
+                        fast, (charged,)))
+                return SideState(tuple(members), shields=0)
+            return run_battle(one_side("a"), one_side("b"), STAY, STAY, max_turns=8)
+
+        short = _charge_turn_numbers(battle(one))
+        long = _charge_turn_numbers(battle(two))
+        self.assertGreaterEqual(len(short), 2)
+        self.assertGreaterEqual(len(long), 2)
+        self.assertGreater(long[1] - long[0], short[1] - short[0])
+
     def test_full_three_member_battle_reaches_terminal(self):
         r = run_battle(side("a", hp=50, attack=150), side("b", hp=30), STAY, STAY)
         self.assertEqual(r.reason, "faint")

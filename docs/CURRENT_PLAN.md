@@ -39,6 +39,7 @@ concrete correctness defects before building a recommendation on them.
 | Execution | Frozen paired missed-input/delay and wrong-charge sensitivity (#114) | Calibrated rates, counting/latency/recovery and execution-aware plans |
 | Evidence | Canonical opponent ensembles, missing facts, family/date splits, frozen holdout and observation comparators | Representative current observations, independent annotation/parity and population calibration |
 | Persistence/delivery | Saved CLI/Python/HTTP workflows, durable jobs, explicit resume, rosters/selections | Full supported-platform/device acceptance, migration and remaining schema/product work |
+| Exhaustive cup search | `python -m countercurrent.exhaustive_search --cup data/cups/<cup>.json` enumerates released cup-legal forms and movesets, drops only strictly dominated movesets, scores shield duels, then builds teams from a strong pool. Cup bans live in `data/cups/`. | Not every possible trio, not a ladder win rate. Form-change species are listed and not given an ordinary score. See [EXHAUSTIVE_SEARCH.md](EXHAUSTIVE_SEARCH.md) and [GROUNDED_AND_MODELED.md](GROUNDED_AND_MODELED.md) |
 
 Catalog coverage, factual-profile coverage, modelable forms, evaluated candidate
 coverage, legal acquisition, mechanics parity and human calibration are separate

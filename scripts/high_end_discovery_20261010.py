@@ -14,6 +14,7 @@ from random import Random
 from countercurrent.catalog import Catalog
 from countercurrent.experiments import experiment_request, source_pool
 from countercurrent.validation import evaluate_frozen
+from research_engine.pinned_pvpoke_scalars import STAB as PINNED_STAB
 
 OUT = Path("research_output")
 SEED = 20261010
@@ -103,7 +104,8 @@ def score_move(catalog, move_id, p):
     power=m.get("power",0) or 0
     energy=m.get("energy",0) or 0
     turns=m.get("turns",1) or 1
-    stab=1.2 if m["type"] in p["types"] else 1
+    stab = PINNED_STAB if m["type"] in p["types"] else 1
+    # 1.4 is a modeled energy weight for this old script's sort, not a Game Master stat.
     return (power*stab/turns + 1.4*m.get("energyGain",0)/turns) if energy==0 else power*stab/energy
 
 def select_loadouts(catalog, groups):
