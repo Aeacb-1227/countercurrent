@@ -5,10 +5,22 @@ from research_engine.battle_state_core import Combatant, Move, ordinary_damage, 
 from research_engine.ordinary_team_battle import Member, SideState, run_battle
 from research_engine.scenario_policy_battery import Policy
 
-from countercurrent.shield_duel import duel, hit_damage, make_fighter
+from random import Random
+
+from countercurrent.shield_duel import (
+    cmp_attacker_first, duel, hit_damage, make_fighter, should_shield, _apply_stages, _choose,
+)
 
 
 STAY = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
+
+
+class ChargeLike:
+    chance = 0.5
+    self_attack = 0
+    self_defense = 0
+    opp_attack = -2
+    opp_defense = 0
 
 
 class ShieldDuelTests(unittest.TestCase):
@@ -59,6 +71,36 @@ class ShieldDuelTests(unittest.TestCase):
         open_battle = duel(left, right, 0, 0, turn_cap=3)
         self.assertEqual(open_battle.winner, "a")
         self.assertGreater(shielded.hp_b, open_battle.hp_b)
+
+    def test_higher_attack_wins_cmp_and_ties_are_not_alphabetical(self):
+        self.assertEqual(cmp_attacker_first(130, 100, Random(0)), (True, False))
+        self.assertEqual(cmp_attacker_first(90, 140, Random(0)), (False, False))
+        first = cmp_attacker_first(100, 100, Random(1))
+        self.assertTrue(first[1])
+        # The function does not take a species id, so spelling cannot decide the tie.
+        self.assertEqual(cmp_attacker_first.__code__.co_varnames[:3], ("attack_a", "attack_b", "rng"))
+
+    def test_last_shield_saves_a_faint_and_calls_a_chip(self):
+        self.assertTrue(should_shield(50, 40, 1))
+        self.assertFalse(should_shield(5, 80, 2))
+
+    def test_partial_buff_moves_the_stage_by_the_printed_chance(self):
+        move = ChargeLike()
+        atk, defense, opp_atk, opp_def, model = _apply_stages(move, 0, 0, 0, 0, "guaranteed_only")
+        self.assertEqual(model, "expected_value_model")
+        self.assertAlmostEqual(opp_atk, -1.0)
+        self.assertEqual(atk, 0)
+
+    def test_bait_is_thrown_only_when_a_hard_hit_is_also_ready(self):
+        fast = Move("F", "normal", 1, energy_gain=20, turns=1)
+        bait = Move("BAIT", "normal", 5, energy_cost=35, turns=1)
+        nuke = Move("NUKE", "normal", 200, energy_cost=80, turns=1)
+        actor = make_fighter("a", ("normal",), 200, 100, 200, False, fast, (bait, nuke))
+        victim = make_fighter("b", ("normal",), 50, 80, 100, False, fast, (bait,))
+        chosen = _choose(actor, 100, 0, victim, victim.hp, 0, shields_left=2)
+        self.assertEqual(chosen.move_id, "BAIT")
+        no_shield = _choose(actor, 100, 0, victim, victim.hp, 0, shields_left=0)
+        self.assertEqual(no_shield.move_id, "NUKE")
 
 
 if __name__ == "__main__":

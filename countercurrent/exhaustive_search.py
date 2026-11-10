@@ -34,7 +34,7 @@ from .shield_duel import Fighter, duel, make_fighter
 from research_engine.battle_state_core import Move, type_effectiveness
 from research_engine.type_chart import TYPES
 
-CACHE_VERSION = "exhaustive-duel-1"
+CACHE_VERSION = "exhaustive-duel-2"
 _GM = Path(__file__).resolve().parent.parent / "data" / "pvpoke" / "gamemaster.json"
 _META = Path(__file__).resolve().parent.parent / "data" / "meta"
 _WORKER: dict = {}
@@ -225,23 +225,58 @@ def build_pool(catalog, cup: CupSpec, cpms):
     return tuple(loadouts), tuple(special), exclusion_counts
 
 
-def choose_panel(catalog, loadouts: tuple[Loadout, ...]) -> tuple[Loadout, ...]:
-    """One moveset per species, chosen by a static damage/energy score.
+def choose_panel(catalog, loadouts: tuple[Loadout, ...], *, limit: int = 3) -> tuple[Loadout, ...]:
+    """Up to three non-dominated movesets per species.
 
-    Every moveset is still scored against this panel. The panel choice does
-    not delete movesets and does not use usage.
+    The best static damage/energy score is kept. Other sets are kept when they
+    score at least 85% of that best, or when the second set brings a different
+    charged-move pair. Usage is not an input. Every moveset is still scored
+    against this panel.
     """
-    best = {}
+    groups: dict[str, list] = {}
     for loadout in loadouts:
         pokemon = catalog.species[loadout.species_id]
         fast = catalog.moves[loadout.fast]
         charged = [catalog.moves[move] for move in loadout.charged]
         score = static_panel_score(fast, charged, pokemon["types"])
-        current = best.get(loadout.species_id)
-        key = (score, loadout.fast, loadout.charged)
-        if current is None or key > current[0]:
-            best[loadout.species_id] = (key, loadout)
-    return tuple(item[1] for item in best.values())
+        groups.setdefault(loadout.species_id, []).append((score, loadout))
+    chosen = []
+    for options in groups.values():
+        options.sort(key=lambda item: (-item[0], item[1].fast, item[1].charged))
+        best = options[0][0]
+        kept = []
+        seen_charged = set()
+        for score, loadout in options:
+            charged_key = tuple(loadout.charged)
+            close = best <= 0 or score >= best * 0.85
+            adds_pair = charged_key not in seen_charged and len(kept) == 1
+            if not kept or (len(kept) < limit and (close or adds_pair)):
+                kept.append(loadout)
+                seen_charged.add(charged_key)
+        chosen.extend(kept)
+    return tuple(chosen)
+
+
+def collapse_purified(loadouts) -> tuple[tuple, int]:
+    """Drop a purified copy that has the same kit and IVs and no Return.
+
+    A purified form with Return, or with different IVs or level, stays.
+    """
+    normals = {
+        (item.species_id, item.fast, tuple(item.charged), tuple(item.ivs), item.level): item
+        for item in loadouts if not item.purified
+    }
+    kept = []
+    folded = 0
+    for item in loadouts:
+        if item.purified and "RETURN" not in item.charged:
+            base = item.species_id.removesuffix("_purified")
+            key = (base, item.fast, tuple(item.charged), tuple(item.ivs), item.level)
+            if key in normals:
+                folded += 1
+                continue
+        kept.append(item)
+    return tuple(kept), folded
 
 
 def score_pool(loadouts, panel, scenarios, db, workers: int, progress: bool = False) -> int:
@@ -473,6 +508,35 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species):
     )
 
 
+def _attach_classification(cup_id: str, teams: list[dict]) -> dict:
+    """Copy class and role percentages onto reported members. They do not change the duel score."""
+    from .classification_loader import load_moveset_roles, load_species_stats
+    try:
+        species = {row["species_id"]: row for row in load_species_stats(cup_id)}
+        roles = {
+            (row["species_id"], row["fast_move"], row["charged_moves"]): row
+            for row in load_moveset_roles(cup_id)
+        }
+    except (FileNotFoundError, KeyError, ValueError):
+        return {"loaded": False, "reason": "no classification table for this cup"}
+    for team in teams:
+        for member in team["order"]:
+            charged = "/".join(member["charged_moves"])
+            role = roles.get((member["species_id"], member["fast_move"], charged))
+            spec = species.get(member["species_id"])
+            member["classification"] = {
+                "glass_cannon_pct": None if spec is None else spec.get("glass_cannon_pct"),
+                "bulky_pct": None if spec is None else spec.get("bulky_pct"),
+                "tank_pct": None if spec is None else spec.get("tank_pct"),
+                "balanced_pct": None if spec is None else spec.get("balanced_pct"),
+                "lead_pct": None if role is None else role.get("lead_pct"),
+                "safe_swap_pct": None if role is None else role.get("safe_swap_pct"),
+                "closer_pct": None if role is None else role.get("closer_pct"),
+                "note": "Read from the classification tables. Not added into the duel score.",
+            }
+    return {"loaded": True, "species": len(species), "movesets": len(roles)}
+
+
 def load_observed_species(meta_dir: Path, cup: CupSpec, catalog) -> dict:
     """Format-matched opponent names from the repo's battle-log tables.
 
@@ -531,11 +595,12 @@ def load_observed_species(meta_dir: Path, cup: CupSpec, catalog) -> dict:
     }
 
 
-def _identity(cup: CupSpec, loadouts) -> str:
+def _identity(cup: CupSpec, loadouts, panel) -> str:
     payload = {
         "version": CACHE_VERSION,
         "cup": cup.as_public_dict(),
         "loadouts": [item.loadout_id for item in loadouts],
+        "panel": [item.loadout_id for item in panel],
     }
     return sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
 
@@ -598,20 +663,24 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
     catalog = catalog or Catalog.pinned()
     cpms = load_reference_cpm()
     loadouts, special, counts = build_pool(catalog, cup, cpms)
-    panel = choose_panel(catalog, loadouts)
+    panel, folded_panel = collapse_purified(choose_panel(catalog, loadouts))
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
-    identity = _identity(cup, loadouts)
+    identity = _identity(cup, loadouts, panel)
     db = _open_cache(output / "scores.sqlite", identity)
     newly = score_pool(loadouts, panel, cup.shield_scenarios, db, workers, progress=progress)
     means = _means(db)
     meta = load_observed_species(Path(meta_dir) if meta_dir else _META, cup, catalog)
+    team_loadouts, folded_teams = collapse_purified(loadouts)
     best, surprise, team_counts = build_teams(
-        loadouts, panel, means, cup.shield_scenarios, cup.team_model, meta.get("species_ids", []),
+        team_loadouts, panel, means, cup.shield_scenarios, cup.team_model, meta.get("species_ids", []),
     )
+    classification = _attach_classification(cup.cup_id, best + surprise)
     counts.update(team_counts)
     counts["loadouts_scored"] = len(loadouts)
-    counts["panel_species"] = len(panel)
+    counts["panel_movesets"] = len(panel)
+    counts["panel_species"] = len({item.species_id for item in panel})
+    counts["purified_folded"] = folded_teams + folded_panel
     counts["newly_scored"] = newly
     gm_sha = sha256(_GM.read_bytes()).hexdigest()
     surprise_note = (
@@ -645,8 +714,16 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
             ),
             "not_a_ladder_win_rate": True,
             "ivs": "Best stat product at or under the CP cap, from the CP formula. Not a claim about owned IVs.",
-            "shields": "Shields are spent on the earliest Charged Attacks. Move choice baits while shields remain, then takes the harder hit. This is a model.",
-            "panel": "One moveset per legal species, chosen by damage and energy before the duels. Not a usage ranking.",
+            "shields": (
+                "Shield model: faint or half the HP still left on the last shield; "
+                "a quarter of the HP still left when both shields remain. A cheap move "
+                "is thrown only when a harder ready move is a real threat. "
+                "Battle logs do not record shield presses, so this is a model."
+            ),
+            "move_effects": "Chance below 100% shifts stages by chance times the printed stages. That is an expected-value model.",
+            "cmp": "Higher Attack throws first. An exact tie uses a per-duel random draw, not species-id order, and is not a verified game rule.",
+            "panel": "Up to three non-dominated movesets per species, by damage/energy and charged-move pair. Not a usage ranking.",
+            "classification": classification,
             "probabilistic_buffs": "Stat changes below 100% are not applied.",
             "switch_clock": "Team timing uses engine turns and the legacy 90-turn switch clock. Real animation time is not solved (issue #119).",
             "sources": list(cup.sources),

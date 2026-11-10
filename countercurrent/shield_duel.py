@@ -4,15 +4,19 @@ Damage, energy, typing, stat stages, and Charged Attack duration come from the
 same functions as the ordinary battle engine, which read the pinned Game
 Master. The choices below are a model, not a recording of human play:
 
-* Both sides spend shields on the earliest Charged Attacks, up to the shield
-  count being tested. They do not save a shield for a later nuke.
-* While the opponent still has a shield, the attacker throws its cheapest
-  ready Charged Attack. With no shields left, it throws the ready attack that
-  deals the most damage.
-* A stat change listed at 100% always happens. A stat change listed below 100%
-  is not applied, because this duel does not roll dice.
-* If Attack is tied, the species id that sorts later wins CMP. That is a
-  stable tie-break, not the in-game coin flip.
+* A shield is spent when the incoming hit would faint, or when it takes a
+  large share of the HP still left. A small hit is not shielded just because
+  a shield is unused. `data/meta` and `data/battle_logs` do not record shield
+  presses, so this rule is a model.
+* With no shields left, the attacker throws the ready move that deals the most
+  damage. With shields left, it throws a cheap move only when a harder ready
+  move is a real threat and the cheap move is small. Otherwise it throws the
+  harder move.
+* A stat change listed at 100% always happens. A lower chance moves the stage
+  by chance times the printed stages (an expected-value model, not a coin flip).
+* Higher Attack throws first. An exact Attack tie draws from a per-duel random
+  stream. That draw is not a measured game rule and does not use species-id
+  spelling.
 * The duel stops at 360 turns if nobody has fainted. That cap is only here so
   a search can finish. It is not the match clock.
 """
@@ -20,17 +24,27 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import floor
+from random import Random
 
 from research_engine.battle_state_core import (
-    ENERGY_CAP, Move, _effect_vectors, stage_multiplier, type_effectiveness,
+    ENERGY_CAP, Move, _effect_vectors, type_effectiveness,
 )
+from research_engine.gamemaster_settings import BUFF_DIVISOR
 from research_engine.pinned_pvpoke_scalars import (
     DAMAGE_WINDOW, PVP_BONUS, SHADOW_ATTACK, SHADOW_DEFENSE, STAB,
 )
 
 TURN_CAP = 360
-_STAGE = tuple(stage_multiplier(stage) for stage in range(-4, 5))
 _EFF: dict[tuple, float] = {}
+
+
+def stage_factor(stage: float) -> float:
+    """Game Master buff divisor, extended to fractional stages for the chance model."""
+    divisor = float(BUFF_DIVISOR)
+    stage = max(-divisor, min(divisor, float(stage)))
+    if stage >= 0:
+        return (divisor + stage) / divisor
+    return divisor / (divisor - stage)
 
 
 def effectiveness(attack_type: str, defender_types: tuple[str, ...]) -> float:
@@ -47,8 +61,8 @@ def hit_damage(power: float, stab: float, attack: float, defense: float,
                shadow_attack: float, shadow_defense: float) -> int:
     raw = (
         power * stab
-        * ((attack * shadow_attack * _STAGE[attack_stage + 4])
-           / (defense * shadow_defense * _STAGE[defense_stage + 4]))
+        * ((attack * shadow_attack * stage_factor(attack_stage))
+           / (defense * shadow_defense * stage_factor(defense_stage)))
         * eff * DAMAGE_WINDOW * PVP_BONUS
     )
     return floor(raw) + 1
@@ -124,7 +138,8 @@ class DuelResult:
     hp_a: int
     hp_b: int
     reason: str
-    chance_effects_ignored: bool
+    effect_model: str
+    cmp_ties: int = 0
 
 
 def battle_rating(hp_a: int, max_a: int, hp_b: int, max_b: int, winner: str | None) -> float:
@@ -141,47 +156,79 @@ def battle_rating(hp_a: int, max_a: int, hp_b: int, max_b: int, winner: str | No
     return 500.0 + 250.0 * (left - right)
 
 
-def _clamp(stage: int) -> int:
-    if stage < -4:
-        return -4
-    if stage > 4:
-        return 4
-    return stage
+def _clamp(stage: float) -> float:
+    return max(-4.0, min(4.0, float(stage)))
+
+
+def cmp_attacker_first(attack_a: float, attack_b: float, rng: Random) -> tuple[bool, bool]:
+    """Higher Attack goes first. The second value is true on an exact tie.
+
+    The tie draw is an explicit random branch. It is not species-id order and
+    it is not a verified game rule.
+    """
+    if attack_a > attack_b:
+        return True, False
+    if attack_b > attack_a:
+        return False, False
+    return rng.randrange(2) == 0, True
+
+
+def should_shield(damage: int, hp: int, shields: int) -> bool:
+    """Whether to spend one shield on this hit.
+
+    Battle logs and meta tables in this repo do not record shield presses, so
+    this is a model: faint or half of the HP still left is shielded on the
+    last shield; a quarter of the HP still left is shielded when both remain;
+    a smaller hit is called.
+    """
+    if shields <= 0 or hp <= 0 or damage <= 1:
+        return False
+    if damage >= hp:
+        return True
+    share = damage / hp
+    if shields == 1:
+        return share >= 0.5
+    return share >= 0.25
+
+
+def _move_damage(actor, move, attack_stage, opponent, opp_def_stage) -> int:
+    return hit_damage(
+        move.power, move.stab, actor.attack, opponent.defense,
+        effectiveness(move.move_type, opponent.types),
+        attack_stage, opp_def_stage, actor.shadow_attack, opponent.shadow_defense,
+    )
 
 
 def _choose(actor, energy, attack_stage, opponent, opp_hp, opp_def_stage, shields_left):
     ready = [move for move in actor.charges if move.energy <= energy]
     if not ready:
         return None
-    if shields_left > 0:
-        return min(ready, key=lambda move: (move.energy, move.power, move.move_id))
-    best = None
-    best_key = None
-    for move in ready:
-        damage = hit_damage(
-            move.power, move.stab, actor.attack, opponent.defense,
-            effectiveness(move.move_type, opponent.types),
-            attack_stage, opp_def_stage, actor.shadow_attack, opponent.shadow_defense,
-        )
-        key = (1 if damage >= opp_hp else 0, damage, -move.energy, move.move_id)
-        if best_key is None or key > best_key:
-            best_key = key
-            best = move
-    return best
+    scored = [
+        (move, _move_damage(actor, move, attack_stage, opponent, opp_def_stage))
+        for move in ready
+    ]
+    if shields_left <= 0:
+        return max(scored, key=lambda pair: (pair[1] >= opp_hp, pair[1], -pair[0].energy, pair[0].move_id))[0]
+    threats = [pair for pair in scored if pair[1] >= opp_hp or pair[1] >= 0.5 * opp_hp]
+    baits = [pair for pair in scored if pair[1] < 0.25 * max(opp_hp, 1)]
+    if threats and baits:
+        return min(baits, key=lambda pair: (pair[0].energy, pair[0].power, pair[0].move_id))[0]
+    return max(scored, key=lambda pair: (pair[1] >= opp_hp, pair[1], -pair[0].energy, pair[0].move_id))[0]
 
 
-def _apply_stages(move, atk_stage, def_stage, opp_atk, opp_def, ignored: bool):
-    if move.chance == 1:
-        return (
-            _clamp(atk_stage + move.self_attack),
-            _clamp(def_stage + move.self_defense),
-            _clamp(opp_atk + move.opp_attack),
-            _clamp(opp_def + move.opp_defense),
-            ignored,
-        )
-    if 0 < move.chance < 1:
-        ignored = True
-    return atk_stage, def_stage, opp_atk, opp_def, ignored
+def _apply_stages(move, atk_stage, def_stage, opp_atk, opp_def, model: str):
+    if move.chance <= 0:
+        return atk_stage, def_stage, opp_atk, opp_def, model
+    if move.chance < 1:
+        model = "expected_value_model"
+    factor = move.chance
+    return (
+        _clamp(atk_stage + factor * move.self_attack),
+        _clamp(def_stage + factor * move.self_defense),
+        _clamp(opp_atk + factor * move.opp_attack),
+        _clamp(opp_def + factor * move.opp_defense),
+        model,
+    )
 
 
 def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
@@ -193,7 +240,10 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
     pending_a = pending_b = 0
     busy_a = busy_b = 0
     shields = [shields_a, shields_b]
-    ignored = False
+    effect_model = "guaranteed_only"
+    cmp_ties = 0
+    # One stream per duel. Seed 0 is a label, not species order and not the game.
+    tie_rng = Random(0)
     turns = 0
 
     def fast_damage(attacker, defender, def_stage_index):
@@ -206,26 +256,23 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         )
 
     def throw(attacker, defender, energy, stages, opp_stages, shield_index, hp_defender):
-        nonlocal ignored
+        nonlocal effect_model
         move = _choose(
             attacker, energy, stages[0], defender, hp_defender, opp_stages[1], shields[shield_index],
         )
         if move is None:
             return energy, stages, opp_stages, hp_defender, 0
         energy = max(0, energy - move.energy)
-        if shields[shield_index] > 0:
+        raw = _move_damage(attacker, move, stages[0], defender, opp_stages[1])
+        if should_shield(raw, hp_defender, shields[shield_index]):
             damage = 1
             shields[shield_index] -= 1
         else:
-            damage = hit_damage(
-                move.power, move.stab, attacker.attack, defender.defense,
-                effectiveness(move.move_type, defender.types),
-                stages[0], opp_stages[1], attacker.shadow_attack, defender.shadow_defense,
-            )
+            damage = raw
         hp_defender = max(0, hp_defender - damage)
         stages = (stages[0], stages[1])
-        new_atk, new_def, new_opp_atk, new_opp_def, ignored = _apply_stages(
-            move, stages[0], stages[1], opp_stages[0], opp_stages[1], ignored)
+        new_atk, new_def, new_opp_atk, new_opp_def, effect_model = _apply_stages(
+            move, stages[0], stages[1], opp_stages[0], opp_stages[1], effect_model)
         return energy, (new_atk, new_def), (new_opp_atk, new_opp_def), hp_defender, move.turns
 
     while turns < turn_cap and hp_a > 0 and hp_b > 0:
@@ -238,7 +285,9 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
                 pending_b = b.fast_turns
             if throw_b and not throw_a and pending_a == 0 and busy_a == 0:
                 pending_a = a.fast_turns
-            a_first = a.attack > b.attack or (a.attack == b.attack and a.species_id > b.species_id)
+            a_first, tied = cmp_attacker_first(a.attack, b.attack, tie_rng)
+            if tied:
+                cmp_ties += 1
             order = ("a", "b") if a_first else ("b", "a")
             spent_a = spent_b = 0
             for who in order:
@@ -304,5 +353,5 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         winner, reason = None, "turn_cap"
     return DuelResult(
         winner, battle_rating(hp_a, a.hp, hp_b, b.hp, winner), turns,
-        hp_a, hp_b, reason, ignored,
+        hp_a, hp_b, reason, effect_model, cmp_ties,
     )

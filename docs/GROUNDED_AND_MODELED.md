@@ -52,11 +52,11 @@ behavior.
 
 | Choice | What it is | Source |
 | --- | --- | --- |
-| Shield use in the 1v1 | Shields are spent on the earliest Charged Attacks, up to the scenario count | Search model. Not a shield rate from logs |
-| Bait then nuke | While the opponent has a shield, throw the cheapest ready move. With no shields, throw the hardest ready hit | Search model |
-| Stat changes under 100% | Not applied. A guaranteed change is applied | The chance itself is from the Game Master. Skipping the roll is the model |
-| CMP ties | The species id that sorts later goes first | Stable tie-break. The 2026 announcement does not state CMP |
-| Opponent panel | One moveset per legal species, picked by damage and energy before the duels | So the matrix can finish. Not usage |
+| Shield use in the 1v1 | Faint, or half the HP still left, is shielded on the last shield. With both shields left, a quarter of the HP still left is shielded. Smaller hits are called | Model. `data/meta` and `data/battle_logs` do not record shield presses |
+| Bait | A cheap move is thrown only when a harder ready move would take half the remaining HP and the cheap move is under a quarter of that HP | Model |
+| Stat changes under 100% | The stage moves by the printed chance times the printed stages | Expected-value model. Chance 1 is exact |
+| CMP | Higher Attack throws first. An exact tie draws from a per-duel random stream | The tie is not a verified game rule and is not species-id order |
+| Opponent panel | Up to three non-dominated movesets per species, by damage/energy and charged-move pair | Not usage |
 | Team weights | Lead, switch, closer, coverage, shared-weakness penalty, timing weight | Defaults in `countercurrent/cup_config.py`, overridable in the cup file |
 | Switch timing | Compares turns to the first charge with how long a losing lead lasted, on the engine turn clock | Engine turns plus the legacy 90-turn switch clock. Not wall-clock animation time. Issue #119 stays open |
 | 360-turn duel cap | Stops a duel that never faints | Search limit, not the match clock |
