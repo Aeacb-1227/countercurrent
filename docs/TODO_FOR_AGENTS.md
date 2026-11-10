@@ -7,8 +7,11 @@ Do not start Ultra League work. It stays here on purpose.
 LAIC and open Great League classification are in the classification tables.
 The team builder now folds purified copies that lack Return, gives CMP to the
 higher Attack, models sub-100% effects and shields, keeps more than one
-moveset per opponent, and reads the classification tables. Next is a LAIC meta
-prediction. Ultra League stays listed and is not part of that order.
+moveset per opponent, and reads the classification tables. The LAIC shortlist
+is in `docs/LAIC_2026_META_PREDICTION.md`. The shield duel used to ignore
+those move roles. `greedy` still does. `bank` reads bait, nuke, coverage, and
+debuff from `charged_move_roles`. Ultra League stays listed and is not part
+of that order.
 
 ## Still to do
 

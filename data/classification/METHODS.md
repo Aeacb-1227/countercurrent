@@ -105,6 +105,31 @@ formula inside this cup. It does not mean the set wins leads in a battle.
 `special_damage` is true when a move has a Game Master `damageMethod`. Those
 sets stay in the table. Their damage numbers are not ordinary-formula damage.
 
+## Which move is which
+
+The scores above describe the whole set. The duel also needs the move id.
+`charged_move_roles` in `classification_build.py` names four moves with the
+same formulas:
+
+- `bait_move` is the cheaper move when `bait_raw` is non-zero. Otherwise it
+  is blank.
+- `nuke_move` is the ordinary charged move with the highest power times STAB.
+  An exact tie keeps the higher energy cost.
+- `coverage_moves` lists a charged move that hits at least one single type
+  super-effectively when the other charged moves do not. The set's
+  `coverage_raw` still counts every type the fast move and the charged moves
+  hit together.
+- `debuff_moves` lists a charged move that lowers the opponent's attack or
+  defense. `buff_raw` still counts self-buffs as well.
+
+A future classification build writes `bait_move`, `nuke_move`,
+`coverage_moves`, and `debuff_moves` on each moveset row. The CSV files
+checked in on 2026-11-10 do not have those columns. The shield duel calls
+`charged_move_roles` directly, so it does not depend on that older file.
+
+The shield duel used to ignore this table. Its old `greedy` policy throws the
+first ready charged move and never reads bait, nuke, coverage, or debuff.
+
 ## What this is not
 
 No shield behavior, no opponent team, and no usage rate enters a score.

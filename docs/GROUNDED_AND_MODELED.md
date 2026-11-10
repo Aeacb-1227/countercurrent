@@ -53,7 +53,8 @@ behavior.
 | Choice | What it is | Source |
 | --- | --- | --- |
 | Shield use in the 1v1 | Faint, or half the HP still left, is shielded on the last shield. With both shields left, a quarter of the HP still left is shielded. Smaller hits are called | Model. `data/meta` and `data/battle_logs` do not record shield presses |
-| Bait | A cheap move is thrown only when a harder ready move would take half the remaining HP and the cheap move is under a quarter of that HP | Model |
+| Charged-move choice, `greedy` | Throws as soon as any charged move is ready. With shields, baits only when that ready move is already a large hit. Does not read the classification, so a cheaper move blocks Blizzard, Crunch, and other second moves | Model. This is the older search policy |
+| Charged-move choice, `bank` | Reads bait, nuke, coverage, and debuff from `charged_move_roles` (the same formulas as the classification). Baits while shields remain, banks to the named bigger move when it can be reached, throws it when shields are down or the hit would be called, skips an overkill, farms a fast-move knockout, and does not farm into a CMP knockout | Model. Not a recording of human presses |
 | Stat changes under 100% | The stage moves by the printed chance times the printed stages | Expected-value model. Chance 1 is exact |
 | CMP | Higher Attack throws first. An exact tie draws from a per-duel random stream | The tie is not a verified game rule and is not species-id order |
 | Opponent panel | Up to three non-dominated movesets per species, by damage/energy and charged-move pair | Not usage |

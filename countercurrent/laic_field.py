@@ -30,25 +30,25 @@ SYNERGY_WEIGHT = 40.0
 HOLDS_UP_SHARE = 0.30
 
 
-def damage_share(attacker, defender, shields: int) -> float:
+def damage_share(attacker, defender, shields: int, policy: str = "greedy") -> float:
     """Fraction of the defender's HP this attacker removes before the duel ends.
 
     Shields is the count each side starts with. A KO is 1. A hard wall stays
     near 0 even when the attacker throws everything it has.
     """
-    result = duel(attacker.fighter, defender.fighter, shields, shields)
+    result = duel(attacker.fighter, defender.fighter, shields, shields, policy=policy)
     removed = max(0, defender.fighter.hp - result.hp_b)
     return removed / defender.fighter.hp
 
 
-def member_comeback(member, closers) -> dict:
+def member_comeback(member, closers, policy: str = "greedy") -> dict:
     """Worst damage share for one member against every likely closer and shield count."""
     worst = 1.0
     worst_against = None
     worst_shields = None
     for closer in closers:
         for shields in (0, 1, 2):
-            share = damage_share(member, closer, shields)
+            share = damage_share(member, closer, shields, policy=policy)
             if share < worst:
                 worst = share
                 worst_against = closer
@@ -63,8 +63,8 @@ def member_comeback(member, closers) -> dict:
     }
 
 
-def team_comeback(members, closers) -> dict:
-    per_member = [member_comeback(member, closers) for member in members]
+def team_comeback(members, closers, policy: str = "greedy") -> dict:
+    per_member = [member_comeback(member, closers, policy=policy) for member in members]
     worst = min(row["worst_damage_share"] for row in per_member) if per_member else 0.0
     return {"worst_member_share": worst, "members": per_member}
 
@@ -227,7 +227,7 @@ def load_search_teams(catalog, cpms, cup, report_path: Path, limit: int = 15) ->
     return sorted(best.values(), key=lambda team: -(team.get("search_score") or 0))
 
 
-def _duel_table(teams, scenarios):
+def _duel_table(teams, scenarios, policy: str = "greedy"):
     members = []
     seen = set()
     for team in teams:
@@ -239,7 +239,7 @@ def _duel_table(teams, scenarios):
     for attacker in members:
         for defender in members:
             for scenario in scenarios:
-                result = duel(attacker.fighter, defender.fighter, scenario[0], scenario[1])
+                result = duel(attacker.fighter, defender.fighter, scenario[0], scenario[1], policy=policy)
                 table[(attacker.loadout_id, defender.loadout_id, scenario)] = result
     return table, members
 
@@ -249,8 +249,8 @@ def _as_keyed(member: Loadout) -> Loadout:
     return replace(member, species_id=member.loadout_id)
 
 
-def score_field(teams, model, scenarios=SCENARIOS) -> list[dict]:
-    table, _members = _duel_table(teams, scenarios)
+def score_field(teams, model, scenarios=SCENARIOS, policy: str = "greedy") -> list[dict]:
+    table, _members = _duel_table(teams, scenarios, policy=policy)
     # Team scoring looks opponents up by species_id. The loadout id is unique
     # when the same species appears with different moves.
     ranked = []
@@ -275,7 +275,7 @@ def score_field(teams, model, scenarios=SCENARIOS) -> list[dict]:
             for other in groups
             if len(other["members"]) >= 3
         ]
-        comeback = team_comeback(team["members"], closers) if closers else {
+        comeback = team_comeback(team["members"], closers, policy=policy) if closers else {
             "worst_member_share": 1.0, "members": [],
         }
         coverage = synergy_report(team["members"])

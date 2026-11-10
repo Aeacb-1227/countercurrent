@@ -68,7 +68,7 @@ def load_field(catalog, cpms, cup, report_path: Path, web_path: Path) -> list[di
     return field
 
 
-def _throw_tally(members, field) -> dict:
+def _throw_tally(members, field, policy: str = "greedy") -> dict:
     """Count charged throws in the duels that build the field score.
 
     Each of the 34 teams contributes its three members, at 0, 1, and 2 shields.
@@ -84,7 +84,7 @@ def _throw_tally(members, field) -> dict:
         for defender in unique.values():
             keyed = _as_keyed(defender)
             for shields_a, shields_b in SCENARIOS:
-                result = duel(attacker.fighter, defender.fighter, shields_a, shields_b)
+                result = duel(attacker.fighter, defender.fighter, shields_a, shields_b, policy=policy)
                 table[(attacker.loadout_id, keyed.loadout_id, (shields_a, shields_b))] = result
     totals = {member.loadout_id: Counter() for member in members}
     by_shield = {member.loadout_id: {0: Counter(), 1: Counter(), 2: Counter()} for member in members}
@@ -102,8 +102,8 @@ def _throw_tally(members, field) -> dict:
     return {"totals": totals, "by_shield": by_shield, "battles": battles, "table": table, "unique": unique}
 
 
-def score_variant(members, field, model, tallied=None) -> dict:
-    tallied = tallied or _throw_tally(members, field)
+def score_variant(members, field, model, tallied=None, policy: str = "greedy") -> dict:
+    tallied = tallied or _throw_tally(members, field, policy=policy)
     keyed_opponents = []
     seen = set()
     for team in field:
@@ -120,7 +120,7 @@ def score_variant(members, field, model, tallied=None) -> dict:
         total += score
     field_score = total / len(field)
     closers = [other["members"][2] for other in field if len(other["members"]) >= 3]
-    comeback = team_comeback(members, closers)
+    comeback = team_comeback(members, closers, policy=policy)
     coverage = synergy_report(members)
     return {
         "field_score": field_score,

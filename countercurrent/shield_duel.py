@@ -8,10 +8,17 @@ Master. The choices below are a model, not a recording of human play:
   large share of the HP still left. A small hit is not shielded just because
   a shield is unused. `data/meta` and `data/battle_logs` do not record shield
   presses, so this rule is a model.
-* With no shields left, the attacker throws the ready move that deals the most
-  damage. With shields left, it throws a cheap move only when a harder ready
-  move is a real threat and the cheap move is small. Otherwise it throws the
-  harder move.
+* ``greedy`` throws as soon as any charged move is ready. With no shields it
+  picks the ready move with the most damage. With shields it baits only when
+  that ready move is already a threat. It never waits for a second move, and
+  it does not read the classification. This is the older policy.
+* ``bank`` reads bait, nuke, coverage, and debuff from
+  ``classification_build.charged_move_roles`` (the same formulas as the
+  moveset table). It baits when the opponent still has shields, banks toward
+  the nuke, coverage, or debuff move when that move is reachable, throws the
+  nuke when shields are down or the hit would not be shielded, skips a move
+  that only overkills, farms a fast-move knockout, and does not farm into a
+  Charged Attack the opponent would win on CMP.
 * A stat change listed at 100% always happens. A lower chance moves the stage
   by chance times the printed stages (an expected-value model, not a coin flip).
 * Higher Attack throws first. An exact Attack tie draws from a per-duel random
@@ -23,7 +30,7 @@ Master. The choices below are a model, not a recording of human play:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import floor
+from math import ceil, floor
 from random import Random
 
 from research_engine.battle_state_core import (
@@ -201,6 +208,25 @@ def _move_damage(actor, move, attack_stage, opponent, opp_def_stage) -> int:
     )
 
 
+POLICIES = ("greedy", "bank")
+
+
+def _fast_hit(attacker, defender, attack_stage, defense_stage) -> int:
+    return hit_damage(
+        attacker.fast_power, attacker.fast_stab, attacker.attack, defender.defense,
+        effectiveness(attacker.fast_type, defender.types),
+        attack_stage, defense_stage, attacker.shadow_attack, defender.shadow_defense,
+    )
+
+
+def _ready_scored(actor, energy, attack_stage, opponent, opp_def_stage):
+    scored = []
+    for move in actor.charges:
+        damage = _move_damage(actor, move, attack_stage, opponent, opp_def_stage)
+        scored.append((move, damage, move.energy <= energy))
+    return scored
+
+
 def _choose(actor, energy, attack_stage, opponent, opp_hp, opp_def_stage, shields_left):
     ready = [move for move in actor.charges if move.energy <= energy]
     if not ready:
@@ -216,6 +242,107 @@ def _choose(actor, energy, attack_stage, opponent, opp_hp, opp_def_stage, shield
     if threats and baits:
         return min(baits, key=lambda pair: (pair[0].energy, pair[0].power, pair[0].move_id))[0]
     return max(scored, key=lambda pair: (pair[1] >= opp_hp, pair[1], -pair[0].energy, pair[0].move_id))[0]
+
+
+def _bank_target(actor, roles, by_id):
+    """Which classified move is worth waiting for against this defender."""
+    nuke_id = roles["nuke_move"]
+    target = nuke_id
+    target_damage = by_id[nuke_id][1] if nuke_id in by_id else -1
+    for move_id in roles["coverage_moves"]:
+        damage = by_id[move_id][1]
+        if damage > target_damage:
+            target = move_id
+            target_damage = damage
+    if not roles["bait_move"]:
+        for move_id in roles["debuff_moves"]:
+            move = by_id[move_id][0]
+            if move.energy > by_id[target][0].energy:
+                target = move_id
+    return target
+
+
+def _choose_bank(actor, energy, attack_stage, opponent, opp_hp, opp_def_stage,
+                 shields_left, actor_hp, opp_energy, actor_def_stage, opp_attack_stage):
+    """Throw, bait, or keep farming from the classification roles."""
+    from .classification_build import charged_move_roles
+
+    scored = _ready_scored(actor, energy, attack_stage, opponent, opp_def_stage)
+    if not scored:
+        return None
+    by_id = {move.move_id: (move, damage, ready) for move, damage, ready in scored}
+    roles = charged_move_roles(actor.charges, actor.types)
+    target_id = _bank_target(actor, roles, by_id)
+    target, target_damage, target_ready = by_id[target_id]
+    ready = [(move, damage) for move, damage, is_ready in scored if is_ready]
+    our_fast = _fast_hit(actor, opponent, attack_stage, opp_def_stage)
+    their_fast = _fast_hit(opponent, actor, opp_attack_stage, actor_def_stage)
+    survive = TURN_CAP if their_fast <= 0 else max(1, ceil(max(actor_hp, 1) / their_fast))
+    opp_ready = [
+        (move, _move_damage(opponent, move, opp_attack_stage, actor, actor_def_stage))
+        for move in opponent.charges if move.energy <= opp_energy
+    ]
+    opp_ko = max((damage for _move, damage in opp_ready), default=0) >= actor_hp and bool(opp_ready)
+    we_win_cmp = actor.attack > opponent.attack
+
+    if our_fast >= opp_hp and not opp_ko:
+        return None
+    if our_fast > 0 and not opp_ko and actor.fast_gain > 0 and target.energy > energy:
+        hits = ceil(opp_hp / our_fast)
+        fast_turns = hits * actor.fast_turns
+        wait_turns = ceil((target.energy - energy) / actor.fast_gain) * actor.fast_turns
+        if fast_turns <= wait_turns and fast_turns <= survive:
+            return None
+
+    ko_ready = [(move, damage) for move, damage in ready if damage >= opp_hp]
+    if shields_left <= 0 and ko_ready:
+        return min(ko_ready, key=lambda pair: (pair[0].energy, -pair[1], pair[0].move_id))[0]
+
+    def reachable(move) -> bool:
+        if move.energy <= energy:
+            return True
+        if actor.fast_gain <= 0 or opp_ko:
+            return False
+        wait = ceil((move.energy - energy) / actor.fast_gain) * actor.fast_turns
+        return wait <= survive
+
+    if opp_ko and we_win_cmp and ko_ready:
+        return min(ko_ready, key=lambda pair: (pair[0].energy, -pair[1], pair[0].move_id))[0]
+    if opp_ko and not we_win_cmp and ready:
+        return max(ready, key=lambda pair: (pair[1] >= opp_hp, pair[1], -pair[0].energy, pair[0].move_id))[0]
+
+    bait_id = roles["bait_move"]
+    if shields_left > 0 and bait_id:
+        bait, bait_damage, bait_ready = by_id[bait_id]
+        if target_ready and not should_shield(target_damage, opp_hp, shields_left):
+            return target
+        if bait_ready:
+            return bait
+        if reachable(bait):
+            return None
+    if target_ready and (shields_left <= 0 or not should_shield(target_damage, opp_hp, shields_left)):
+        return target
+    if not target_ready and reachable(target) and (
+        roles["bait_raw"] > 0 or target_id in roles["debuff_moves"] or target_id in roles["coverage_moves"]
+    ):
+        return None
+    if ready:
+        return max(ready, key=lambda pair: (pair[1] >= opp_hp, pair[1], -pair[0].energy, pair[0].move_id))[0]
+    return None
+
+
+def choose_charged(actor, energy, attack_stage, opponent, opp_hp, opp_def_stage, shields_left,
+                   *, policy="greedy", actor_hp=None, opp_energy=0,
+                   actor_def_stage=0, opp_attack_stage=0):
+    """Pick a charged move, or None to keep using the Fast Attack."""
+    if policy not in POLICIES:
+        raise ValueError("policy must be greedy or bank")
+    if policy == "greedy":
+        return _choose(actor, energy, attack_stage, opponent, opp_hp, opp_def_stage, shields_left)
+    return _choose_bank(
+        actor, energy, attack_stage, opponent, opp_hp, opp_def_stage, shields_left,
+        actor.hp if actor_hp is None else actor_hp, opp_energy, actor_def_stage, opp_attack_stage,
+    )
 
 
 def _apply_stages(move, atk_stage, def_stage, opp_atk, opp_def, model: str):
@@ -234,7 +361,7 @@ def _apply_stages(move, atk_stage, def_stage, opp_atk, opp_def, model: str):
 
 
 def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
-         turn_cap: int = TURN_CAP) -> DuelResult:
+         turn_cap: int = TURN_CAP, policy: str = "greedy") -> DuelResult:
     """Fight until one side faints. State is local; the fighters are not changed."""
     hp_a, hp_b = a.hp, b.hp
     en_a = en_b = 0
@@ -259,10 +386,13 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
             attacker.shadow_attack, defender.shadow_defense,
         )
 
-    def throw(attacker, defender, energy, stages, opp_stages, shield_index, hp_defender, thrown):
+    def throw(attacker, defender, energy, stages, opp_stages, shield_index, hp_defender, thrown,
+              actor_hp, opp_energy):
         nonlocal effect_model
-        move = _choose(
+        move = choose_charged(
             attacker, energy, stages[0], defender, hp_defender, opp_stages[1], shields[shield_index],
+            policy=policy, actor_hp=actor_hp, opp_energy=opp_energy,
+            actor_def_stage=stages[1], opp_attack_stage=opp_stages[0],
         )
         if move is None:
             return energy, stages, opp_stages, hp_defender, 0
@@ -281,10 +411,16 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         return energy, (new_atk, new_def), (new_opp_atk, new_opp_def), hp_defender, move.turns
 
     while turns < turn_cap and hp_a > 0 and hp_b > 0:
-        throw_a = busy_a == 0 and pending_a == 0 and _choose(
-            a, en_a, st_a[0], b, hp_b, st_b[1], shields[1]) is not None
-        throw_b = busy_b == 0 and pending_b == 0 and _choose(
-            b, en_b, st_b[0], a, hp_a, st_a[1], shields[0]) is not None
+        throw_a = busy_a == 0 and pending_a == 0 and choose_charged(
+            a, en_a, st_a[0], b, hp_b, st_b[1], shields[1],
+            policy=policy, actor_hp=hp_a, opp_energy=en_b,
+            actor_def_stage=st_a[1], opp_attack_stage=st_b[0],
+        ) is not None
+        throw_b = busy_b == 0 and pending_b == 0 and choose_charged(
+            b, en_b, st_b[0], a, hp_a, st_a[1], shields[0],
+            policy=policy, actor_hp=hp_b, opp_energy=en_a,
+            actor_def_stage=st_b[1], opp_attack_stage=st_a[0],
+        ) is not None
         if throw_a or throw_b:
             if throw_a and not throw_b and pending_b == 0 and busy_b == 0:
                 pending_b = b.fast_turns
@@ -299,9 +435,11 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
                 if hp_a <= 0 or hp_b <= 0:
                     break
                 if who == "a" and throw_a:
-                    en_a, st_a, st_b, hp_b, spent_a = throw(a, b, en_a, st_a, st_b, 1, hp_b, throws_a)
+                    en_a, st_a, st_b, hp_b, spent_a = throw(
+                        a, b, en_a, st_a, st_b, 1, hp_b, throws_a, hp_a, en_b)
                 elif who == "b" and throw_b:
-                    en_b, st_b, st_a, hp_a, spent_b = throw(b, a, en_b, st_b, st_a, 0, hp_a, throws_b)
+                    en_b, st_b, st_a, hp_a, spent_b = throw(
+                        b, a, en_b, st_b, st_a, 0, hp_a, throws_b, hp_b, en_a)
             if hp_a > 0 and hp_b > 0 and (pending_a == 1 or pending_b == 1):
                 dmg_b = fast_damage(a, b, 1) if pending_a == 1 else 0
                 dmg_a = fast_damage(b, a, 0) if pending_b == 1 else 0

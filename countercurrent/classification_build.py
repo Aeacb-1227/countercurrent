@@ -73,6 +73,84 @@ def coverage_count(move_types) -> int:
     return count
 
 
+def _move_energy(move) -> int:
+    return int(move.energy_cost if hasattr(move, "energy_cost") else move.energy)
+
+
+def _stab_score(move, species_types) -> float:
+    stab = STAB if move.move_type in set(species_types) else 1.0
+    return float(move.power) * stab
+
+
+def charged_move_roles(charged, species_types) -> dict:
+    """Name the bait, nuke, coverage, and debuff moves on one charged pair.
+
+    The numbers use the same rules as ``moveset_raw``. ``bait_raw`` is non-zero
+    only when the higher-energy move also has the higher power times STAB.
+    ``nuke_move`` is the ordinary move with the highest power times STAB.
+    A coverage move hits a single type super-effectively that the other
+    charged moves do not. A debuff move lowers the opponent's attack or
+    defense. The set-level ``buff_raw`` score still includes self-buffs.
+    """
+    ordinary = [move for move in charged if not getattr(move, "damage_method", None)]
+    nuke = None
+    nuke_raw = 0.0
+    for move in ordinary:
+        score = _stab_score(move, species_types)
+        if nuke is None or score > nuke_raw or (
+            score == nuke_raw and _move_energy(move) > _move_energy(nuke)
+        ):
+            nuke = move
+            nuke_raw = score
+    bait = None
+    bait_raw = 0.0
+    if len(ordinary) >= 2:
+        ordered = sorted(ordinary, key=lambda move: (_move_energy(move), move.power, move.move_id))
+        cheap, pricey = ordered[0], ordered[-1]
+        cheap_score = _stab_score(cheap, species_types)
+        pricey_score = _stab_score(pricey, species_types)
+        if _move_energy(pricey) > _move_energy(cheap) and pricey_score > cheap_score:
+            bait = cheap
+            bait_raw = (
+                (pricey_score - cheap_score)
+                * (_move_energy(pricey) - _move_energy(cheap))
+                / _move_energy(cheap)
+            )
+    se_by_move = {}
+    for move in ordinary:
+        se_by_move[move.move_id] = {
+            defender for defender in TYPES
+            if type_effectiveness(move.move_type, (defender,)) > 1.0
+        }
+    coverage = []
+    for move in ordinary:
+        others = set()
+        for other in ordinary:
+            if other.move_id != move.move_id:
+                others |= se_by_move[other.move_id]
+        if se_by_move[move.move_id] - others:
+            coverage.append(move.move_id)
+    debuff = []
+    for move in charged:
+        chance = float(getattr(move, "buff_apply_chance", getattr(move, "chance", 0.0)) or 0.0)
+        if chance <= 0:
+            continue
+        if hasattr(move, "buffs_opponent"):
+            opp = move.buffs_opponent
+        else:
+            opp = (getattr(move, "opp_attack", 0), getattr(move, "opp_defense", 0))
+        if opp[0] < 0 or opp[1] < 0:
+            debuff.append(move.move_id)
+    return {
+        "bait_move": "" if bait is None else bait.move_id,
+        "nuke_move": "" if nuke is None else nuke.move_id,
+        "coverage_moves": tuple(coverage),
+        "debuff_moves": tuple(debuff),
+        "bait_raw": bait_raw,
+        "nuke_raw": nuke_raw,
+    }
+
+
 def moveset_raw(fast: Move, charged: tuple[Move, ...], species_types,
                 attack_pct: float, bulk_pct: float) -> dict:
     """Raw role features. The cup builder turns these into percentiles."""
@@ -81,22 +159,11 @@ def moveset_raw(fast: Move, charged: tuple[Move, ...], species_types,
     fast_dpt = fast.power * fast_stab / fast.turns
     fast_ept = fast.energy_gain / fast.turns
     ordinary = [move for move in charged if not move.damage_method]
-    cheapest = min((move.energy_cost for move in ordinary), default=0)
+    cheapest = min((_move_energy(move) for move in ordinary), default=0)
     spam_raw = (fast_ept / cheapest) if cheapest else 0.0
-    nuke_raw = 0.0
-    for move in ordinary:
-        stab = STAB if move.move_type in types else 1.0
-        nuke_raw = max(nuke_raw, move.power * stab)
-    bait_raw = 0.0
-    if len(ordinary) >= 2:
-        ordered = sorted(ordinary, key=lambda move: (move.energy_cost, move.power))
-        cheap, pricey = ordered[0], ordered[-1]
-        cheap_stab = STAB if cheap.move_type in types else 1.0
-        pricey_stab = STAB if pricey.move_type in types else 1.0
-        cheap_score = cheap.power * cheap_stab
-        pricey_score = pricey.power * pricey_stab
-        if pricey.energy_cost > cheap.energy_cost and pricey_score > cheap_score:
-            bait_raw = (pricey_score - cheap_score) * (pricey.energy_cost - cheap.energy_cost) / cheap.energy_cost
+    roles = charged_move_roles(charged, species_types)
+    nuke_raw = roles["nuke_raw"]
+    bait_raw = roles["bait_raw"]
     buff_raw = 0.0
     for move in charged:
         if move.buff_apply_chance <= 0:
@@ -116,6 +183,10 @@ def moveset_raw(fast: Move, charged: tuple[Move, ...], species_types,
         "spam_raw": spam_raw,
         "nuke_raw": nuke_raw,
         "bait_raw": bait_raw,
+        "bait_move": roles["bait_move"],
+        "nuke_move": roles["nuke_move"],
+        "coverage_moves": "/".join(roles["coverage_moves"]),
+        "debuff_moves": "/".join(roles["debuff_moves"]),
         "buff_raw": buff_raw,
         "coverage_raw": covered,
         "fast_pressure_raw": pressure,
