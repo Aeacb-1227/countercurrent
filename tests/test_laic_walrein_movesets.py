@@ -3,6 +3,7 @@ from pathlib import Path
 
 from countercurrent.catalog import Catalog, best_legal_level, load_reference_cpm
 from countercurrent.cup_config import load_cup
+from countercurrent.laic_second_moves import grid_specs
 from countercurrent.laic_walrein_movesets import OWNERS, walrein_variants
 
 ROOT_CUP = Path(__file__).resolve().parents[1] / "data" / "cups" / "2026-go-laic.json"
@@ -27,6 +28,13 @@ class WalreinMovesetTests(unittest.TestCase):
         self.assertEqual(stats.level, 21.5)
         self.assertEqual(stats.cp, 1500)
         self.assertEqual(stats.ivs, (2, 7, 5))
+
+    def test_david_grid_skips_moves_the_game_master_does_not_give_him(self):
+        specs = grid_specs(Catalog.pinned())
+        self.assertEqual(len(specs), 144)
+        blob = repr(specs)
+        for move in ("RETURN", "FRUSTRATION", "NIGHT_SHADE", "TRAILBLAZE", "CASTFORM"):
+            self.assertNotIn(move, blob)
 
 
 if __name__ == "__main__":
