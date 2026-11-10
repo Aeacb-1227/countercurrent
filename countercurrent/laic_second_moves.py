@@ -10,7 +10,10 @@ import argparse
 from itertools import combinations
 from pathlib import Path
 
+from research_engine.battle_state_core import Move
+
 from .catalog import Catalog, load_reference_cpm
+from .classification_build import charged_move_roles
 from .cup_config import load_cup
 from .laic_field import build_member
 from .laic_walrein_movesets import (
@@ -184,12 +187,196 @@ def render(catalog, spreads, rows) -> str:
     return "\n".join(lines) + "\n"
 
 
+DAVID_BEST = {
+    "shelgon": ("DRAGON_BREATH", ("FLAMETHROWER", "TWISTER")),
+    "grumpig": ("PSYWAVE", ("DYNAMIC_PUNCH", "SHADOW_BALL")),
+    "walrein": ("POWDER_SNOW", ("ICICLE_SPEAR", "WATER_PULSE")),
+}
+
+
+def _has_castform(members) -> bool:
+    return any("castform" in member.species_id for member in members)
+
+
+def best_bait_pair(catalog, species_id):
+    pokemon = catalog.species[species_id]
+    charged = []
+    for move_id in pokemon.get("chargedMoves") or ():
+        if move_id == "FRUSTRATION":
+            continue
+        charged.append(Move.from_gm(catalog.moves[move_id]))
+    best = None
+    best_raw = 0.0
+    for pair in combinations(charged, 2):
+        roles = charged_move_roles(pair, pokemon.get("types") or ())
+        if roles["bait_raw"] > best_raw:
+            best_raw = roles["bait_raw"]
+            best = tuple(sorted(move.move_id for move in pair))
+    return best, best_raw
+
+
+def nuke_candidates(catalog, cpms, cup, field) -> list[dict]:
+    """One swap per species onto a field team, using that species' strongest bait pair.
+
+    Greedy play never reaches the expensive move, so these sets were tied with
+    the cheap-move-only version in the older search.
+    """
+    found = []
+    for team in field:
+        for index, member in enumerate(team["members"]):
+            pair, raw = best_bait_pair(catalog, member.species_id)
+            if not pair or raw <= 0:
+                continue
+            if tuple(sorted(member.charged)) == pair:
+                continue
+            found.append((raw, team, index, member, pair))
+    found.sort(key=lambda item: -item[0])
+    seen = set()
+    extras = []
+    for raw, team, index, member, pair in found:
+        if member.species_id in seen:
+            continue
+        seen.add(member.species_id)
+        swapped = build_member(
+            catalog, cpms, cup, member.species_id, member.fast, pair,
+            ivs=member.ivs, level=member.level,
+        )
+        members = list(team["members"])
+        members[index] = swapped
+        extras.append({
+            "id": f"nuke-{member.species_id}",
+            "origin": "nuke",
+            "members": tuple(members),
+            "bait_raw": raw,
+            "source_team": team["id"],
+        })
+        if len(extras) >= 12:
+            break
+    return extras
+
+
+def _candidate_row(catalog, members, field, model, team_id, origin, label):
+    opponents = [team for team in field if team["id"] != team_id]
+    scored = score_variant(tuple(members), opponents, model, policy=POLICY)
+    scored.update({
+        "id": team_id,
+        "origin": origin,
+        "label": label,
+        "members": members,
+        "castform": _has_castform(members),
+    })
+    return scored
+
+
+def _team_label(catalog, members) -> str:
+    parts = []
+    for member in members:
+        fast = catalog.moves[member.fast].get("name") or member.fast
+        charged = ", ".join(catalog.moves[move].get("name") or move for move in member.charged)
+        parts.append(f"{member.name} ({fast} / {charged})")
+    return " / ".join(parts)
+
+
+def rerank(catalog, cpms, cup, spreads, field, previous=None) -> str:
+    rows = []
+    for team in field:
+        rows.append(_candidate_row(
+            catalog, team["members"], field, cup.team_model, team["id"], team["origin"],
+            _team_label(catalog, team["members"]),
+        ))
+    david_members = []
+    for species_id, key in (
+        ("shelgon_shadow", "shelgon"),
+        ("grumpig", "grumpig"),
+        ("walrein_shadow", "walrein"),
+    ):
+        fast, charged = DAVID_BEST[key]
+        david_members.append(build_member(
+            catalog, cpms, cup, species_id, fast, charged,
+            ivs=spreads[species_id].ivs, level=spreads[species_id].level,
+        ))
+    rows.append(_candidate_row(
+        catalog, tuple(david_members), field, cup.team_model, "david-best", "david",
+        _team_label(catalog, david_members),
+    ))
+    for extra in nuke_candidates(catalog, cpms, cup, field):
+        rows.append(_candidate_row(
+            catalog, extra["members"], field, cup.team_model, extra["id"], "nuke",
+            _team_label(catalog, extra["members"]) + f" (from {extra['source_team']})",
+        ))
+    rows.sort(key=lambda row: -row["ranking_score"])
+    recommended = [row for row in rows if not row["castform"]]
+    lines = [
+        "",
+        "## Rerank under the bank policy",
+        "",
+        "The 15 search teams, 10 surprise sets, and 9 published teams were scored",
+        "again with `bank`. Snowy Castform teams stay in the opponent field and",
+        "are left out of the recommendation list. Extra rows are the same teams",
+        "with a species' classified bait-and-nuke pair swapped in, because greedy",
+        "play never threw that expensive move.",
+        "",
+    ]
+    best = recommended[0]
+    david = next(row for row in rows if row["id"] == "david-best")
+    still = best["id"] == "david-best"
+    lines.append(
+        "Shadow Shelgon / Grumpig / Shadow Walrein "
+        + ("is" if still else "is not")
+        + " the best Castform-free team. "
+        f"Its ranking is {david['ranking_score']:.1f}, comeback "
+        f"{100 * david['comeback_worst_share']:.0f}%. "
+        f"The best Castform-free score is {best['ranking_score']:.1f} "
+        f"({best['label']}). His score averages all 34 opponents. Each original "
+        "team averages the other 33, so a team is not scored against itself."
+    )
+    lines.append("")
+    lines.append("### Top 5 recommendations, Castform excluded")
+    lines.append("")
+    for place, row in enumerate(recommended[:5], start=1):
+        nxt = recommended[place] if place < len(recommended) else None
+        gap = ""
+        if nxt is not None:
+            delta = row["ranking_score"] - nxt["ranking_score"]
+            shown = "0, same score" if delta < 0.05 else f"{delta:.1f}"
+            gap = f" Gap to the next: {shown}."
+        lines.append(
+            f"{place}. ranking {row['ranking_score']:.1f}, field {row['field_score']:.1f}, "
+            f"comeback {100 * row['comeback_worst_share']:.0f}%.{gap} {row['label']}"
+        )
+    lines.append("")
+    castform_rows = [row for row in rows if row["castform"]]
+    if castform_rows:
+        leader = castform_rows[0]
+        lines.append(
+            f"Highest Snowy Castform team still in the field: {leader['label']} "
+            f"at ranking {leader['ranking_score']:.1f}, comeback "
+            f"{100 * leader['comeback_worst_share']:.0f}%. It is not recommended."
+        )
+        lines.append("")
+    if previous:
+        old_ids = [row["id"] for row in previous]
+        new_ids = [row["id"] for row in rows if row["origin"] != "nuke" and row["id"] != "david-best"]
+        moved = [
+            team_id for team_id in old_ids
+            if team_id in new_ids and old_ids.index(team_id) != new_ids.index(team_id)
+        ]
+        lines.append(
+            f"Order changes among the original 34: {len(moved)} teams moved. "
+            + (", ".join(moved[:12]) if moved else "None.")
+        )
+        lines.append("")
+    return "\n".join(lines)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Score second-move sets with the bank policy")
     parser.add_argument("--report", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--web", default=str(ROOT / "docs" / "laic_2026_web_teams.json"))
     parser.add_argument("--cup", default=str(ROOT / "data" / "cups" / "2026-go-laic.json"))
+    parser.add_argument("--previous", default="")
+    parser.add_argument("--rerank-only", action="store_true")
     args = parser.parse_args(argv)
     cup = load_cup(args.cup)
     catalog = Catalog.pinned()
@@ -199,11 +386,21 @@ def main(argv=None) -> int:
         for sid in ("shelgon_shadow", "grumpig", "walrein_shadow")
     }
     field = load_field(catalog, cpms, cup, Path(args.report), Path(args.web))
-    rows = score_grid(catalog, cpms, cup, spreads, field)
-    Path(args.output).write_text(render(catalog, spreads, rows), encoding="utf-8")
-    print(f"scored {len(rows)} sets")
-    for row in rows[:5]:
-        print(f"{row['place']} {row['ranking_score']:.1f} {row['comeback_worst_share']:.2f} {row['label']}")
+    output = Path(args.output)
+    if not args.rerank_only:
+        rows = score_grid(catalog, cpms, cup, spreads, field)
+        output.write_text(render(catalog, spreads, rows), encoding="utf-8")
+        print(f"scored {len(rows)} sets")
+        for row in rows[:5]:
+            print(f"{row['place']} {row['ranking_score']:.1f} {row['comeback_worst_share']:.2f} {row['label']}")
+    previous = None
+    if args.previous:
+        import json
+        previous = json.loads(Path(args.previous).read_text(encoding="utf-8"))["ranked"]
+    section = rerank(catalog, cpms, cup, spreads, field, previous)
+    with output.open("a", encoding="utf-8") as handle:
+        handle.write(section)
+    print(section.splitlines()[4] if len(section.splitlines()) > 4 else section[:400])
     return 0
 
 

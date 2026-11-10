@@ -252,3 +252,25 @@ Walrein (Shadow) — Powder Snow / Icicle Spear, Water Pulse
 - 143. ranking 508.5, field 535.9, comeback 20% — Shelgon (Shadow) (Dragon Breath / Crunch, Dragon Pulse) / Grumpig (Extrasensory / Mirror Coat, Psychic) / Walrein (Shadow) (Powder Snow / Earthquake, Icicle Spear)
 - 144. ranking 504.9, field 532.4, comeback 20% — Shelgon (Shadow) (Dragon Breath / Crunch, Dragon Pulse) / Grumpig (Extrasensory / Mirror Coat, Psychic) / Walrein (Shadow) (Powder Snow / Blizzard, Icicle Spear)
 
+
+## Rerank under the bank policy
+
+The 15 search teams, 10 surprise sets, and 9 published teams were scored
+again with `bank`. Snowy Castform teams stay in the opponent field and
+are left out of the recommendation list. Extra rows are the same teams
+with a species' classified bait-and-nuke pair swapped in, because greedy
+play never threw that expensive move.
+
+Shadow Shelgon / Grumpig / Shadow Walrein is the best Castform-free team. Its ranking is 610.4, comeback 39%. The best Castform-free score is 610.4 (Shelgon (Shadow) (Dragon Breath / Flamethrower, Twister) / Grumpig (Psywave / Dynamic Punch, Shadow Ball) / Walrein (Shadow) (Powder Snow / Icicle Spear, Water Pulse)). His score averages all 34 opponents. Each original team averages the other 33, so a team is not scored against itself.
+
+### Top 5 recommendations, Castform excluded
+
+1. ranking 610.4, field 586.9, comeback 39%. Gap to the next: 9.9. Shelgon (Shadow) (Dragon Breath / Flamethrower, Twister) / Grumpig (Psywave / Dynamic Punch, Shadow Ball) / Walrein (Shadow) (Powder Snow / Icicle Spear, Water Pulse)
+2. ranking 600.5, field 570.4, comeback 53%. Gap to the next: 14.5. Swalot (Infestation / Sludge, Ice Beam) / Dusknoir (Astonish / Shadow Punch, Dynamic Punch) / Hypno (Confusion / Psyshock, Shadow Ball)
+3. ranking 586.0, field 562.5, comeback 45%. Gap to the next: 0.9. Swalot (Infestation / Sludge, Ice Beam) / Dusknoir (Astonish / Shadow Punch, Dynamic Punch) / Hypno (Confusion / Fire Punch, Focus Blast) (from doctor-7)
+4. ranking 585.1, field 567.8, comeback 36%. Gap to the next: 0.8. Shelgon (Shadow) (Dragon Breath / Crunch, Twister) / Grumpig (Psywave / Dynamic Punch, Mirror Coat) / Cetitan (Powder Snow / Body Slam, Icicle Spear)
+5. ranking 584.3, field 580.3, comeback 36%. Gap to the next: 5.5. Abomasnow (Powder Snow / Weather Ball (Ice), Energy Ball) / Grumpig (Psywave / Shadow Ball, Dynamic Punch) / Lapras (Psywave / Sparkling Aria, Ice Beam)
+
+Highest Snowy Castform team still in the field: Mantine (Wing Attack / Twister, Ice Beam) / Castform (Snowy) (Powder Snow / Weather Ball (Ice), Ice Beam) / Grumpig (Psywave / Shadow Ball, Dynamic Punch) at ranking 593.0, comeback 27%. It is not recommended.
+
+Order changes among the original 34: 32 teams moved. search_best-7, search_best-4, search_surprise-7, search_surprise-4, search_surprise-1, search_surprise-2, search_best-1, search_best-10, search_best-8, search_best-6, search_surprise-10, search_best-2
