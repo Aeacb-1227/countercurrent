@@ -498,14 +498,30 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species):
                 surprise_rows.append(row)
             else:
                 overall.append(row)
-    overall.sort(key=lambda row: -row["score"])
-    surprise_rows.sort(key=lambda row: -row["score"])
+    overall = distinct_by_dex(overall)
+    surprise_rows = distinct_by_dex(surprise_rows)
+    scored = len(overall) + len(surprise_rows)
     return (
         overall[: model["top_teams"]],
         surprise_rows[: model["top_surprise_teams"]],
-        {"strong_pool": len(pool), "teams_scored": len(overall) + len(surprise_rows),
+        {"strong_pool": len(pool), "teams_scored": scored,
          "observed_opponents_in_pool": len(observed)},
     )
+
+
+def distinct_by_dex(rows: list[dict]) -> list[dict]:
+    """Keep the highest-scoring form of each Pokédex trio.
+
+    Shadow, normal, and purified copies of the same three species collapse
+    to one row. Different moves on that same trio also collapse to the winner.
+    """
+    best = {}
+    for row in rows:
+        key = tuple(sorted(member["dex"] for member in row["order"]))
+        current = best.get(key)
+        if current is None or row["score"] > current["score"]:
+            best[key] = row
+    return sorted(best.values(), key=lambda row: -row["score"])
 
 
 def _attach_classification(cup_id: str, teams: list[dict]) -> dict:

@@ -2,7 +2,9 @@ import unittest
 
 from research_engine.battle_state_core import Move
 
-from countercurrent.exhaustive_search import Loadout, choose_panel, collapse_purified
+from countercurrent.exhaustive_search import (
+    Loadout, choose_panel, collapse_purified, distinct_by_dex,
+)
 from countercurrent.shield_duel import make_fighter
 
 
@@ -47,6 +49,16 @@ class TeamBuilderRuleTests(unittest.TestCase):
         second = _loadout("demo", "FAST", ("ROCK",))
         panel = choose_panel(Catalog(), (first, second))
         self.assertEqual({item.charged for item in panel}, {("BODY",), ("ROCK",)})
+
+    def test_same_pokedex_trio_keeps_only_the_higher_score(self):
+        rows = [
+            {"score": 10, "order": [{"dex": 1, "species_id": "a"}, {"dex": 2}, {"dex": 3}]},
+            {"score": 12, "order": [{"dex": 1, "species_id": "a_shadow"}, {"dex": 2}, {"dex": 3}]},
+            {"score": 9, "order": [{"dex": 4}, {"dex": 5}, {"dex": 6}]},
+        ]
+        kept = distinct_by_dex(rows)
+        self.assertEqual([row["score"] for row in kept], [12, 9])
+        self.assertEqual(kept[0]["order"][0]["species_id"], "a_shadow")
 
 
 if __name__ == "__main__":
