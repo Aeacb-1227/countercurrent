@@ -58,6 +58,7 @@ def member_comeback(member, closers) -> dict:
         "name": member.name,
         "worst_damage_share": worst,
         "worst_against": None if worst_against is None else worst_against.species_id,
+        "worst_against_name": None if worst_against is None else worst_against.name,
         "worst_shields": worst_shields,
     }
 
@@ -337,26 +338,44 @@ def _pct(share: float) -> str:
     return f"{100.0 * share:.0f}%"
 
 
+def _typed(name: str, move_type: str) -> str:
+    pretty = move_type.capitalize()
+    if name.endswith(f"({pretty})"):
+        return name
+    return f"{name} ({pretty})"
+
+
 def _member_line(described: dict) -> str:
     types = "/".join(name.capitalize() for name in described["types"])
-    charged = ", ".join(
-        f"{move['name']} ({move['type'].capitalize()})" for move in described["charged"]
-    )
-    fast = f"{described['fast_name']} ({described['fast_type'].capitalize()})"
-    return f"{described['name']} ({types}) — {fast} / {charged}"
+    charged = ", ".join(_typed(move["name"], move["type"]) for move in described["charged"])
+    fast = _typed(described["fast_name"], described["fast_type"])
+    built = ""
+    if described.get("level") is not None:
+        built = f" Level {described['level']:g}, IVs {list(described['ivs'])}, CP {described['cp']}."
+    return f"{described['name']} ({types}) — {fast} / {charged}.{built}"
 
 
-def _worst_line(row: dict) -> str:
+def _shield_text(shields) -> str:
+    if shields is None:
+        return "unknown shields"
+    if shields == 1:
+        return "1 shield each"
+    return f"{shields} shields each"
+
+
+def _worst_line(row: dict, names: dict) -> str:
     members = row.get("comeback_members") or []
     if not members:
         return "No closer was available to measure."
     worst = min(members, key=lambda item: item["worst_damage_share"])
-    shields = worst.get("worst_shields")
-    against = worst.get("worst_against") or "unknown"
-    shield_text = "unknown shields" if shields is None else f"{shields} shields each"
+    against = worst.get("worst_against_name") or names.get(worst.get("worst_against")) or worst.get("worst_against") or "unknown"
+    share = worst["worst_damage_share"]
+    bar = "This is under the 40% comeback target, so the ranking subtracts a penalty."
+    if share >= 0.40:
+        bar = "This meets the 40% comeback target."
     return (
-        f"Worst case: {worst['name']} removes {_pct(worst['worst_damage_share'])} "
-        f"from {against} at {shield_text}."
+        f"Worst case: {worst['name']} removes {_pct(share)} "
+        f"from {against} at {_shield_text(worst.get('worst_shields'))}. {bar}"
     )
 
 
@@ -384,23 +403,54 @@ def render_prediction(payload: dict) -> str:
         "A published team uses the last Pokémon on the page as its closer, because",
         "those pages did not name one.",
         "",
-        "## Top 3 overall",
-        "",
     ]
-    lines.extend(_team_blocks(overall, ranked))
+    origins = {}
+    for row in ranked:
+        origins[row["origin"]] = origins.get(row["origin"], 0) + 1
+    def _n(count, singular, plural):
+        return f"{count} {singular if count == 1 else plural}"
+    lines.append(
+        "The comparison has "
+        + _n(len(ranked), "team", "teams")
+        + ": "
+        + _n(origins.get("search_best", 0), "team from the top of the search", "teams from the top of the search")
+        + ", "
+        + _n(origins.get("search_surprise", 0), "surprise moveset", "surprise movesets")
+        + ", and "
+        + _n(origins.get("web", 0), "published team", "published teams")
+        + "."
+    )
+    lines.append("")
+    lines.extend(["## Top 3 overall", ""])
+    names = {}
+    for row in ranked:
+        for member in row.get("members") or []:
+            names[member.get("species_id")] = member.get("name")
+    lines.extend(_team_blocks(overall, ranked, names))
     lines.extend(["## Top 3 surprise movesets that still hold up", ""])
     if surprise:
-        lines.extend(_team_blocks(surprise, ranked))
+        lines.extend(_team_blocks(surprise, ranked, names))
     else:
         lines.append("No surprise moveset cleared the hold-up bar on this field.")
+        lines.append("")
+    first = next((row for row in ranked if row["id"] == "search_best-1"), None)
+    if first is not None and first not in overall:
+        place = ranked.index(first) + 1
+        lead = " / ".join(member["name"] for member in first["described"])
+        lines.append(
+            f"The top 1v1 search team ({lead}, search score {first['search_score']:.1f}) "
+            f"is number {place} on this field ranking, at {first['ranking_score']:.1f} "
+            f"with comeback {_pct(first['comeback_worst_share'])}."
+        )
         lines.append("")
     lines.extend(["## What to build", ""])
     if not overall:
         lines.append("No team was ranked.")
         lines.append("")
     for index, row in enumerate(overall, start=1):
-        names = " / ".join(member["name"] for member in row["described"])
-        lines.append(f"{index}. {names}")
+        lines.append(f"{index}. " + " / ".join(member["name"] for member in row["described"]))
+        for member in row["described"]:
+            lines.append(f"   - {_member_line(member)}")
     lines.append("")
     skipped = payload.get("skipped_web_teams") or []
     if skipped:
@@ -427,28 +477,48 @@ def render_prediction(payload: dict) -> str:
     return "\n".join(lines)
 
 
-def _team_blocks(rows: list[dict], ranked: list[dict]) -> list[str]:
+def _web_label(team_id: str, ranked: list[dict]) -> str:
+    row = next((item for item in ranked if item["id"] == team_id), None)
+    if row is None:
+        return team_id
+    title = " / ".join(member["name"] for member in row["described"])
+    return f"{team_id} ({title})"
+
+
+def _team_blocks(rows: list[dict], ranked: list[dict], names: dict) -> list[str]:
     lines = []
     for index, row in enumerate(rows, start=1):
         gap = ""
         position = next(i for i, item in enumerate(ranked) if item["id"] == row["id"])
         if position + 1 < len(ranked):
-            delta = row["ranking_score"] - ranked[position + 1]["ranking_score"]
-            gap = f" Gap to the next ranked team: {delta:.1f}."
-        web = ", ".join(row.get("beats_web") or []) or "none of the published teams in this field"
+            nxt = ranked[position + 1]
+            delta = row["ranking_score"] - nxt["ranking_score"]
+            nxt_title = " / ".join(member["name"] for member in nxt["described"])
+            shown = f"{delta:.1f}" if delta >= 0.1 else "under 0.1"
+            gap = f" Gap to the next ranked team ({nxt_title}): {shown}."
+        beaten = row.get("beats_web") or []
+        web = ", ".join(_web_label(item, ranked) for item in beaten) or "none of the published teams in this field"
+        missed = [
+            _web_label(item["id"], ranked) for item in row.get("against") or []
+            if item.get("origin") == "web" and item["id"] not in beaten
+        ]
+        title = " / ".join(member["name"] for member in row["described"])
         lines.append(
-            f"### {index}. {row['id']} — ranking {row['ranking_score']:.1f}, "
+            f"### {index}. {title} — ranking {row['ranking_score']:.1f}, "
             f"comeback {_pct(row['comeback_worst_share'])}"
         )
         lines.append("")
+        lines.append(f"Source {row['id']}.")
         search = row.get("search_score")
         search_text = "" if search is None else f" Search score {search:.1f}."
         lines.append(
             f"Field score {row['field_score']:.1f}. Synergy {row['synergy']:.2f}. "
             f"Comeback worst share {row['comeback_worst_share']:.2f}.{search_text}{gap}"
         )
-        lines.append(_worst_line(row))
+        lines.append(_worst_line(row, names))
         lines.append(f"Beats these published teams on the team model: {web}.")
+        if missed:
+            lines.append("Head-to-head favors these published teams: " + ", ".join(missed) + ".")
         lines.append("")
         for member in row["described"]:
             lines.append(f"- {_member_line(member)}")
