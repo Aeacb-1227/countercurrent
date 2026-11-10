@@ -1,6 +1,14 @@
 {
   "schema": 1,
   "leagues": {
+    "great": {
+      "cup_id": "open-great-league",
+      "cup_file": "data/cups/open-great-league.json",
+      "cp_cap": 1500,
+      "species_stats": "data/classification/great/species_stats.csv",
+      "moveset_roles": "data/classification/great/moveset_roles.csv",
+      "dominated_movesets": "data/classification/great/dominated_movesets.csv"
+    },
     "laic": {
       "cup_id": "2026-go-laic",
       "cup_file": "data/cups/2026-go-laic.json",

@@ -1,0 +1,94 @@
+{
+  "cup_id": "open-great-league",
+  "cup_file": "data/cups/open-great-league.json",
+  "cp_cap": 1500,
+  "species_rows": 2040,
+  "moveset_rows": 85743,
+  "dominated_rows": 10103,
+  "exclusion_counts": {
+    "unreleased": 130,
+    "banned_name": 0,
+    "banned_type": 0,
+    "banned_tag": 115,
+    "not_on_allow_list": 0,
+    "outside_pvpoke_cup": 0,
+    "no_moves": 0
+  },
+  "checks": [
+    {
+      "name": "species rows exist",
+      "ok": true,
+      "detail": "2040 species"
+    },
+    {
+      "name": "moveset rows exist",
+      "ok": true,
+      "detail": "85743 movesets"
+    },
+    {
+      "name": "full cup has a wide species pool",
+      "ok": true,
+      "detail": "2040 species"
+    },
+    {
+      "name": "every rank-1 CP is at or under the cap",
+      "ok": true,
+      "detail": "cap 1500"
+    },
+    {
+      "name": "levels are half-levels",
+      "ok": true,
+      "detail": "level 50 cap spreads"
+    },
+    {
+      "name": "percentiles stay inside 0 to 100",
+      "ok": true,
+      "detail": "species class scores"
+    },
+    {
+      "name": "battle stat product is attack times defense times HP",
+      "ok": true,
+      "detail": "shadow-adjusted product"
+    },
+    {
+      "name": "XL flag matches level above 40",
+      "ok": true,
+      "detail": "needs_xl"
+    },
+    {
+      "name": "commonly known moves are unverified",
+      "ok": true,
+      "detail": "no popularity column was filled in"
+    },
+    {
+      "name": "dominated sets are not also scored",
+      "ok": true,
+      "detail": "10103 dropped sets"
+    },
+    {
+      "name": "Venusaur is in this 1500 cup when its types are legal",
+      "ok": true,
+      "detail": "venusaur"
+    },
+    {
+      "name": "Charizard is legal in open Great League",
+      "ok": true,
+      "detail": "charizard"
+    },
+    {
+      "name": "Mega Charizard is not in open Great League",
+      "ok": true,
+      "detail": "charizard_mega_x"
+    },
+    {
+      "name": "Shadow Attack is the pinned 1.2 multiplier",
+      "ok": true,
+      "detail": "abomasnow_shadow / abomasnow ratio 1.20000"
+    },
+    {
+      "name": "class formula matches the stored glass-cannon score",
+      "ok": true,
+      "detail": "abomasnow"
+    }
+  ]
+}
