@@ -64,6 +64,17 @@ def _matches(pokemon, kind, values):
     raise ValueError(f"Unsupported source cup filter type: {kind}")
 
 
+def source_cup_matching_ids(catalog: Catalog, cup_name: str, cp_cap: int) -> frozenset[str]:
+    """Species ids that pass one pinned Game Master cup's include/exclude lists.
+
+    This is the same filter as the audit. It is not a live-legality ruling.
+    """
+    audit = source_cup_filter_audit(catalog, cup_name=cup_name, cp_cap=cp_cap)
+    return frozenset(
+        row["species_id"] for row in audit["listed_species"] if row["source_filter_matches"]
+    )
+
+
 def source_cup_filter_audit(catalog: Catalog, *, cup_name: str, cp_cap: int,
                             species_id: str | None = None,
                             summary_only: bool = False) -> dict:

@@ -653,6 +653,20 @@ def _validate_charge_allowlists(side: SideState, value):
             raise ValueError("charge allowlist contains a move not equipped in its member slot")
 
 
+def _decay_charge_lock(side: SideState, policy: Policy, view, busy: int, owe: bool,
+                       events: list, label: str, turns: int):
+    """Finish one turn of a multi-turn Charged Attack from the Game Master."""
+    if busy <= 0:
+        return side, busy, owe
+    busy -= 1
+    if owe and busy == 0:
+        side, target = _post_charged_switch(side, policy, view)
+        owe = False
+        if target is not None:
+            events.append(f"{label}:post_charge_swap:{target}:turn={turns}")
+    return side, busy, owe
+
+
 def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                *, max_turns: int = 900, max_events: int = 10000,
                chance_seed: int | None = None,
@@ -725,6 +739,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     rng = Random(chance_seed) if chance_seed is not None else None
     turns = 0
     elapsed_real_ms = 0 if elapsed_clock_model is not None else None
+    # Charged Attack length is the Game Master `turns` field (cooldown / 500).
+    # A 1-turn move leaves these at zero and keeps the previous sequence.
+    busy_a = busy_b = 0
+    owe_post_a = owe_post_b = False
 
     def record(winner, reason):
         return BattleRecord(
@@ -837,14 +855,16 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         key_b = (b.active, vb.public_opponent.active_entry) if policy_b.charge in {'catch_guard', 'public_endgame', 'survival'} else None
         decisions_a, decisions_b = [], []
         allowed_a, allowed_b = lists_a(), lists_b()
-        ca = _charged_choice(a, policy_a, va, allowed_a[a.active]
-                             if allowed_a is not None else None,
-                             catch_delayed=key_a in delayed_a,
-                             decision_observer=decisions_a.append) if not a.pending_fast else None
-        cb = _charged_choice(b, policy_b, vb, allowed_b[b.active]
-                             if allowed_b is not None else None,
-                             catch_delayed=key_b in delayed_b,
-                             decision_observer=decisions_b.append) if not b.pending_fast else None
+        ca = (_charged_choice(a, policy_a, va, allowed_a[a.active]
+                              if allowed_a is not None else None,
+                              catch_delayed=key_a in delayed_a,
+                              decision_observer=decisions_a.append)
+              if not a.pending_fast and busy_a == 0 else None)
+        cb = (_charged_choice(b, policy_b, vb, allowed_b[b.active]
+                              if allowed_b is not None else None,
+                              catch_delayed=key_b in delayed_b,
+                              decision_observer=decisions_b.append)
+              if not b.pending_fast and busy_b == 0 else None)
         for decisions, memory, key, label in ((decisions_a, delayed_a, key_a, 'a'),
                                                (decisions_b, delayed_b, key_b, 'b')):
             for decision in decisions:
@@ -901,9 +921,9 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         # independently of whether the opponent chose to throw. Own ready charge
         # still has priority over own voluntary swap under these policy rules.
         ta = (_voluntary_target(a, b, policy_a, policy_b, turns, va, lists_b())
-              if ca is None and not a.pending_fast and policy_a.switch != "catch" else None)
+              if ca is None and not a.pending_fast and busy_a == 0 and policy_a.switch != "catch" else None)
         tb = (_voluntary_target(b, a, policy_b, policy_a, turns, vb, lists_a())
-              if cb is None and not b.pending_fast and policy_b.switch != "catch" else None)
+              if cb is None and not b.pending_fast and busy_b == 0 and policy_b.switch != "catch" else None)
         if ea is not None and not ea.switch(ta, turns):
             ta = None
         if eb is not None and not eb.switch(tb, turns):
@@ -924,18 +944,20 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         if ca or cb:
             # Both sides select an action at the turn boundary. A non-throwing side
             # can begin a fast attack on the opponent's charged turn.
-            if ca and not cb and not b.pending_fast and not caught_b and tb is None:
+            if ca and not cb and not b.pending_fast and busy_b == 0 and not caught_b and tb is None:
                 b = replace(b, pending_fast=_fast(b).turns)
-            if cb and not ca and not a.pending_fast and not caught_a and ta is None:
+            if cb and not ca and not a.pending_fast and busy_a == 0 and not caught_a and ta is None:
                 a = replace(a, pending_fast=_fast(a).turns)
             order = ("a", "b") if ca and not cb else ("b", "a") if cb and not ca else cmp_order(
                 a.current.combatant, b.current.combatant, tie_breaker=policy_a.cmp_tie
             )
             resolved_charges = 0
+            duration_a = duration_b = 0
             for who in order:
                 if who == "a" and ca and a.current.combatant.hp and b.current.combatant.hp:
                     changes = []
                     revealed = _current_charge_move(a, ca)
+                    duration_a = revealed.turns
                     a, b, event = _charge(a, b, ca, policy_a, policy_b, rng,
                                           execution_defender=eb, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)),
                                           defender_view=view_b() if policy_b.shield in {"public_threat", "team_reserve", "counterplay"} else None)
@@ -947,6 +969,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 if who == "b" and cb and a.current.combatant.hp and b.current.combatant.hp:
                     changes = []
                     revealed = _current_charge_move(b, cb)
+                    duration_b = revealed.turns
                     b, a, event = _charge(b, a, cb, policy_b, policy_a, rng,
                                           execution_defender=ea, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)),
                                           defender_view=view_a() if policy_a.shield in {"public_threat", "team_reserve", "counterplay"} else None)
@@ -974,10 +997,20 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             # Apply it *after* charged effects, Fast Attack leak/completion
             # and elapsed-turn cooldown, without consuming another turn.
             # Snapshot both views before either post-charge selection resolves.
+            just_a = duration_a > 1
+            just_b = duration_b > 1
+            if just_a:
+                busy_a = duration_a - 1
+                owe_post_a = True
+            if just_b:
+                busy_b = duration_b - 1
+                owe_post_b = True
             va = view_a() if policy_a.switch in {"revealed_matchup", "counterplay"} else None
             vb = view_b() if policy_b.switch in {"revealed_matchup", "counterplay"} else None
-            proposed_a, next_a = _post_charged_switch(a, policy_a, va)
-            proposed_b, next_b = _post_charged_switch(b, policy_b, vb)
+            proposed_a, next_a = ((a, None) if just_a or (owe_post_a and busy_a)
+                                  else _post_charged_switch(a, policy_a, va))
+            proposed_b, next_b = ((b, None) if just_b or (owe_post_b and busy_b)
+                                  else _post_charged_switch(b, policy_b, vb))
             if ea is not None and not ea.switch(next_a, turns):
                 next_a = None
             else:
@@ -995,13 +1028,19 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 if history_a:
                     history_a.observe_voluntary_switch(turns)
                 events.append(f"b:post_charge_swap:{next_b}:turn={turns}")
+            if not just_a:
+                a, busy_a, owe_post_a = _decay_charge_lock(
+                    a, policy_a, va, busy_a, owe_post_a, events, "a", turns)
+            if not just_b:
+                b, busy_b, owe_post_b = _decay_charge_lock(
+                    b, policy_b, vb, busy_b, owe_post_b, events, "b", turns)
             phase("after_post_charge_swap")
             continue
         if ta is None and tb is None:
             phase("after_voluntary_swaps")
-        if not a.pending_fast and ta is None:
+        if not a.pending_fast and ta is None and busy_a == 0:
             a = replace(a, pending_fast=_fast(a).turns)
-        if not b.pending_fast and tb is None:
+        if not b.pending_fast and tb is None and busy_b == 0:
             b = replace(b, pending_fast=_fast(b).turns)
         observe_completed_fast()
         a, b = _fast_completions(a, b)
@@ -1012,4 +1051,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             elapsed_real_ms += tick_ms
         turns += 1
         phase("after_tick")
+        lock_view_a = view_a() if policy_a.switch in {"revealed_matchup", "counterplay"} else None
+        lock_view_b = view_b() if policy_b.switch in {"revealed_matchup", "counterplay"} else None
+        a, busy_a, owe_post_a = _decay_charge_lock(
+            a, policy_a, lock_view_a, busy_a, owe_post_a, events, "a", turns)
+        b, busy_b, owe_post_b = _decay_charge_lock(
+            b, policy_b, lock_view_b, busy_b, owe_post_b, events, "b", turns)
     return record(None, "event_cap")

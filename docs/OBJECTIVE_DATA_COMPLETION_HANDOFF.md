@@ -1,7 +1,7 @@
 # Objective data completion: work packet for the data agent
 
-Reviewed November 5, 2026. Read `AGENTS.md` and [CURRENT_PLAN.md](CURRENT_PLAN.md)
-first. Refresh live main, open PRs, source revisions and CI before changing files.
+Reviewed November 5, 2026. Read [docs/TODO_FOR_AGENTS.md](TODO_FOR_AGENTS.md)
+first, then `AGENTS.md` and [CURRENT_PLAN.md](CURRENT_PLAN.md). Refresh live main, open PRs, source revisions and CI before changing files.
 This is an execution assignment, not a request for another proposed roadmap.
 
 ## Owner requirement and scope

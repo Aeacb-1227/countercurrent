@@ -12,10 +12,11 @@ import unittest
 from pathlib import Path
 
 from battle_state_core import (
-    MEGA_BONUS, PVP_BONUS, RESISTED, SHADOW_ATTACK, SHADOW_DEFENSE, STAB,
-    SUPER_EFFECTIVE, Combatant, DEEP_RESISTED, Move, ordinary_damage,
-    resolve_charged_move, type_effectiveness,
+    MAX_STAGE, MEGA_BONUS, PVP_BONUS, RESISTED, SHADOW_ATTACK, SHADOW_DEFENSE,
+    STAB, SUPER_EFFECTIVE, Combatant, DEEP_RESISTED, Move, ordinary_damage,
+    resolve_charged_move, stage_multiplier, type_effectiveness,
 )
+from pinned_pvpoke_scalars import DAMAGE_WINDOW
 from live_battle_data_adapter import (
     SHADOW_ATTACK_MULTIPLIER, SHADOW_DEFENSE_MULTIPLIER, STAB_MULTIPLIER,
     LiveBattleDataAdapter,
@@ -155,6 +156,7 @@ class SourceFactChainTests(unittest.TestCase):
         self.assertEqual(SHADOW_DEFENSE, LITERAL_SHADOW_DEFENSE)
         self.assertEqual(MEGA_BONUS, LITERAL_MEGA)
         self.assertEqual(STAB_MULTIPLIER, LITERAL_STAB)
+        self.assertEqual(DAMAGE_WINDOW, 0.5)
         self.assertEqual(SHADOW_ATTACK_MULTIPLIER, LITERAL_SHADOW_ATTACK)
         self.assertEqual(SHADOW_DEFENSE_MULTIPLIER, LITERAL_SHADOW_DEFENSE)
         self.assertNotEqual(STAB_MULTIPLIER, 1.2)
@@ -169,6 +171,9 @@ class SourceFactChainTests(unittest.TestCase):
         self.assertEqual(reference_stage(1), (settings["buffDivisor"] + 1) / settings["buffDivisor"])
         self.assertEqual(reference_stage(settings["maxBuffStages"]), 2.0)
         self.assertEqual(reference_stage(-settings["maxBuffStages"]), 0.5)
+        self.assertEqual(MAX_STAGE, settings["maxBuffStages"])
+        for stage in range(-settings["maxBuffStages"], settings["maxBuffStages"] + 1):
+            self.assertEqual(stage_multiplier(stage), reference_stage(stage))
 
     def test_move_slots_match_ordinary_fast_and_charged_energy_rules(self):
         exceptional = {(row["species_id"], row["move_id"])

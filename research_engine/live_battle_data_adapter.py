@@ -28,11 +28,17 @@ if __package__:
         SHADOW_DEFENSE as SHADOW_DEFENSE_MULTIPLIER,
         STAB as STAB_MULTIPLIER,
     )
+    from .type_chart import (
+        DEEP as _DEEP_RESIST, RESIST as _RESIST, SUPER as _SUPER, TYPES as _TYPES,
+    )
 else:
     from pinned_pvpoke_scalars import (
         SHADOW_ATTACK as SHADOW_ATTACK_MULTIPLIER,
         SHADOW_DEFENSE as SHADOW_DEFENSE_MULTIPLIER,
         STAB as STAB_MULTIPLIER,
+    )
+    from type_chart import (
+        DEEP as _DEEP_RESIST, RESIST as _RESIST, SUPER as _SUPER, TYPES as _TYPES,
     )
 
 CP_CAP = 1500
@@ -46,68 +52,8 @@ DYNAMIC_SPECIES_IDS = {
     "morpeko_full_belly",
 }
 
-# Pokemon GO uses the main-series super-effective/resisted type relationships with its own
-# numeric damage multipliers. For wall detection we only need the relation (<1, =1, >1), so
-# symbolic multipliers are sufficient and avoid coupling the adapter to damage constants.
-_TYPES = (
-    "normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison",
-    "ground", "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy",
-)
-
-_SUPER = {
-    "normal": set(),
-    "fire": {"grass", "ice", "bug", "steel"},
-    "water": {"fire", "ground", "rock"},
-    "electric": {"water", "flying"},
-    "grass": {"water", "ground", "rock"},
-    "ice": {"grass", "ground", "flying", "dragon"},
-    "fighting": {"normal", "ice", "rock", "dark", "steel"},
-    "poison": {"grass", "fairy"},
-    "ground": {"fire", "electric", "poison", "rock", "steel"},
-    "flying": {"grass", "fighting", "bug"},
-    "psychic": {"fighting", "poison"},
-    "bug": {"grass", "psychic", "dark"},
-    "rock": {"fire", "ice", "flying", "bug"},
-    "ghost": {"psychic", "ghost"},
-    "dragon": {"dragon"},
-    "dark": {"psychic", "ghost"},
-    "steel": {"ice", "rock", "fairy"},
-    "fairy": {"fighting", "dragon", "dark"},
-}
-
-_RESIST = {
-    "normal": {"rock", "steel"},
-    "fire": {"fire", "water", "rock", "dragon"},
-    "water": {"water", "grass", "dragon"},
-    "electric": {"electric", "grass", "dragon"},
-    "grass": {"fire", "grass", "poison", "flying", "bug", "dragon", "steel"},
-    "ice": {"fire", "water", "ice", "steel"},
-    "fighting": {"poison", "flying", "psychic", "bug", "fairy"},
-    "poison": {"poison", "ground", "rock", "ghost"},
-    "ground": {"grass", "bug"},
-    "flying": {"electric", "rock", "steel"},
-    "psychic": {"psychic", "steel"},
-    "bug": {"fire", "fighting", "poison", "flying", "ghost", "steel", "fairy"},
-    "rock": {"fighting", "ground", "steel"},
-    "ghost": {"dark"},
-    "dragon": {"steel"},
-    "dark": {"fighting", "dark", "fairy"},
-    "steel": {"fire", "water", "electric", "steel"},
-    "fairy": {"fire", "poison", "steel"},
-}
-
-# Main-series immunities become deep resistances in GO, so they remain on the resisted side
-# for wall detection.
-_DEEP_RESIST = {
-    "normal": {"ghost"},
-    "electric": {"ground"},
-    "fighting": {"ghost"},
-    "poison": {"steel"},
-    "ground": {"flying"},
-    "psychic": {"dark"},
-    "ghost": {"normal"},
-    "dragon": {"fairy"},
-}
+# The matchup table lives in type_chart.py. Wall detection only needs the sign
+# of the product, so this module does not import the damage multipliers.
 
 
 def type_relation(attack_type: str, defender_types: Sequence[str]) -> int:

@@ -1,0 +1,35 @@
+{
+  "cup_id": "open-great-league",
+  "title": "Great League",
+  "league": "great",
+  "cp_cap": 1500,
+  "max_level": 50,
+  "allow_shadows": true,
+  "allow_megas": false,
+  "eligibility": "source_released",
+  "rules": [],
+  "sources": [
+    {
+      "title": "Pokémon GO — GO Battle League: Twilight Trails",
+      "url": "https://pokemongo.com/news/go-battle-league-twilight-trails",
+      "retrieved": "2026-11-10",
+      "note": "Open Great League is the 1,500 CP league. This file is not Mega Edition."
+    },
+    {
+      "title": "Leek Duck — Great League, Ultra League: Mega Edition, and 2026 GO LAIC Cup",
+      "url": "https://leekduck.com/events/gbl-twilight-trails_great-league_ultra-league-mega-edition_2026-go-laic-cup/",
+      "retrieved": "2026-11-10",
+      "note": "The page says Great League Pokémon must be at or below 1,500 CP. Mega Edition is a different format and is not included here."
+    }
+  ],
+  "observed_format_ids": ["great"],
+  "usage_cups": [],
+  "shield_scenarios": [[0, 0], [1, 1], [2, 2]],
+  "notes": [
+    "Mega and Super Mega forms are left out because this is open Great League, not Mega Edition.",
+    "Shadows stay in. A Shadow is a separate Game Master form with the shadow tag.",
+    "No type bans and no named bans.",
+    "Opponent logs are used only when their format id is great. Mega Edition and Mega Halloween rows are a different format.",
+    "The pinned Game Master greatLeagueIneligible list is not applied. A Pokémon is out only when the CP formula cannot put it under 1,500."
+  ]
+}

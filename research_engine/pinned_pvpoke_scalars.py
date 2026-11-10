@@ -24,6 +24,9 @@ DEEP_RESISTED = 0.390625
 STAB = 1.2000000476837158203125
 SHADOW_ATTACK = 1.2
 SHADOW_DEFENSE = 0.83333331
+# DamageCalculator multiplies by this constant before the PvP bonus. It is not
+# a Game Master field. 0.5 is the value in that file, not a rounded guess.
+DAMAGE_WINDOW = 0.5
 # Index 0 is Mega Level 1.
 MEGA_BONUS = (
     1.0,

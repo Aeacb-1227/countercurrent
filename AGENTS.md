@@ -1,7 +1,8 @@
 # Countercurrent: instructions for repository-capable assistants
 
-Read [the current work order](docs/CURRENT_PLAN.md) before choosing a development
-task. The primary reasoning track prioritizes advanced complete-team strategy
+Read [docs/TODO_FOR_AGENTS.md](docs/TODO_FOR_AGENTS.md) first. It is the owner's
+live to-do list. Then read [the current work order](docs/CURRENT_PLAN.md) before
+choosing a development task. The primary reasoning track prioritizes advanced complete-team strategy
 and joint moveset search. If assigned objective data collection, execute
 [the objective-data work packet](docs/OBJECTIVE_DATA_COMPLETION_HANDOFF.md),
 including historical acquisition, joint equipment constraints, independent
