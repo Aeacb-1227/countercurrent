@@ -67,6 +67,11 @@ best-stat-product IV spread for every legal species, then the duels.
 Read `summary.md` first. The score is not a ladder win rate. The assumptions
 are listed in [GROUNDED_AND_MODELED.md](GROUNDED_AND_MODELED.md).
 
+A finished 10 November 2026 LAIC run is saved in
+[LAIC_2026_EXHAUSTIVE_TOP.md](LAIC_2026_EXHAUSTIVE_TOP.md). It scored 55,807
+movesets. The top of that list is mostly one core repeated as Shadow, normal,
+and Purified. It is not a ladder ranking.
+
 ## Opponent rows
 
 `data/meta` is checked for opponent teams whose format id is listed on the cup.
