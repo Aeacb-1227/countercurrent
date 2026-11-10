@@ -140,6 +140,8 @@ class DuelResult:
     reason: str
     effect_model: str
     cmp_ties: int = 0
+    charged_throws_a: tuple[str, ...] = ()
+    charged_throws_b: tuple[str, ...] = ()
 
 
 def battle_rating(hp_a: int, max_a: int, hp_b: int, max_b: int, winner: str | None) -> float:
@@ -245,6 +247,8 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
     # One stream per duel. Seed 0 is a label, not species order and not the game.
     tie_rng = Random(0)
     turns = 0
+    throws_a: list[str] = []
+    throws_b: list[str] = []
 
     def fast_damage(attacker, defender, def_stage_index):
         return hit_damage(
@@ -255,13 +259,14 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
             attacker.shadow_attack, defender.shadow_defense,
         )
 
-    def throw(attacker, defender, energy, stages, opp_stages, shield_index, hp_defender):
+    def throw(attacker, defender, energy, stages, opp_stages, shield_index, hp_defender, thrown):
         nonlocal effect_model
         move = _choose(
             attacker, energy, stages[0], defender, hp_defender, opp_stages[1], shields[shield_index],
         )
         if move is None:
             return energy, stages, opp_stages, hp_defender, 0
+        thrown.append(move.move_id)
         energy = max(0, energy - move.energy)
         raw = _move_damage(attacker, move, stages[0], defender, opp_stages[1])
         if should_shield(raw, hp_defender, shields[shield_index]):
@@ -294,9 +299,9 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
                 if hp_a <= 0 or hp_b <= 0:
                     break
                 if who == "a" and throw_a:
-                    en_a, st_a, st_b, hp_b, spent_a = throw(a, b, en_a, st_a, st_b, 1, hp_b)
+                    en_a, st_a, st_b, hp_b, spent_a = throw(a, b, en_a, st_a, st_b, 1, hp_b, throws_a)
                 elif who == "b" and throw_b:
-                    en_b, st_b, st_a, hp_a, spent_b = throw(b, a, en_b, st_b, st_a, 0, hp_a)
+                    en_b, st_b, st_a, hp_a, spent_b = throw(b, a, en_b, st_b, st_a, 0, hp_a, throws_b)
             if hp_a > 0 and hp_b > 0 and (pending_a == 1 or pending_b == 1):
                 dmg_b = fast_damage(a, b, 1) if pending_a == 1 else 0
                 dmg_a = fast_damage(b, a, 0) if pending_b == 1 else 0
@@ -353,5 +358,5 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         winner, reason = None, "turn_cap"
     return DuelResult(
         winner, battle_rating(hp_a, a.hp, hp_b, b.hp, winner), turns,
-        hp_a, hp_b, reason, effect_model, cmp_ties,
+        hp_a, hp_b, reason, effect_model, cmp_ties, tuple(throws_a), tuple(throws_b),
     )

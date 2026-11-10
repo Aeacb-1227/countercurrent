@@ -101,6 +101,9 @@ class ShieldDuelTests(unittest.TestCase):
         self.assertEqual(chosen.move_id, "BAIT")
         no_shield = _choose(actor, 100, 0, victim, victim.hp, 0, shields_left=0)
         self.assertEqual(no_shield.move_id, "NUKE")
+        recorded = duel(actor, victim, 2, 2, turn_cap=25)
+        self.assertIn("BAIT", recorded.charged_throws_a)
+        self.assertTrue(set(recorded.charged_throws_a) <= {"BAIT", "NUKE"})
 
 
 if __name__ == "__main__":
