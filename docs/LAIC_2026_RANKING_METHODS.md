@@ -17,6 +17,10 @@ The field score is the average of those team scores. Higher Attack wins
 Charged Attack priority. An exact tie is the labeled random draw.
 
 Meta teams from a real published source stay in the field. They are useful.
+The search side of the field is the top distinct teams plus the search's
+own surprise-moveset list. A surprise moveset is not dropped just because a
+standard moveset on the same three species scored higher in the 1v1 search.
+
 An off-meta pick is only recommended if it still holds up on this field: its
 worst closer damage share is at least 0.30 and its field score is at least
 the middle published team.

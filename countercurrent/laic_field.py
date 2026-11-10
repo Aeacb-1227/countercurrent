@@ -189,8 +189,9 @@ def load_search_teams(catalog, cpms, cup, report_path: Path, limit: int = 15) ->
     report = json.loads(Path(report_path).read_text(encoding="utf-8"))
     rows = []
     for kind, key in (("search_best", "best_teams"), ("search_surprise", "surprise_teams")):
+        cap = limit if kind == "search_best" else None
         for index, team in enumerate(report.get(key) or [], start=1):
-            if len(rows) >= limit and kind == "search_best":
+            if cap is not None and index > cap:
                 break
             members = []
             try:
@@ -207,15 +208,19 @@ def load_search_teams(catalog, cpms, cup, report_path: Path, limit: int = 15) ->
                 "search_score": team.get("score"),
                 "members": tuple(members),
             })
-    # Distinct dex trios, best search score first, cap at limit.
+    # Same species and same moves collapse to the higher search score.
+    # A surprise moveset on the same Pokédex trio stays, so the off-meta
+    # list can be ranked against the field instead of being dropped.
     best = {}
     for team in rows:
-        key = tuple(sorted(member.dex for member in team["members"]))
+        key = tuple(
+            (member.species_id, member.fast, tuple(member.charged))
+            for member in team["members"]
+        )
         current = best.get(key)
         if current is None or (team.get("search_score") or 0) > (current.get("search_score") or 0):
             best[key] = team
-    ordered = sorted(best.values(), key=lambda team: -(team.get("search_score") or 0))
-    return ordered[:limit]
+    return sorted(best.values(), key=lambda team: -(team.get("search_score") or 0))
 
 
 def _duel_table(teams, scenarios):

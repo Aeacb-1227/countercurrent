@@ -1,4 +1,5 @@
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -6,7 +7,9 @@ from research_engine.battle_state_core import Move
 
 from countercurrent.catalog import Catalog, load_reference_cpm
 from countercurrent.cup_config import load_cup
-from countercurrent.laic_field import damage_share, load_web_teams, ranking_score
+from countercurrent.laic_field import (
+    damage_share, load_search_teams, load_web_teams, ranking_score,
+)
 from countercurrent.shield_duel import make_fighter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,6 +59,43 @@ class LaicWebTeamTests(unittest.TestCase):
         walled = min(damage_share(normal, ghost, shields) for shields in (0, 1, 2))
         threat = damage_share(grass, water, 0)
         self.assertGreater(threat, walled)
+
+    def test_a_lower_scoring_surprise_moveset_stays_in_the_field(self):
+        catalog = Catalog.pinned()
+        cup = load_cup(ROOT / "data/cups/2026-go-laic.json")
+
+        def kit(species_id, charged_start):
+            pokemon = catalog.species[species_id]
+            charged = pokemon["chargedMoves"][charged_start:charged_start + 2]
+            self.assertGreaterEqual(len(charged), 1)
+            return pokemon["fastMoves"][0], list(charged)
+
+        def team(score, species):
+            order = []
+            for species_id, start in species:
+                fast, charged = kit(species_id, start)
+                order.append({
+                    "species_id": species_id,
+                    "fast_move": fast,
+                    "charged_moves": charged,
+                    "ivs": [0, 15, 15],
+                    "level": 20,
+                })
+            return {"score": score, "order": order}
+
+        best = team(700, [("jumpluff", 0), ("vigoroth", 0), ("mantine", 0)])
+        surprise = team(640, [("jumpluff", 2), ("vigoroth", 0), ("mantine", 0)])
+        with tempfile.TemporaryDirectory() as folder:
+            report = Path(folder) / "report.json"
+            report.write_text(json.dumps({
+                "best_teams": [best],
+                "surprise_teams": [surprise],
+            }), encoding="utf-8")
+            loaded = load_search_teams(
+                catalog, load_reference_cpm(), cup, report, limit=1,
+            )
+        origins = {row["origin"] for row in loaded}
+        self.assertEqual(origins, {"search_best", "search_surprise"})
 
 
 if __name__ == "__main__":
