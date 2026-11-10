@@ -10,7 +10,8 @@ import argparse
 import json
 from pathlib import Path
 
-from research_engine.battle_state_core import Move
+from research_engine.battle_state_core import Move, type_effectiveness
+from research_engine.type_chart import TYPES
 
 from .catalog import Catalog, battle_stats, load_reference_cpm
 from .cup_config import load_cup
@@ -20,6 +21,102 @@ from .shield_duel import duel, make_fighter
 
 SCENARIOS = ((0, 0), (1, 1), (2, 2))
 ROOT = Path(__file__).resolve().parent.parent
+# A last Pokémon should still be able to take about 40% of a likely closer's
+# HP in the worst shield state. Shortfall below that is the dead-end penalty.
+# These weights are a model. They are not fit to battle logs.
+COMEBACK_TARGET = 0.40
+DEAD_END_WEIGHT = 250.0
+SYNERGY_WEIGHT = 40.0
+HOLDS_UP_SHARE = 0.30
+
+
+def damage_share(attacker, defender, shields: int) -> float:
+    """Fraction of the defender's HP this attacker removes before the duel ends.
+
+    Shields is the count each side starts with. A KO is 1. A hard wall stays
+    near 0 even when the attacker throws everything it has.
+    """
+    result = duel(attacker.fighter, defender.fighter, shields, shields)
+    removed = max(0, defender.fighter.hp - result.hp_b)
+    return removed / defender.fighter.hp
+
+
+def member_comeback(member, closers) -> dict:
+    """Worst damage share for one member against every likely closer and shield count."""
+    worst = 1.0
+    worst_against = None
+    worst_shields = None
+    for closer in closers:
+        for shields in (0, 1, 2):
+            share = damage_share(member, closer, shields)
+            if share < worst:
+                worst = share
+                worst_against = closer
+                worst_shields = shields
+    return {
+        "species_id": member.species_id,
+        "name": member.name,
+        "worst_damage_share": worst,
+        "worst_against": None if worst_against is None else worst_against.species_id,
+        "worst_shields": worst_shields,
+    }
+
+
+def team_comeback(members, closers) -> dict:
+    per_member = [member_comeback(member, closers) for member in members]
+    worst = min(row["worst_damage_share"] for row in per_member) if per_member else 0.0
+    return {"worst_member_share": worst, "members": per_member}
+
+
+def move_types(member) -> list[str]:
+    return [member.fighter.fast_type, *[move.move_type for move in member.fighter.charges]]
+
+
+def synergy_report(members) -> dict:
+    """How well the three cover one another's weaknesses.
+
+    Answer rate: for each type that hits a member super-effectively, another
+    member either resists that type or has a move that is super-effective
+    against it. Shared weaknesses (one type hits two or more members) lower
+    the score. The result is 0 to 1.
+    """
+    shared = 0
+    for attack in TYPES:
+        if sum(1 for member in members if type_effectiveness(attack, member.fighter.types) > 1) >= 2:
+            shared += 1
+    rates = []
+    for member in members:
+        weaknesses = [attack for attack in TYPES if type_effectiveness(attack, member.fighter.types) > 1]
+        if not weaknesses:
+            rates.append(1.0)
+            continue
+        covered = 0
+        for attack in weaknesses:
+            for other in members:
+                if other.loadout_id == member.loadout_id:
+                    continue
+                resists = type_effectiveness(attack, other.fighter.types) < 1
+                hits_back = any(type_effectiveness(move_type, (attack,)) > 1 for move_type in move_types(other))
+                if resists or hits_back:
+                    covered += 1
+                    break
+        rates.append(covered / len(weaknesses))
+    answer = sum(rates) / len(rates) if rates else 0.0
+    return {
+        "answer_rate": answer,
+        "shared_weakness_types": shared,
+        "synergy": max(0.0, answer - 0.04 * shared),
+    }
+
+
+def ranking_score(field_score: float, synergy: float, worst_share: float) -> float:
+    """Field duels, plus teammate coverage, minus a dead-end penalty.
+
+    The penalty is the important term. A member who cannot hurt a likely
+    closer pulls the team down even if the average duel looks fine.
+    """
+    shortfall = max(0.0, COMEBACK_TARGET - worst_share)
+    return field_score + SYNERGY_WEIGHT * synergy - DEAD_END_WEIGHT * shortfall
 
 
 def build_member(catalog, cpms, cup, species_id, fast_id, charged_ids, *, ivs=None, level=None):
@@ -163,16 +260,42 @@ def score_field(teams, model, scenarios=SCENARIOS) -> list[dict]:
             score, _detail = _team_score(team["members"], foes, mean_of, focus_of, model)
             total += score
             per_opponent.append({"id": other["id"], "origin": other["origin"], "score": score})
+        field_score = total / len(groups) if groups else 0.0
+        closers = [
+            other["members"][2]
+            for other in groups
+            if len(other["members"]) >= 3
+        ]
+        comeback = team_comeback(team["members"], closers) if closers else {
+            "worst_member_share": 1.0, "members": [],
+        }
+        coverage = synergy_report(team["members"])
         ranked.append({
             "id": team["id"],
             "origin": team["origin"],
             "search_score": team.get("search_score"),
             "source_rank": team.get("source_rank"),
-            "field_score": total / len(groups) if groups else 0.0,
+            "field_score": field_score,
+            "synergy": coverage["synergy"],
+            "answer_rate": coverage["answer_rate"],
+            "shared_weakness_types": coverage["shared_weakness_types"],
+            "comeback_worst_share": comeback["worst_member_share"],
+            "comeback_members": comeback["members"],
+            "ranking_score": ranking_score(
+                field_score, coverage["synergy"], comeback["worst_member_share"],
+            ),
             "against": per_opponent,
             "members": [member.public() for member in team["members"]],
+            "_members": team["members"],
         })
-    ranked.sort(key=lambda row: -row["field_score"])
+    web_scores = [row["field_score"] for row in ranked if row["origin"] == "web"]
+    web_floor = sorted(web_scores)[len(web_scores) // 2] if web_scores else 0.0
+    for row in ranked:
+        row["holds_up"] = (
+            row["comeback_worst_share"] >= HOLDS_UP_SHARE and row["field_score"] >= web_floor
+        )
+        row.pop("_members", None)
+    ranked.sort(key=lambda row: -row["ranking_score"])
     return ranked
 
 

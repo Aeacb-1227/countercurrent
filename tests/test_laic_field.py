@@ -2,9 +2,12 @@ import json
 import unittest
 from pathlib import Path
 
+from research_engine.battle_state_core import Move
+
 from countercurrent.catalog import Catalog, load_reference_cpm
 from countercurrent.cup_config import load_cup
-from countercurrent.laic_field import load_web_teams
+from countercurrent.laic_field import damage_share, load_web_teams, ranking_score
+from countercurrent.shield_duel import make_fighter
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,6 +23,39 @@ class LaicWebTeamTests(unittest.TestCase):
         self.assertEqual([row["id"] for row in skipped], ["doctor-5"])
         payload = json.loads((ROOT / "docs/laic_2026_web_teams.json").read_text(encoding="utf-8"))
         self.assertEqual(payload["sources_checked"][1]["credibility"], "absent")
+
+    def test_a_walled_closing_matchup_ranks_below_the_same_field_score(self):
+        open_match = ranking_score(600, 0.8, 0.55)
+        dead_end = ranking_score(600, 1.0, 0.05)
+        self.assertLess(dead_end, open_match - 50)
+
+    def test_super_effective_damage_share_beats_a_double_resist(self):
+        class Wrap:
+            def __init__(self, fighter):
+                self.fighter = fighter
+        normal = Wrap(make_fighter(
+            "normalmon", ("normal",), 120, 110, 140, False,
+            Move("TACKLE", "normal", 3, energy_gain=8, turns=2),
+            (Move("BODY", "normal", 50, energy_cost=35),),
+        ))
+        ghost = Wrap(make_fighter(
+            "ghostmon", ("ghost",), 110, 120, 160, False,
+            Move("HEX", "ghost", 6, energy_gain=8, turns=2),
+            (Move("SHADOW", "ghost", 80, energy_cost=45),),
+        ))
+        grass = Wrap(make_fighter(
+            "grassmon", ("grass",), 120, 110, 140, False,
+            Move("VINE", "grass", 6, energy_gain=8, turns=2),
+            (Move("LEAF", "grass", 90, energy_cost=40),),
+        ))
+        water = Wrap(make_fighter(
+            "watermon", ("water",), 100, 100, 150, False,
+            Move("BUBBLE", "water", 4, energy_gain=8, turns=2),
+            (Move("SURF", "water", 65, energy_cost=40),),
+        ))
+        walled = min(damage_share(normal, ghost, shields) for shields in (0, 1, 2))
+        threat = damage_share(grass, water, 0)
+        self.assertGreater(threat, walled)
 
 
 if __name__ == "__main__":
