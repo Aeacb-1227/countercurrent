@@ -1,5 +1,8 @@
 # Current plan and document authority
 
+The owner's live to-do list is [TODO_FOR_AGENTS.md](TODO_FOR_AGENTS.md). A newer
+owner instruction there overrides this plan.
+
 Reviewed November 5, 2026 against main `0ea1dfe1feccfba3a317885cc5921fedb7f8fa7e`
 (tree `7aa663c655a4403a2111c7046bc054d7c293592a`), the implementation in
 [PR #122](https://github.com/Aeacb-1227/countercurrent/pull/122), live open issues

@@ -1,5 +1,8 @@
 # Countercurrent
 
+Agents: read [docs/TODO_FOR_AGENTS.md](docs/TODO_FOR_AGENTS.md) before picking
+a task. It is the owner's current to-do list.
+
 Start development from [the current plan](docs/CURRENT_PLAN.md). The
 [objective-data handoff](docs/OBJECTIVE_DATA_COMPLETION_HANDOFF.md) defines the
 historical coverage, acquisition, evidence and validation assignment; the primary
