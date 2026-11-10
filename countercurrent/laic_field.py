@@ -1,0 +1,240 @@
+"""Score LAIC teams against each other with the current team model.
+
+Search teams come from an exhaustive-search report. Web teams come from
+docs/laic_2026_web_teams.json. A team that includes a form-change species is
+listed and not given a number. The score is a model, not a ladder result.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from research_engine.battle_state_core import Move
+
+from .catalog import Catalog, battle_stats, load_reference_cpm
+from .cup_config import load_cup
+from .exhaustive_search import Loadout, _lookup_tables, _team_score
+from .iv_analysis import iv_options
+from .shield_duel import duel, make_fighter
+
+SCENARIOS = ((0, 0), (1, 1), (2, 2))
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def build_member(catalog, cpms, cup, species_id, fast_id, charged_ids, *, ivs=None, level=None):
+    pokemon = catalog.species[species_id]
+    if pokemon.get("formChange"):
+        raise ValueError(species_id + " changes form and is not scored here")
+    fast_pool = set(pokemon.get("fastMoves") or ())
+    charged_pool = set(pokemon.get("chargedMoves") or ())
+    if fast_id not in fast_pool or any(move not in charged_pool for move in charged_ids):
+        raise ValueError(species_id + " does not have that moveset in the Game Master")
+    if ivs is None or level is None:
+        summary = iv_options(pokemon, cpms, cp_cap=cup.cp_cap, max_level=cup.max_level, top_n=1)
+        stats = summary.top_stat_product
+        if stats is None:
+            raise ValueError(species_id + " does not fit under the CP cap")
+    else:
+        stats = battle_stats(pokemon, tuple(ivs), float(level), cpms)
+    fast = Move.from_gm(catalog.moves[fast_id])
+    charged = tuple(Move.from_gm(catalog.moves[move]) for move in charged_ids)
+    tags = set(pokemon.get("tags") or ())
+    fighter = make_fighter(
+        species_id, tuple(pokemon["types"]), stats.attack, stats.defense, stats.hp,
+        "shadow" in tags, fast, charged,
+    )
+    charged_key = "/".join(charged_ids)
+    return Loadout(
+        loadout_id=f"{species_id}|{fast_id}|{charged_key}|{stats.level}|{stats.ivs}",
+        species_id=species_id,
+        dex=int(pokemon["dex"]),
+        name=pokemon.get("speciesName") or species_id,
+        fast=fast_id,
+        charged=tuple(charged_ids),
+        elite=tuple(move for move in (fast_id, *charged_ids) if move in set(pokemon.get("eliteMoves") or ())),
+        legacy=tuple(move for move in (fast_id, *charged_ids) if move in set(pokemon.get("legacyMoves") or ())),
+        shadow="shadow" in tags,
+        purified="purified" in tags,
+        level=stats.level,
+        ivs=tuple(stats.ivs),
+        cp=stats.cp,
+        turns_to_first_charge=fighter.turns_to_first_charge,
+        fighter=fighter,
+    )
+
+
+def load_web_teams(catalog, cpms, cup, path: Path) -> tuple[list[dict], list[dict]]:
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    ready, skipped = [], []
+    for team in payload["teams"]:
+        if team.get("skip_reason"):
+            skipped.append({"id": team["id"], "reason": team["skip_reason"], "members": team["members"]})
+            continue
+        try:
+            members = tuple(
+                build_member(catalog, cpms, cup, row["species_id"], row["fast"], row["charged"])
+                for row in team["members"]
+            )
+        except ValueError as exc:
+            skipped.append({"id": team["id"], "reason": str(exc), "members": team["members"]})
+            continue
+        ready.append({
+            "id": team["id"],
+            "origin": "web",
+            "source_rank": team.get("source_rank"),
+            "members": members,
+        })
+    return ready, skipped
+
+
+def load_search_teams(catalog, cpms, cup, report_path: Path, limit: int = 15) -> list[dict]:
+    report = json.loads(Path(report_path).read_text(encoding="utf-8"))
+    rows = []
+    for kind, key in (("search_best", "best_teams"), ("search_surprise", "surprise_teams")):
+        for index, team in enumerate(report.get(key) or [], start=1):
+            if len(rows) >= limit and kind == "search_best":
+                break
+            members = []
+            try:
+                for member in team["order"]:
+                    members.append(build_member(
+                        catalog, cpms, cup, member["species_id"], member["fast_move"],
+                        member["charged_moves"], ivs=member["ivs"], level=member["level"],
+                    ))
+            except ValueError:
+                continue
+            rows.append({
+                "id": f"{kind}-{index}",
+                "origin": kind,
+                "search_score": team.get("score"),
+                "members": tuple(members),
+            })
+    # Distinct dex trios, best search score first, cap at limit.
+    best = {}
+    for team in rows:
+        key = tuple(sorted(member.dex for member in team["members"]))
+        current = best.get(key)
+        if current is None or (team.get("search_score") or 0) > (current.get("search_score") or 0):
+            best[key] = team
+    ordered = sorted(best.values(), key=lambda team: -(team.get("search_score") or 0))
+    return ordered[:limit]
+
+
+def _duel_table(teams, scenarios):
+    members = []
+    seen = set()
+    for team in teams:
+        for member in team["members"]:
+            if member.loadout_id not in seen:
+                seen.add(member.loadout_id)
+                members.append(member)
+    table = {}
+    for attacker in members:
+        for defender in members:
+            for scenario in scenarios:
+                result = duel(attacker.fighter, defender.fighter, scenario[0], scenario[1])
+                table[(attacker.loadout_id, defender.loadout_id, scenario)] = result
+    return table, members
+
+
+def _as_keyed(member: Loadout) -> Loadout:
+    from dataclasses import replace
+    return replace(member, species_id=member.loadout_id)
+
+
+def score_field(teams, model, scenarios=SCENARIOS) -> list[dict]:
+    table, _members = _duel_table(teams, scenarios)
+    # Team scoring looks opponents up by species_id. The loadout id is unique
+    # when the same species appears with different moves.
+    ranked = []
+    for team in teams:
+        keyed_opponents = tuple(
+            _as_keyed(member)
+            for other in teams if other["id"] != team["id"]
+            for member in other["members"]
+        )
+        mean_of, focus_of = _lookup_tables(team["members"], keyed_opponents, table, scenarios)
+        total = 0.0
+        per_opponent = []
+        groups = [other for other in teams if other["id"] != team["id"]]
+        for other in groups:
+            foes = tuple(_as_keyed(member) for member in other["members"])
+            score, _detail = _team_score(team["members"], foes, mean_of, focus_of, model)
+            total += score
+            per_opponent.append({"id": other["id"], "origin": other["origin"], "score": score})
+        ranked.append({
+            "id": team["id"],
+            "origin": team["origin"],
+            "search_score": team.get("search_score"),
+            "source_rank": team.get("source_rank"),
+            "field_score": total / len(groups) if groups else 0.0,
+            "against": per_opponent,
+            "members": [member.public() for member in team["members"]],
+        })
+    ranked.sort(key=lambda row: -row["field_score"])
+    return ranked
+
+
+def describe_member(catalog, member: dict) -> dict:
+    pokemon = catalog.species[member["species_id"]]
+    types = [typing for typing in pokemon.get("types") or () if typing != "none"]
+    move_types = {"fast": catalog.moves[member["fast_move"]]["type"]}
+    charged = []
+    for move_id in member["charged_moves"]:
+        charged.append({"id": move_id, "type": catalog.moves[move_id]["type"]})
+    return {
+        "name": member["name"],
+        "species_id": member["species_id"],
+        "types": types,
+        "fast_move": member["fast_move"],
+        "fast_type": move_types["fast"],
+        "charged": charged,
+        "level": member["level"],
+        "ivs": member["ivs"],
+        "cp": member["cp"],
+    }
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="LAIC field round robin")
+    parser.add_argument("--report", required=True)
+    parser.add_argument("--web", default=str(ROOT / "docs" / "laic_2026_web_teams.json"))
+    parser.add_argument("--cup", default=str(ROOT / "data" / "cups" / "2026-go-laic.json"))
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--limit", type=int, default=15)
+    args = parser.parse_args(argv)
+    cup = load_cup(args.cup)
+    catalog = Catalog.pinned()
+    cpms = load_reference_cpm()
+    search = load_search_teams(catalog, cpms, cup, Path(args.report), args.limit)
+    web, skipped = load_web_teams(catalog, cpms, cup, Path(args.web))
+    field = search + web
+    ranked = score_field(field, cup.team_model)
+    for row in ranked:
+        row["described"] = [describe_member(catalog, member) for member in row["members"]]
+        row["beats_web"] = [
+            item["id"] for item in row["against"]
+            if item["origin"] == "web" and _beats(ranked, row["id"], item["id"])
+        ]
+    payload = {
+        "modeled": True,
+        "shield_scenarios": [list(pair) for pair in SCENARIOS],
+        "skipped_web_teams": skipped,
+        "ranked": ranked,
+    }
+    Path(args.output).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    print(f"ranked {len(ranked)} teams, skipped {len(skipped)}")
+    return 0
+
+
+def _beats(ranked, left_id, right_id) -> bool:
+    left = next(row for row in ranked if row["id"] == left_id)
+    right = next(row for row in ranked if row["id"] == right_id)
+    left_vs = next(item["score"] for item in left["against"] if item["id"] == right_id)
+    right_vs = next(item["score"] for item in right["against"] if item["id"] == left_id)
+    return left_vs > right_vs
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

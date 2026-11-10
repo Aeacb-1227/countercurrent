@@ -1,0 +1,156 @@
+{
+  "retrieved": "2026-11-10",
+  "cup": "2026 GO LAIC Cup",
+  "window": "2026-11-10 16:00 America/New_York through 2026-11-24, first GBL week through 2026-11-17 16:00 America/New_York per Leek Duck",
+  "notes": [
+    "The cup had not opened at retrieval time (about 07:30 America/New_York on 2026-11-10). No GO Battle Log or BattleFlow LAIC usage table was found.",
+    "PvPoke has no data/rankings/laic2026 file (HTTP 404). https://pvpoke.com/rankings/laic2027/1500/overall/ is a different cup and was not used.",
+    "Pogokit lists species, not complete teams, and says its scores still come from a mega-inclusive sim. Those rows were not turned into teams."
+  ],
+  "sources_checked": [
+    {
+      "name": "Leek Duck",
+      "url": "https://leekduck.com/events/gbl-twilight-trails_great-league_ultra-league-mega-edition_2026-go-laic-cup/",
+      "date": "2026-11-10",
+      "credibility": "rules_only",
+      "what": "CP cap, type bans, category bans, named bans. No teams."
+    },
+    {
+      "name": "PvPoke LAIC 2026 rankings file",
+      "url": "https://pvpoke.com/data/rankings/laic2026/overall/rankings-1500.json",
+      "date": "2026-11-10",
+      "credibility": "absent",
+      "what": "HTTP 404. No 2026 LAIC ranking file to quote."
+    },
+    {
+      "name": "GO Battle Log guide",
+      "url": "https://gobattlelog.com/guide",
+      "date": "2026-11-10",
+      "credibility": "no_laic_sample",
+      "what": "The site can filter by cup, but no LAIC usage numbers were published in a page this run could read. The cup window had not started."
+    },
+    {
+      "name": "BattleFlow calendar",
+      "url": "https://battleflow.app/gbl-calendar/",
+      "date": "2026-11-10",
+      "credibility": "rules_label_only",
+      "what": "Lists the week as 2027 GO LAIC and does not publish teams or usage."
+    },
+    {
+      "name": "DoctorPokeGoGo LAIC teams",
+      "url": "https://doctorpokegogo.com/en/pvp-recommended-parties-cup-la/",
+      "date": "2026-11-06",
+      "retrieved": "2026-11-10",
+      "credibility": "site_simulator_not_observed_play",
+      "what": "Ten complete teams from that site's 1v1 simulator. The page says 3v3 was not run and the order is how few of their top-20 each team cannot answer, not a strength ranking. Rules cited as the official list as of 2026-11-06."
+    },
+    {
+      "name": "DoctorPokeGoGo LAIC species ranking",
+      "url": "https://doctorpokegogo.com/en/pvp-cup-la-ranking/",
+      "date": "2026-11-06",
+      "retrieved": "2026-11-10",
+      "credibility": "site_simulator_species_only",
+      "what": "Species and recommended moves from their 1v1 sims. Not used as extra teams, so this project does not invent lineups from a species list."
+    },
+    {
+      "name": "Pogokit LAIC ranker",
+      "url": "https://pogokit.com/pvp-ranker/laic-cup/",
+      "date": "2026-11-08",
+      "credibility": "secondary_species_list_mega_scores",
+      "what": "Species list updated 2026-11-08. The page says the scores were computed with Mega Evolution still in the field, then Megas were removed from the display. Not used as teams."
+    }
+  ],
+  "teams": [
+    {
+      "id": "doctor-1",
+      "source_rank": 1,
+      "members": [
+        {"species_id": "jumpluff", "fast": "FAIRY_WIND", "charged": ["ENERGY_BALL", "ACROBATICS"]},
+        {"species_id": "lunatone", "fast": "PSYWAVE", "charged": ["WEATHER_BALL_ICE", "ROCK_SLIDE"]},
+        {"species_id": "aurorus", "fast": "POWDER_SNOW", "charged": ["WEATHER_BALL_ICE", "METEOR_BEAM"]}
+      ]
+    },
+    {
+      "id": "doctor-2",
+      "source_rank": 2,
+      "members": [
+        {"species_id": "abomasnow", "fast": "POWDER_SNOW", "charged": ["WEATHER_BALL_ICE", "ENERGY_BALL"]},
+        {"species_id": "grumpig", "fast": "PSYWAVE", "charged": ["SHADOW_BALL", "DYNAMIC_PUNCH"]},
+        {"species_id": "lapras", "fast": "PSYWAVE", "charged": ["SPARKLING_ARIA", "ICE_BEAM"]}
+      ]
+    },
+    {
+      "id": "doctor-3",
+      "source_rank": 3,
+      "members": [
+        {"species_id": "shelgon", "fast": "DRAGON_BREATH", "charged": ["TWISTER", "DRAGON_PULSE"]},
+        {"species_id": "lunatone", "fast": "PSYWAVE", "charged": ["WEATHER_BALL_ICE", "ROCK_SLIDE"]},
+        {"species_id": "goodra", "fast": "DRAGON_BREATH", "charged": ["AQUA_TAIL", "DRACO_METEOR"]}
+      ]
+    },
+    {
+      "id": "doctor-4",
+      "source_rank": 4,
+      "members": [
+        {"species_id": "mantine", "fast": "WING_ATTACK", "charged": ["TWISTER", "ICE_BEAM"]},
+        {"species_id": "castform_snowy", "fast": "POWDER_SNOW", "charged": ["WEATHER_BALL_ICE", "ICE_BEAM"], "page_name": "Castform Snowy"},
+        {"species_id": "grumpig", "fast": "PSYWAVE", "charged": ["SHADOW_BALL", "DYNAMIC_PUNCH"]}
+      ]
+    },
+    {
+      "id": "doctor-5",
+      "source_rank": 5,
+      "skip_reason": "Cramorant changes form. The ordinary duel does not score it.",
+      "members": [
+        {"species_id": "dusknoir", "fast": "ASTONISH", "charged": ["SHADOW_PUNCH", "DYNAMIC_PUNCH"]},
+        {"species_id": "cramorant", "fast": "PECK", "charged": ["FLY", "DIVE"]},
+        {"species_id": "hypno", "fast": "CONFUSION", "charged": ["PSYSHOCK", "SHADOW_BALL"]}
+      ]
+    },
+    {
+      "id": "doctor-6",
+      "source_rank": 6,
+      "members": [
+        {"species_id": "arctibax", "fast": "DRAGON_BREATH", "charged": ["AVALANCHE", "ICY_WIND"]},
+        {"species_id": "gligar", "fast": "FURY_CUTTER", "charged": ["NIGHT_SLASH", "AERIAL_ACE"]},
+        {"species_id": "aurorus", "fast": "POWDER_SNOW", "charged": ["WEATHER_BALL_ICE", "METEOR_BEAM"]}
+      ]
+    },
+    {
+      "id": "doctor-7",
+      "source_rank": 7,
+      "members": [
+        {"species_id": "swalot", "fast": "INFESTATION", "charged": ["SLUDGE", "ICE_BEAM"]},
+        {"species_id": "dusknoir", "fast": "ASTONISH", "charged": ["SHADOW_PUNCH", "DYNAMIC_PUNCH"]},
+        {"species_id": "hypno", "fast": "CONFUSION", "charged": ["PSYSHOCK", "SHADOW_BALL"]}
+      ]
+    },
+    {
+      "id": "doctor-8",
+      "source_rank": 8,
+      "members": [
+        {"species_id": "castform_snowy", "fast": "POWDER_SNOW", "charged": ["WEATHER_BALL_ICE", "ICE_BEAM"], "page_name": "Castform Snowy"},
+        {"species_id": "dragonair", "fast": "DRAGON_BREATH", "charged": ["AQUA_TAIL", "DRAGON_PULSE"]},
+        {"species_id": "goodra", "fast": "DRAGON_BREATH", "charged": ["AQUA_TAIL", "DRACO_METEOR"]}
+      ]
+    },
+    {
+      "id": "doctor-9",
+      "source_rank": 9,
+      "members": [
+        {"species_id": "abomasnow", "fast": "POWDER_SNOW", "charged": ["WEATHER_BALL_ICE", "ENERGY_BALL"]},
+        {"species_id": "dragalge", "fast": "DRAGON_TAIL", "charged": ["AQUA_TAIL", "OUTRAGE"]},
+        {"species_id": "lapras", "fast": "PSYWAVE", "charged": ["SPARKLING_ARIA", "ICE_BEAM"]}
+      ]
+    },
+    {
+      "id": "doctor-10",
+      "source_rank": 10,
+      "members": [
+        {"species_id": "jumpluff", "fast": "FAIRY_WIND", "charged": ["ENERGY_BALL", "ACROBATICS"]},
+        {"species_id": "arctibax", "fast": "DRAGON_BREATH", "charged": ["AVALANCHE", "ICY_WIND"]},
+        {"species_id": "toxapex", "fast": "BITE", "charged": ["BRINE", "GUNK_SHOT"]}
+      ]
+    }
+  ]
+}
