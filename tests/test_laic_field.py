@@ -8,7 +8,7 @@ from research_engine.battle_state_core import Move
 from countercurrent.catalog import Catalog, load_reference_cpm
 from countercurrent.cup_config import load_cup
 from countercurrent.laic_field import (
-    damage_share, load_search_teams, load_web_teams, ranking_score,
+    damage_share, load_search_teams, load_web_teams, ranking_score, render_prediction,
 )
 from countercurrent.shield_duel import make_fighter
 
@@ -96,6 +96,45 @@ class LaicWebTeamTests(unittest.TestCase):
             )
         origins = {row["origin"] for row in loaded}
         self.assertEqual(origins, {"search_best", "search_surprise"})
+
+    def test_prediction_text_shows_comeback_and_drops_a_dead_end_surprise(self):
+        def row(team_id, origin, ranking, share, holds):
+            return {
+                "id": team_id,
+                "origin": origin,
+                "ranking_score": ranking,
+                "field_score": ranking - 10,
+                "synergy": 0.8,
+                "comeback_worst_share": share,
+                "holds_up": holds,
+                "beats_web": ["doctor-1"],
+                "comeback_members": [{
+                    "name": "Jumpluff",
+                    "worst_damage_share": share,
+                    "worst_against": "aurorus",
+                    "worst_shields": 2,
+                }],
+                "described": [{
+                    "name": "Jumpluff",
+                    "types": ["grass", "flying"],
+                    "fast_name": "Fairy Wind",
+                    "fast_type": "fairy",
+                    "charged": [{"id": "ENERGY_BALL", "name": "Energy Ball", "type": "grass"}],
+                }],
+            }
+        text = render_prediction({
+            "ranked": [
+                row("search_best-1", "search_best", 700, 0.55, True),
+                row("search_surprise-1", "search_surprise", 640, 0.05, False),
+            ],
+            "skipped_web_teams": [{"id": "doctor-5", "reason": "form change"}],
+            "sources": [],
+            "notes": ["No usage sample."],
+        })
+        self.assertIn("ranking 700.0, comeback 55%", text)
+        self.assertIn("Comeback worst share 0.55", text)
+        self.assertIn("No surprise moveset cleared the hold-up bar", text)
+        self.assertNotIn("search_surprise-1", text.split("## Top 3 surprise")[1])
 
 
 if __name__ == "__main__":

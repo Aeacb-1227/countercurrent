@@ -193,20 +193,23 @@ def load_search_teams(catalog, cpms, cup, report_path: Path, limit: int = 15) ->
         for index, team in enumerate(report.get(key) or [], start=1):
             if cap is not None and index > cap:
                 break
-            members = []
             try:
-                for member in team["order"]:
-                    members.append(build_member(
+                members = tuple(
+                    build_member(
                         catalog, cpms, cup, member["species_id"], member["fast_move"],
                         member["charged_moves"], ivs=member["ivs"], level=member["level"],
-                    ))
+                    )
+                    for member in team["order"]
+                )
             except ValueError:
+                continue
+            if len(members) < 3:
                 continue
             rows.append({
                 "id": f"{kind}-{index}",
                 "origin": kind,
                 "search_score": team.get("score"),
-                "members": tuple(members),
+                "members": members,
             })
     # Same species and same moves collapse to the higher search score.
     # A surprise moveset on the same Pokédex trio stays, so the off-meta
@@ -307,21 +310,144 @@ def score_field(teams, model, scenarios=SCENARIOS) -> list[dict]:
 def describe_member(catalog, member: dict) -> dict:
     pokemon = catalog.species[member["species_id"]]
     types = [typing for typing in pokemon.get("types") or () if typing != "none"]
-    move_types = {"fast": catalog.moves[member["fast_move"]]["type"]}
+    fast = catalog.moves[member["fast_move"]]
     charged = []
     for move_id in member["charged_moves"]:
-        charged.append({"id": move_id, "type": catalog.moves[move_id]["type"]})
+        move = catalog.moves[move_id]
+        charged.append({
+            "id": move_id,
+            "name": move.get("name") or move_id,
+            "type": move["type"],
+        })
     return {
         "name": member["name"],
         "species_id": member["species_id"],
         "types": types,
         "fast_move": member["fast_move"],
-        "fast_type": move_types["fast"],
+        "fast_name": fast.get("name") or member["fast_move"],
+        "fast_type": fast["type"],
         "charged": charged,
         "level": member["level"],
         "ivs": member["ivs"],
         "cp": member["cp"],
     }
+
+
+def _pct(share: float) -> str:
+    return f"{100.0 * share:.0f}%"
+
+
+def _member_line(described: dict) -> str:
+    types = "/".join(name.capitalize() for name in described["types"])
+    charged = ", ".join(
+        f"{move['name']} ({move['type'].capitalize()})" for move in described["charged"]
+    )
+    fast = f"{described['fast_name']} ({described['fast_type'].capitalize()})"
+    return f"{described['name']} ({types}) — {fast} / {charged}"
+
+
+def _worst_line(row: dict) -> str:
+    members = row.get("comeback_members") or []
+    if not members:
+        return "No closer was available to measure."
+    worst = min(members, key=lambda item: item["worst_damage_share"])
+    shields = worst.get("worst_shields")
+    against = worst.get("worst_against") or "unknown"
+    shield_text = "unknown shields" if shields is None else f"{shields} shields each"
+    return (
+        f"Worst case: {worst['name']} removes {_pct(worst['worst_damage_share'])} "
+        f"from {against} at {shield_text}."
+    )
+
+
+def render_prediction(payload: dict) -> str:
+    """Plain-English shortlist. Numbers come from the field JSON, not from memory."""
+    ranked = payload["ranked"]
+    overall = ranked[:3]
+    surprise = [
+        row for row in ranked
+        if row["origin"] == "search_surprise" and row.get("holds_up")
+    ][:3]
+    lines = [
+        "# 2026 GO LAIC Cup — what to bring",
+        "",
+        "This is a model of the field we could actually name. It is not a ladder",
+        "win rate, and the cup had no public usage sample when this was written.",
+        "The ranking rules are in [LAIC_2026_RANKING_METHODS.md](LAIC_2026_RANKING_METHODS.md).",
+        "",
+        "Comeback is the worst damage share any teammate can deal to a likely",
+        "closer, across 0, 1, and 2 shields. It sits next to the ranking score.",
+        "A published team uses the last Pokémon on the page as its closer, because",
+        "those pages did not name one.",
+        "",
+        "## Top 3 overall",
+        "",
+    ]
+    lines.extend(_team_blocks(overall, ranked))
+    lines.extend(["## Top 3 surprise movesets that still hold up", ""])
+    if surprise:
+        lines.extend(_team_blocks(surprise, ranked))
+    else:
+        lines.append("No surprise moveset cleared the hold-up bar on this field.")
+        lines.append("")
+    lines.extend(["## What to build", ""])
+    if not overall:
+        lines.append("No team was ranked.")
+        lines.append("")
+    for index, row in enumerate(overall, start=1):
+        names = " / ".join(member["name"] for member in row["described"])
+        lines.append(f"{index}. {names}")
+    lines.append("")
+    skipped = payload.get("skipped_web_teams") or []
+    if skipped:
+        lines.append("## Published teams left out")
+        lines.append("")
+        for row in skipped:
+            lines.append(f"- {row['id']}: {row['reason']}")
+        lines.append("")
+    lines.extend(["## Sources", ""])
+    for source in payload.get("sources") or []:
+        date = source.get("date") or source.get("retrieved") or ""
+        lines.append(
+            f"- {source['name']} ({source.get('credibility', 'unrated')}, {date}): "
+            f"{source.get('what', '')} {source.get('url', '')}"
+        )
+    lines.append("")
+    notes = payload.get("notes") or []
+    if notes:
+        lines.append("## Limits")
+        lines.append("")
+        for note in notes:
+            lines.append(f"- {note}")
+        lines.append("")
+    return "\n".join(lines)
+
+
+def _team_blocks(rows: list[dict], ranked: list[dict]) -> list[str]:
+    lines = []
+    for index, row in enumerate(rows, start=1):
+        gap = ""
+        position = next(i for i, item in enumerate(ranked) if item["id"] == row["id"])
+        if position + 1 < len(ranked):
+            delta = row["ranking_score"] - ranked[position + 1]["ranking_score"]
+            gap = f" Gap to the next ranked team: {delta:.1f}."
+        web = ", ".join(row.get("beats_web") or []) or "none of the published teams in this field"
+        lines.append(
+            f"### {index}. {row['id']} — ranking {row['ranking_score']:.1f}, "
+            f"comeback {_pct(row['comeback_worst_share'])}"
+        )
+        lines.append("")
+        lines.append(
+            f"Field score {row['field_score']:.1f}. Synergy {row['synergy']:.2f}. "
+            f"Comeback worst share {row['comeback_worst_share']:.2f}.{gap}"
+        )
+        lines.append(_worst_line(row))
+        lines.append(f"Beats these published teams on the team model: {web}.")
+        lines.append("")
+        for member in row["described"]:
+            lines.append(f"- {_member_line(member)}")
+        lines.append("")
+    return lines
 
 
 def main(argv=None) -> int:
@@ -330,13 +456,16 @@ def main(argv=None) -> int:
     parser.add_argument("--web", default=str(ROOT / "docs" / "laic_2026_web_teams.json"))
     parser.add_argument("--cup", default=str(ROOT / "data" / "cups" / "2026-go-laic.json"))
     parser.add_argument("--output", required=True)
+    parser.add_argument("--markdown", default="")
     parser.add_argument("--limit", type=int, default=15)
     args = parser.parse_args(argv)
     cup = load_cup(args.cup)
     catalog = Catalog.pinned()
     cpms = load_reference_cpm()
     search = load_search_teams(catalog, cpms, cup, Path(args.report), args.limit)
-    web, skipped = load_web_teams(catalog, cpms, cup, Path(args.web))
+    web_path = Path(args.web)
+    web, skipped = load_web_teams(catalog, cpms, cup, web_path)
+    web_payload = json.loads(web_path.read_text(encoding="utf-8"))
     field = search + web
     ranked = score_field(field, cup.team_model)
     for row in ranked:
@@ -349,9 +478,14 @@ def main(argv=None) -> int:
         "modeled": True,
         "shield_scenarios": [list(pair) for pair in SCENARIOS],
         "skipped_web_teams": skipped,
+        "sources": web_payload.get("sources_checked") or [],
+        "notes": web_payload.get("notes") or [],
+        "window": web_payload.get("window"),
         "ranked": ranked,
     }
     Path(args.output).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    if args.markdown:
+        Path(args.markdown).write_text(render_prediction(payload), encoding="utf-8")
     print(f"ranked {len(ranked)} teams, skipped {len(skipped)}")
     return 0
 
