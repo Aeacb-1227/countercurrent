@@ -149,6 +149,69 @@ class DuelResult:
     cmp_ties: int = 0
     charged_throws_a: tuple[str, ...] = ()
     charged_throws_b: tuple[str, ...] = ()
+    energy_a: int = 0
+    energy_b: int = 0
+    shields_left_a: int = 0
+    shields_left_b: int = 0
+    stages_a: tuple[float, float] = (0.0, 0.0)
+    stages_b: tuple[float, float] = (0.0, 0.0)
+
+
+def fight_three(order_a, order_b, shields_a: int, shields_b: int, *, policy: str = "bank",
+                turn_cap: int = TURN_CAP) -> dict:
+    """Sequential 3v3. Shared shields carry. A survivor keeps HP, energy, and stages.
+
+    The next Pokémon enters at full HP, empty energy, and zero stages. This is
+    the bank-policy duel repeated until a team is out. It is not the full
+    switch-clock team battle.
+    """
+    if len(order_a) != 3 or len(order_b) != 3:
+        raise ValueError("each side needs three fighters")
+    state_a = [{"hp": mon.hp, "energy": 0, "stages": (0.0, 0.0)} for mon in order_a]
+    state_b = [{"hp": mon.hp, "energy": 0, "stages": (0.0, 0.0)} for mon in order_b]
+    ia = ib = 0
+    left_a, left_b = shields_a, shields_b
+    pairings = 0
+    while ia < 3 and ib < 3 and pairings < 6:
+        result = duel(
+            order_a[ia], order_b[ib], left_a, left_b, turn_cap=turn_cap, policy=policy,
+            start_hp_a=state_a[ia]["hp"], start_hp_b=state_b[ib]["hp"],
+            start_energy_a=state_a[ia]["energy"], start_energy_b=state_b[ib]["energy"],
+            start_stages_a=state_a[ia]["stages"], start_stages_b=state_b[ib]["stages"],
+        )
+        state_a[ia] = {"hp": result.hp_a, "energy": result.energy_a, "stages": result.stages_a}
+        state_b[ib] = {"hp": result.hp_b, "energy": result.energy_b, "stages": result.stages_b}
+        left_a, left_b = result.shields_left_a, result.shields_left_b
+        pairings += 1
+        if result.hp_a > 0 and result.hp_b > 0:
+            break
+        if result.hp_a <= 0:
+            ia += 1
+        if result.hp_b <= 0:
+            ib += 1
+    our_max = sum(mon.hp for mon in order_a)
+    opp_max = sum(mon.hp for mon in order_b)
+    our_hp = sum(max(0, row["hp"]) for row in state_a)
+    opp_hp = sum(max(0, row["hp"]) for row in state_b)
+    our_alive = sum(row["hp"] > 0 for row in state_a)
+    opp_alive = sum(row["hp"] > 0 for row in state_b)
+    if our_alive > 0 and opp_alive == 0:
+        rating = 500.0 + 500.0 * (our_hp / our_max)
+        won = True
+    elif opp_alive > 0 and our_alive == 0:
+        rating = 500.0 - 500.0 * (opp_hp / opp_max)
+        won = False
+    else:
+        rating = 500.0 + 250.0 * ((our_hp / our_max) - (opp_hp / opp_max))
+        won = our_hp / our_max > opp_hp / opp_max
+    return {
+        "rating": rating,
+        "won": won,
+        "lead_fainted": state_a[0]["hp"] <= 0,
+        "comeback": state_a[0]["hp"] <= 0 and won,
+        "our_alive": our_alive,
+        "opp_alive": opp_alive,
+    }
 
 
 def battle_rating(hp_a: int, max_a: int, hp_b: int, max_b: int, winner: str | None) -> float:
@@ -361,11 +424,18 @@ def _apply_stages(move, atk_stage, def_stage, opp_atk, opp_def, model: str):
 
 
 def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
-         turn_cap: int = TURN_CAP, policy: str = "greedy") -> DuelResult:
+         turn_cap: int = TURN_CAP, policy: str = "greedy",
+         start_hp_a: int | None = None, start_hp_b: int | None = None,
+         start_energy_a: int = 0, start_energy_b: int = 0,
+         start_stages_a: tuple[float, float] = (0.0, 0.0),
+         start_stages_b: tuple[float, float] = (0.0, 0.0)) -> DuelResult:
     """Fight until one side faints. State is local; the fighters are not changed."""
-    hp_a, hp_b = a.hp, b.hp
-    en_a = en_b = 0
-    st_a = st_b = (0, 0)  # attack stage, defense stage
+    hp_a = a.hp if start_hp_a is None else int(start_hp_a)
+    hp_b = b.hp if start_hp_b is None else int(start_hp_b)
+    en_a = int(start_energy_a)
+    en_b = int(start_energy_b)
+    st_a = (float(start_stages_a[0]), float(start_stages_a[1]))
+    st_b = (float(start_stages_b[0]), float(start_stages_b[1]))
     pending_a = pending_b = 0
     busy_a = busy_b = 0
     shields = [shields_a, shields_b]
@@ -497,4 +567,5 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
     return DuelResult(
         winner, battle_rating(hp_a, a.hp, hp_b, b.hp, winner), turns,
         hp_a, hp_b, reason, effect_model, cmp_ties, tuple(throws_a), tuple(throws_b),
+        en_a, en_b, shields[0], shields[1], st_a, st_b,
     )

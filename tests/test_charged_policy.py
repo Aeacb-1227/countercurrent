@@ -3,7 +3,7 @@ import unittest
 from research_engine.battle_state_core import Move
 
 from countercurrent.classification_build import charged_move_roles
-from countercurrent.shield_duel import choose_charged, duel, make_fighter
+from countercurrent.shield_duel import choose_charged, duel, fight_three, make_fighter
 
 
 def _ice_pair():
@@ -119,6 +119,21 @@ class BankPolicyTests(unittest.TestCase):
         greedy = duel(actor, tank, 0, 0, policy="greedy", turn_cap=80)
         self.assertIn("CRUNCH", banked.charged_throws_a)
         self.assertNotIn("CRUNCH", greedy.charged_throws_a)
+
+    def test_a_three_pokemon_battle_carries_the_shields_forward(self):
+        fast = Move("F", "normal", 8, energy_gain=8, turns=1)
+        charge = Move("C", "normal", 80, energy_cost=40)
+        our = [
+            make_fighter(f"a{i}", ("normal",), 150, 80, 40, False, fast, (charge,))
+            for i in range(3)
+        ]
+        theirs = [
+            make_fighter(f"b{i}", ("normal",), 90, 70, 30, False, fast, (charge,))
+            for i in range(3)
+        ]
+        result = fight_three(our, theirs, 1, 0, policy="greedy", turn_cap=40)
+        self.assertTrue(result["won"])
+        self.assertGreater(result["rating"], 500)
 
 
 if __name__ == "__main__":
