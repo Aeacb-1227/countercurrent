@@ -155,6 +155,8 @@ class DuelResult:
     shields_left_b: int = 0
     stages_a: tuple[float, float] = (0.0, 0.0)
     stages_b: tuple[float, float] = (0.0, 0.0)
+    form_a: str = ""
+    form_b: str = ""
 
 
 def fight_three(order_a, order_b, shields_a: int, shields_b: int, *, policy: str = "bank",
@@ -167,8 +169,8 @@ def fight_three(order_a, order_b, shields_a: int, shields_b: int, *, policy: str
     """
     if len(order_a) != 3 or len(order_b) != 3:
         raise ValueError("each side needs three fighters")
-    state_a = [{"hp": mon.hp, "energy": 0, "stages": (0.0, 0.0)} for mon in order_a]
-    state_b = [{"hp": mon.hp, "energy": 0, "stages": (0.0, 0.0)} for mon in order_b]
+    state_a = [{"hp": mon.hp, "energy": 0, "stages": (0.0, 0.0), "form": ""} for mon in order_a]
+    state_b = [{"hp": mon.hp, "energy": 0, "stages": (0.0, 0.0), "form": ""} for mon in order_b]
     ia = ib = 0
     left_a, left_b = shields_a, shields_b
     pairings = 0
@@ -178,9 +180,16 @@ def fight_three(order_a, order_b, shields_a: int, shields_b: int, *, policy: str
             start_hp_a=state_a[ia]["hp"], start_hp_b=state_b[ib]["hp"],
             start_energy_a=state_a[ia]["energy"], start_energy_b=state_b[ib]["energy"],
             start_stages_a=state_a[ia]["stages"], start_stages_b=state_b[ib]["stages"],
+            start_form_a=state_a[ia]["form"], start_form_b=state_b[ib]["form"],
         )
-        state_a[ia] = {"hp": result.hp_a, "energy": result.energy_a, "stages": result.stages_a}
-        state_b[ib] = {"hp": result.hp_b, "energy": result.energy_b, "stages": result.stages_b}
+        state_a[ia] = {
+            "hp": result.hp_a, "energy": result.energy_a, "stages": result.stages_a,
+            "form": result.form_a,
+        }
+        state_b[ib] = {
+            "hp": result.hp_b, "energy": result.energy_b, "stages": result.stages_b,
+            "form": result.form_b,
+        }
         left_a, left_b = result.shields_left_a, result.shields_left_b
         pairings += 1
         if result.hp_a > 0 and result.hp_b > 0:
@@ -428,7 +437,8 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
          start_hp_a: int | None = None, start_hp_b: int | None = None,
          start_energy_a: int = 0, start_energy_b: int = 0,
          start_stages_a: tuple[float, float] = (0.0, 0.0),
-         start_stages_b: tuple[float, float] = (0.0, 0.0)) -> DuelResult:
+         start_stages_b: tuple[float, float] = (0.0, 0.0),
+         start_form_a: str = "", start_form_b: str = "") -> DuelResult:
     """Fight until one side faints. State is local; the fighters are not changed."""
     hp_a = a.hp if start_hp_a is None else int(start_hp_a)
     hp_b = b.hp if start_hp_b is None else int(start_hp_b)
@@ -446,6 +456,16 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
     turns = 0
     throws_a: list[str] = []
     throws_b: list[str] = []
+    from research_engine.special_mechanics_state import CramorantHandler, CramorantState
+    gulp = CramorantHandler()
+
+    def _cram(species_id: str, form: str):
+        if species_id != "cramorant":
+            return None
+        return CramorantState(form or "base")
+
+    cram_a = _cram(a.species_id, start_form_a)
+    cram_b = _cram(b.species_id, start_form_b)
 
     def fast_damage(attacker, defender, def_stage_index):
         return hit_damage(
@@ -458,7 +478,7 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
 
     def throw(attacker, defender, energy, stages, opp_stages, shield_index, hp_defender, thrown,
               actor_hp, opp_energy):
-        nonlocal effect_model
+        nonlocal effect_model, hp_a, hp_b, cram_a, cram_b
         move = choose_charged(
             attacker, energy, stages[0], defender, hp_defender, opp_stages[1], shields[shield_index],
             policy=policy, actor_hp=actor_hp, opp_energy=opp_energy,
@@ -469,7 +489,8 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         thrown.append(move.move_id)
         energy = max(0, energy - move.energy)
         raw = _move_damage(attacker, move, stages[0], defender, opp_stages[1])
-        if should_shield(raw, hp_defender, shields[shield_index]):
+        shielded = should_shield(raw, hp_defender, shields[shield_index])
+        if shielded:
             damage = 1
             shields[shield_index] -= 1
         else:
@@ -478,6 +499,36 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         stages = (stages[0], stages[1])
         new_atk, new_def, new_opp_atk, new_opp_def, effect_model = _apply_stages(
             move, stages[0], stages[1], opp_stages[0], opp_stages[1], effect_model)
+        attacker_is_a = attacker is a
+        cram_defender = cram_b if attacker_is_a else cram_a
+        if cram_defender is not None:
+            cram_defender, missile = gulp.on_incoming_charged(
+                cram_defender, actual_shield_used=shielded, incoming_instant=False,
+                attacker_max_hp=attacker.hp,
+            )
+            if attacker_is_a:
+                cram_b = cram_defender
+            else:
+                cram_a = cram_defender
+            if missile is not None:
+                # The missile hits whoever threw at Cramorant, even if that
+                # charge already fainted Cramorant. Stages land on the thrower.
+                new_atk = _clamp(new_atk + missile.opponent_attack_delta)
+                new_def = _clamp(new_def + missile.opponent_defense_delta)
+                if attacker_is_a:
+                    hp_a = max(0, hp_a - missile.damage)
+                    throws_b.append(missile.move_id)
+                else:
+                    hp_b = max(0, hp_b - missile.damage)
+                    throws_a.append(missile.move_id)
+        cram_attacker = cram_a if attacker_is_a else cram_b
+        if cram_attacker is not None:
+            hp_now = hp_a if attacker_is_a else hp_b
+            cram_attacker = gulp.after_own_charged(cram_attacker, move.move_id, hp_now / attacker.hp)
+            if attacker_is_a:
+                cram_a = cram_attacker
+            else:
+                cram_b = cram_attacker
         return energy, (new_atk, new_def), (new_opp_atk, new_opp_def), hp_defender, move.turns
 
     while turns < turn_cap and hp_a > 0 and hp_b > 0:
@@ -568,4 +619,6 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         winner, battle_rating(hp_a, a.hp, hp_b, b.hp, winner), turns,
         hp_a, hp_b, reason, effect_model, cmp_ties, tuple(throws_a), tuple(throws_b),
         en_a, en_b, shields[0], shields[1], st_a, st_b,
+        "" if cram_a is None else cram_a.form,
+        "" if cram_b is None else cram_b.form,
     )

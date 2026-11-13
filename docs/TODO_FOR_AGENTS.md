@@ -244,37 +244,26 @@ nuke by a stated margin. Test a one-point gap and expect the nuke to stay.
 This is the existing item "Wire Cramorant and Minior into the shield duel"
 below. Do not score them as ordinary Pokémon.
 
-### Wire Cramorant and Minior into the shield duel
+### Wire Minior's stat change into the shield duel
 
-**What.** The 2026-11-12 pin still has exactly two LAIC-legal form-change
-species: `cramorant` and `minior_core`. The exhaustive shield duel skips both
-(`form_change_not_scored_by_the_ordinary_duel`). Do not give either an
-ordinary score.
+**What.** Cramorant is now handled in `countercurrent/shield_duel.py` by
+calling `CramorantHandler`. Minior is not. `minior_core` becomes
+`minior_meteor` at battle start, and the shell breaks below half HP. Attack
+and defense change with the form. `Fighter` stores one attack and one defense,
+so a form flag without both stat lines would be a fake score. Do not score
+Minior until the duel can swap those stats. The exhaustive search still skips
+every `formChange` species, including Cramorant, so a search rerun is a
+separate step.
 
-Cramorant, from the Game Master: `formChange` type `set`, trigger
-`charged_move`, move ids `DIVE` and `SURF`, `alternativeFormId` `variable`,
-`resetOnSwitch` true. After Dive or Surf, HP still above half becomes
-`cramorant_gulping`; otherwise `cramorant_gorging`. The next opposing
-Charged Attack that is not shielded fires `GULP_MISSILE_ARROKUDA` (15% of
-the attacker's max HP, plus one, and −1 defense) or `GULP_MISSILE_PIKACHU`
-(same damage, −2 attack). Both missiles are instant and ignore faint. A
-shielded Charged Attack does not fire the missile. Switching Cramorant out
-returns it to base. The ordinary team battle already does this in
-`CramorantHandler` (`research_engine/special_mechanics_state.py`, called from
-`research_engine/ordinary_team_battle.py`). The shield duel and `fight_three`
-do not. The smallest next step is to call that handler from `shield_duel.throw`
-and add a test for high-HP Dive, low-HP Dive, a shielded incoming charge,
-and an unshielded incoming charge. Then the Froslass / Cramorant / Rillaboom
-team can be scored. Until then it stays skipped.
+**Why.** Scoring Minior as one static form ignores the shell. The LAIC cup
+still has this species legal and unscored.
 
-Minior, from the Game Master: `minior_core` switches to `minior_meteor` at
-battle start. `minior_meteor` switches back to core at half HP, with
-`animationTime` 5000. Stats differ by form. `MiniorHandler` exists in the
-same state file. The shield duel does not call it. Do not score Minior as a
-single static form.
+**Where.** `research_engine/special_mechanics_state.py` `MiniorHandler`, and
+`countercurrent/shield_duel.py`.
 
-**Why.** Scoring either species with the ordinary damage loop would invent a
-result the form change is there to prevent.
+**Done when.** A test starts Minior in meteor, drops it under half HP, and
+shows the core attack and defense on the next hit. The exhaustive skip can
+come off only after that test.
 
 ### Run exhaustive search for open Great League
 
