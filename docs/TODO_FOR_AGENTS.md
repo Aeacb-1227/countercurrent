@@ -15,23 +15,37 @@ of that order.
 
 ## Still to do
 
-### Plan the two unscored LAIC form-change species
+### Wire Cramorant and Minior into the shield duel
 
-**What.** The LAIC run left two species unscored because they change form:
-`cramorant` and `minior_core` (`form_change_not_scored_by_the_ordinary_duel`).
-Name any other form-change species the cup still excludes for the same reason,
-and write what a later sim has to handle. Do not give them a fake ordinary score.
+**What.** The 2026-11-12 pin still has exactly two LAIC-legal form-change
+species: `cramorant` and `minior_core`. The exhaustive shield duel skips both
+(`form_change_not_scored_by_the_ordinary_duel`). Do not give either an
+ordinary score.
 
-**Why.** Cramorant (Gulp Missile) and Minior (Meteor/Core) do not play like a
-normal fast-move duel. Scoring them as ordinary would be a wrong number.
+Cramorant, from the Game Master: `formChange` type `set`, trigger
+`charged_move`, move ids `DIVE` and `SURF`, `alternativeFormId` `variable`,
+`resetOnSwitch` true. After Dive or Surf, HP still above half becomes
+`cramorant_gulping`; otherwise `cramorant_gorging`. The next opposing
+Charged Attack that is not shielded fires `GULP_MISSILE_ARROKUDA` (15% of
+the attacker's max HP, plus one, and −1 defense) or `GULP_MISSILE_PIKACHU`
+(same damage, −2 attack). Both missiles are instant and ignore faint. A
+shielded Charged Attack does not fire the missile. Switching Cramorant out
+returns it to base. The ordinary team battle already does this in
+`CramorantHandler` (`research_engine/special_mechanics_state.py`, called from
+`research_engine/ordinary_team_battle.py`). The shield duel and `fight_three`
+do not. The smallest next step is to call that handler from `shield_duel.throw`
+and add a test for high-HP Dive, low-HP Dive, a shielded incoming charge,
+and an unshielded incoming charge. Then the Froslass / Cramorant / Rillaboom
+team can be scored. Until then it stays skipped.
 
-**Where.** `countercurrent/exhaustive_search.py` (the `formChange` skip) and
-`countercurrent/special_adapters.py`. The LAIC sample is in
-`docs/LAIC_2026_EXHAUSTIVE_TOP.md`.
+Minior, from the Game Master: `minior_core` switches to `minior_meteor` at
+battle start. `minior_meteor` switches back to core at half HP, with
+`animationTime` 5000. Stats differ by form. `MiniorHandler` exists in the
+same state file. The shield duel does not call it. Do not score Minior as a
+single static form.
 
-**Done when.** A short note lists `cramorant` and `minior_core`, the Game
-Master trigger for each, and the smallest next step that would score them
-without pretending the ordinary duel already does.
+**Why.** Scoring either species with the ordinary damage loop would invent a
+result the form change is there to prevent.
 
 ### Run exhaustive search for open Great League
 
