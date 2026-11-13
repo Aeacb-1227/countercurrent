@@ -20,27 +20,31 @@ of that order.
 These came from `docs/REVIEW_2026-11-13.md`. Each one still needs a fix.
 Do not drop a Low item. Details and reproductions are in that review.
 
-### R1. Do not finish a Fast Attack that just started on a charge turn
+### R1. Keep the charge-turn Fast Attack; test the KO cancel and the fresh pairing
 
-**Severity.** High. Verified.
+**Severity.** Low. Corrected from High. The landing itself matches David and
+PvPoke.
 
-**Where.** `countercurrent/shield_duel.py` around the block that sets
-`pending_b = b.fast_turns` and then resolves `pending == 1` in the same turn.
+**Where.** `countercurrent/shield_duel.py` charge-turn block, and the check
+that fast damage runs only while both HP values are above zero.
+`fight_three` starts each pairing with no Fast Attack in progress.
 
-**Fix.** Only tick a Fast Attack that was already pending. Add a test where a
-1-turn Fast Attack has not started, the opponent throws, and that Fast Attack
-deals no damage and gains no energy on that turn.
+**Fix.** Do not stop a 1-turn Fast Attack from landing on a charge turn. Add
+a test that a Charged Attack which KOs the other side grants no fast damage
+and no energy. Separately, decide whether the survivor of a faint should keep
+fast-move progress into the next pairing instead of starting from zero.
 
-### R2. Do not score unsent Pokémon as remaining HP in fight_three
+### R2. Document that a timeout uses whole-team HP, including Pokémon that never fought
 
-**Severity.** High. Verified.
+**Severity.** Low. Corrected from High. This matches David and PvPoke.
+Do not strip unsent HP.
 
 **Where.** `countercurrent/shield_duel.py` `fight_three`, the sums of every
-slot's HP after the loop.
+slot's HP. `docs/LAIC_2026_LEAD_ORDER_TONIGHT.md` does not say this.
 
-**Fix.** On a turn-cap ending where both sides still have a living Pokémon,
-ignore HP of Pokémon that never entered, or mark the battle incomplete.
-Add the bulky-bench versus frail-bench case (2-turn cap, equal leads).
+**Fix.** Write that a turn-cap win is the higher fraction of team HP, and
+that a benched Pokémon counts at full HP. Show both percentages. Leave the
+comparison in place.
 
 ### R3. Stop treating fight_three as a full GBL game
 
@@ -236,6 +240,26 @@ the two primals changed Great League eligibility.
 
 **Fix.** Switch to the coverage move only when it changes a KO or beats the
 nuke by a stated margin. Test a one-point gap and expect the nuke to stay.
+
+### R23. Simulate unequal shield counts
+
+**Severity.** Medium. Verified.
+
+**Where.** `countercurrent/cup_config.py` `DEFAULT_SHIELDS` and
+`countercurrent/laic_lead_order.py` `SHIELDS`. Only (0, 0), (1, 1), (2, 2).
+
+**Fix.** Also run 2-1, 2-0, and 1-0. A closer who needs the opponent to be
+out of shields is currently scored as if both still have the same number.
+
+### R24. Carry the survivor's Fast Attack countdown across a faint
+
+**Severity.** Low. Verified by reading `fight_three`.
+
+**Where.** `countercurrent/shield_duel.py` `fight_three`. Each pairing calls
+`duel`, which starts `pending` at 0.
+
+**Fix.** Pass the survivor's remaining fast-move turns into the next duel.
+Test a 2-turn fast with one turn left when the opponent faints.
 
 ### R15. Cramorant and Minior
 
