@@ -69,3 +69,32 @@ A flip is a change in the 2-of-3 team win. The averages beside it can sit near 5
 
 Flamethrower / Twister changes the best order to Grumpig, Walrein, Shelgon, average 548.8. With Crunch the best order is Walrein, Shelgon, Grumpig.
 
+
+## Froslass / Cramorant / Rillaboom
+
+This team was skipped above because Cramorant changes form. The shield
+duel now calls the same Gulp Missile handler as the full battle. The
+opponent order is Froslass, then Cramorant, then Rillaboom. David's
+Shelgon still has Twister and Crunch. The same six orders and the same
+0-0, 1-1, and 2-2 shield starts are used. Minior is still not scored.
+
+The saved 34-team report is not on this machine, so Froslass and Rillaboom were not copied from that field. They use the rank-1 stat product and the classification bait pair.
+
+- Froslass (froslass). Cup-legal form. Not copied from the 34-team field, because that report is not on this machine. Rank-1 stat product under 1500, level 28, IVs [0, 15, 15]. Moves: HEX / AVALANCHE, CRUNCH. Fast move is the highest energy per turn among same-type fast moves. Charged pair is the classification bait pair. This is an assumption, not a moveset he saw.
+- Cramorant (cramorant). Peck / Dive, Fly is the moveset from the skipped DoctorPokeGoGo team. It is not in the 34-team field. Dive is what arms Gulp Missile. Level 27, IVs [0, 14, 11]. Moves: PECK / DIVE, FLY.
+- Rillaboom (rillaboom). Cup-legal form. Not copied from the 34-team field, because that report is not on this machine. Rank-1 stat product under 1500, level 17, IVs [0, 12, 13]. Moves: RAZOR_LEAF / ENERGY_BALL, FRENZY_PLANT. Same assumption rule as Froslass.
+
+- Walrein, Grumpig, Shelgon: average 597.5, team win True, 3 of 3 battles, comeback rate 100%.
+- Shelgon, Walrein, Grumpig: average 584.2, team win True, 3 of 3 battles, comeback rate 100%.
+- Shelgon, Grumpig, Walrein: average 531.5, team win True, 2 of 3 battles, comeback rate 67%.
+- Grumpig, Shelgon, Walrein: average 520.2, team win True, 2 of 3 battles, comeback rate 67%.
+- Grumpig, Walrein, Shelgon: average 515.3, team win True, 2 of 3 battles, comeback rate 67%.
+- Walrein, Shelgon, Grumpig: average 489.4, team win False, 1 of 3 battles, comeback rate 33%.
+
+Versus Shelgon, Grumpig, Walrein on this one team:
+
+- Walrein, Grumpig, Shelgon: same team-win as the current order (531 to 598).
+- Shelgon, Walrein, Grumpig: same team-win as the current order (531 to 584).
+- Grumpig, Shelgon, Walrein: same team-win as the current order (531 to 520).
+- Grumpig, Walrein, Shelgon: same team-win as the current order (531 to 515).
+- Walrein, Shelgon, Grumpig: win to loss (531 to 489).

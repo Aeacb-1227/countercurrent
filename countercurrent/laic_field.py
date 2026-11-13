@@ -120,9 +120,10 @@ def ranking_score(field_score: float, synergy: float, worst_share: float) -> flo
     return field_score + SYNERGY_WEIGHT * synergy - DEAD_END_WEIGHT * shortfall
 
 
-def build_member(catalog, cpms, cup, species_id, fast_id, charged_ids, *, ivs=None, level=None):
+def build_member(catalog, cpms, cup, species_id, fast_id, charged_ids, *, ivs=None, level=None,
+                 allow_form_change: bool = False):
     pokemon = catalog.species[species_id]
-    if pokemon.get("formChange"):
+    if pokemon.get("formChange") and not allow_form_change:
         raise ValueError(species_id + " changes form and is not scored here")
     fast_pool = set(pokemon.get("fastMoves") or ())
     charged_pool = set(pokemon.get("chargedMoves") or ())

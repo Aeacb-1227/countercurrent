@@ -1,7 +1,8 @@
 """Six lead orders of David's LAIC team against the teams from one night.
 
 Each battle is a sequential 3v3 on the bank policy. Shields are shared.
-Snowy Castform is not on his team. Cramorant is not scored.
+Snowy Castform is not on his team. Cramorant is scored only in the
+Froslass section, through the shield duel's gulp missile.
 """
 from __future__ import annotations
 
@@ -276,13 +277,124 @@ def render(built_notes, orders, baseline_name, flame_note, skipped) -> str:
     return "\n".join(lines) + "\n"
 
 
+def froslass_section(catalog, cpms, cup, spreads, field) -> str:
+    """Six David orders versus Froslass, Cramorant, Rillaboom."""
+    grouped = _field_moves(field)
+    members = []
+    notes = []
+    for name, explicit in (
+        ("Froslass", None),
+        ("Cramorant", ("PECK", ("DIVE", "FLY"))),
+        ("Rillaboom", None),
+    ):
+        species_id, why = choose_form(catalog, {p["speciesId"] for p in __import__("countercurrent.cup_config", fromlist=["eligible_species"]).eligible_species(catalog, cup)[0]}, name) if name != "Cramorant" else ("cramorant", "Form change is scored by the shield duel.")
+        if name == "Cramorant":
+            species_id, why = "cramorant", (
+                "Peck / Dive, Fly is the moveset from the skipped DoctorPokeGoGo team. "
+                "It is not in the 34-team field. Dive is what arms Gulp Missile."
+            )
+            fast, charged = explicit
+            member = build_member(
+                catalog, cpms, cup, species_id, fast, charged, allow_form_change=True,
+            )
+            notes.append(f"Cramorant ({species_id}). {why} Level {member.level:g}, IVs {list(member.ivs)}.")
+        else:
+            from countercurrent.cup_config import eligible_species as eligible_fn
+            species_id, why = choose_form(
+                catalog, {p["speciesId"] for p in eligible_fn(catalog, cup)[0]}, name,
+            )
+            if species_id is None:
+                raise ValueError(why)
+            member, move_note = assume_member(catalog, cpms, cup, species_id, grouped)
+            notes.append(
+                f"{name} ({species_id}). {why} {move_note} "
+                f"Moves: {member.fast} / {', '.join(member.charged)}."
+            )
+        members.append(member)
+    opponent = {"id": "cram", "names": ("Froslass", "Cramorant", "Rillaboom"), "members": tuple(members)}
+    crunch = david_members(catalog, cpms, cup, spreads, ("CRUNCH", "TWISTER"))
+    rows = []
+    for names in permutations(BASELINE):
+        matchups = score_order(tuple(crunch[name] for name in names), [opponent])
+        rows.append({"names": names, "matchups": matchups, "summary": summarize(matchups)})
+    rows.sort(key=lambda row: -row["summary"]["average"])
+    lines = [
+        "",
+        "## Froslass / Cramorant / Rillaboom",
+        "",
+        "This team was skipped above because Cramorant changes form. The shield",
+        "duel now calls the same Gulp Missile handler as the full battle. The",
+        "opponent order is Froslass, then Cramorant, then Rillaboom. David's",
+        "Shelgon still has Twister and Crunch. The same six orders and the same",
+        "0-0, 1-1, and 2-2 shield starts are used. Minior is still not scored.",
+        "",
+    ]
+    if not field:
+        lines.append(
+            "The saved 34-team report is not on this machine, so Froslass and "
+            "Rillaboom were not copied from that field. They use the rank-1 "
+            "stat product and the classification bait pair."
+        )
+        lines.append("")
+    for note in notes:
+        lines.append(f"- {note}")
+    lines.append("")
+    base = next(row for row in rows if row["names"] == BASELINE)
+    for row in rows:
+        summary = row["summary"]
+        match = row["matchups"][0]
+        rate = 100.0 * summary["comebacks"] / summary["scenarios"]
+        lines.append(
+            f"- {', '.join(row['names'])}: average {summary['average']:.1f}, "
+            f"team win {match['team_win']}, "
+            f"{match['scenario_wins']} of {match['scenarios']} battles, "
+            f"comeback rate {rate:.0f}%."
+        )
+    lines.extend(["", "Versus Shelgon, Grumpig, Walrein on this one team:", ""])
+    base_win = base["matchups"][0]["team_win"]
+    base_rating = base["matchups"][0]["rating"]
+    for row in rows:
+        if row["names"] == BASELINE:
+            continue
+        match = row["matchups"][0]
+        if match["team_win"] != base_win:
+            direction = "win to loss" if base_win else "loss to win"
+            lines.append(
+                f"- {', '.join(row['names'])}: {direction} "
+                f"({base_rating:.0f} to {match['rating']:.0f})."
+            )
+        else:
+            lines.append(
+                f"- {', '.join(row['names'])}: same team-win as the current order "
+                f"({base_rating:.0f} to {match['rating']:.0f})."
+            )
+    lines.append("")
+    return "\n".join(lines)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Lead orders versus one night of teams")
     parser.add_argument("--report", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--web", default=str(ROOT / "docs" / "laic_2026_web_teams.json"))
     parser.add_argument("--cup", default=str(ROOT / "data" / "cups" / "2026-go-laic.json"))
+    parser.add_argument("--append-froslass", action="store_true")
     args = parser.parse_args(argv)
+    if args.append_froslass:
+        cup = load_cup(args.cup)
+        catalog = Catalog.pinned()
+        cpms = load_reference_cpm()
+        spreads = {sid: owner_spread(catalog, cpms, cup, sid) for sid in OWNERS}
+        report = Path(args.report)
+        if report.is_file():
+            field = load_field(catalog, cpms, cup, report, Path(args.web))
+        else:
+            field = []
+        section = froslass_section(catalog, cpms, cup, spreads, field)
+        with Path(args.output).open("a", encoding="utf-8") as handle:
+            handle.write(section)
+        print(section)
+        return 0
     cup = load_cup(args.cup)
     catalog = Catalog.pinned()
     cpms = load_reference_cpm()
