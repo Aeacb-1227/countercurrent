@@ -84,6 +84,81 @@ counts from this duel are GBL timing.
 when the move is known. Do not invent a percent from popularity. Keep the
 "logs do not record shields" sentence.
 
+### R8. Do not farm a Fast Attack KO into the opponent's Fast Attack KO
+
+**Severity.** Medium. The chooser branch is verified. A full duel was not run.
+
+**Where.** `countercurrent/shield_duel.py` `_choose_bank`, the
+`our_fast >= opp_hp and not opp_ko` return.
+
+**Fix.** If the opponent's Fast Attack damage is at least our HP, throw the
+KO charge when we win CMP. Add that case as a test.
+
+### R9. Stop double-counting the best 1v1 inside the team score
+
+**Severity.** High. Verified.
+
+**Where.** `countercurrent/cup_config.py` `DEFAULT_TEAM_MODEL` weights, and
+`countercurrent/exhaustive_search.py` `_team_score`.
+
+**Fix.** Drop the extra `best_answer` weight, or stop adding it on top of the
+lead, switch, and closer terms. Share one shield pool across the three
+Pokémon. A test with a great lead and two helpless partners must not outrank
+a balanced team by that 0.50 term alone.
+
+### R10. Give the two comeback numbers different names
+
+**Severity.** High. Verified.
+
+**Where.** `countercurrent/laic_field.py` `ranking_score` and the closer list
+`other["members"][2]`. `countercurrent/shield_duel.py` `fight_three`
+`"comeback"`.
+
+**Fix.** Rename one to worst closer damage share and the other to wins after
+the lead faints. State that the third slot is not an observed closer. Revisit
+the 0.40 target and the 250 weight with real games before using them to order
+a shortlist.
+
+### R11. Use one coverage penalty, not two
+
+**Severity.** Medium. Verified.
+
+**Where.** `countercurrent/exhaustive_search.py` `_team_score`
+`shared_weakness_penalty`, and `countercurrent/laic_field.py` `ranking_score`
+synergy term.
+
+**Fix.** Delete one of the two. Show the shared-weakness count beside the score.
+
+### R12. Remove the switch-timing bonus until a switch exists
+
+**Severity.** Medium. Verified.
+
+**Where.** `countercurrent/exhaustive_search.py` `_team_score`, the
+`charge_turns <= lead_focus.turns` block.
+
+**Fix.** Stop adding `timing_weight * timing` to the published score. Keep the
+fraction only as a labeled diagnostic.
+
+### R13. Label every saved ranking with greedy or bank
+
+**Severity.** Medium. Verified.
+
+**Where.** `countercurrent/laic_field.py` `score_field` default `greedy`.
+`docs/LAIC_2026_META_PREDICTION.md` versus `docs/LAIC_2026_SECOND_MOVES.md`.
+
+**Fix.** Put the policy name in the first paragraph of each ranking doc.
+Do not compare those scores to each other. After R1 and R9, publish one list.
+
+### R14. Say the search is the top 36 by 1v1, not every team
+
+**Severity.** Medium. Verified.
+
+**Where.** `countercurrent/cup_config.py` `strong_pool_size`, and
+`distinct_by_dex` in `countercurrent/exhaustive_search.py`.
+
+**Fix.** Print "top 36 species by 1v1" on every shortlist. Do not drop the
+owner's normal form just because a shadow won the 1v1 by a hair.
+
 ### R7. Report no-proc and full-proc next to the fractional buff
 
 **Severity.** Medium. Verified.
