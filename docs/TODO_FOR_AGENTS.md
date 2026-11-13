@@ -15,6 +15,85 @@ of that order.
 
 ## Still to do
 
+### Review findings, 2026-11-13
+
+These came from `docs/REVIEW_2026-11-13.md`. Each one still needs a fix.
+Do not drop a Low item. Details and reproductions are in that review.
+
+### R1. Do not finish a Fast Attack that just started on a charge turn
+
+**Severity.** High. Verified.
+
+**Where.** `countercurrent/shield_duel.py` around the block that sets
+`pending_b = b.fast_turns` and then resolves `pending == 1` in the same turn.
+
+**Fix.** Only tick a Fast Attack that was already pending. Add a test where a
+1-turn Fast Attack has not started, the opponent throws, and that Fast Attack
+deals no damage and gains no energy on that turn.
+
+### R2. Do not score unsent Pokémon as remaining HP in fight_three
+
+**Severity.** High. Verified.
+
+**Where.** `countercurrent/shield_duel.py` `fight_three`, the sums of every
+slot's HP after the loop.
+
+**Fix.** On a turn-cap ending where both sides still have a living Pokémon,
+ignore HP of Pokémon that never entered, or mark the battle incomplete.
+Add the bulky-bench versus frail-bench case (2-turn cap, equal leads).
+
+### R3. Stop treating fight_three as a full GBL game
+
+**Severity.** High. Verified.
+
+**Where.** `countercurrent/shield_duel.py` `fight_three`, and
+`docs/LAIC_2026_LEAD_ORDER_TONIGHT.md`.
+
+**Fix.** Say in that write-up that order is only a faint sequence. A later
+lead-order run has to use the ordinary team battle's switch clock, or an
+equivalent that can stay in, catch, and choose the next Pokémon.
+
+### R4. Stop using Random(0) for every CMP tie
+
+**Severity.** Medium. Verified.
+
+**Where.** `countercurrent/shield_duel.py`, `tie_rng = Random(0)` inside `duel`.
+
+**Fix.** Give each duel its own seed. A test with two equal-Attack duels must
+be able to see both winners, or the result must record that the tie was the
+fixed seed and not a fresh draw.
+
+### R5. Do not treat a 1-turn Charged Attack as the whole animation
+
+**Severity.** High. Verified in this duel. Issue #119.
+
+**Where.** `countercurrent/shield_duel.py`, `busy` is set only when
+`spent > 1`.
+
+**Fix.** Keep the missing real duration visible on every timing result. When
+a measured duration exists, lock the attacker for it. Do not claim throw-then-farm
+counts from this duel are GBL timing.
+
+### R6. Replace the fixed shield fractions
+
+**Severity.** High for play, already labeled a model.
+
+**Where.** `countercurrent/shield_duel.py` `should_shield` and greedy `_choose`.
+
+**Fix.** Shield from known energy and known moves. Call a move that cannot KO
+when the move is known. Do not invent a percent from popularity. Keep the
+"logs do not record shields" sentence.
+
+### R7. Report no-proc and full-proc next to the fractional buff
+
+**Severity.** Medium. Verified.
+
+**Where.** `countercurrent/shield_duel.py` `_apply_stages`.
+
+**Fix.** Keep the expected-value path if a search needs one number, and also
+store the result with the effect forced off and forced on for any team that
+is shown to a person.
+
 ### Wire Cramorant and Minior into the shield duel
 
 **What.** The 2026-11-12 pin still has exactly two LAIC-legal form-change
