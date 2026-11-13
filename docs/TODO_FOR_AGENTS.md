@@ -169,6 +169,81 @@ owner's normal form just because a shadow won the 1v1 by a hair.
 store the result with the effect forced off and forced on for any team that
 is shown to a person.
 
+### R16. Do not invent Hydro Pump when Hydro Cannon is on the species
+
+**Severity.** Medium. Verified in `docs/LAIC_2026_LEAD_ORDER_TONIGHT.md`.
+
+**Where.** `countercurrent/laic_lead_order.py` `assume_member`.
+
+**Fix.** For a species missing from the field, prefer a charged pair that
+includes the strongest same-type move the species actually has (Hydro Cannon
+on Blastoise and Feraligatr). Print "assumed" beside each of those wins.
+Altaria stays labeled as cup-banned.
+
+### R17. Run execution sensitivity before a shortlist is called the team to build
+
+**Severity.** Medium. Verified by absence.
+
+**Where.** `countercurrent/execution_sensitivity.py` is not called by the LAIC
+ranking scripts.
+
+**Fix.** Run it on the final shortlist. Keep the clean result and the
+disturbed result. Do not hide mis-taps, lag, or a wrong charge.
+
+### R18. Reject a build whose CP is over the cup cap
+
+**Severity.** Low. Verified by reading `build_member`.
+
+**Where.** `countercurrent/laic_field.py` around the `battle_stats` call when
+IVs and level are supplied.
+
+**Fix.** Raise if CP exceeds `cup.cp_cap`. Test level 50 with high IVs.
+
+### R19. Treat an unmarked Mega extra move as a Mega move
+
+**Severity.** Low. Verified in the 2026-11-12 pin.
+
+**Where.** `MOONBLAST_PLUS` on `clefable_mega` has no `isMegaMove` flag.
+`research_engine/test_source_fact_chain.py` records it as a non-mega extra.
+
+**Fix.** If the only learners are Mega `extraChargedMoves`, count the move as
+a Mega move, and note that the source omitted the flag.
+
+### R20. Let the Android launcher use python3
+
+**Severity.** Low. Verified.
+
+**Where.** `scripts/start-android.sh` lines 6-11.
+
+**Fix.** Fall back to `python3` when `python` is missing. Keep the 3.12 check.
+
+### R21. Do not let greatLeagueIneligible look enforced
+
+**Severity.** Low. Verified.
+
+**Where.** `countercurrent/legality.py` around the unused-field note.
+
+**Fix.** The open Great League cup file already says the list is unused.
+Keep it unused until it is a real ban. Do not imply the November removal of
+the two primals changed Great League eligibility.
+
+### R22. Do not bank a coverage move that is one point better than the nuke
+
+**Severity.** Medium. Verified by reading `_bank_target`.
+
+**Where.** `countercurrent/shield_duel.py` the coverage loop inside
+`_bank_target`.
+
+**Fix.** Switch to the coverage move only when it changes a KO or beats the
+nuke by a stated margin. Test a one-point gap and expect the nuke to stay.
+
+### R15. Cramorant and Minior
+
+**Severity.** High. Verified.
+
+This is the existing item "Wire Cramorant and Minior into the shield duel"
+below. Do not score them as ordinary Pokémon.
+
 ### Wire Cramorant and Minior into the shield duel
 
 **What.** The 2026-11-12 pin still has exactly two LAIC-legal form-change
