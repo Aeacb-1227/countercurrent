@@ -61,7 +61,9 @@ def restore_previous(current, review):
 class ReviewedOctober31SourceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.raw = (ROOT / 'data/pvpoke/gamemaster.json').read_bytes()
+        # The October 31 review describes that pin, which is archived after the
+        # 2026-11-12 refresh. The live file is checked in test_source_refresh_2026_11_12.
+        cls.raw = (ROOT / 'data/pvpoke/gamemaster-2026-10-29.json').read_bytes()
         cls.current = json.loads(cls.raw)
         cls.review = json.loads((ROOT / 'data/pvpoke/review-2026-10-31.json').read_text())
         cls.prior = restore_previous(cls.current, cls.review)
@@ -77,8 +79,11 @@ class ReviewedOctober31SourceTests(unittest.TestCase):
         self.assertEqual(changes(self.prior, self.current), self.review['diff'])
         validate(self.current)
         validate(self.prior)
-        self.assertEqual(dependencies(self.catalog)['catalog_sha256'],
+        archived = Catalog(self.current)
+        self.assertEqual(dependencies(archived)['catalog_sha256'],
                          self.review['promoted_catalog_dependency_sha256'])
+        self.assertNotEqual(dependencies(self.catalog)['catalog_sha256'],
+                            self.review['promoted_catalog_dependency_sha256'])
         self.assertEqual(digest_prior(), self.review['previous_catalog_dependency_sha256'])
         self.assertFalse(self.review['independent_game_parity_verified'])
         self.assertFalse(self.review['live_format_legality_verified'])
@@ -167,13 +172,13 @@ class ReviewedOctober31SourceTests(unittest.TestCase):
                                          'legacyMoves', 'extraChargedMoves'))]
         self.assertEqual(learners, [])
 
-    def test_chandelure_mega_stays_unreleased_and_models_only_in_explicit_source_all_mega(self):
+    def test_chandelure_mega_release_and_defense_follow_the_november_pin(self):
         species = self.catalog.species['chandelure_mega']
-        self.assertIs(species['released'], False)
+        self.assertIs(species['released'], True)
         self.assertEqual(species['types'], ['ghost', 'fire'])
-        self.assertEqual(species['baseStats'], {'atk': 335, 'def': 182, 'hp': 155})
+        self.assertEqual(species['baseStats'], {'atk': 335, 'def': 227, 'hp': 155})
         self.assertEqual(species['extraChargedMoves'], ['OMINOUS_WIND_PLUS'])
-        self.assertEqual(species['tags'], ['shadoweligible', 'mega', 'supermega'])
+        self.assertEqual(species['tags'], ['shadoweligible', 'mega', 'supermega', 'include1500', 'include2500'])
         move = self.catalog.moves['OMINOUS_WIND_PLUS']
         self.assertEqual((move['power'], move['energy'], move['buffs'], move['buffTarget'],
                           move['buffApplyChance'], move['isMegaMove']),
@@ -183,9 +188,8 @@ class ReviewedOctober31SourceTests(unittest.TestCase):
             'ruleset_id': 'mega_halloween_1500_v1'}, catalog=self.catalog)
         _, released = source_pool(self.catalog, ['chandelure_mega'],
                                   eligibility='source_released', ruleset=halloween)
-        self.assertEqual(released[0]['modelable_loadouts'], 0)
-        self.assertEqual(released[0]['exceptions'],
-                         {'source_unreleased_under_selected_eligibility': 240})
+        self.assertEqual(released[0]['modelable_loadouts'], 240)
+        self.assertEqual(released[0]['exceptions'], {})
         _, research = source_pool(self.catalog, ['chandelure_mega'],
                                   eligibility='source_all', ruleset=halloween)
         self.assertEqual(research[0]['modelable_loadouts'], 240)
@@ -214,7 +218,7 @@ class ReviewedOctober31SourceTests(unittest.TestCase):
             ruleset_preflight({'format_id': 'fable'}, catalog=self.catalog)
         halloween = source_cup_filter_audit(
             self.catalog, cup_name='halloweenmega', cp_cap=1500, summary_only=True)
-        self.assertEqual(halloween['total_source_species'], 1752)
+        self.assertEqual(halloween['total_source_species'], 1753)
         self.assertEqual(halloween['status'], 'source_cup_filter_hypothesis_only')
         self.assertFalse(halloween['current_format_verified'])
         gastly = source_cup_filter_audit(
@@ -225,14 +229,14 @@ class ReviewedOctober31SourceTests(unittest.TestCase):
         self.assertFalse(altaria['listed_species'][0]['source_filter_matches'])
         fable = source_cup_filter_audit(
             self.catalog, cup_name='fable', cp_cap=1500, summary_only=True)
-        self.assertEqual(fable['total_source_species'], 1752)
+        self.assertEqual(fable['total_source_species'], 1753)
         self.assertGreater(fable['source_filter_matches'], 0)
 
 
 def digest_prior():
     from countercurrent.experiment_cache import digest
     review = json.loads((ROOT / 'data/pvpoke/review-2026-10-31.json').read_text())
-    current = json.loads((ROOT / 'data/pvpoke/gamemaster.json').read_text())
+    current = json.loads((ROOT / 'data/pvpoke/gamemaster-2026-10-29.json').read_text())
     return digest(restore_previous(current, review))
 
 

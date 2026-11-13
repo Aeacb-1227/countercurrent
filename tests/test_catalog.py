@@ -15,8 +15,8 @@ class CatalogTests(unittest.TestCase):
 
     def test_pinned_snapshot_shape(self):
         source = Catalog.pinned(source_only=True)
-        self.assertEqual(len(source.species), 1752)
-        self.assertEqual(len(source.moves), 354)
+        self.assertEqual(len(source.species), 1753)
+        self.assertEqual(len(source.moves), 357)
         self.assertGreater(len(self.catalog.species), len(source.species))
         self.assertEqual(len(self.cpms), 109)
 

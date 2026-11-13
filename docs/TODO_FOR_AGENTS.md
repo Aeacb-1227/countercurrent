@@ -15,23 +15,6 @@ of that order.
 
 ## Still to do
 
-### Refresh the pinned Game Master and check moves
-
-**What.** The battle data is the PvPoke snapshot dated 2026-10-29
-(`data/pvpoke/gamemaster.json`). Add a way to download a newer snapshot, diff
-move power, energy, turns, and buffs, and leave the pin unchanged until a
-person accepts the diff.
-
-**Why.** Move balance changes. A silent pin makes later searches stale. The
-monitor already refuses to update the pin by itself.
-
-**Where.** `countercurrent/source_monitor.py` (`UPSTREAM`, `fetch_json`) and
-`docs/DATA_PROVENANCE.md`.
-
-**Done when.** A command writes a review of move-field changes against the
-current pin and does not replace `gamemaster.json` on its own. A test uses a
-tiny fixture diff, not a live network call.
-
 ### Plan the two unscored LAIC form-change species
 
 **What.** The LAIC run left two species unscored because they change form:

@@ -28,7 +28,7 @@ class HistoricalBattleCoverageTests(unittest.TestCase):
         raw=deepcopy(self.source.raw)
         expanded=expand_battle_catalog(raw)
         self.assertEqual(raw,self.source.raw)
-        self.assertEqual(len(raw['pokemon']),1752)
+        self.assertEqual(len(raw['pokemon']),1753)
         self.assertNotIn('RETURN',self.source.species['sableye']['chargedMoves'])
         self.assertNotIn('FRUSTRATION',self.source.species['bulbasaur_shadow']['chargedMoves'])
         self.assertEqual(expand_battle_catalog(expanded),expanded)

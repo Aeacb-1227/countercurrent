@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class ReviewedZoroarkSourceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.raw = (ROOT / 'data/pvpoke/gamemaster.json').read_bytes()
+        cls.raw = (ROOT / 'data/pvpoke/gamemaster-2026-10-29.json').read_bytes()
         cls.current = json.loads(cls.raw)
         cls.review = json.loads((ROOT / 'data/pvpoke/review-2026-10-12.json').read_text())
         cls.catalog = Catalog.pinned(source_only=True)
@@ -59,7 +59,9 @@ class ReviewedZoroarkSourceTests(unittest.TestCase):
         member = modeled_member(self.catalog, Build('zoroark', 'SUCKER_PUNCH', ('FOUL_PLAY', 'SLUDGE_BOMB')), load_reference_cpm())
         self.assertEqual((member.fast.move_id, member.fast.power, member.fast.energy_gain, member.fast.turns), ('SUCKER_PUNCH', 8, 7, 2))
         later = json.loads((ROOT / 'data/pvpoke/review-2026-10-31.json').read_text())
-        self.assertEqual(dependencies(self.catalog)['catalog_sha256'], later['promoted_catalog_dependency_sha256'])
+        archived = Catalog(self.current)
+        self.assertEqual(dependencies(archived)['catalog_sha256'], later['promoted_catalog_dependency_sha256'])
+        self.assertNotEqual(dependencies(self.catalog)['catalog_sha256'], later['promoted_catalog_dependency_sha256'])
         self.assertEqual(later['previous_catalog_dependency_sha256'], self.review['promoted_catalog_dependency_sha256'])
         self.assertNotEqual(self.review['previous_catalog_dependency_sha256'], later['promoted_catalog_dependency_sha256'])
 

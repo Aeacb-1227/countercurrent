@@ -878,9 +878,9 @@ or claim that a roster subset is the user's whole collection.
 
 ## What exists, as of this handoff
 
-- Pinned PvPoke Game Master timestamped 2026-10-29 05:02:09, reviewed
-  2026-10-31: **1,752 Pokémon/form records, 354 moves**. The October 12
-  Zoroark pin is the recorded predecessor. Versioned CPM table, source integrity audit,
+- Pinned PvPoke Game Master timestamped 2026-11-12 03:17:57:
+  **1,753 Pokémon/form records, 357 moves**. The October 29 pin remains in Git.
+  The October 12 Zoroark pin is the recorded predecessor. Versioned CPM table, source integrity audit,
   source/rules diff reporting, scheduled GitHub review issues.
   The separate pinned CPM-source JavaScript blob is also monitored for
   review-only provenance changes, not automatic multiplier promotion.

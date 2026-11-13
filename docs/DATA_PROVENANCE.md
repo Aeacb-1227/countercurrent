@@ -7,7 +7,7 @@
 | Species, form, moveset, moves | `data/pvpoke/gamemaster.json` | [PvPoke source](https://github.com/pvpoke/pvpoke/blob/6477226670913974993c1f7c936331d55cd7d893/src/data/gamemaster.min.json) | `9374876be31f1575a10b6478d7966206527cc7dd` |
 | Half-level CP multipliers, 1.0 through 55.0 | `data/reference/cpms_pvpoke.json` | [PvPoke Pokémon implementation](https://github.com/pvpoke/pvpoke/blob/master/src/js/pokemon/Pokemon.js) | `a6a0bfbae03a81b6a0772252908ff1865e9ebdfc` |
 
-The table is the checked-in Game Master, not the 2026-10-09 import blob. Internal timestamp **2026-10-29 05:02:09**; 1,752 species/form records and 354 move records. Raw SHA-256 `2ab858404ba403a8555cf16aab3e1a426b2688d4e911b8bd1b7531cef6ec7c5a`. Reviewed field differences, announcement limits and rollback are in [SOURCE_REVIEW_2026-10-31.md](SOURCE_REVIEW_2026-10-31.md).
+The live table is the checked-in Game Master. Internal timestamp **2026-11-12 03:17:57**; 1,753 species/form records and 357 move records. Raw SHA-256 `1d8cac793e5828ee7f8e5bec784193fcb756a0a9c4fc012b4a07dd378583ca8d`. The diff against the previous pin is in [SOURCE_REVIEW_2026-11-13.md](SOURCE_REVIEW_2026-11-13.md). The 2026-10-29 file is archived at `data/pvpoke/gamemaster-2026-10-29.json` (SHA-256 `2ab858404ba403a8555cf16aab3e1a426b2688d4e911b8bd1b7531cef6ec7c5a`). Its review is [SOURCE_REVIEW_2026-10-31.md](SOURCE_REVIEW_2026-10-31.md).
 
 Earlier pins stay in Git and are not the live file:
 

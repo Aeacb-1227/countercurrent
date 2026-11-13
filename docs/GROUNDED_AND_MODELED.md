@@ -5,7 +5,10 @@ grounded when it is read from the pinned PvPoke Game Master or from the
 checked-in PvPoke files that the Game Master does not contain. A model is a
 choice about how a player behaves. Models are not ladder facts.
 
-The pinned Game Master is `data/pvpoke/gamemaster.json` (timestamp 2026-10-29).
+The pinned Game Master is `data/pvpoke/gamemaster.json` (timestamp 2026-11-12).
+Existing move power, energy, and turns match the 2026-10-29 pin. The
+November differences are Mega-only and are listed in
+[SOURCE_REVIEW_2026-11-13.md](SOURCE_REVIEW_2026-11-13.md).
 It is a PvPoke snapshot, not a Niantic server capture.
 
 ## Read from the Game Master

@@ -5,6 +5,7 @@ DamageCalculator.js and Pokemon.js at commit c15fb6f7. They are not imported
 from the implementation under test. Agreement with that commit is not live
 Niantic certification, and the unverified-boundary list stays explicit.
 """
+import hashlib
 import json
 import math
 import sys
@@ -136,14 +137,19 @@ class SourceFactChainTests(unittest.TestCase):
         self.assertGreaterEqual(len(DEPENDENCY_CHAIN), 8)
         self.assertEqual(dependency_files_exist(), ())
         self.assertTrue(CPM_PATH.is_file())
-        self.assertEqual(self.census["sha256"], self.review["promoted_sha256"])
-        self.assertEqual(self.raw["timestamp"], self.review["source_timestamp"])
+        archive = ROOT / "data" / "pvpoke" / "gamemaster-2026-10-29.json"
+        archive_sha = hashlib.sha256(archive.read_bytes()).hexdigest()
+        self.assertEqual(archive_sha, self.review["promoted_sha256"])
+        self.assertEqual(json.loads(archive.read_text())["timestamp"], self.review["source_timestamp"])
         self.assertEqual(self.review["upstream_commit"],
                          "6477226670913974993c1f7c936331d55cd7d893")
         self.assertEqual(self.review["previous_sha256"], self.predecessor["promoted_sha256"])
         self.assertEqual(self.predecessor["upstream_commit"],
                          "c15fb6f7e8613169740d904d6f96baa1824de480")
-        self.assertEqual((self.census["species_count"], self.census["move_count"]), (1752, 354))
+        self.assertEqual(self.census["sha256"],
+                         "1d8cac793e5828ee7f8e5bec784193fcb756a0a9c4fc012b4a07dd378583ca8d")
+        self.assertEqual(self.raw["timestamp"], "2026-11-12 03:17:57")
+        self.assertEqual((self.census["species_count"], self.census["move_count"]), (1753, 357))
         self.assertFalse(self.review["independent_game_parity_verified"])
 
     def test_transcribed_scalars_match_the_modules_that_consume_them(self):
@@ -185,6 +191,7 @@ class SourceFactChainTests(unittest.TestCase):
         extra = {(row["species_id"], row["move_id"], row["damage_method"])
                  for row in self.census["extra_non_mega_slots"]}
         self.assertEqual(extra, {
+            ("clefable_mega", "MOONBLAST_PLUS", None),
             ("cramorant", "GULP_MISSILE_ARROKUDA", "percentMaxHP"),
             ("cramorant", "GULP_MISSILE_PIKACHU", "percentMaxHP"),
             ("cramorant_gorging", "GULP_MISSILE_PIKACHU", "percentMaxHP"),
