@@ -444,6 +444,25 @@ test_optimization_runner.py` reports 0 tests.
 
 **Fix.** Import `tests.test_experiments`. Re-run discover from `tests/`.
 
+### R42. Correct the grounded bank and CMP sentences
+
+**Severity.** Medium. Verified.
+
+**Where.** `docs/GROUNDED_AND_MODELED.md`, the bank row and the CMP row.
+
+**Fix.** Match the bank sentence to R8. Say Niantic's tie is random, and
+that the shield duel still uses the fixed seed in R4.
+
+### R43. Take Cramorant off the skipped list
+
+**Severity.** Low. Verified.
+
+**Where.** `docs/LAIC_2026_LEAD_ORDER_TONIGHT.md` lines 17–18, versus the
+later Froslass / Cramorant / Rillaboom section.
+
+**Fix.** Delete the skipped bullet. The scored section is the current
+result.
+
 ### R15. Cramorant and Minior
 
 **Severity.** High. Verified.
