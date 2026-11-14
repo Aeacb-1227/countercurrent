@@ -268,7 +268,8 @@ has the same omission.
 
 **Where.** `research_engine/battle_state_core.py` `cmp_order`,
 `countercurrent/shield_duel.py` `cmp_attacker_first` call in `duel`,
-`research_engine/public_counterplay.py` `cmp_orders`, and
+`research_engine/public_counterplay.py` `cmp_orders`,
+`countercurrent/matchup_ivs.py` `static_matchup`, and
 `research_engine/test_public_counterplay.py`
 `test_cmp_ignores_combat_stage_changes_to_underlying_attack`.
 
@@ -340,6 +341,33 @@ floor to it.
 
 **Fix.** Use the move's power, `percentMaxHP`, and buff vector. Keep the
 100 HP to 16 damage test.
+
+### R32. Build Smeargle from one copied species
+
+**Severity.** High. Verified. 8,313 of 12,464 one-charge sets match no
+other species.
+
+**Where.** `countercurrent/catalog.py` `move_sets`,
+`countercurrent/battle_catalog.py` (the Smeargle slot note), and
+`tests/test_historical_battle_coverage.py`
+`test_smeargle_has_only_single_charge_loadouts_at_every_entry_boundary`.
+That test also battles Lock-On / Flying Press, which exists only on
+Smeargle.
+
+**Fix.** Use `derive_smeargle_copy_pairs`. One species, one charged move.
+Stop asserting the full fast-times-charged product.
+
+### R33. Keep stat stages on a Pokémon that switches out
+
+**Severity.** High. Verified by reading `swap`.
+
+**Where.** `research_engine/ordinary_team_battle.py` `SideState.swap`.
+Stages are set to 0 on the Pokémon who leaves. Energy and HP stay.
+
+**Fix.** Do not clear stages on a voluntary or forced switch. Keep the
+form resets already in that function (Aegislash Shield, Morpeko Full
+Belly, Cramorant base, Mimikyu's Disguise drop). Test a +2 Attack that
+is still +2 when that Pokémon returns.
 
 ### R15. Cramorant and Minior
 
