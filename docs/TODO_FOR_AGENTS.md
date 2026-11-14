@@ -261,22 +261,17 @@ out of shields is currently scored as if both still have the same number.
 **Fix.** Pass the survivor's remaining fast-move turns into the next duel.
 Test a 2-turn fast with one turn left when the opponent faints.
 
-### R25. Use effective Attack for CMP
+### R25. CMP and stages or Shadow — withdrawn, do not "fix"
 
-**Severity.** High. Verified against the live game. PvPoke's current sim
-has the same omission.
+**Severity.** Withdrawn. The code matches Niantic and PvPoke.
 
-**Where.** `research_engine/battle_state_core.py` `cmp_order`,
-`countercurrent/shield_duel.py` `cmp_attacker_first` call in `duel`,
-`research_engine/public_counterplay.py` `cmp_orders`,
-`countercurrent/matchup_ivs.py` `static_matchup`, and
-`research_engine/test_public_counterplay.py`
-`test_cmp_ignores_combat_stage_changes_to_underlying_attack`.
+**Where.** `research_engine/battle_state_core.py` `cmp_order` and the
+other raw-Attack CMP checks.
 
-**Fix.** Compare Attack after the stage multiplier and the Shadow Attack
-bonus. Keep a random branch only for an exact tie. Change the test so a
-+4 Attack stage beats a higher base Attack, and a Shadow beats the same
-base Attack. Update `docs/GROUNDED_AND_MODELED.md`.
+**Fix.** Do not add stages or the Shadow multiplier to CMP. Niantic's
+11 December 2019 note defines CMP as the Attack stat. PvPoke's CMP chart
+says the Shadow bonus and stat stages do not affect it. `Battle.js`
+compares `stats.atk`, not `getEffectiveStat`. The exact-tie bug stays R4.
 
 ### R26. A shield blocks opponent-targeted stat changes only
 
@@ -357,17 +352,17 @@ Smeargle.
 **Fix.** Use `derive_smeargle_copy_pairs`. One species, one charged move.
 Stop asserting the full fast-times-charged product.
 
-### R33. Keep stat stages on a Pokémon that switches out
+### R33. Stages on switch — withdrawn, do not "fix"
 
-**Severity.** High. Verified by reading `swap`.
+**Severity.** Withdrawn. Clearing stages on the Pokémon who leaves is the
+live rule.
 
 **Where.** `research_engine/ordinary_team_battle.py` `SideState.swap`.
-Stages are set to 0 on the Pokémon who leaves. Energy and HP stay.
 
-**Fix.** Do not clear stages on a voluntary or forced switch. Keep the
-form resets already in that function (Aegislash Shield, Morpeko Full
-Belly, Cramorant base, Mimikyu's Disguise drop). Test a +2 Attack that
-is still +2 when that Pokémon returns.
+**Fix.** Do not keep stages across a switch. Niantic's 11 December 2019
+note says a switch clears that Pokémon's Attack and Defense changes.
+PvPoke's `switch` case sets `statBuffs` to `[0, 0]` for a living Pokémon
+that leaves. Bulbapedia and the v0.165.0 patch notes say the same.
 
 ### R15. Cramorant and Minior
 
