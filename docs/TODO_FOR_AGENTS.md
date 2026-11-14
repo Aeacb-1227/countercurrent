@@ -261,6 +261,86 @@ out of shields is currently scored as if both still have the same number.
 **Fix.** Pass the survivor's remaining fast-move turns into the next duel.
 Test a 2-turn fast with one turn left when the opponent faints.
 
+### R25. Use effective Attack for CMP
+
+**Severity.** High. Verified against the live game. PvPoke's current sim
+has the same omission.
+
+**Where.** `research_engine/battle_state_core.py` `cmp_order`,
+`countercurrent/shield_duel.py` `cmp_attacker_first` call in `duel`,
+`research_engine/public_counterplay.py` `cmp_orders`, and
+`research_engine/test_public_counterplay.py`
+`test_cmp_ignores_combat_stage_changes_to_underlying_attack`.
+
+**Fix.** Compare Attack after the stage multiplier and the Shadow Attack
+bonus. Keep a random branch only for an exact tie. Change the test so a
++4 Attack stage beats a higher base Attack, and a Shadow beats the same
+base Attack. Update `docs/GROUNDED_AND_MODELED.md`.
+
+### R26. A shield blocks opponent-targeted stat changes only
+
+**Severity.** High. Verified against the live game.
+
+**Where.** `countercurrent/shield_duel.py` `_apply_stages` inside `throw`,
+and `research_engine/battle_state_core.py` `resolve_charged_move`.
+
+**Fix.** On a shield, apply the self vector and skip the opponent vector.
+Test shielded Icy Wind (1 damage, no Attack drop) and shielded Wild Charge
+(the attacker's Defense still drops).
+
+### R27. Disguise must block the move's debuff
+
+**Severity.** High when Disguise pops. Verified by reading the charge path.
+
+**Where.** `research_engine/ordinary_team_battle.py`, the Mimikyu block
+after `resolve_charged_move`.
+
+**Fix.** On a pop, set damage to 1, drop Defense by one from the bust, and
+do not also apply the move's opponent debuff. Keep the attacker's self
+change. Test Icy Wind into an intact Disguise.
+
+### R28. Battle a Best Buddy spread and a CMP spread
+
+**Severity.** Medium. Verified.
+
+**Where.** `countercurrent/exhaustive_search.py` `build_pool` (`top_n=1`,
+`top_stat_product`), `countercurrent/laic_field.py` `build_member`, and
+`max_level: 50` in `data/cups/2026-go-laic.json` and
+`data/cups/open-great-league.json`.
+
+**Fix.** Also battle the highest-Attack legal spread. Allow one Best Buddy
+at level 51 per team in Great League. Label that member. Do not silently
+treat level 50 as the only build.
+
+### R29. Read opponent debuffs from the usual Game Master fields
+
+**Severity.** High. Verified. Icy Wind plus Surf returned no debuff move.
+
+**Where.** `countercurrent/classification_build.py` `charged_move_roles`.
+
+**Fix.** Call `_effect_vectors`. A negative opponent vector is a debuff.
+Test Icy Wind and Acid Spray. Power-Up Punch must not be labeled a debuff.
+
+### R30. Do not score Transform as a one-damage Fast Attack
+
+**Severity.** Low. Verified. Default cups skip Ditto because it is unreleased.
+
+**Where.** `research_engine/battle_state_core.py` `Move.is_fast`, and
+Ditto's Transform in the Game Master.
+
+**Fix.** Reject Transform in the ordinary duel. Do not apply the +1 damage
+floor to it.
+
+### R31. Read Gulp Missile from the move instead of hardcoded 15%
+
+**Severity.** Low. Verified. The hardcoded numbers match this pin.
+
+**Where.** `research_engine/special_mechanics_state.py`
+`CramorantHandler.on_incoming_charged`.
+
+**Fix.** Use the move's power, `percentMaxHP`, and buff vector. Keep the
+100 HP to 16 damage test.
+
 ### R15. Cramorant and Minior
 
 **Severity.** High. Verified.
