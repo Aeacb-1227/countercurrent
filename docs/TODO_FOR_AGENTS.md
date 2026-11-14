@@ -337,20 +337,19 @@ floor to it.
 **Fix.** Use the move's power, `percentMaxHP`, and buff vector. Keep the
 100 HP to 16 damage test.
 
-### R32. Build Smeargle from one copied species
+### R32. Label Smeargle pairs; do not delete the broad allowlist
 
-**Severity.** High. Verified. 8,313 of 12,464 one-charge sets match no
-other species.
+**Severity.** Low. Downgraded from High. David and the sources agree that
+a blocked Sketch is replaced by a random move, so a pair need not exist
+on one species.
 
-**Where.** `countercurrent/catalog.py` `move_sets`,
-`countercurrent/battle_catalog.py` (the Smeargle slot note), and
-`tests/test_historical_battle_coverage.py`
-`test_smeargle_has_only_single_charge_loadouts_at_every_entry_boundary`.
-That test also battles Lock-On / Flying Press, which exists only on
-Smeargle.
+**Where.** `countercurrent/catalog.py` `move_sets` and
+`countercurrent/battle_catalog.py` (`copyAcquisition`).
 
-**Fix.** Use `derive_smeargle_copy_pairs`. One species, one charged move.
-Stop asserting the full fast-times-charged product.
+**Fix.** Do not restrict Smeargle to `derive_smeargle_copy_pairs`. Keep
+one charged slot. Label a set as a direct photobomb copy or as a pair
+that depends on a random replacement. Bulbapedia and the Pokémon GO Wiki
+both describe that replacement.
 
 ### R33. Stages on switch — withdrawn, do not "fix"
 
@@ -359,10 +358,69 @@ live rule.
 
 **Where.** `research_engine/ordinary_team_battle.py` `SideState.swap`.
 
-**Fix.** Do not keep stages across a switch. Niantic's 11 December 2019
-note says a switch clears that Pokémon's Attack and Defense changes.
-PvPoke's `switch` case sets `statBuffs` to `[0, 0]` for a living Pokémon
-that leaves. Bulbapedia and the v0.165.0 patch notes say the same.
+**Fix.** Do not keep ordinary stages across a switch. Niantic's
+11 December 2019 note says a switch clears that Pokémon's Attack and
+Defense changes. David confirmed this, with the Mimikyu exception.
+`SideState.swap` already clears ordinary stages and restores
+`MimikyuState.native_defense_stage`. Leave that path in place.
+
+### R34. Accept switch_timing in the behavior report
+
+**Severity.** Medium. Verified.
+
+**Where.** `countercurrent/learning_report.py` `behavior_report`, the
+branch `kind in {"charge_timing", "switch"}`. `action_evidence.CHOICES`
+has `switch_timing`, not `switch`.
+
+**Fix.** Pass `switch_timing`. Test that kind.
+
+### R35. Do not let the last panel moveset replace the best one
+
+**Severity.** Medium. Verified by reading the dict.
+
+**Where.** `countercurrent/exhaustive_search.py`, `panel_by_species`.
+
+**Fix.** Battle every kept panel moveset, or keep the first on purpose
+and key results by loadout id.
+
+### R36. Do not index an empty refinement parent
+
+**Severity.** Low. Verified.
+
+**Where.** `countercurrent/coverage_history.py` `refinement_request`,
+the `previous["results"][0]` read.
+
+**Fix.** If `results` is empty, raise a clear error.
+
+### R37. Use movesets and dex in candidate generation
+
+**Severity.** Medium. Verified.
+
+**Where.** `countercurrent/candidate_pipeline.py`
+`generate_candidate_teams`. `BuildSpace.movesets` is never read.
+Same-dex ids such as a Shadow and its normal form are not rejected.
+
+**Fix.** Expand declared movesets. Reject two members with the same dex.
+
+### R38. Stop varying a CMP tie the battle ignores
+
+**Severity.** Low. Verified.
+
+**Where.** `research_engine/ordinary_team_battle.py`, `tie_breaker=policy_a.cmp_tie`.
+`scenario_policy_battery.policies` also sets `cmp_tie` on the opponent.
+
+**Fix.** Use one tie input for the battle. Do not pretend the opponent
+policy's value changes the order.
+
+### R39. Fix the stale focused species ids in the October script
+
+**Severity.** Low. Verified. `dragalge_shadow` and `gourgeist` are not
+in the pinned catalog.
+
+**Where.** `scripts/high_end_discovery_20261010.py` `FOCUSED_IDS`, and
+the holdout total that adds `0 if ... else 0`.
+
+**Fix.** Use the real Gourgeist size ids. Remove the dead zero branch.
 
 ### R15. Cramorant and Minior
 
