@@ -422,6 +422,28 @@ the holdout total that adds `0 if ... else 0`.
 
 **Fix.** Use the real Gourgeist size ids. Remove the dead zero branch.
 
+### R40. Collect the optimization-runner test
+
+**Severity.** Medium. Verified. `unittest discover -s tests -p
+test_optimization_runner.py` reports 0 tests.
+
+**Where.** `tests/test_optimization_runner.py`. CI is
+`python -m unittest discover -s tests` in `.github/workflows/ci.yml`.
+
+**Fix.** Subclass `unittest.TestCase`. Discover must report the test.
+
+### R41. Make the four sibling test imports load from the repo root
+
+**Severity.** Low. Verified. Discover from `tests/` passes.
+`python -m unittest tests.test_mega_rulesets` does not.
+
+**Where.** `from test_experiments import ...` in
+`tests/test_mega_rulesets.py`, `tests/test_ruleset_preflight.py`,
+`tests/test_shield_phase_commitments.py`, and
+`tests/test_workspace_state.py`.
+
+**Fix.** Import `tests.test_experiments`. Re-run discover from `tests/`.
+
 ### R15. Cramorant and Minior
 
 **Severity.** High. Verified.
