@@ -4,13 +4,14 @@ Damage, energy, typing, stat stages, and Charged Attack duration come from the
 same functions as the ordinary battle engine, which read the pinned Game
 Master. The choices below are a model, not a recording of human play:
 
-* A shield is spent when the incoming hit would faint, or when it takes a
-  large share of the HP still left. A small hit is not shielded just because
-  a shield is unused. `data/meta` and `data/battle_logs` do not record shield
-  presses, so this rule is a model.
+* Shield choices use publicly possible charged moves and the scenario's known
+  energy, without reading the queued move. An affordable possible KO is
+  shielded; otherwise the throw is called. Missing move knowledge is labeled
+  and conservatively shielded. `data/meta` and `data/battle_logs` do not record
+  shield presses, so this rule is a model, not a human shield probability.
 * ``greedy`` throws as soon as any charged move is ready. With no shields it
   picks the ready move with the most damage. With shields it baits only when
-  that ready move is already a threat. It never waits for a second move, and
+  a lethal higher-energy move is ready. It never waits for a second move, and
   it does not read the classification. This is the older policy.
 * ``bank`` reads bait, nuke, coverage, and debuff from
   ``classification_build.charged_move_roles`` (the same formulas as the
@@ -105,6 +106,7 @@ class Fighter:
     fast_type: str
     charges: tuple[ChargeSpec, ...]
     turns_to_first_charge: int
+    public_charges: tuple[ChargeSpec, ...] | None = None
 
     @property
     def shadow_attack(self) -> float:
@@ -125,15 +127,23 @@ def charge_spec(move: Move, species_types) -> ChargeSpec:
 
 
 def make_fighter(species_id: str, types, attack: float, defense: float, hp: int,
-                 shadow: bool, fast: Move, charged: tuple[Move, ...]) -> Fighter:
+                 shadow: bool, fast: Move, charged: tuple[Move, ...], *,
+                 public_charged: tuple[Move, ...] | None = None) -> Fighter:
+    charges = tuple(charge_spec(move, types) for move in charged)
+    public = None if public_charged is None else tuple(charge_spec(move, types) for move in public_charged)
+    if public is not None and any(move not in public for move in charges):
+        raise ValueError("public move options conflict with equipped charges")
+    if public_charged is not None and any(move.damage_method for move in public_charged):
+        raise ValueError("public damage bounds require supported charged moves")
     cheapest = min(move.energy_cost for move in charged)
     turns = -(-cheapest // fast.energy_gain) * fast.turns if fast.energy_gain else TURN_CAP
     return Fighter(
         species_id, tuple(types), float(attack), float(defense), int(hp), bool(shadow),
         float(fast.power), fast.energy_gain, fast.turns,
         STAB if fast.move_type in types else 1.0, fast.move_type,
-        tuple(charge_spec(move, types) for move in charged),
+        charges,
         int(turns),
+        public,
     )
 
 
@@ -157,6 +167,8 @@ class DuelResult:
     stages_b: tuple[float, float] = (0.0, 0.0)
     form_a: str = ""
     form_b: str = ""
+    shield_knowledge_a: str = "unknown_moves_conservative_shield"
+    shield_knowledge_b: str = "unknown_moves_conservative_shield"
 
 
 def fight_three(order_a, order_b, shields_a: int, shields_b: int, *, policy: str = "bank",
@@ -220,6 +232,12 @@ def fight_three(order_a, order_b, shields_a: int, shields_b: int, *, policy: str
         "comeback": state_a[0]["hp"] <= 0 and won,
         "our_alive": our_alive,
         "opp_alive": opp_alive,
+        "shield_knowledge_a": ("source_possible_affordable_moves"
+                               if all(mon.public_charges is not None for mon in order_b)
+                               else "unknown_moves_conservative_shield"),
+        "shield_knowledge_b": ("source_possible_affordable_moves"
+                               if all(mon.public_charges is not None for mon in order_a)
+                               else "unknown_moves_conservative_shield"),
     }
 
 
@@ -255,21 +273,15 @@ def cmp_attacker_first(attack_a: float, attack_b: float, rng: Random) -> tuple[b
 
 
 def should_shield(damage: int, hp: int, shields: int) -> bool:
-    """Whether to spend one shield on this hit.
+    """Shield a possible lethal bound, independent of the private queued move.
 
     Battle logs and meta tables in this repo do not record shield presses, so
-    this is a model: faint or half of the HP still left is shielded on the
-    last shield; a quarter of the HP still left is shielded when both remain;
-    a smaller hit is called.
+    this is a model. The caller supplies the largest publicly possible hit
+    affordable at the known energy. It is not a measured human shield rate.
     """
     if shields <= 0 or hp <= 0 or damage <= 1:
         return False
-    if damage >= hp:
-        return True
-    share = damage / hp
-    if shields == 1:
-        return share >= 0.5
-    return share >= 0.25
+    return damage >= hp
 
 
 def _move_damage(actor, move, attack_stage, opponent, opp_def_stage) -> int:
@@ -278,6 +290,16 @@ def _move_damage(actor, move, attack_stage, opponent, opp_def_stage) -> int:
         effectiveness(move.move_type, opponent.types),
         attack_stage, opp_def_stage, actor.shadow_attack, opponent.shadow_defense,
     )
+
+
+def _public_shield(actor, energy, attack_stage, opponent, opp_hp, opp_def_stage, shields):
+    if actor.public_charges is None:
+        return shields > 0 and opp_hp > 0
+    damage = max((
+        _move_damage(actor, move, attack_stage, opponent, opp_def_stage)
+        for move in actor.public_charges if move.energy <= energy
+    ), default=0)
+    return should_shield(damage, opp_hp, shields)
 
 
 POLICIES = ("greedy", "bank")
@@ -309,8 +331,9 @@ def _choose(actor, energy, attack_stage, opponent, opp_hp, opp_def_stage, shield
     ]
     if shields_left <= 0:
         return max(scored, key=lambda pair: (pair[1] >= opp_hp, pair[1], -pair[0].energy, pair[0].move_id))[0]
-    threats = [pair for pair in scored if pair[1] >= opp_hp or pair[1] >= 0.5 * opp_hp]
-    baits = [pair for pair in scored if pair[1] < 0.25 * max(opp_hp, 1)]
+    threats = [pair for pair in scored if pair[1] >= opp_hp]
+    baits = [pair for pair in scored if pair[1] < opp_hp and
+             any(pair[0].energy < threat[0].energy for threat in threats)]
     if threats and baits:
         return min(baits, key=lambda pair: (pair[0].energy, pair[0].power, pair[0].move_id))[0]
     return max(scored, key=lambda pair: (pair[1] >= opp_hp, pair[1], -pair[0].energy, pair[0].move_id))[0]
@@ -386,13 +409,21 @@ def _choose_bank(actor, energy, attack_stage, opponent, opp_hp, opp_def_stage,
     bait_id = roles["bait_move"]
     if shields_left > 0 and bait_id:
         bait, bait_damage, bait_ready = by_id[bait_id]
-        if target_ready and not should_shield(target_damage, opp_hp, shields_left):
+        if target_ready:
+            if (bait_ready and bait.energy < target.energy and
+                    _public_shield(actor, energy, attack_stage, opponent,
+                                   opp_hp, opp_def_stage, shields_left)):
+                return bait
             return target
+        if target_damage >= opp_hp and reachable(target):
+            return None
         if bait_ready:
             return bait
         if reachable(bait):
             return None
-    if target_ready and (shields_left <= 0 or not should_shield(target_damage, opp_hp, shields_left)):
+    if target_ready and (shields_left <= 0 or not _public_shield(
+        actor, energy, attack_stage, opponent, opp_hp, opp_def_stage, shields_left,
+    )):
         return target
     if not target_ready and reachable(target) and (
         roles["bait_raw"] > 0 or target_id in roles["debuff_moves"] or target_id in roles["coverage_moves"]
@@ -487,9 +518,11 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         if move is None:
             return energy, stages, opp_stages, hp_defender, 0
         thrown.append(move.move_id)
+        shielded = _public_shield(
+            attacker, energy, stages[0], defender, hp_defender, opp_stages[1], shields[shield_index],
+        )
         energy = max(0, energy - move.energy)
         raw = _move_damage(attacker, move, stages[0], defender, opp_stages[1])
-        shielded = should_shield(raw, hp_defender, shields[shield_index])
         if shielded:
             damage = 1
             shields[shield_index] -= 1
@@ -621,4 +654,6 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         en_a, en_b, shields[0], shields[1], st_a, st_b,
         "" if cram_a is None else cram_a.form,
         "" if cram_b is None else cram_b.form,
+        "source_possible_affordable_moves" if b.public_charges is not None else "unknown_moves_conservative_shield",
+        "source_possible_affordable_moves" if a.public_charges is not None else "unknown_moves_conservative_shield",
     )

@@ -34,7 +34,7 @@ from .shield_duel import Fighter, duel, make_fighter
 from research_engine.battle_state_core import Move, type_effectiveness
 from research_engine.type_chart import TYPES
 
-CACHE_VERSION = "exhaustive-duel-2"
+CACHE_VERSION = "exhaustive-duel-3"
 _GM = Path(__file__).resolve().parent.parent / "data" / "pvpoke" / "gamemaster.json"
 _META = Path(__file__).resolve().parent.parent / "data" / "meta"
 _WORKER: dict = {}
@@ -185,6 +185,7 @@ def build_pool(catalog, cup: CupSpec, cpms):
             cannot_fit += 1
             continue
         tags = set(pokemon.get("tags") or ())
+        public_charged = tuple(Move.from_gm(catalog.moves[mid]) for mid in pokemon["chargedMoves"])
         for moveset in kept:
             fast = Move.from_gm(catalog.moves[moveset.fast_move])
             charged_moves = tuple(Move.from_gm(catalog.moves[move]) for move in moveset.charged_moves)
@@ -198,7 +199,7 @@ def build_pool(catalog, cup: CupSpec, cpms):
                 continue
             fighter = make_fighter(
                 sid, tuple(pokemon["types"]), stats.attack, stats.defense, stats.hp,
-                "shadow" in tags, fast, charged_moves,
+                "shadow" in tags, fast, charged_moves, public_charged=public_charged,
             )
             charged_key = ",".join(moveset.charged_moves)
             loadouts.append(Loadout(
@@ -731,9 +732,11 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
             "not_a_ladder_win_rate": True,
             "ivs": "Best stat product at or under the CP cap, from the CP formula. Not a claim about owned IVs.",
             "shields": (
-                "Shield model: faint or half the HP still left on the last shield; "
-                "a quarter of the HP still left when both shields remain. A cheap move "
-                "is thrown only when a harder ready move is a real threat. "
+                "Shield model: an affordable source-possible lethal charge is shielded, "
+                "using the scenario's known energy and the full source move pool, not "
+                "the private queued move. Otherwise the throw is called. Unknown move "
+                "options are labeled and conservatively shielded. Energy is a supplied "
+                "scenario assumption, not an estimate from recordings. "
                 "Battle logs do not record shield presses, so this is a model."
             ),
             "move_effects": "Chance below 100% shifts stages by chance times the printed stages. That is an expected-value model.",

@@ -55,8 +55,8 @@ behavior.
 
 | Choice | What it is | Source |
 | --- | --- | --- |
-| Shield use in the 1v1 | Faint, or half the HP still left, is shielded on the last shield. With both shields left, a quarter of the HP still left is shielded. Smaller hits are called | Model. `data/meta` and `data/battle_logs` do not record shield presses |
-| Charged-move choice, `greedy` | Throws as soon as any charged move is ready. With shields, baits only when that ready move is already a large hit. Does not read the classification, so a cheaper move blocks Blizzard, Crunch, and other second moves | Model. This is the older search policy |
+| Shield use in the 1v1 | Uses the scenario's known energy and all source-possible charged moves. Shields an affordable possible KO and otherwise calls, without reading the queued move. Unknown move options are labeled and conservatively shielded | Model. Known energy is a scenario input, not footage-derived knowledge. `data/meta` and `data/battle_logs` do not record shield presses |
+| Charged-move choice, `greedy` | Throws as soon as any charged move is ready. With shields, a cheaper nonlethal move can bait only when a higher-energy lethal move is ready. Does not read the classification or wait for a second move | Model. This is the older search policy |
 | Charged-move choice, `bank` | Reads bait, nuke, coverage, and debuff from `charged_move_roles` (the same formulas as the classification). Baits while shields remain, banks to the named bigger move when it can be reached, throws it when shields are down or the hit would be called, skips an overkill, farms a fast-move knockout, and does not farm into a CMP knockout | Model. Not a recording of human presses |
 | Stat changes under 100% | The stage moves by the printed chance times the printed stages | Expected-value model. Chance 1 is exact |
 | CMP | Higher Attack throws first. An exact tie draws from a per-duel random stream | The tie is not a verified game rule and is not species-id order |

@@ -142,6 +142,7 @@ def build_member(catalog, cpms, cup, species_id, fast_id, charged_ids, *, ivs=No
     fighter = make_fighter(
         species_id, tuple(pokemon["types"]), stats.attack, stats.defense, stats.hp,
         "shadow" in tags, fast, charged,
+        public_charged=tuple(Move.from_gm(catalog.moves[mid]) for mid in pokemon["chargedMoves"]),
     )
     charged_key = "/".join(charged_ids)
     return Loadout(

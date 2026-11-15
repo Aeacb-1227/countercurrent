@@ -67,16 +67,6 @@ fixed seed and not a fresh draw.
 a measured duration exists, lock the attacker for it. Do not claim throw-then-farm
 counts from this duel are GBL timing.
 
-### R6. Replace the fixed shield fractions
-
-**Severity.** High for play, already labeled a model.
-
-**Where.** `countercurrent/shield_duel.py` `should_shield` and greedy `_choose`.
-
-**Fix.** Shield from known energy and known moves. Call a move that cannot KO
-when the move is known. Do not invent a percent from popularity. Keep the
-"logs do not record shields" sentence.
-
 ### R8. Do not farm a Fast Attack KO into the opponent's Fast Attack KO
 
 **Severity.** Medium. The chooser branch is verified. A full duel was not run.
