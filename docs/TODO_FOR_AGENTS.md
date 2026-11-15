@@ -297,15 +297,6 @@ change. Test Icy Wind into an intact Disguise.
 at level 51 per team in Great League. Label that member. Do not silently
 treat level 50 as the only build.
 
-### R29. Read opponent debuffs from the usual Game Master fields
-
-**Severity.** High. Verified. Icy Wind plus Surf returned no debuff move.
-
-**Where.** `countercurrent/classification_build.py` `charged_move_roles`.
-
-**Fix.** Call `_effect_vectors`. A negative opponent vector is a debuff.
-Test Icy Wind and Acid Spray. Power-Up Punch must not be labeled a debuff.
-
 ### R30. Do not score Transform as a one-damage Fast Attack
 
 **Severity.** Low. Verified. Default cups skip Ditto because it is unreleased.
