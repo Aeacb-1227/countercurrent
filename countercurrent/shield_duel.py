@@ -38,6 +38,7 @@ from research_engine.battle_state_core import (
     ENERGY_CAP, Move, _effect_vectors, type_effectiveness,
 )
 from research_engine.gamemaster_settings import BUFF_DIVISOR
+from research_engine.elapsed_clock import AnimationSwitchClock, AnimationTime, AnimationTimingModel, PVP_TURN_MS, animation_timing_report
 from research_engine.special_mechanics_state import MiniorFormStats, MiniorHandler, MiniorState
 from research_engine.pinned_pvpoke_scalars import (
     DAMAGE_WINDOW, PVP_BONUS, SHADOW_ATTACK, SHADOW_DEFENSE, STAB,
@@ -49,13 +50,7 @@ _EFF: dict[tuple, float] = {}
 
 
 def timing_disclosure() -> dict:
-    return {
-        "model": "pinned_move_turns_only",
-        "charged_animation_duration_ms": None,
-        "live_timing_verified": False,
-        "blocking_issue": "https://github.com/Aeacb-1227/countercurrent/issues/119",
-        "limitation": "Source turns do not measure charged animations or verify throw-then-farm/switch deadlines.",
-    }
+    return animation_timing_report()
 
 
 def stage_factor(stage: float) -> float:
@@ -187,10 +182,13 @@ class DuelResult:
     shield_knowledge_a: str = "unknown_moves_conservative_shield"
     shield_knowledge_b: str = "unknown_moves_conservative_shield"
     timing: dict = field(default_factory=timing_disclosure)
+    switch_clock_a: AnimationSwitchClock = AnimationSwitchClock()
+    switch_clock_b: AnimationSwitchClock = AnimationSwitchClock()
+    deferred_fast_events: tuple[dict, ...] = ()
 
 
 def fight_three(order_a, order_b, shields_a: int, shields_b: int, *, policy: str = "bank",
-                turn_cap: int = TURN_CAP) -> dict:
+                turn_cap: int = TURN_CAP, animation_timing_model: AnimationTimingModel | None = None) -> dict:
     """Sequential 3v3. Shared shields carry. A survivor keeps HP, energy, and stages.
 
     The next Pokémon enters at full HP, empty energy, and zero stages. This is
@@ -204,6 +202,7 @@ def fight_three(order_a, order_b, shields_a: int, shields_b: int, *, policy: str
     ia = ib = 0
     left_a, left_b = shields_a, shields_b
     pairings = 0
+    elapsed = AnimationTime()
     while ia < 3 and ib < 3 and pairings < 6:
         result = duel(
             order_a[ia], order_b[ib], left_a, left_b, turn_cap=turn_cap, policy=policy,
@@ -211,6 +210,7 @@ def fight_three(order_a, order_b, shields_a: int, shields_b: int, *, policy: str
             start_energy_a=state_a[ia]["energy"], start_energy_b=state_b[ib]["energy"],
             start_stages_a=state_a[ia]["stages"], start_stages_b=state_b[ib]["stages"],
             start_form_a=state_a[ia]["form"], start_form_b=state_b[ib]["form"],
+            animation_timing_model=animation_timing_model,
         )
         state_a[ia] = {
             "hp": result.hp_a, "energy": result.energy_a, "stages": result.stages_a,
@@ -221,6 +221,7 @@ def fight_three(order_a, order_b, shields_a: int, shields_b: int, *, policy: str
             "form": result.form_b,
         }
         left_a, left_b = result.shields_left_a, result.shields_left_b
+        elapsed = elapsed.plus(result.switch_clock_a.elapsed)
         pairings += 1
         if result.hp_a > 0 and result.hp_b > 0:
             break
@@ -250,7 +251,7 @@ def fight_three(order_a, order_b, shields_a: int, shields_b: int, *, policy: str
         "comeback": state_a[0]["hp"] <= 0 and won,
         "our_alive": our_alive,
         "opp_alive": opp_alive,
-        "timing": timing_disclosure(),
+        "timing": animation_timing_report(elapsed, animation_timing_model or AnimationTimingModel()),
         "shield_knowledge_a": ("source_possible_affordable_moves"
                                if all(mon.public_charges is not None for mon in order_b)
                                else "unknown_moves_conservative_shield"),
@@ -488,7 +489,9 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
          start_energy_a: int = 0, start_energy_b: int = 0,
          start_stages_a: tuple[float, float] = (0.0, 0.0),
          start_stages_b: tuple[float, float] = (0.0, 0.0),
-         start_form_a: str = "", start_form_b: str = "") -> DuelResult:
+         start_form_a: str = "", start_form_b: str = "",
+         start_switch_ms_a: int = 0, start_switch_ms_b: int = 0,
+         animation_timing_model: AnimationTimingModel | None = None) -> DuelResult:
     """Fight until one side faints. State is local; the fighters are not changed."""
     hp_a = a.hp if start_hp_a is None else int(start_hp_a)
     hp_b = b.hp if start_hp_b is None else int(start_hp_b)
@@ -497,7 +500,18 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
     st_a = (float(start_stages_a[0]), float(start_stages_a[1]))
     st_b = (float(start_stages_b[0]), float(start_stages_b[1]))
     pending_a = pending_b = 0
-    busy_a = busy_b = 0
+    if animation_timing_model is not None and type(animation_timing_model) is not AnimationTimingModel:
+        raise ValueError("Animation sensitivity requires an AnimationTimingModel")
+    timing_model = animation_timing_model or AnimationTimingModel()
+    clock_a = AnimationSwitchClock(start_switch_ms_a, timing_model=timing_model)
+    clock_b = AnimationSwitchClock(start_switch_ms_b, timing_model=timing_model)
+    elapsed = AnimationTime()
+    deferred_events = []
+
+    def advance_clock(delta):
+        nonlocal clock_a, clock_b, elapsed
+        clock_a, clock_b = clock_a.advance(delta), clock_b.advance(delta)
+        elapsed = elapsed.plus(delta)
     shields = [shields_a, shields_b]
     effect_model = "guaranteed_only"
     cmp_ties = 0
@@ -536,10 +550,12 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
             state = minior.after_damage(minior_a, hp_a, a.hp)
             if state != minior_a:
                 a, minior_a = active_minior(a, state.form)
+                advance_clock(AnimationTime(form_changes=1))
         if minior_b is not None:
             state = minior.after_damage(minior_b, hp_b, b.hp)
             if state != minior_b:
                 b, minior_b = active_minior(b, state.form)
+                advance_clock(AnimationTime(form_changes=1))
 
     def fast_damage(attacker, defender, def_stage_index):
         return hit_damage(
@@ -560,6 +576,7 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         )
         if move is None:
             return energy, stages, opp_stages, hp_defender, 0
+        forms_before = (cram_a, cram_b)
         thrown.append(move.move_id)
         shielded = _public_shield(
             attacker, energy, stages[0], defender, hp_defender, opp_stages[1], shields[shield_index],
@@ -605,24 +622,30 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
                 cram_a = cram_attacker
             else:
                 cram_b = cram_attacker
-        return energy, (new_atk, new_def), (new_opp_atk, new_opp_def), hp_defender, move.turns
+        forms_changed = sum(before != after for before, after in
+                            zip(forms_before, (cram_a, cram_b)))
+        advance_clock(AnimationTime(charged_animations=1, form_changes=forms_changed))
+        # A charge is one atomic resolution packet, not a measured 1-turn animation.
+        return energy, (new_atk, new_def), (new_opp_atk, new_opp_def), hp_defender, 1
 
     while turns < turn_cap and hp_a > 0 and hp_b > 0:
-        throw_a = busy_a == 0 and pending_a == 0 and choose_charged(
+        throw_a = pending_a == 0 and choose_charged(
             a, en_a, st_a[0], b, hp_b, st_b[1], shields[1],
             policy=policy, actor_hp=hp_a, opp_energy=en_b,
             actor_def_stage=st_a[1], opp_attack_stage=st_b[0],
         ) is not None
-        throw_b = busy_b == 0 and pending_b == 0 and choose_charged(
+        throw_b = pending_b == 0 and choose_charged(
             b, en_b, st_b[0], a, hp_a, st_a[1], shields[0],
             policy=policy, actor_hp=hp_b, opp_energy=en_a,
             actor_def_stage=st_b[1], opp_attack_stage=st_a[0],
         ) is not None
         if throw_a or throw_b:
-            if throw_a and not throw_b and pending_b == 0 and busy_b == 0:
+            if throw_a and not throw_b and pending_b == 0:
                 pending_b = b.fast_turns
-            if throw_b and not throw_a and pending_a == 0 and busy_a == 0:
+            if throw_b and not throw_a and pending_a == 0:
                 pending_a = a.fast_turns
+            deferred_a = pending_a > 0 and not throw_a
+            deferred_b = pending_b > 0 and not throw_b
             a_first, tied = cmp_attacker_first(a.attack, b.attack, tie_rng)
             if tied:
                 cmp_ties += 1
@@ -638,33 +661,37 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
                     en_b, st_b, st_a, hp_a, spent_b = throw(
                         b, a, en_b, st_b, st_a, 0, hp_a, throws_b, hp_b, en_a)
                 after_damage()
+            pending_a = 1 if deferred_a else pending_a
+            pending_b = 1 if deferred_b else pending_b
+            for label, waiting, hp in (("a", deferred_a, hp_a), ("b", deferred_b, hp_b)):
+                if waiting and hp <= 0:
+                    deferred_events.append({"side": label, "outcome": "cancelled_by_charge_ko",
+                                            "damage": 0, "energy": 0})
             if hp_a > 0 and hp_b > 0 and (pending_a == 1 or pending_b == 1):
                 dmg_b = fast_damage(a, b, 1) if pending_a == 1 else 0
                 dmg_a = fast_damage(b, a, 0) if pending_b == 1 else 0
                 if pending_a == 1:
+                    gain = min(ENERGY_CAP, en_a + a.fast_gain) - en_a
                     en_a = min(ENERGY_CAP, en_a + a.fast_gain)
                     hp_b = max(0, hp_b - dmg_b)
+                    deferred_events.append({"side": "a", "outcome": "resolved_after_charge",
+                                            "damage": dmg_b, "energy": gain})
                 if pending_b == 1:
+                    gain = min(ENERGY_CAP, en_b + b.fast_gain) - en_b
                     en_b = min(ENERGY_CAP, en_b + b.fast_gain)
                     hp_a = max(0, hp_a - dmg_a)
+                    deferred_events.append({"side": "b", "outcome": "resolved_after_charge",
+                                            "damage": dmg_a, "energy": gain})
             after_damage()
             if pending_a:
                 pending_a -= 1
             if pending_b:
                 pending_b -= 1
-            if spent_a > 1:
-                busy_a = spent_a - 1
-            elif busy_a:
-                busy_a -= 1
-            if spent_b > 1:
-                busy_b = spent_b - 1
-            elif busy_b:
-                busy_b -= 1
             turns += 1
             continue
-        if pending_a == 0 and busy_a == 0:
+        if pending_a == 0:
             pending_a = a.fast_turns
-        if pending_b == 0 and busy_b == 0:
+        if pending_b == 0:
             pending_b = b.fast_turns
         if hp_a > 0 and hp_b > 0 and (pending_a == 1 or pending_b == 1):
             dmg_b = fast_damage(a, b, 1) if pending_a == 1 else 0
@@ -676,14 +703,11 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
                 en_b = min(ENERGY_CAP, en_b + b.fast_gain)
                 hp_a = max(0, hp_a - dmg_a)
         after_damage()
+        advance_clock(AnimationTime(known_ms=PVP_TURN_MS))
         if pending_a:
             pending_a -= 1
         if pending_b:
             pending_b -= 1
-        if busy_a:
-            busy_a -= 1
-        if busy_b:
-            busy_b -= 1
         turns += 1
 
     if hp_a > 0 and hp_b <= 0:
@@ -702,4 +726,5 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         cram_b.form if cram_b is not None else minior_b.form if minior_b is not None else "",
         "source_possible_affordable_moves" if b.public_charges is not None else "unknown_moves_conservative_shield",
         "source_possible_affordable_moves" if a.public_charges is not None else "unknown_moves_conservative_shield",
+        animation_timing_report(elapsed, timing_model), clock_a, clock_b, tuple(deferred_events),
     )

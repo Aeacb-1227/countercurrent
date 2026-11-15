@@ -32,7 +32,7 @@ from .special_adapters import SUPPORTED_ENTRY_FORMS, form_configuration, special
 from .team_characteristics import describe_team
 from .public_knowledge import public_move_options, public_combat_options
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
-from research_engine.elapsed_clock import ElapsedClockModel
+from research_engine.elapsed_clock import ElapsedClockModel, AnimationTimingModel, animation_timing_report
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from research_engine.ordinary_team_battle import Member, SideState, run_battle
 from research_engine.scenario_policy_battery import Policy
@@ -728,7 +728,7 @@ def policy_names(value):
 
 def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 execution_profile=None, execution_seed=0, charge_allowlists=None,
-                charge_phases=None, ruleset=None, elapsed_clock_model=None):
+                charge_phases=None, ruleset=None, elapsed_clock_model=None, animation_timing_model=None):
     from dataclasses import replace
     if charge_allowlists is not None and charge_phases is not None:
         raise ValueError('charge allowlists and shield-phase commitments cannot be combined')
@@ -754,7 +754,7 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                            execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
                            charge_phases_a=charge_phases, public_moves=knowledge,
                            public_combat=combat_knowledge, fresh_battle=True,
-                           elapsed_clock_model=elapsed_clock_model)
+                           elapsed_clock_model=elapsed_clock_model, animation_timing_model=animation_timing_model)
     except SpecialMechanicRequired as exc:
         return {"status": "unsupported", "reason": str(exc), "utility": None,
                 "events": [], "eligible_for_strategic_ranking": False}
@@ -782,7 +782,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     request = deepcopy(request)
     obj(request, {"mode", "format_id", "cp_cap", "team", "alternatives", "anchors", "locked_slots",
                   "candidate_species", "candidate_builds", "max_candidates", "search_seed", "scenarios", "own_policies",
-                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model"},
+                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model", "animation_timing_model"},
         {"mode", "format_id", "scenarios"})
     ruleset = ruleset_preflight(request, catalog=catalog)
     preflight_own_forms(catalog, request)
@@ -793,6 +793,13 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         obj(raw_elapsed, {"extra_ms_per_charge", "evidence_basis", "source_id"},
             {"extra_ms_per_charge"})
         elapsed_clock_model = ElapsedClockModel(**raw_elapsed)
+    raw_animation = request.get("animation_timing_model")
+    animation_timing_model = None
+    if raw_animation is not None:
+        obj(raw_animation, {"charged_duration_ms", "form_change_duration_ms"}, set())
+        animation_timing_model = AnimationTimingModel(**raw_animation)
+        if elapsed_clock_model is not None:
+            raise ValueError("Measured sensitivity and the legacy synthetic override cannot be combined")
     if type(request["mode"]) is not str or request["mode"] not in {"search", "review"}:
         raise ValueError("mode must be search or review")
     if request["mode"] == "search" and any(k in request for k in ("team", "alternatives", "locked_slots")):
@@ -844,13 +851,15 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                         'ruleset_id': ruleset['ruleset_id'],
                         **({'elapsed_clock_model': asdict(elapsed_clock_model)}
                            if elapsed_clock_model is not None else {}),
+                        **({'animation_timing_model': asdict(animation_timing_model)}
+                           if animation_timing_model is not None else {}),
                         **described["cache"]}
             key = digest(key_data)
             result = cached_battle_result(cache, key, max_turns=cap)
             if result is None:
                 result = battle_cell(catalog, team, opponent, pa, pb, seed, tie, cap, cpms,
                                      ruleset=ruleset, elapsed_clock_model=elapsed_clock_model,
-                                     **described["kwargs"])
+                                     animation_timing_model=animation_timing_model, **described["kwargs"])
                 validate_battle_result(result, max_turns=cap)
                 if cache is not None:
                     cache.put(key, result)
@@ -983,6 +992,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         "human_behavior_model_used": False,
         "elapsed_clock_model": asdict(elapsed_clock_model) if elapsed_clock_model else None,
         "elapsed_clock_calibrated_to_live_play": False,
+        "animation_timing": animation_timing_report(model=animation_timing_model or AnimationTimingModel()),
         "ownership_overlay_loaded": False,
         "live_format_legality_verified": False, "eligible_for_strategic_ranking": False,
         "limits": ["Ordered only by performance in the declared experimental battery, not live GBL strength.",

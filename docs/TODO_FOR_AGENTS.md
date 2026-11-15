@@ -18,9 +18,10 @@ of that order.
 Review-fix continuation: [draft PR #141](https://github.com/Aeacb-1227/countercurrent/pull/141)
 contains the verified commits and exact test evidence. Unmarked items still
 listed here are **NOT DONE** because this pass did not reach them before its
-capacity checkpoint. Continue with High R9 and R10 on `fix/review-findings`;
-do not recreate the branch or start Medium/Low ahead of the remaining High
-work. R5 is partial and R26/R27 have source questions below.
+capacity checkpoint. R5 is fixed using the owner-confirmed mechanics and
+owner-provided measurements documented below. Continue with High R9 and R10
+on `fix/review-findings`; do not recreate the branch or start Medium/Low
+ahead of the remaining High work. R26/R27 are withdrawn by the owner.
 
 ### Review findings, 2026-11-13
 
@@ -63,27 +64,23 @@ comparison in place.
 be able to see both winners, or the result must record that the tie was the
 fixed seed and not a fresh draw.
 
-### R5. Do not treat a 1-turn Charged Attack as the whole animation
+### R5. FIXED — measured animation clock and deferred Fast Attacks
 
-**Status. PARTIAL.** Duel results, forced-sequence results, exhaustive
-confidence, and field reports now carry an explicit unmeasured animation
-boundary. Source `turns` are not reported as a measured live animation.
-The actual measured-duration lock is **NOT DONE**: no independently measured
-current-game charge duration/interval evidence was supplied or found in the
-reviewed source. Game Master `turns`/`cooldown` and PvPoke display timing do
-not supply that evidence. No duration or extra opponent action was guessed.
-Question for the evidence work: what recorded, timestamped charge sequences
-establish the durations and lock/fast-completion ordering for issue #119?
-Regression: `tests/test_review_timing_boundary.py`. Do not mark R5 done.
+Owner confirmation and measurements on November 15 supersede the previous
+unmeasured-duration blocker. The default shared `CHARGED_ANIMATION_DURATION`
+is 10.0 seconds; `FORM_CHANGE_ANIMATION_DURATION` is 3.5 extra seconds only
+on an actual transition. Both are labeled **MEASURED, not official**, with
+footage provenance and configurable observed ranges (9.6–10.6 and 3.1–3.9
+seconds). Both switch clocks advance; a surviving in-progress opposing Fast
+Attack resolves after charged effects, while a fainted user's Fast Attack
+has no damage/energy effect. Source charge `turns` do not set wall time.
 
-**Severity.** High. Verified in this duel. Issue #119.
-
-**Where.** `countercurrent/shield_duel.py`, `busy` is set only when
-`spent > 1`.
-
-**Fix.** Keep the missing real duration visible on every timing result. When
-a measured duration exists, lock the attacker for it. Do not claim throw-then-farm
-counts from this duel are GBL timing.
+The four required regressions are in `tests/test_review_r5_owner_mechanics.py`;
+extra integrity/range tests are in `tests/test_review_r5_timing_integrity.py`.
+Before/after commands and full-suite evidence are in draft PR #141.
+See [R5_MEASURED_ANIMATION_TIMING.md](R5_MEASURED_ANIMATION_TIMING.md) for
+verified owner statements, supplied measurements and remaining independent
+replay/strategy limitations. This does not close issue #119's broader scope.
 
 ### R8. Do not farm a Fast Attack KO into the opponent's Fast Attack KO
 
@@ -270,51 +267,15 @@ other raw-Attack CMP checks.
 says the Shadow bonus and stat stages do not affect it. `Battle.js`
 compares `stats.atk`, not `getEffectiveStat`. The exact-tie bug stays R4.
 
-### R26. A shield blocks opponent-targeted stat changes only
+### R26 / R27. WITHDRAWN — owner confirmed damage-only shields and Disguise
 
-**Status. NOT DONE — conflicting source evidence.** The requested
-suppression is not independently verified here. PvPoke `Battle.js` at
-`426e5e9f39d3a027849698fb2f5edd9df6056cbf` initializes the shield buff
-modifier to zero (line 1049), assigns zero again after shielding (1232),
-then applies opponent effect vectors (1425–1468). Niantic's reviewed 2026
-battle-system notices do not establish a change to shielded debuffs.
-Question: what independent current primary evidence or timestamped Icy
-Wind/Acid Spray shield recording establishes that the opponent vector must
-be suppressed? The mechanic is unchanged pending reconciliation. The
-original verified label below is the review's claim, not a verified live
-rule established by this fix pass. Do not mark R26 done.
-
-**Severity.** High. Verified against the live game.
-
-**Where.** `countercurrent/shield_duel.py` `_apply_stages` inside `throw`,
-and `research_engine/battle_state_core.py` `resolve_charged_move`.
-
-**Fix.** On a shield, apply the self vector and skip the opponent vector.
-Test shielded Icy Wind (1 damage, no Attack drop) and shielded Wild Charge
-(the attacker's Defense still drops).
-
-### R27. Disguise must block the move's debuff
-
-**Status. NOT DONE — conflicting source evidence.** PvPoke `Battle.js`
-at `426e5e9f39d3a027849698fb2f5edd9df6056cbf` sets damage to 1 in the
-Disguise branch (1280–1309) and still applies the move's effect vectors
-(1389–1468). Thus its executable behavior does not support the review's
-requested suppression. Icy Wind's pinned vector lowers Attack; the
-Disguise Defense drop is a separate effect. Neither source conformance
-nor the review's assertion establishes independent current live behavior.
-Question: what timestamped Icy Wind/Acid Spray into intact Disguise
-recording establishes whether the opponent vector is blocked and how the
-permanent Defense drop orders/clamps? The mechanic is unchanged pending
-that evidence. Do not mark R27 done.
-
-**Severity.** High when Disguise pops. Verified by reading the charge path.
-
-**Where.** `research_engine/ordinary_team_battle.py`, the Mimikyu block
-after `resolve_charged_move`.
-
-**Fix.** On a pop, set damage to 1, drop Defense by one from the bust, and
-do not also apply the move's opponent debuff. Keep the attacker's self
-change. Test Icy Wind into an intact Disguise.
+On November 15 the owner confirmed that Protect Shields and Disguise block
+damage only; buff/debuff effects still apply according to the move's proc
+rule. This resolves the previous questions in the R26/R27 evidence notes and
+withdraws their requested opponent-effect suppression. The existing
+source-compatible effect paths are retained. These are withdrawn findings,
+not newly fixed mechanics. The original review text is preserved under the
+owner's restriction on edits to that file.
 
 ### R28. Battle a Best Buddy spread and a CMP spread
 

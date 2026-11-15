@@ -186,9 +186,22 @@ def team(prefix, *, own, hp, energy):
 
 class SurvivalBattleTests(unittest.TestCase):
     def test_throwing_before_a_lethal_bank_changes_a_complete_team_result(self):
-        a, b = team('a', own=True, hp=10, energy=30), team('b', own=False, hp=50, energy=0)
+        # Retain the old non-KO fixture as a negative control: the formerly
+        # delayed opposing fast now resolves after the charge and KOs us.
+        original_a = team('a', own=True, hp=10, energy=30)
+        original_b = team('b', own=False, hp=50, energy=0)
+        original_options = {m.combatant.species_id: PublicCombatOptions(m.combatant.species_id,
+            (100., 100.), (100., 100.), (50, 100), (m.fast,), m.charged) for m in original_b.members}
+        old_bank = run_battle(original_a, original_b, BANK, BASE, chance_seed=0)
+        non_ko = run_battle(original_a, original_b, SURVIVAL, BASE, chance_seed=0,
+                            public_combat=original_options)
+        self.assertEqual((old_bank.winner, non_ko.winner), ('b', 'b'))
+        self.assertTrue(any('deferred_fast:resolved_after_charge' in event for event in non_ko.events))
+        # With the owner's charge/fast ordering a non-KO charge cannot dodge
+        # this lethal fast. Make the synthetic ready charge KO (47 > 45).
+        a, b = team('a', own=True, hp=10, energy=30), team('b', own=False, hp=45, energy=0)
         options = {m.combatant.species_id: PublicCombatOptions(m.combatant.species_id,
-            (100., 100.), (100., 100.), (50, 100), (m.fast,), m.charged) for m in b.members}
+            (100., 100.), (100., 100.), (45, 100), (m.fast,), m.charged) for m in b.members}
         bank = run_battle(a, b, BANK, BASE, chance_seed=0)
         result = run_battle(a, b, SURVIVAL, BASE, chance_seed=0, public_combat=options)
         self.assertEqual((bank.winner, result.winner), ('b', 'a'))

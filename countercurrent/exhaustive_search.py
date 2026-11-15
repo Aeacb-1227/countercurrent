@@ -35,7 +35,7 @@ from .special_adapters import form_configuration, special_state
 from research_engine.battle_state_core import Move, type_effectiveness
 from research_engine.type_chart import TYPES
 
-CACHE_VERSION = "exhaustive-duel-4"
+CACHE_VERSION = "exhaustive-duel-5"
 _GM = Path(__file__).resolve().parent.parent / "data" / "pvpoke" / "gamemaster.json"
 _META = Path(__file__).resolve().parent.parent / "data" / "meta"
 _WORKER: dict = {}

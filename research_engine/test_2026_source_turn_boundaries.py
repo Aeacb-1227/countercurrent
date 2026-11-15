@@ -154,11 +154,15 @@ class SourceTurnBoundaryTests(unittest.TestCase):
         record = run_battle(charger, sneaking, AFTER, AFTER, max_turns=1)
         self.assertEqual(record.a.active, 1)
         self.assertEqual(record.a.switch_clock, 90)
-        self.assertEqual(record.b.active, 0)
-        self.assertEqual(record.b.switch_clock, 0)
-        self.assertEqual(record.b.pending_fast, long_fast.turns - 1)
+        # Owner R5: that fast is consumed and resolves after the charge, so
+        # it no longer blocks this zero-turn post-charge swap.
+        self.assertEqual(record.b.active, 1)
+        self.assertEqual(record.b.switch_clock, 90)
+        self.assertEqual(record.b.pending_fast, 0)
         self.assertEqual(record.b.current.combatant.energy, 0)
-        self.assertFalse(any(event.startswith("b:post_charge_swap") for event in record.events))
+        self.assertEqual(record.b.members[0].combatant.energy, long_fast.energy_gain)
+        self.assertTrue(any(event.startswith("b:post_charge_swap") for event in record.events))
+        self.assertEqual(record.animation_elapsed.charged_animations, 1)
 
     def test_higher_attack_charge_is_recorded_first_and_a_knockout_cancels_the_second(self):
         fast = self.fast[1]

@@ -6,7 +6,7 @@ Each run has an explicit terminal reason; a turn cap never becomes a fabricated 
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from random import Random
 from typing import Callable, Optional
 
@@ -14,11 +14,13 @@ if __package__:
     from .elapsed_clock import (
         ElapsedClockModel, SWITCH_COOLDOWN_MS, advance_switch_clock,
         projected_switch_turns,
+        AnimationSwitchClock, AnimationTime, AnimationTimingModel, PVP_TURN_MS, animation_timing_report,
     )
 else:
     from elapsed_clock import (
         ElapsedClockModel, SWITCH_COOLDOWN_MS, advance_switch_clock,
         projected_switch_turns,
+        AnimationSwitchClock, AnimationTime, AnimationTimingModel, PVP_TURN_MS, animation_timing_report,
     )
 
 if __package__:
@@ -125,10 +127,11 @@ class SideState:
     switch_clock: int = 0
     pending_fast: int = 0
     swaps_used: int = 0
-    # None means the legacy half-second-turn proxy, not a measured clock.
-    # In real-time sensitivity mode this authoritative duration is tracked
-    # independently; switch_clock remains a backwards-compatible projection.
+    # Optional historical synthetic clock override. The default authoritative
+    # animation_switch_clock uses measured durations; switch_clock is its
+    # backwards-compatible projection into half-second turns.
     switch_remaining_ms: int | None = None
+    animation_switch_clock: AnimationSwitchClock | None = None
 
     def __post_init__(self):
         if (type(self.members) is not tuple or len(self.members) != 3 or
@@ -139,6 +142,8 @@ class SideState:
         if any(type(n) is not int or n < 0 for n in
                (self.pending_fast, self.switch_clock, self.swaps_used)):
             raise ValueError("pending fast, switch clock and swap count must be nonnegative integers")
+        if self.animation_switch_clock is not None and not isinstance(self.animation_switch_clock, AnimationSwitchClock):
+            raise ValueError("Animation switch clock must retain measured duration inputs")
         if self.switch_remaining_ms is not None:
             if type(self.switch_remaining_ms) is not int or self.switch_remaining_ms < 0:
                 raise ValueError("Real-time switch cooldown requires nonnegative integer milliseconds")
@@ -147,8 +152,11 @@ class SideState:
 
     @property
     def switch_ready(self) -> bool:
-        return (self.switch_remaining_ms == 0 if self.switch_remaining_ms is not None
-                else self.switch_clock == 0)
+        if self.switch_remaining_ms is not None:
+            return self.switch_remaining_ms == 0
+        if self.animation_switch_clock is not None:
+            return self.animation_switch_clock.ready
+        return self.switch_clock == 0
 
     @property
     def current(self) -> Member:
@@ -194,21 +202,32 @@ class SideState:
                        switch_remaining_ms=(self.switch_remaining_ms if forced else
                                             SWITCH_COOLDOWN_MS
                                             if self.switch_remaining_ms is not None else None),
+                       animation_switch_clock=(self.animation_switch_clock if forced or
+                                               self.animation_switch_clock is None else
+                                               AnimationSwitchClock(SWITCH_COOLDOWN_MS,
+                                                                    timing_model=self.animation_switch_clock.timing_model)),
                        swaps_used=self.swaps_used + (0 if forced else 1))
 
-    def tick(self, *, elapsed_ms: int | None = None) -> "SideState":
+    def tick(self, *, elapsed_ms: int | None = None,
+             clock_elapsed: AnimationTime | None = None) -> "SideState":
         """Advance one PvP action turn, with optional independent real elapsed time."""
         pending = max(0, self.pending_fast - 1)
+        clock = self.animation_switch_clock
+        if clock is not None:
+            clock = clock.advance(AnimationTime(known_ms=PVP_TURN_MS)
+                                  if clock_elapsed is None else clock_elapsed)
         if self.switch_remaining_ms is None:
             if elapsed_ms is not None:
                 raise ValueError("Real-time elapsed_ms requires an initialized real-time clock")
-            return replace(self, switch_clock=max(0, self.switch_clock - 1),
-                           pending_fast=pending)
+            return replace(self, switch_clock=(projected_switch_turns(clock.remaining_ms) if clock is not None
+                                               else max(0, self.switch_clock - 1)),
+                           pending_fast=pending, animation_switch_clock=clock)
         if type(elapsed_ms) is not int or elapsed_ms < 0:
             raise ValueError("Real-time elapsed_ms must be nonnegative integer milliseconds")
         remaining = advance_switch_clock(self.switch_remaining_ms, elapsed_ms)
         return replace(self, switch_clock=projected_switch_turns(remaining),
-                       switch_remaining_ms=remaining, pending_fast=pending)
+                       switch_remaining_ms=remaining, pending_fast=pending,
+                       animation_switch_clock=clock)
 
 
 @dataclass(frozen=True)
@@ -223,6 +242,8 @@ class BattleRecord:
     mechanics_parity_status: str = "experimental_not_independently_replay_validated"
     switch_timing_basis: str = "legacy_half_second_turn_proxy_unverified"
     elapsed_real_ms: int | None = None
+    animation_elapsed: AnimationTime = AnimationTime()
+    timing: dict = field(default_factory=animation_timing_report)
 
     @property
     def eligible_for_strategic_ranking(self) -> bool:
@@ -620,6 +641,16 @@ def _fast_completions(a: SideState, b: SideState) -> tuple[SideState, SideState]
     return _after_hp_change(a), _after_hp_change(b)
 
 
+def _form_changes(before: SideState, after: SideState) -> int:
+    def identity(member):
+        state = member.special_state
+        if isinstance(state, MimikyuState):
+            return ("mimikyu", state.busted)
+        return (type(state).__name__, getattr(state, "form", None))
+    return sum(identity(left) != identity(right)
+               for left, right in zip(before.members, after.members))
+
+
 def _phase_allowlists(commitment, opponent: SideState):
     state = opponent.current.special_state
     disguise = (isinstance(state, MimikyuState) and not state.busted
@@ -653,20 +684,6 @@ def _validate_charge_allowlists(side: SideState, value):
             raise ValueError("charge allowlist contains a move not equipped in its member slot")
 
 
-def _decay_charge_lock(side: SideState, policy: Policy, view, busy: int, owe: bool,
-                       events: list, label: str, turns: int):
-    """Finish one turn of a multi-turn Charged Attack from the Game Master."""
-    if busy <= 0:
-        return side, busy, owe
-    busy -= 1
-    if owe and busy == 0:
-        side, target = _post_charged_switch(side, policy, view)
-        owe = False
-        if target is not None:
-            events.append(f"{label}:post_charge_swap:{target}:turn={turns}")
-    return side, busy, owe
-
-
 def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                *, max_turns: int = 900, max_events: int = 10000,
                chance_seed: int | None = None,
@@ -680,7 +697,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                charge_allowlists_b: tuple[tuple[str, ...], ...] | None = None,
                charge_phases_a=None, charge_phases_b=None,
                public_observer=None, public_moves=None, public_combat=None, fresh_battle=False,
-               elapsed_clock_model: ElapsedClockModel | None = None) -> BattleRecord:
+               elapsed_clock_model: ElapsedClockModel | None = None,
+               animation_timing_model: AnimationTimingModel | None = None) -> BattleRecord:
     """Run one explicit policy pairing, returning incomplete on event/turn cap.
 
     The switch/charge timing here is a deliberately bounded ordinary trajectory. Dynamic
@@ -693,6 +711,11 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         raise ValueError("allow_oracle_policies must be an explicit boolean")
     if type(fresh_battle) is not bool:
         raise ValueError('Fresh-battle observation mode must be an explicit boolean')
+    if animation_timing_model is not None and type(animation_timing_model) is not AnimationTimingModel:
+        raise ValueError("Animation sensitivity requires an AnimationTimingModel")
+    if animation_timing_model is not None and elapsed_clock_model is not None:
+        raise ValueError("Measured sensitivity and the legacy synthetic override cannot be combined")
+    timing_model = animation_timing_model or AnimationTimingModel()
     if elapsed_clock_model is not None and type(elapsed_clock_model) is not ElapsedClockModel:
         raise ValueError("Real-time switch modeling requires an explicit ElapsedClockModel")
     if elapsed_clock_model is None and any(
@@ -739,18 +762,61 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     rng = Random(chance_seed) if chance_seed is not None else None
     turns = 0
     elapsed_real_ms = 0 if elapsed_clock_model is not None else None
-    # Charged Attack length is the Game Master `turns` field (cooldown / 500).
-    # A 1-turn move leaves these at zero and keeps the previous sequence.
-    busy_a = busy_b = 0
-    owe_post_a = owe_post_b = False
+    animation_elapsed = AnimationTime()
+    a = replace(a, animation_switch_clock=a.animation_switch_clock or AnimationSwitchClock(
+        a.switch_remaining_ms if a.switch_remaining_ms is not None else a.switch_clock * PVP_TURN_MS,
+        timing_model=timing_model))
+    b = replace(b, animation_switch_clock=b.animation_switch_clock or AnimationSwitchClock(
+        b.switch_remaining_ms if b.switch_remaining_ms is not None else b.switch_clock * PVP_TURN_MS,
+        timing_model=timing_model))
+
+    if any(side.animation_switch_clock.timing_model != timing_model for side in (a, b)):
+        raise ValueError("Existing switch clock conflicts with the requested animation timing model")
 
     def record(winner, reason):
+        timing = animation_timing_report(animation_elapsed, timing_model)
+        timing["switch_clock_a"] = a.animation_switch_clock.as_dict()
+        timing["switch_clock_b"] = b.animation_switch_clock.as_dict()
+        timing["explicit_legacy_sensitivity"] = elapsed_clock_model is not None
+        if elapsed_clock_model is not None:
+            timing["legacy_synthetic_clock_override"] = {
+                "extra_ms_per_charge": elapsed_clock_model.extra_ms_per_charge,
+                "evidence_basis": elapsed_clock_model.evidence_basis,
+                "source_id": elapsed_clock_model.source_id,
+            }
+        report_events = tuple(events) + ((
+            "timing:MEASURED:not_official:owner_footage:"
+            f"CHARGED_ANIMATION_DURATION={timing_model.charged_duration_ms}ms:range=9600..10600ms:"
+            f"FORM_CHANGE_ANIMATION_DURATION={timing_model.form_change_duration_ms}ms:range=3100..3900ms:"
+            f"charges={animation_elapsed.charged_animations}:forms={animation_elapsed.form_changes}:"
+            "sources=HwKoCakHPrk,IN9bGLpgph4:independent_replay_parity=unverified"
+        ,) if timing["depends_on_measured_durations"] else ())
         return BattleRecord(
-            winner, reason, turns, a, b, tuple(events), oracle_assumptions,
+            winner, reason, turns, a, b, report_events, oracle_assumptions,
             switch_timing_basis=("explicit_" + elapsed_clock_model.evidence_basis
                                  + "_unverified" if elapsed_clock_model is not None
-                                 else "legacy_half_second_turn_proxy_unverified"),
-            elapsed_real_ms=elapsed_real_ms)
+                                 else "owner_MEASURED_animation_durations_not_official"),
+            elapsed_real_ms=(elapsed_real_ms if elapsed_clock_model is not None
+                             else animation_elapsed.total_ms(timing_model)),
+            animation_elapsed=animation_elapsed, timing=timing)
+
+    def advance_animation(delta):
+        nonlocal a, b, animation_elapsed, elapsed_real_ms
+        def advance(side):
+            clock = side.animation_switch_clock.advance(delta)
+            if elapsed_clock_model is None:
+                return replace(side, animation_switch_clock=clock,
+                               switch_clock=projected_switch_turns(clock.remaining_ms))
+            # The old explicitly synthetic charge override still uses measured
+            # form increments, which it never had a separate parameter for.
+            remaining = advance_switch_clock(side.switch_remaining_ms,
+                                              delta.form_changes * timing_model.form_change_duration_ms)
+            return replace(side, animation_switch_clock=clock, switch_remaining_ms=remaining,
+                           switch_clock=projected_switch_turns(remaining))
+        a, b = advance(a), advance(b)
+        animation_elapsed = animation_elapsed.plus(delta)
+        if elapsed_clock_model is not None:
+            elapsed_real_ms += delta.form_changes * timing_model.form_change_duration_ms
 
     # Separate per-observer memories keyed by the publicly visible species ID.
     # Starting or queued moves are not observations. Even arbitrary initial
@@ -839,7 +905,9 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         va = view_a() if policy_a.replacement in {"typed_pressure", "revealed_matchup"} else None
         vb = view_b() if policy_b.replacement in {"typed_pressure", "revealed_matchup"} else None
         old_a, old_b = a.active, b.active
+        before_a, before_b = a, b
         a, b = _forced(a, policy_a, va), _forced(b, policy_b, vb)
+        advance_animation(AnimationTime(form_changes=_form_changes(before_a, a) + _form_changes(before_b, b)))
         if a.active != old_a:
             events.append(f"a:forced_swap:{a.active}:turn={turns}")
         if b.active != old_b:
@@ -859,12 +927,12 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                               if allowed_a is not None else None,
                               catch_delayed=key_a in delayed_a,
                               decision_observer=decisions_a.append)
-              if not a.pending_fast and busy_a == 0 else None)
+              if not a.pending_fast else None)
         cb = (_charged_choice(b, policy_b, vb, allowed_b[b.active]
                               if allowed_b is not None else None,
                               catch_delayed=key_b in delayed_b,
                               decision_observer=decisions_b.append)
-              if not b.pending_fast and busy_b == 0 else None)
+              if not b.pending_fast else None)
         for decisions, memory, key, label in ((decisions_a, delayed_a, key_a, 'a'),
                                                (decisions_b, delayed_b, key_b, 'b')):
             for decision in decisions:
@@ -891,6 +959,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         if eb is not None and not b.pending_fast:
             cb = _execute_charge(b, cb, eb, turns)
         caught_a = caught_b = False
+        before_catch_a, before_catch_b = a, b
         # A catch is a declared attempt at the opponent's chosen throw boundary.
         # The switch changes the target before the committed throw resolves.
         if cb and not a.pending_fast and policy_a.switch == "catch":
@@ -916,19 +985,22 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 caught_b = True
                 events.append(f"b:catch_attempt:{tb}")
         if caught_a or caught_b:
+            advance_animation(AnimationTime(form_changes=
+                              _form_changes(before_catch_a, a) + _form_changes(before_catch_b, b)))
             phase("after_catch")
         # Non-oracle swaps are selected from each side's pre-resolution state,
         # independently of whether the opponent chose to throw. Own ready charge
         # still has priority over own voluntary swap under these policy rules.
         ta = (_voluntary_target(a, b, policy_a, policy_b, turns, va, lists_b())
-              if ca is None and not a.pending_fast and busy_a == 0 and policy_a.switch != "catch" else None)
+              if ca is None and not a.pending_fast and policy_a.switch != "catch" else None)
         tb = (_voluntary_target(b, a, policy_b, policy_a, turns, vb, lists_a())
-              if cb is None and not b.pending_fast and busy_b == 0 and policy_b.switch != "catch" else None)
+              if cb is None and not b.pending_fast and policy_b.switch != "catch" else None)
         if ea is not None and not ea.switch(ta, turns):
             ta = None
         if eb is not None and not eb.switch(tb, turns):
             tb = None
         execution_events()
+        before_swap_a, before_swap_b = a, b
         if ta is not None:
             a = a.swap(ta)
             if history_b:
@@ -940,55 +1012,72 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 history_a.observe_voluntary_switch(turns)
             events.append(f"b:swap:{tb}")
         if ta is not None or tb is not None:
+            advance_animation(AnimationTime(form_changes=
+                              _form_changes(before_swap_a, a) + _form_changes(before_swap_b, b)))
             phase("after_voluntary_swaps")
         if ca or cb:
             # Both sides select an action at the turn boundary. A non-throwing side
             # can begin a fast attack on the opponent's charged turn.
-            if ca and not cb and not b.pending_fast and busy_b == 0 and not caught_b and tb is None:
+            if ca and not cb and not b.pending_fast and not caught_b and tb is None:
                 b = replace(b, pending_fast=_fast(b).turns)
-            if cb and not ca and not a.pending_fast and busy_a == 0 and not caught_a and ta is None:
+            if cb and not ca and not a.pending_fast and not caught_a and ta is None:
                 a = replace(a, pending_fast=_fast(a).turns)
+            deferred_a = a.pending_fast > 0 and ca is None
+            deferred_b = b.pending_fast > 0 and cb is None
             order = ("a", "b") if ca and not cb else ("b", "a") if cb and not ca else cmp_order(
                 a.current.combatant, b.current.combatant, tie_breaker=policy_a.cmp_tie
             )
             resolved_charges = 0
-            duration_a = duration_b = 0
             for who in order:
                 if who == "a" and ca and a.current.combatant.hp and b.current.combatant.hp:
+                    before_a, before_b = a, b
                     changes = []
                     revealed = _current_charge_move(a, ca)
-                    duration_a = revealed.turns
                     a, b, event = _charge(a, b, ca, policy_a, policy_b, rng,
                                           execution_defender=eb, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)),
                                           defender_view=view_b() if policy_b.shield in {"public_threat", "team_reserve", "counterplay"} else None)
                     events.append("a:" + event + f":turn={turns + 1}")
                     resolved_charges += 1
+                    advance_animation(AnimationTime(charged_animations=1, form_changes=
+                                                     _form_changes(before_a, a) + _form_changes(before_b, b)))
                     if history_b:
                         history_b.observe_charge(revealed.move_id, revealed.energy_cost, turns)
                     stage_events(history_b, history_a, changes)
                 if who == "b" and cb and a.current.combatant.hp and b.current.combatant.hp:
+                    before_a, before_b = a, b
                     changes = []
                     revealed = _current_charge_move(b, cb)
-                    duration_b = revealed.turns
                     b, a, event = _charge(b, a, cb, policy_b, policy_a, rng,
                                           execution_defender=ea, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)),
                                           defender_view=view_a() if policy_a.shield in {"public_threat", "team_reserve", "counterplay"} else None)
                     events.append("b:" + event + f":turn={turns + 1}")
                     resolved_charges += 1
+                    advance_animation(AnimationTime(charged_animations=1, form_changes=
+                                                     _form_changes(before_a, a) + _form_changes(before_b, b)))
                     if history_a:
                         history_a.observe_charge(revealed.move_id, revealed.energy_cost, turns)
                     stage_events(history_a, history_b, changes)
             execution_events()
             phase("after_charged")
+            for label, deferred, side, target in (("a", deferred_a, a, b), ("b", deferred_b, b, a)):
+                if deferred:
+                    outcome = ("cancelled_by_charge_ko:damage=0:energy=0" if not side.current.combatant.hp else
+                               "cancelled_target_fainted:damage=0:energy=0" if not target.current.combatant.hp else
+                               "resolved_after_charge")
+                    events.append(label + ":deferred_fast:" + outcome)
+            a = replace(a, pending_fast=(1 if a.current.combatant.hp > 0 else 0)) if deferred_a else a
+            b = replace(b, pending_fast=(1 if b.current.combatant.hp > 0 else 0)) if deferred_b else b
             observe_completed_fast()
+            before_a, before_b = a, b
             a, b = _fast_completions(a, b)
+            advance_animation(AnimationTime(form_changes=_form_changes(before_a, a) + _form_changes(before_b, b)))
             phase("after_fast_resolution")
-            # Charged actions occupy a PvP turn. Earlier fast actions can float
-            # into the following turn after a charge; preserve that pending state.
+            # Source turns are an action index, not the animation's wall time.
+            # Every in-progress opposing fast is consumed by this charge packet.
             tick_ms = (elapsed_clock_model.elapsed_ms(resolved_charges)
                        if elapsed_clock_model is not None else None)
-            a = a.tick(elapsed_ms=tick_ms)
-            b = b.tick(elapsed_ms=tick_ms)
+            a = a.tick(elapsed_ms=tick_ms, clock_elapsed=AnimationTime())
+            b = b.tick(elapsed_ms=tick_ms, clock_elapsed=AnimationTime())
             if tick_ms is not None:
                 elapsed_real_ms += tick_ms
             turns += 1
@@ -997,20 +1086,11 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             # Apply it *after* charged effects, Fast Attack leak/completion
             # and elapsed-turn cooldown, without consuming another turn.
             # Snapshot both views before either post-charge selection resolves.
-            just_a = duration_a > 1
-            just_b = duration_b > 1
-            if just_a:
-                busy_a = duration_a - 1
-                owe_post_a = True
-            if just_b:
-                busy_b = duration_b - 1
-                owe_post_b = True
             va = view_a() if policy_a.switch in {"revealed_matchup", "counterplay"} else None
             vb = view_b() if policy_b.switch in {"revealed_matchup", "counterplay"} else None
-            proposed_a, next_a = ((a, None) if just_a or (owe_post_a and busy_a)
-                                  else _post_charged_switch(a, policy_a, va))
-            proposed_b, next_b = ((b, None) if just_b or (owe_post_b and busy_b)
-                                  else _post_charged_switch(b, policy_b, vb))
+            before_swap_a, before_swap_b = a, b
+            proposed_a, next_a = _post_charged_switch(a, policy_a, va)
+            proposed_b, next_b = _post_charged_switch(b, policy_b, vb)
             if ea is not None and not ea.switch(next_a, turns):
                 next_a = None
             else:
@@ -1028,33 +1108,26 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 if history_a:
                     history_a.observe_voluntary_switch(turns)
                 events.append(f"b:post_charge_swap:{next_b}:turn={turns}")
-            if not just_a:
-                a, busy_a, owe_post_a = _decay_charge_lock(
-                    a, policy_a, va, busy_a, owe_post_a, events, "a", turns)
-            if not just_b:
-                b, busy_b, owe_post_b = _decay_charge_lock(
-                    b, policy_b, vb, busy_b, owe_post_b, events, "b", turns)
+            advance_animation(AnimationTime(form_changes=
+                              _form_changes(before_swap_a, a) + _form_changes(before_swap_b, b)))
             phase("after_post_charge_swap")
             continue
         if ta is None and tb is None:
             phase("after_voluntary_swaps")
-        if not a.pending_fast and ta is None and busy_a == 0:
+        if not a.pending_fast and ta is None:
             a = replace(a, pending_fast=_fast(a).turns)
-        if not b.pending_fast and tb is None and busy_b == 0:
+        if not b.pending_fast and tb is None:
             b = replace(b, pending_fast=_fast(b).turns)
         observe_completed_fast()
+        before_a, before_b = a, b
         a, b = _fast_completions(a, b)
+        advance_animation(AnimationTime(form_changes=_form_changes(before_a, a) + _form_changes(before_b, b)))
         phase("after_fast_resolution")
         tick_ms = elapsed_clock_model.elapsed_ms() if elapsed_clock_model is not None else None
         a, b = a.tick(elapsed_ms=tick_ms), b.tick(elapsed_ms=tick_ms)
+        animation_elapsed = animation_elapsed.plus(AnimationTime(known_ms=PVP_TURN_MS))
         if tick_ms is not None:
             elapsed_real_ms += tick_ms
         turns += 1
         phase("after_tick")
-        lock_view_a = view_a() if policy_a.switch in {"revealed_matchup", "counterplay"} else None
-        lock_view_b = view_b() if policy_b.switch in {"revealed_matchup", "counterplay"} else None
-        a, busy_a, owe_post_a = _decay_charge_lock(
-            a, policy_a, lock_view_a, busy_a, owe_post_a, events, "a", turns)
-        b, busy_b, owe_post_b = _decay_charge_lock(
-            b, policy_b, lock_view_b, busy_b, owe_post_b, events, "b", turns)
     return record(None, "event_cap")
