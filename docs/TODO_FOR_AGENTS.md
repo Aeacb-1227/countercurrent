@@ -46,17 +46,6 @@ slot's HP. `docs/LAIC_2026_LEAD_ORDER_TONIGHT.md` does not say this.
 that a benched Pokémon counts at full HP. Show both percentages. Leave the
 comparison in place.
 
-### R3. Stop treating fight_three as a full GBL game
-
-**Severity.** High. Verified.
-
-**Where.** `countercurrent/shield_duel.py` `fight_three`, and
-`docs/LAIC_2026_LEAD_ORDER_TONIGHT.md`.
-
-**Fix.** Say in that write-up that order is only a faint sequence. A later
-lead-order run has to use the ordinary team battle's switch clock, or an
-equivalent that can stay in, catch, and choose the next Pokémon.
-
 ### R4. Stop using Random(0) for every CMP tie
 
 **Severity.** Medium. Verified.

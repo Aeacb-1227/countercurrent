@@ -1,6 +1,7 @@
 """Six lead orders of David's LAIC team against the teams from one night.
 
-Each battle is a sequential 3v3 on the bank policy. Shields are shared.
+Each result is a forced faint sequence on the bank policy. Shields are shared.
+There are no voluntary switches, catches, or choice of replacement.
 Snowy Castform is not on his team. Cramorant is scored only in the
 Froslass section, through the shield duel's gulp missile.
 """
@@ -216,8 +217,11 @@ def render(built_notes, orders, baseline_name, flame_note, skipped) -> str:
         "",
         "## Verified",
         "",
-        "Each number below is a sequential 3v3: the lead fights, and the next",
-        "listed Pokémon enters when one faints. Shields are shared across the",
+        "Each number below uses a forced faint sequence: the lead fights, and",
+        "the next listed Pokémon enters when one faints. This model has",
+        "no voluntary switches, catches, or choice of replacement; order is",
+        "only the faint sequence, not a full GBL game. Real-time switch",
+        "deadlines remain unresolved in issue #119. Shields are shared across the",
         "three shield starts 0-0, 1-1, and 2-2. A team win means at least two of",
         "those three battles were won. Comeback rate is the share of battles",
         "where the lead fainted and the team still won. His W/L marks are his",
