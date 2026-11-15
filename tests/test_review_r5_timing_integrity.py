@@ -99,6 +99,19 @@ class AnimationIntegrityTests(unittest.TestCase):
         self.assertTrue(low.timing["switch_clock_a"]["switch_readiness_sensitive"])
         self.assertEqual((low.turns, high.turns), (1, 1))
 
+    def test_resumed_clock_keeps_its_measured_duration_dependency_without_another_charge(self):
+        charge = Move("TEST_CHARGE", "normal", 10, energy_cost=35)
+        a, b = self.fixture.native_pair(charge)
+        first = run_battle(a, b, STAY, STAY, max_turns=1)
+        resumed = run_battle(first.a, first.b, STAY, STAY, max_turns=0)
+        self.assertEqual(resumed.animation_elapsed.charged_animations, 0)
+        self.assertEqual(resumed.a.animation_switch_clock.elapsed.charged_animations, 1)
+        self.assertEqual(resumed.a.animation_switch_clock.remaining_ms, 35000)
+        self.assertTrue(resumed.timing["depends_on_measured_durations"])
+        self.assertTrue(any(event.startswith("timing:MEASURED:") for event in resumed.events))
+        self.assertEqual(resumed.timing["duration_evidence_label"], "MEASURED")
+        self.assertEqual(len(resumed.timing["measurement_sources"]), 2)
+
     def test_experiment_configuration_preserves_measurements_and_separates_cache_entries(self):
         import tempfile
         from pathlib import Path

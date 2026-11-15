@@ -71,6 +71,11 @@ when the interval crosses readiness. For example, with 10000 milliseconds left,
 one charge leaves 400 milliseconds at the lower endpoint and unlocks at the upper
 endpoint. A result using one setting is conditional on that setting.
 
+Resuming saved `SideState` clocks also preserves the dependence on prior charge
+or form animations, even if no new animation occurs in the resumed segment.
+Both native metadata and the serialized timing event disclose that inherited
+dependence; the elapsed time of the new segment is still counted separately.
+
 The older `elapsed_clock_model.extra_ms_per_charge` API remains an **explicit
 synthetic comparator**, with its original 500-ms-plus-extra formula and evidence
 label. It is not the default, a footage measurement, or combinable with the new

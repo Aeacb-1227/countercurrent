@@ -772,9 +772,14 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
 
     if any(side.animation_switch_clock.timing_model != timing_model for side in (a, b)):
         raise ValueError("Existing switch clock conflicts with the requested animation timing model")
+    prior_animation_dependency = any(
+        side.animation_switch_clock.elapsed.charged_animations or side.animation_switch_clock.elapsed.form_changes
+        for side in (a, b))
 
     def record(winner, reason):
         timing = animation_timing_report(animation_elapsed, timing_model)
+        timing["prior_clock_animation_dependency"] = prior_animation_dependency
+        timing["depends_on_measured_durations"] |= prior_animation_dependency
         timing["switch_clock_a"] = a.animation_switch_clock.as_dict()
         timing["switch_clock_b"] = b.animation_switch_clock.as_dict()
         timing["explicit_legacy_sensitivity"] = elapsed_clock_model is not None
@@ -789,6 +794,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             f"CHARGED_ANIMATION_DURATION={timing_model.charged_duration_ms}ms:range=9600..10600ms:"
             f"FORM_CHANGE_ANIMATION_DURATION={timing_model.form_change_duration_ms}ms:range=3100..3900ms:"
             f"charges={animation_elapsed.charged_animations}:forms={animation_elapsed.form_changes}:"
+            f"prior_clock_animation_dependency={int(prior_animation_dependency)}:"
             "sources=HwKoCakHPrk,IN9bGLpgph4:independent_replay_parity=unverified"
         ,) if timing["depends_on_measured_durations"] else ())
         return BattleRecord(
