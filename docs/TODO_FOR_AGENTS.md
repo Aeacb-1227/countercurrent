@@ -15,6 +15,13 @@ of that order.
 
 ## Still to do
 
+Review-fix continuation: [draft PR #141](https://github.com/Aeacb-1227/countercurrent/pull/141)
+contains the verified commits and exact test evidence. Unmarked items still
+listed here are **NOT DONE** because this pass did not reach them before its
+capacity checkpoint. Continue with High R9 and R10 on `fix/review-findings`;
+do not recreate the branch or start Medium/Low ahead of the remaining High
+work. R5 is partial and R26/R27 have source questions below.
+
 ### Review findings, 2026-11-13
 
 These came from `docs/REVIEW_2026-11-13.md`. Each one still needs a fix.
@@ -287,6 +294,18 @@ Test shielded Icy Wind (1 damage, no Attack drop) and shielded Wild Charge
 (the attacker's Defense still drops).
 
 ### R27. Disguise must block the move's debuff
+
+**Status. NOT DONE — conflicting source evidence.** PvPoke `Battle.js`
+at `426e5e9f39d3a027849698fb2f5edd9df6056cbf` sets damage to 1 in the
+Disguise branch (1280–1309) and still applies the move's effect vectors
+(1389–1468). Thus its executable behavior does not support the review's
+requested suppression. Icy Wind's pinned vector lowers Attack; the
+Disguise Defense drop is a separate effect. Neither source conformance
+nor the review's assertion establishes independent current live behavior.
+Question: what timestamped Icy Wind/Acid Spray into intact Disguise
+recording establishes whether the opponent vector is blocked and how the
+permanent Defense drop orders/clamps? The mechanic is unchanged pending
+that evidence. Do not mark R27 done.
 
 **Severity.** High when Disguise pops. Verified by reading the charge path.
 
