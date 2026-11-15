@@ -527,6 +527,233 @@ where a number comes from and which test would fail if it drifted.
 **Done when.** The doc covers those formulas, each with a file and a test
 name, and a person can match a formula in the doc to the code without guessing.
 
+### Review findings, 2026-11-14 (Game Master data)
+
+These came from the species-by-species pass in `docs/REVIEW_2026-11-13.md`.
+Bulk tables are in `docs/GM_REVIEW_2026-11-14_LISTS.md`. Do not drop a
+Low item. Do not treat a PvPoke-identical pin as already correct when
+official disagrees.
+
+### R44. Put Sacred Sword, not Secret Sword, on Keldeo Resolute
+
+**Severity.** High.
+
+**What.** `keldeo_resolute` should use official `SACRED_SWORD` (power 60,
+energy 35) as a regular charged move, the same as `keldeo_ordinary`.
+Remove `SECRET_SWORD` from that species.
+
+**Why.** Official Resolute learns Sacred Sword only. Secret Sword (power
+70) exists as a combat record with no official learner. The pin gives
+Resolute a stronger Fighting charge and marks it elite.
+
+**Where.** `data/pvpoke/gamemaster.json` `keldeo_resolute` and move
+`SECRET_SWORD` / `SACRED_SWORD`. Official `V0647_POKEMON_KELDEO_RESOLUTE`.
+
+**Fix.** Swap the charged/elite lists as above and test both Keldeo
+forms against official Sacred Sword at power 60.
+
+**Done when.** Resolute's selectable Fighting charge is Sacred Sword at
+60/35, not Secret Sword, and a test fails if that changes.
+
+### R45. Give Mega Clefable the official Fairy/Flying typing
+
+**Severity.** Medium. The form is still `released` false.
+
+**What.** Set `clefable_mega` types to `["fairy", "flying"]`.
+
+**Why.** Official Mega `typeOverride2` is Flying. The pin is Fairy only.
+
+**Where.** `data/pvpoke/gamemaster.json` `clefable_mega`. Official
+`V0036_POKEMON_CLEFABLE` `tempEvoOverrides`.
+
+**Fix.** Correct the types and test Mega type overrides against official
+`typeOverride1` / `typeOverride2`.
+
+**Done when.** `clefable_mega` is Fairy/Flying and a test locks Mega type
+overrides.
+
+### R46. Add Mega Manectric's official special charged move
+
+**Severity.** Medium.
+
+**What.** Give `manectric_mega` the official special move: Electric,
+power 50, energy 35, no buff, in `extraChargedMoves`.
+
+**Why.** Official names `specialMove`
+`TEMP_EVOLUTION_MEGA_V0310_POKEMON_MANECTRIC`. Other released Megas in
+this pin already have a matching extra move.
+
+**Where.** `data/pvpoke/gamemaster.json` `manectric_mega` and the moves
+array. Official combat
+`COMBAT_VM_MOVE_TEMP_EVOLUTION_MEGA_V0310_POKEMON_MANECTRIC`.
+
+**Fix.** Add the move record and the extra-charged pointer, then test it.
+
+**Done when.** Mega Manectric's extra move matches official 50/35
+Electric and a test fails if it is dropped.
+
+### R47. Tag Genesect Shock's Techno Blast as elite
+
+**Severity.** Medium.
+
+**What.** Add `TECHNO_BLAST_SHOCK` to `genesect_shock` `eliteMoves`.
+
+**Why.** Official lists it only as `eliteCinematicMove`. The other
+Genesect drives in this pin already tag their Techno Blast.
+
+**Where.** `data/pvpoke/gamemaster.json` `genesect_shock`. Official
+`V0649_POKEMON_GENESECT_SHOCK`.
+
+**Fix.** Add the elite tag and test every Genesect drive.
+
+**Done when.** All five drives mark Techno Blast elite.
+
+### R48. Stop marking Seed Flare and Body Slam as elite
+
+**Severity.** Medium.
+
+**What.** Remove `SEED_FLARE` from `shaymin_land` and `shaymin_sky`
+`eliteMoves`, and `BODY_SLAM` from `audino` and `audino_mega`
+`eliteMoves`. Keep the moves in `chargedMoves`.
+
+**Why.** Official lists both as regular `cinematicMoves`.
+
+**Where.** `data/pvpoke/gamemaster.json`. Official `V0492_POKEMON_SHAYMIN_*`
+and `V0531_POKEMON_AUDINO`.
+
+**Fix.** Drop the elite tags and test official cinematic vs elite fields.
+
+**Done when.** Those three species no longer list those moves as elite,
+and a test locks official elite flags for them.
+
+### R49. Give Flying Pikachu Present
+
+**Severity.** Medium.
+
+**What.** Add `PRESENT` to `pikachu_flying` `fastMoves` and `eliteMoves`.
+
+**Why.** Official flying costumes `PIKACHU_FLYING_01`–`_04` and
+`FLYING_5TH_ANNIV` have Present as an elite fast move.
+`pikachu_5th_anniversary` already does.
+
+**Where.** `data/pvpoke/gamemaster.json` `pikachu_flying`.
+
+**Fix.** Add Present as elite and test it.
+
+**Done when.** `pikachu_flying` can use Present, tagged elite.
+
+### R50. Fix the Morelull Shadow typo and add the missing form
+
+**Severity.** Medium.
+
+**What.** Replace `morellul` with `morelull` in `shadowPokemon`, tag
+`morelull` `shadoweligible`, and add `morelull_shadow`.
+
+**Why.** Official Morelull is Shadow-eligible. The typo is not a species
+id, so the Shadow and purified lines are missing. Shiinotic is already
+correct.
+
+**Where.** `data/pvpoke/gamemaster.json` `shadowPokemon` and the pokemon
+array.
+
+**Fix.** Correct the id, add the Shadow record, and test that every
+official `shadow` species has a `_shadow` entry and every
+`shadowPokemon` id exists.
+
+**Done when.** `morelull_shadow` exists, the typo is gone, and that test
+passes.
+
+### R51. Confirm Muddy Water's charged duration
+
+**Severity.** Low. Suspected.
+
+**What.** Check the live PvP length of Muddy Water. The pin has `turns`
+2. Official combat has no `durationTurns`, like every other charged move.
+
+**Why.** If the pin is wrong, the duel uniquely locks the user because
+R5 only sets `busy` when `turns > 1`.
+
+**Where.** `data/pvpoke/gamemaster.json` `MUDDY_WATER`. Official
+`COMBAT_V0316_MOVE_MUDDY_WATER`. `tests/test_gamemaster_grounding.py`.
+
+**Fix.** If live is one charge turn, set `turns` 1 and `cooldown` 500.
+If it is two, keep the pin and document the official omission.
+
+**Done when.** A short note in the Game Master review or provenance file
+says which length was confirmed and the pin matches it.
+
+### R52. Clean the shadow list: no Megas, no duplicate ids
+
+**Severity.** Low.
+
+**What.** Leave only base species ids in `shadowPokemon`, drop the five
+duplicate ids, and remove `shadoweligible` from `kadabra_shadow` and
+`sharpedo_shadow`.
+
+**Why.** Mega ids in that list have no `*_mega_shadow` form. `meowth`,
+`persian`, `gardevoir_mega`, `salamence_mega`, and `exeggutor_alolan`
+are listed twice.
+
+**Where.** `data/pvpoke/gamemaster.json` `shadowPokemon` and those two
+Shadow species' `tags`.
+
+**Fix.** Rewrite the list as a unique set of base ids and fix the tags.
+
+**Done when.** The list has no Mega ids, no typo, no duplicates, and no
+Shadow species tagged `shadoweligible`.
+
+### R53. Replace unreleased stub movepools with official ones
+
+**Severity.** Low.
+
+**What.** For the unreleased forms in `docs/GM_REVIEW_2026-11-14_LISTS.md`,
+copy official fast, charged, and elite pools, or clearly mark a stub.
+
+**Why.** Cyclizar is missing Trailblaze, Eternamax is missing Dynamax
+Cannon, and several legendaries still use Splash/Struggle.
+
+**Where.** `data/pvpoke/gamemaster.json` for those species ids.
+
+**Fix.** Align each listed form with official, keep `released` false
+until there is a separate availability review.
+
+**Done when.** The list file's species match official movepools or are
+explicitly labeled stubs.
+
+### R54. Remove unused Springtide Storm, or document it as a placeholder
+
+**Severity.** Low.
+
+**What.** Drop move `SPRINGTIDE_STORM` unless official adds a combat
+entry and a learner.
+
+**Why.** No official combat move and no pin species uses it. Official
+Enamorus does not have it.
+
+**Where.** `data/pvpoke/gamemaster.json` `moves`.
+
+**Fix.** Remove it, or add a comment in provenance that it is unused.
+
+**Done when.** The move is gone, or provenance says why it stays.
+
+### R55. Point data provenance at the Nov 12 PvPoke commit
+
+**Severity.** Low.
+
+**What.** Update `docs/DATA_PROVENANCE.md` so the upstream commit and
+blob match this pin (PvPoke `426e5e9f39d3`, timestamp 2026-11-12
+03:17:57). Keep the existing SHA-256.
+
+**Why.** The doc still links `647722667091` from 2026-10-29.
+
+**Where.** `docs/DATA_PROVENANCE.md`.
+
+**Fix.** Replace the commit link and observed blob for the live pin.
+
+**Done when.** The provenance table names the Nov 12 commit and still
+checksums the live file.
+
+
 ## Not this round
 
 ### Ultra League classification and Ultra League search
@@ -542,3 +769,5 @@ point is `countercurrent/exhaustive_search.py`.
 
 **Done when.** Someone later runs both on purpose, with a 2,500 CP cup file,
 and commits the summary. Until then, leave this item in the list.
+
+
