@@ -265,6 +265,18 @@ compares `stats.atk`, not `getEffectiveStat`. The exact-tie bug stays R4.
 
 ### R26. A shield blocks opponent-targeted stat changes only
 
+**Status. NOT DONE — conflicting source evidence.** The requested
+suppression is not independently verified here. PvPoke `Battle.js` at
+`426e5e9f39d3a027849698fb2f5edd9df6056cbf` initializes the shield buff
+modifier to zero (line 1049), assigns zero again after shielding (1232),
+then applies opponent effect vectors (1425–1468). Niantic's reviewed 2026
+battle-system notices do not establish a change to shielded debuffs.
+Question: what independent current primary evidence or timestamped Icy
+Wind/Acid Spray shield recording establishes that the opponent vector must
+be suppressed? The mechanic is unchanged pending reconciliation. The
+original verified label below is the review's claim, not a verified live
+rule established by this fix pass. Do not mark R26 done.
+
 **Severity.** High. Verified against the live game.
 
 **Where.** `countercurrent/shield_duel.py` `_apply_stages` inside `throw`,
