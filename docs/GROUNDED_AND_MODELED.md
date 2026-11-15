@@ -19,9 +19,10 @@ It is a PvPoke snapshot, not a Niantic server capture.
 - Move type, power, energy, energy gain, turns, buff chance, and buff targets.
 - `settings.partySize`, `settings.maxBuffStages`, and `settings.buffDivisor`.
   The stage formula uses that divisor. It is not a separate hardcoded 4.
-- Move `cooldown` is `turns * 500` for every move in this pin. Charged Attack
-  length follows `turns`. Muddy Water is 2 turns (1000 ms). A 1-turn move
-  still takes one turn, same as before.
+- Move `cooldown` is `turns * 500` for every move in this pin. Those fields
+  supply action-turn counts, not measured Charged Attack animation lengths.
+  Muddy Water's source fields are 2 turns / 1000 ms; other charges are usually
+  1 turn / 500 ms. Charged-animation durations remain unmeasured (issue #119).
 - Cup include/exclude lists, when a cup file sets `pvpoke_cup` to one of
   those names.
 

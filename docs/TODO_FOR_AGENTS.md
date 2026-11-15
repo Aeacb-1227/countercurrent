@@ -58,6 +58,17 @@ fixed seed and not a fresh draw.
 
 ### R5. Do not treat a 1-turn Charged Attack as the whole animation
 
+**Status. PARTIAL.** Duel results, forced-sequence results, exhaustive
+confidence, and field reports now carry an explicit unmeasured animation
+boundary. Source `turns` are not reported as a measured live animation.
+The actual measured-duration lock is **NOT DONE**: no independently measured
+current-game charge duration/interval evidence was supplied or found in the
+reviewed source. Game Master `turns`/`cooldown` and PvPoke display timing do
+not supply that evidence. No duration or extra opponent action was guessed.
+Question for the evidence work: what recorded, timestamped charge sequences
+establish the durations and lock/fast-completion ordering for issue #119?
+Regression: `tests/test_review_timing_boundary.py`. Do not mark R5 done.
+
 **Severity.** High. Verified in this duel. Issue #119.
 
 **Where.** `countercurrent/shield_duel.py`, `busy` is set only when

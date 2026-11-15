@@ -1,6 +1,6 @@
 """One-vs-one shield duel used by the exhaustive search.
 
-Damage, energy, typing, stat stages, and Charged Attack duration come from the
+Damage, energy, typing, stat stages, and source move turn counts come from the
 same functions as the ordinary battle engine, which read the pinned Game
 Master. The choices below are a model, not a recording of human play:
 
@@ -30,7 +30,7 @@ Master. The choices below are a model, not a recording of human play:
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from math import ceil, floor
 from random import Random
 
@@ -46,6 +46,16 @@ from research_engine.pinned_pvpoke_scalars import (
 TURN_CAP = 360
 FORM_ENTRIES = frozenset({"cramorant", "minior_core"})
 _EFF: dict[tuple, float] = {}
+
+
+def timing_disclosure() -> dict:
+    return {
+        "model": "pinned_move_turns_only",
+        "charged_animation_duration_ms": None,
+        "live_timing_verified": False,
+        "blocking_issue": "https://github.com/Aeacb-1227/countercurrent/issues/119",
+        "limitation": "Source turns do not measure charged animations or verify throw-then-farm/switch deadlines.",
+    }
 
 
 def stage_factor(stage: float) -> float:
@@ -176,6 +186,7 @@ class DuelResult:
     form_b: str = ""
     shield_knowledge_a: str = "unknown_moves_conservative_shield"
     shield_knowledge_b: str = "unknown_moves_conservative_shield"
+    timing: dict = field(default_factory=timing_disclosure)
 
 
 def fight_three(order_a, order_b, shields_a: int, shields_b: int, *, policy: str = "bank",
@@ -239,6 +250,7 @@ def fight_three(order_a, order_b, shields_a: int, shields_b: int, *, policy: str
         "comeback": state_a[0]["hp"] <= 0 and won,
         "our_alive": our_alive,
         "opp_alive": opp_alive,
+        "timing": timing_disclosure(),
         "shield_knowledge_a": ("source_possible_affordable_moves"
                                if all(mon.public_charges is not None for mon in order_b)
                                else "unknown_moves_conservative_shield"),

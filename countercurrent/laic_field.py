@@ -17,7 +17,7 @@ from .catalog import Catalog, battle_stats, load_reference_cpm
 from .cup_config import load_cup
 from .exhaustive_search import Loadout, _lookup_tables, _team_score
 from .iv_analysis import iv_options
-from .shield_duel import FORM_ENTRIES, duel, make_fighter
+from .shield_duel import FORM_ENTRIES, duel, make_fighter, timing_disclosure
 from .special_adapters import form_configuration, special_state
 
 SCENARIOS = ((0, 0), (1, 1), (2, 2))
@@ -404,6 +404,8 @@ def render_prediction(payload: dict) -> str:
         "[LAIC_2026_SEARCH_RERUN.md](LAIC_2026_SEARCH_RERUN.md). The earlier",
         "Jumpluff list in [LAIC_2026_EXHAUSTIVE_TOP.md](LAIC_2026_EXHAUSTIVE_TOP.md)",
         "used the previous duel rule and is not this shortlist.",
+        "Timing uses source action turns. Charged-animation durations remain",
+        "unmeasured; throw-then-farm/switch deadlines are not verified (#119).",
         "",
         "Comeback is the worst damage share any teammate can deal to a likely",
         "closer, across 0, 1, and 2 shields. It sits next to the ranking score.",
@@ -559,6 +561,7 @@ def main(argv=None) -> int:
         ]
     payload = {
         "modeled": True,
+        "timing": timing_disclosure(),
         "shield_scenarios": [list(pair) for pair in SCENARIOS],
         "skipped_web_teams": skipped,
         "sources": web_payload.get("sources_checked") or [],

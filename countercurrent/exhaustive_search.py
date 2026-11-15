@@ -29,7 +29,7 @@ from .cup_config import CupSpec, eligible_species, load_cup, species_name_index
 from .iv_analysis import iv_options
 from .meta_opponent_log import FIELDS, parse_csv
 from .moveset_dominance import prune_movesets, static_panel_score
-from .shield_duel import FORM_ENTRIES, Fighter, duel, make_fighter
+from .shield_duel import FORM_ENTRIES, Fighter, duel, make_fighter, timing_disclosure
 from .special_adapters import form_configuration, special_state
 
 from research_engine.battle_state_core import Move, type_effectiveness
@@ -728,6 +728,7 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
         },
         "usage_counts": {},
         "confidence": {
+            "timing": timing_disclosure(),
             "plain_summary": (
                 f"{cup.title} at {cup.cp_cap} CP. Every released Pokémon that passes the "
                 "cup file was given its legal movesets. Only strictly worse movesets were "
