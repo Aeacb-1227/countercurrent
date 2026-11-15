@@ -160,6 +160,17 @@ def build_pool(catalog, cup: CupSpec, cpms):
                 "reason": "form_change_not_scored_by_the_ordinary_duel",
             })
             continue
+        unsupported_public = [
+            {"move_id": mid, "damage_method": catalog.moves[mid]["damageMethod"]}
+            for mid in pokemon["chargedMoves"] if catalog.moves[mid].get("damageMethod")
+        ]
+        if unsupported_public:
+            special.append({
+                "species_id": sid,
+                "reason": "unsupported_public_damage_method",
+                "moves": unsupported_public,
+            })
+            continue
         floor_level = float(pokemon.get("levelFloor") or 1)
         try:
             floor_stats = battle_stats(pokemon, (0, 0, 0), floor_level, cpms)
@@ -717,6 +728,7 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
         "gamemaster_sha256": gm_sha,
         "counts": counts,
         "special_unscored_sample": list(special[:30]),
+        "special_unscored": list(special),
         "best_teams": best,
         "surprise_teams": surprise,
         "surprise_note": surprise_note,
