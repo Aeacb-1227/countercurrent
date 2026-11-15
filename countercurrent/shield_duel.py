@@ -30,7 +30,7 @@ Master. The choices below are a model, not a recording of human play:
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import ceil, floor
 from random import Random
 
@@ -38,11 +38,13 @@ from research_engine.battle_state_core import (
     ENERGY_CAP, Move, _effect_vectors, type_effectiveness,
 )
 from research_engine.gamemaster_settings import BUFF_DIVISOR
+from research_engine.special_mechanics_state import MiniorFormStats, MiniorHandler, MiniorState
 from research_engine.pinned_pvpoke_scalars import (
     DAMAGE_WINDOW, PVP_BONUS, SHADOW_ATTACK, SHADOW_DEFENSE, STAB,
 )
 
 TURN_CAP = 360
+FORM_ENTRIES = frozenset({"cramorant", "minior_core"})
 _EFF: dict[tuple, float] = {}
 
 
@@ -107,6 +109,7 @@ class Fighter:
     charges: tuple[ChargeSpec, ...]
     turns_to_first_charge: int
     public_charges: tuple[ChargeSpec, ...] | None = None
+    minior_stats: MiniorFormStats | None = None
 
     @property
     def shadow_attack(self) -> float:
@@ -128,7 +131,10 @@ def charge_spec(move: Move, species_types) -> ChargeSpec:
 
 def make_fighter(species_id: str, types, attack: float, defense: float, hp: int,
                  shadow: bool, fast: Move, charged: tuple[Move, ...], *,
-                 public_charged: tuple[Move, ...] | None = None) -> Fighter:
+                 public_charged: tuple[Move, ...] | None = None,
+                 minior_stats: MiniorFormStats | None = None) -> Fighter:
+    if species_id == "minior_core" and minior_stats is None:
+        raise ValueError("Minior requires both core and meteor stat lines")
     charges = tuple(charge_spec(move, types) for move in charged)
     public = None if public_charged is None else tuple(charge_spec(move, types) for move in public_charged)
     if public is not None and any(move not in public for move in charges):
@@ -144,6 +150,7 @@ def make_fighter(species_id: str, types, attack: float, defense: float, hp: int,
         charges,
         int(turns),
         public,
+        minior_stats,
     )
 
 
@@ -497,6 +504,30 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
 
     cram_a = _cram(a.species_id, start_form_a)
     cram_b = _cram(b.species_id, start_form_b)
+    minior = MiniorHandler()
+
+    def active_minior(fighter, form):
+        if fighter.minior_stats is None:
+            return fighter, None
+        state = MiniorState(form or "meteor")
+        stats = fighter.minior_stats
+        attack, defense = ((stats.core_attack, stats.core_defense) if state.form == "core"
+                           else (stats.meteor_attack, stats.meteor_defense))
+        return replace(fighter, attack=attack, defense=defense), state
+
+    a, minior_a = active_minior(a, start_form_a)
+    b, minior_b = active_minior(b, start_form_b)
+
+    def after_damage():
+        nonlocal a, b, minior_a, minior_b
+        if minior_a is not None:
+            state = minior.after_damage(minior_a, hp_a, a.hp)
+            if state != minior_a:
+                a, minior_a = active_minior(a, state.form)
+        if minior_b is not None:
+            state = minior.after_damage(minior_b, hp_b, b.hp)
+            if state != minior_b:
+                b, minior_b = active_minior(b, state.form)
 
     def fast_damage(attacker, defender, def_stage_index):
         return hit_damage(
@@ -594,6 +625,7 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
                 elif who == "b" and throw_b:
                     en_b, st_b, st_a, hp_a, spent_b = throw(
                         b, a, en_b, st_b, st_a, 0, hp_a, throws_b, hp_b, en_a)
+                after_damage()
             if hp_a > 0 and hp_b > 0 and (pending_a == 1 or pending_b == 1):
                 dmg_b = fast_damage(a, b, 1) if pending_a == 1 else 0
                 dmg_a = fast_damage(b, a, 0) if pending_b == 1 else 0
@@ -603,6 +635,7 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
                 if pending_b == 1:
                     en_b = min(ENERGY_CAP, en_b + b.fast_gain)
                     hp_a = max(0, hp_a - dmg_a)
+            after_damage()
             if pending_a:
                 pending_a -= 1
             if pending_b:
@@ -630,6 +663,7 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
             if pending_b == 1:
                 en_b = min(ENERGY_CAP, en_b + b.fast_gain)
                 hp_a = max(0, hp_a - dmg_a)
+        after_damage()
         if pending_a:
             pending_a -= 1
         if pending_b:
@@ -652,8 +686,8 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         winner, battle_rating(hp_a, a.hp, hp_b, b.hp, winner), turns,
         hp_a, hp_b, reason, effect_model, cmp_ties, tuple(throws_a), tuple(throws_b),
         en_a, en_b, shields[0], shields[1], st_a, st_b,
-        "" if cram_a is None else cram_a.form,
-        "" if cram_b is None else cram_b.form,
+        cram_a.form if cram_a is not None else minior_a.form if minior_a is not None else "",
+        cram_b.form if cram_b is not None else minior_b.form if minior_b is not None else "",
         "source_possible_affordable_moves" if b.public_charges is not None else "unknown_moves_conservative_shield",
         "source_possible_affordable_moves" if a.public_charges is not None else "unknown_moves_conservative_shield",
     )

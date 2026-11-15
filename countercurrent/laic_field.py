@@ -17,7 +17,8 @@ from .catalog import Catalog, battle_stats, load_reference_cpm
 from .cup_config import load_cup
 from .exhaustive_search import Loadout, _lookup_tables, _team_score
 from .iv_analysis import iv_options
-from .shield_duel import duel, make_fighter
+from .shield_duel import FORM_ENTRIES, duel, make_fighter
+from .special_adapters import form_configuration, special_state
 
 SCENARIOS = ((0, 0), (1, 1), (2, 2))
 ROOT = Path(__file__).resolve().parent.parent
@@ -123,7 +124,7 @@ def ranking_score(field_score: float, synergy: float, worst_share: float) -> flo
 def build_member(catalog, cpms, cup, species_id, fast_id, charged_ids, *, ivs=None, level=None,
                  allow_form_change: bool = False):
     pokemon = catalog.species[species_id]
-    if pokemon.get("formChange") and not allow_form_change:
+    if pokemon.get("formChange") and (not allow_form_change or species_id not in FORM_ENTRIES):
         raise ValueError(species_id + " changes form and is not scored here")
     fast_pool = set(pokemon.get("fastMoves") or ())
     charged_pool = set(pokemon.get("chargedMoves") or ())
@@ -136,6 +137,9 @@ def build_member(catalog, cpms, cup, species_id, fast_id, charged_ids, *, ivs=No
             raise ValueError(species_id + " does not fit under the CP cap")
     else:
         stats = battle_stats(pokemon, tuple(ivs), float(level), cpms)
+    if pokemon.get("formChange"):
+        special_state(catalog, species_id)
+    forms = form_configuration(catalog, species_id, stats, cpms, cup.cp_cap)
     fast = Move.from_gm(catalog.moves[fast_id])
     charged = tuple(Move.from_gm(catalog.moves[move]) for move in charged_ids)
     tags = set(pokemon.get("tags") or ())
@@ -143,6 +147,7 @@ def build_member(catalog, cpms, cup, species_id, fast_id, charged_ids, *, ivs=No
         species_id, tuple(pokemon["types"]), stats.attack, stats.defense, stats.hp,
         "shadow" in tags, fast, charged,
         public_charged=tuple(Move.from_gm(catalog.moves[mid]) for mid in pokemon["chargedMoves"]),
+        **forms,
     )
     charged_key = "/".join(charged_ids)
     return Loadout(

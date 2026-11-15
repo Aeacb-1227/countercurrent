@@ -29,12 +29,13 @@ from .cup_config import CupSpec, eligible_species, load_cup, species_name_index
 from .iv_analysis import iv_options
 from .meta_opponent_log import FIELDS, parse_csv
 from .moveset_dominance import prune_movesets, static_panel_score
-from .shield_duel import Fighter, duel, make_fighter
+from .shield_duel import FORM_ENTRIES, Fighter, duel, make_fighter
+from .special_adapters import form_configuration, special_state
 
 from research_engine.battle_state_core import Move, type_effectiveness
 from research_engine.type_chart import TYPES
 
-CACHE_VERSION = "exhaustive-duel-3"
+CACHE_VERSION = "exhaustive-duel-4"
 _GM = Path(__file__).resolve().parent.parent / "data" / "pvpoke" / "gamemaster.json"
 _META = Path(__file__).resolve().parent.parent / "data" / "meta"
 _WORKER: dict = {}
@@ -153,7 +154,7 @@ def build_pool(catalog, cup: CupSpec, cpms):
     cannot_fit = 0
     for pokemon in species:
         sid = pokemon["speciesId"]
-        if pokemon.get("formChange"):
+        if pokemon.get("formChange") and sid not in FORM_ENTRIES:
             special.append({
                 "species_id": sid,
                 "reason": "form_change_not_scored_by_the_ordinary_duel",
@@ -185,6 +186,9 @@ def build_pool(catalog, cup: CupSpec, cpms):
             cannot_fit += 1
             continue
         tags = set(pokemon.get("tags") or ())
+        if pokemon.get("formChange"):
+            special_state(catalog, sid)
+        forms = form_configuration(catalog, sid, stats, cpms, cup.cp_cap)
         public_charged = tuple(Move.from_gm(catalog.moves[mid]) for mid in pokemon["chargedMoves"])
         for moveset in kept:
             fast = Move.from_gm(catalog.moves[moveset.fast_move])
@@ -199,7 +203,7 @@ def build_pool(catalog, cup: CupSpec, cpms):
                 continue
             fighter = make_fighter(
                 sid, tuple(pokemon["types"]), stats.attack, stats.defense, stats.hp,
-                "shadow" in tags, fast, charged_moves, public_charged=public_charged,
+                "shadow" in tags, fast, charged_moves, public_charged=public_charged, **forms,
             )
             charged_key = ",".join(moveset.charged_moves)
             loadouts.append(Loadout(

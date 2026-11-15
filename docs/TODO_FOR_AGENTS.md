@@ -433,34 +433,6 @@ later Froslass / Cramorant / Rillaboom section.
 **Fix.** Delete the skipped bullet. The scored section is the current
 result.
 
-### R15. Cramorant and Minior
-
-**Severity.** High. Verified.
-
-This is the existing item "Wire Cramorant and Minior into the shield duel"
-below. Do not score them as ordinary Pokémon.
-
-### Wire Minior's stat change into the shield duel
-
-**What.** Cramorant is now handled in `countercurrent/shield_duel.py` by
-calling `CramorantHandler`. Minior is not. `minior_core` becomes
-`minior_meteor` at battle start, and the shell breaks below half HP. Attack
-and defense change with the form. `Fighter` stores one attack and one defense,
-so a form flag without both stat lines would be a fake score. Do not score
-Minior until the duel can swap those stats. The exhaustive search still skips
-every `formChange` species, including Cramorant, so a search rerun is a
-separate step.
-
-**Why.** Scoring Minior as one static form ignores the shell. The LAIC cup
-still has this species legal and unscored.
-
-**Where.** `research_engine/special_mechanics_state.py` `MiniorHandler`, and
-`countercurrent/shield_duel.py`.
-
-**Done when.** A test starts Minior in meteor, drops it under half HP, and
-shows the core attack and defense on the next hit. The exhaustive skip can
-come off only after that test.
-
 ### Run exhaustive search for open Great League
 
 **What.** Run `python -m countercurrent.exhaustive_search` on
