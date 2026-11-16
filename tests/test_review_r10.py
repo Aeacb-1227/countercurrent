@@ -1,4 +1,6 @@
 from pathlib import Path
+import ast
+import re
 import unittest
 
 from countercurrent.laic_field import _team_blocks
@@ -8,6 +10,25 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class MetricLabelTests(unittest.TestCase):
+    def test_comparison_docs_have_no_bare_comeback_label(self):
+        for name in ('LAIC_2026_SECOND_MOVES.md', 'LAIC_2026_WALREIN_MOVESETS.md'):
+            with self.subTest(document=name):
+                text = (ROOT / 'docs' / name).read_text()
+                self.assertFalse(re.search(r'\bcomeback\b', text, re.IGNORECASE),
+                                 f'{name}: bare comeback label remains')
+                self.assertIn('worst closer damage share', text.lower())
+
+    def test_comparison_renderers_have_no_bare_comeback_label(self):
+        for name in ('laic_second_moves.py', 'laic_walrein_movesets.py'):
+            with self.subTest(renderer=name):
+                tree = ast.parse((ROOT / 'countercurrent' / name).read_text())
+                strings = '\n'.join(node.value for node in ast.walk(tree)
+                                    if isinstance(node, ast.Constant) and isinstance(node.value, str))
+                # Word boundaries retain legacy underscore-separated JSON keys.
+                self.assertFalse(re.search(r'\bcomeback\b', strings, re.IGNORECASE),
+                                 f'{name}: bare comeback label remains')
+                self.assertIn('worst closer damage share', strings.lower())
+
     def test_prediction_names_damage_share_and_uncalibrated_penalty(self):
         row = {
             'id': 'fixture', 'ranking_score': 700, 'field_score': 710,

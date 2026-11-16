@@ -161,12 +161,12 @@ def render(catalog, spreads, rows) -> str:
         worst = min(row["comeback_members"], key=lambda item: item["worst_damage_share"])
         lines.append(
             f"### {row['place']}. ranking {row['ranking_score']:.1f}, "
-            f"comeback {100 * row['comeback_worst_share']:.0f}%"
+            f"worst closer damage share {100 * row['comeback_worst_share']:.0f}%"
         )
         lines.append("")
         lines.append(
             f"Field score {row['field_score']:.1f}. Synergy {row['synergy']:.2f}. "
-            f"Comeback worst share {row['comeback_worst_share']:.2f}.{gap}"
+            f"Worst closer damage share {row['comeback_worst_share']:.2f}.{gap}"
         )
         lines.append(row["label"] + ".")
         lines.append(
@@ -181,7 +181,7 @@ def render(catalog, spreads, rows) -> str:
         lines.append(
             f"- {row['place']}. ranking {row['ranking_score']:.1f}, "
             f"field {row['field_score']:.1f}, "
-            f"comeback {100 * row['comeback_worst_share']:.0f}% — {row['label']}"
+            f"worst closer damage share {100 * row['comeback_worst_share']:.0f}% — {row['label']}"
         )
     lines.append("")
     return "\n".join(lines) + "\n"
@@ -324,7 +324,7 @@ def rerank(catalog, cpms, cup, spreads, field, previous=None) -> str:
         "Shadow Shelgon / Grumpig / Shadow Walrein "
         + ("is" if still else "is not")
         + " the best Castform-free team. "
-        f"Its ranking is {david['ranking_score']:.1f}, comeback "
+        f"Its ranking is {david['ranking_score']:.1f}, worst closer damage share "
         f"{100 * david['comeback_worst_share']:.0f}%. "
         f"The best Castform-free score is {best['ranking_score']:.1f} "
         f"({best['label']}). His score averages all 34 opponents. Each original "
@@ -342,7 +342,7 @@ def rerank(catalog, cpms, cup, spreads, field, previous=None) -> str:
             gap = f" Gap to the next: {shown}."
         lines.append(
             f"{place}. ranking {row['ranking_score']:.1f}, field {row['field_score']:.1f}, "
-            f"comeback {100 * row['comeback_worst_share']:.0f}%.{gap} {row['label']}"
+            f"worst closer damage share {100 * row['comeback_worst_share']:.0f}%.{gap} {row['label']}"
         )
     lines.append("")
     castform_rows = [row for row in rows if row["castform"]]
@@ -350,7 +350,7 @@ def rerank(catalog, cpms, cup, spreads, field, previous=None) -> str:
         leader = castform_rows[0]
         lines.append(
             f"Highest Snowy Castform team still in the field: {leader['label']} "
-            f"at ranking {leader['ranking_score']:.1f}, comeback "
+            f"at ranking {leader['ranking_score']:.1f}, worst closer damage share "
             f"{100 * leader['comeback_worst_share']:.0f}%. It is not recommended."
         )
         lines.append("")

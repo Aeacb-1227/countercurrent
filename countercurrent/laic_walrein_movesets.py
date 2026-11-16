@@ -1,7 +1,7 @@
 """Score Shadow Walrein movesets on the fixed LAIC field of 34 teams.
 
 Shelgon and Grumpig stay on the moves named for this team. Only Walrein's
-fast move and charged pair change. The field, shield rule, and comeback
+fast move and charged pair change. The field, shield rule, and worst closer damage share
 formula are the ones in docs/LAIC_2026_META_PREDICTION.md.
 """
 from __future__ import annotations
@@ -164,7 +164,7 @@ def render_report(catalog, spreads, rows, partner_lines) -> str:
         "Dragon Breath / Crunch, Twister. Grumpig keeps Psywave / Dynamic Punch,",
         "Mirror Coat. Each row changes only Walrein. The score",
         "is the same ranking as [LAIC_2026_META_PREDICTION.md](LAIC_2026_META_PREDICTION.md):",
-        "field score, plus type synergy, minus the dead-end penalty. Comeback is",
+        "field score, plus type synergy, minus the dead-end penalty. Worst closer damage share is",
         "the worst damage share any of the three can deal to the other teams'",
         "closers at 0, 1, and 2 shields.",
         "",
@@ -200,7 +200,7 @@ def render_report(catalog, spreads, rows, partner_lines) -> str:
         "The field is the same 34 teams as the prediction: 15 search teams, 10",
         "surprise movesets, and 9 published teams. This Walrein team is scored",
         "against those 34. It is not added into their scores.",
-        "Shields, bait, CMP, and the comeback weights are unchanged. A published",
+        "Shields, bait, CMP, and the worst closer damage share weights are unchanged. A published",
         "team's closer is still the last Pokémon on the page. Throw counts come",
         "from this shield model, not from a person. Each count is over",
         "34 teams × 3 opponents × 3 shield states = 306 battles.",
@@ -220,12 +220,12 @@ def render_report(catalog, spreads, rows, partner_lines) -> str:
         worst = min(row["comeback_members"], key=lambda item: item["worst_damage_share"])
         lines.append(
             f"### {index}. {row['fast_name']} / {row['charged_names']} — "
-            f"ranking {row['ranking_score']:.1f}, comeback {100 * row['comeback_worst_share']:.0f}%"
+            f"ranking {row['ranking_score']:.1f}, worst closer damage share {100 * row['comeback_worst_share']:.0f}%"
         )
         lines.append("")
         lines.append(
             f"Field score {row['field_score']:.1f}. Synergy {row['synergy']:.2f}. "
-            f"Comeback worst share {row['comeback_worst_share']:.2f}.{gap}"
+            f"Worst closer damage share {row['comeback_worst_share']:.2f}.{gap}"
         )
         shields = worst.get("worst_shields")
         shield_word = "shield" if shields == 1 else "shields"
@@ -240,7 +240,7 @@ def render_report(catalog, spreads, rows, partner_lines) -> str:
         )
         lines.append(
             f"Walrein's own worst closer share is {100 * walrein_share:.0f}%. "
-            "The team comeback above is the worst of the three teammates."
+            "The team worst closer damage share above is the worst of the three teammates."
         )
         lines.append("Walrein charged throws:")
         for line in row["walrein_throws"]:
@@ -257,7 +257,7 @@ def render_report(catalog, spreads, rows, partner_lines) -> str:
         "",
         "No. On Powder Snow / Blizzard, Icicle Spear, Blizzard was thrown 0 times.",
         f"That set is tied for first, at {ice['ranking_score']:.1f}, "
-        f"comeback {100 * ice['comeback_worst_share']:.0f}%.",
+        f"worst closer damage share {100 * ice['comeback_worst_share']:.0f}%.",
         "",
         f"Powder Snow gives {snow} energy. Icicle Spear costs {spear} and Blizzard",
         f"costs {blizzard}. This model throws a charged move as soon as one is",
@@ -295,7 +295,7 @@ def render_report(catalog, spreads, rows, partner_lines) -> str:
         lines.append(
             f"- {row['place']}. {row['fast_name']} / {row['charged_names']}: "
             f"ranking {row['ranking_score']:.1f}, field {row['field_score']:.1f}, "
-            f"comeback {100 * row['comeback_worst_share']:.0f}%"
+            f"worst closer damage share {100 * row['comeback_worst_share']:.0f}%"
         )
     lines.append("")
     return "\n".join(lines) + "\n"
