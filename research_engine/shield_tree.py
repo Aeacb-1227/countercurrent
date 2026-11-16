@@ -135,10 +135,11 @@ def terminal_metric(record):
 
 
 class _Prompt(Exception):
-    def __init__(self, actor, defender, label, view, prefix, turn, catches=()):
+    def __init__(self, actor, defender, label, view, prefix, turn, catches=(), checkpoint=None):
         self.actor, self.defender, self.label = actor, defender, label
         self.view, self.prefix, self.turn = view, tuple(prefix), turn
         self.catches = tuple(catches)
+        self.checkpoint = checkpoint
 
 
 def _average(rows):
@@ -160,6 +161,12 @@ class ShieldTree:
         self.memo = {}
         self.last_values = {}
         self.last_blended = None
+        self.current_checkpoint = None
+        self.replay_history = None
+
+    def checkpoint(self, state):
+        history = self.history if self.replay_history is None else self.replay_history
+        self.current_checkpoint = (state, tuple(history))
 
     def _fallback(self, defender, view, counts):
         counts['cap_fallback'] += 1
@@ -169,7 +176,7 @@ class ShieldTree:
 
     def _closed(self, actor, defender, counts, catches=()):
         result = closed_form(actor, defender)
-        if result == (False, 'no_shields') and catches:
+        if result is not None and catches:
             result = None
         if result is not None:
             counts['closed_form'] += 1
@@ -186,15 +193,19 @@ class ShieldTree:
         else:
             self.actual['tree'] += 1
             self.memo.clear()
-            prompt = _Prompt(actor, defender, label, view, self.history, turn, catches)
+            prompt = _Prompt(actor, defender, label, view, self.history, turn, catches, self.current_checkpoint)
             (shield, catch), _ = self.solve(prompt, 0)
         # Only AFTER solving do we retain the real hidden move to reproduce past
         # observations. It is never used in evaluating the current commitment.
+        self.replay_history = None
         self.history.append((incoming, shield, catch))
         return incoming, shield, catch
 
-    def evaluate(self, prefix, depth):
-        history = []
+    def evaluate(self, prefix, depth, checkpoint=None):
+        state, earlier = checkpoint if checkpoint is not None else (None, ())
+        history = list(earlier)
+        previous_history, previous_checkpoint = self.replay_history, self.current_checkpoint
+        self.replay_history = history
 
         def hook(actor, defender, incoming, label, turn, view, catches=()):
             index = len(history)
@@ -208,15 +219,17 @@ class ShieldTree:
             elif depth >= self.config.max_depth:
                 shield = self._fallback(defender, view, self.rollout)
             else:
-                raise _Prompt(actor, defender, label, view, history, turn, catches)
+                raise _Prompt(actor, defender, label, view, history, turn, catches, self.current_checkpoint)
             history.append((incoming, shield, None))
             return incoming, shield, None
 
         self.rollout['replays'] += 1
         try:
-            record = self.replay(hook)
+            record = self.replay(hook, state) if state is not None else self.replay(hook)
         except _Prompt as prompt:
             return self.solve(prompt, depth)[1]
+        finally:
+            self.replay_history, self.current_checkpoint = previous_history, previous_checkpoint
         self.rollout['terminal_' + record.reason] += 1
         return terminal_metric(record)
 
@@ -226,8 +239,9 @@ class ShieldTree:
             self.rollout['memo_hits'] += 1
             return self.memo[key]
         self.rollout['tree'] += 1
-        choices = [(False, None)]
-        if prompt.defender.shields:
+        closed = closed_form(prompt.actor, prompt.defender)
+        choices = [(closed[0], None)] if closed is not None else [(False, None)]
+        if closed is None and prompt.defender.shields:
             choices.append((True, None))
         choices.extend((False, target) for target in prompt.catches)
         hp = prompt.defender.current.combatant
@@ -238,7 +252,9 @@ class ShieldTree:
         for choice in choices:
             shield, catch = choice
             values[choice] = _average([
-                (weight, self.evaluate(prompt.prefix + ((move, shield, catch),), depth + 1))
+                (weight, (self.evaluate(prompt.prefix + ((move, shield, catch),), depth + 1, prompt.checkpoint)
+                          if prompt.checkpoint is not None else
+                          self.evaluate(prompt.prefix + ((move, shield, catch),), depth + 1)))
                 for move, weight in throw_weights(prompt.actor, prompt.defender, self.config)])
         # Terminal-identical expected metrics need no duplicate candidate in
         # selection. This is post-evaluation pruning, not unproved dominance.

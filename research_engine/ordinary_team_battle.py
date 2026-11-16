@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from random import Random
+from copy import copy, deepcopy
 from typing import Callable, Optional
 
 if __package__:
@@ -702,7 +703,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                public_observer=None, public_moves=None, public_combat=None, fresh_battle=False,
                elapsed_clock_model: ElapsedClockModel | None = None,
                animation_timing_model: AnimationTimingModel | None = None,
-               shield_tree_config=None, _shield_tree_hook=None) -> BattleRecord:
+               shield_tree_config=None, _shield_tree_hook=None,
+               _shield_tree_resume=True, _resume_state=None, _checkpoint=None) -> BattleRecord:
     """Run one explicit policy pairing, returning incomplete on event/turn cap.
 
     The switch/charge timing here is a deliberately bounded ordinary trajectory. Dynamic
@@ -724,12 +726,14 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                            charge_phases_a=charge_phases_a, charge_phases_b=charge_phases_b,
                            public_moves=public_moves, public_combat=public_combat, fresh_battle=fresh_battle,
                            elapsed_clock_model=elapsed_clock_model, animation_timing_model=animation_timing_model)
-        tree = ShieldTree(lambda hook: run_battle(a, b, policy_a, policy_b,
-                                                  **replay_args, _shield_tree_hook=hook), config)
+        tree = ShieldTree(lambda hook, state=None: run_battle(
+            a, b, policy_a, policy_b, **replay_args, _shield_tree_hook=hook,
+            _resume_state=state, _checkpoint=tree.checkpoint if _shield_tree_resume else None), config)
         # Observers run only on the real battle, never on hypothetical replays.
         record = run_battle(a, b, policy_a, policy_b, **replay_args,
                             state_observer=state_observer, phase_observer=phase_observer,
-                            public_observer=public_observer, _shield_tree_hook=tree.decide)
+                            public_observer=public_observer, _shield_tree_hook=tree.decide,
+                            _checkpoint=tree.checkpoint if _shield_tree_resume else None)
         report = tree.report()
         return replace(record, shield_tree=report, events=record.events + (
             "shield_tree:" + repr(report),))
@@ -931,7 +935,35 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             if other_delta != (0, 0):
                 defender_history.observe_stage_effect(*other_delta, turns)
 
-    for _ in range(max_events):
+    # Resume only at a complete loop boundary, before forced replacements or
+    # commands. Immutable sides retain forms, Fast progress and both clocks;
+    # mutable histories/controllers/RNG are isolated between sibling rollouts.
+    def clone_history(history):
+        if history is None:
+            return None
+        result = copy(history)
+        result._members = history._members.copy()  # immutable PublicMember values
+        result._events = history._events.copy()    # immutable observations
+        return result
+
+    start_iteration = 0
+    if _resume_state is not None:
+        (a, b, turns, elapsed_real_ms, animation_elapsed, saved_events,
+         seen_by_a, seen_by_b, history_a, history_b, delayed_a, delayed_b,
+         rng_state, ea, eb, start_iteration) = _resume_state
+        events = list(saved_events)
+        seen_by_a, seen_by_b = seen_by_a.copy(), seen_by_b.copy()
+        history_a, history_b = clone_history(history_a), clone_history(history_b)
+        delayed_a, delayed_b = delayed_a.copy(), delayed_b.copy()
+        ea, eb = deepcopy(ea), deepcopy(eb)
+        if rng is not None:
+            rng.setstate(rng_state)
+    for iteration in range(start_iteration, max_events):
+        if _checkpoint is not None:
+            _checkpoint((a, b, turns, elapsed_real_ms, animation_elapsed, tuple(events),
+                         seen_by_a.copy(), seen_by_b.copy(), clone_history(history_a), clone_history(history_b),
+                         delayed_a.copy(), delayed_b.copy(), rng.getstate() if rng else None,
+                         deepcopy(ea), deepcopy(eb), iteration))
         if not a.remaining or not b.remaining:
             winner = "a" if a.remaining else "b" if b.remaining else None
             return record(winner, "faint")

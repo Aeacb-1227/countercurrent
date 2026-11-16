@@ -12,6 +12,8 @@ from copy import deepcopy
 from dataclasses import asdict, dataclass
 from itertools import combinations, permutations, product
 import json
+import os
+from concurrent.futures import ProcessPoolExecutor
 from math import factorial, isfinite
 from pathlib import Path
 from random import Random
@@ -36,6 +38,7 @@ from research_engine.elapsed_clock import ElapsedClockModel, AnimationTimingMode
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from research_engine.ordinary_team_battle import Member, SideState, run_battle
 from research_engine.scenario_policy_battery import Policy
+from research_engine.shield_tree import ShieldTreeConfig
 
 
 POLICIES = {
@@ -730,7 +733,8 @@ def policy_names(value):
 
 def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 execution_profile=None, execution_seed=0, charge_allowlists=None,
-                charge_phases=None, ruleset=None, elapsed_clock_model=None, animation_timing_model=None):
+                charge_phases=None, ruleset=None, elapsed_clock_model=None, animation_timing_model=None,
+                shield_tree=None):
     from dataclasses import replace
     if charge_allowlists is not None and charge_phases is not None:
         raise ValueError('charge allowlists and shield-phase commitments cannot be combined')
@@ -756,7 +760,8 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                            execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
                            charge_phases_a=charge_phases, public_moves=knowledge,
                            public_combat=combat_knowledge, fresh_battle=True,
-                           elapsed_clock_model=elapsed_clock_model, animation_timing_model=animation_timing_model)
+                           elapsed_clock_model=elapsed_clock_model, animation_timing_model=animation_timing_model,
+                           shield_tree_config=ShieldTreeConfig(**(shield_tree or {"max_depth": 1})))
     except SpecialMechanicRequired as exc:
         return {"status": "unsupported", "reason": str(exc), "utility": None,
                 "events": [], "eligible_for_strategic_ranking": False}
@@ -776,7 +781,40 @@ def _bounds(cells):
                 for c in cells) / total for edge in (0, 1)]
 
 
+def parse_shield_tree(raw=None):
+    raw = {} if raw is None else raw
+    obj(raw, {"max_depth", "thrower_model", "epsilon"})
+    return asdict(ShieldTreeConfig(**{"max_depth": 1, **raw}))
+
+
+_WORKER_CATALOG = _WORKER_CPMS = None
+
+
+def _init_battle_worker(catalog, cpms):
+    global _WORKER_CATALOG, _WORKER_CPMS
+    _WORKER_CATALOG, _WORKER_CPMS = catalog, cpms
+
+
+def _battle_worker(task):
+    args, kwargs = task
+    return battle_cell(_WORKER_CATALOG, *args, _WORKER_CPMS, **kwargs)
+
+
 def experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None, prepared_pool=None):
+    """Evaluate uncached cells in processes; parent alone owns cache and ordering."""
+    workers = request.get('workers', os.environ.get('COUNTERCURRENT_WORKERS', os.cpu_count() or 1))
+    if type(workers) is str and workers.isdecimal():
+        workers = int(workers)
+    workers = count(workers, 1, 256, 'workers')
+    # Pool startup is lazy: failed preflight and entirely cached runs spawn none.
+    with ProcessPoolExecutor(max_workers=workers, initializer=_init_battle_worker,
+                             initargs=(catalog, load_reference_cpm())) as executor:
+        return _experiment_request(catalog, request, cache=cache, progress=progress,
+                                   cancelled=cancelled, prepared_pool=prepared_pool,
+                                   executor=executor if workers > 1 else None, workers=workers)
+
+
+def _experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None, prepared_pool=None, executor=None, workers=1):
     """Run an auditable finite experimental comparison. No roster or human prior."""
     if engine_fingerprint() != _LOADED_ENGINE_SHA256:
         raise ValueError("Engine files changed after import; restart Python before running experiments")
@@ -784,8 +822,9 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     request = deepcopy(request)
     obj(request, {"mode", "format_id", "cp_cap", "team", "alternatives", "anchors", "locked_slots",
                   "candidate_species", "candidate_builds", "max_candidates", "search_seed", "scenarios", "own_policies",
-                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model", "animation_timing_model"},
+                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model", "animation_timing_model", "shield_tree", "workers"},
         {"mode", "format_id", "scenarios"})
+    shield_tree = parse_shield_tree(request.get("shield_tree"))
     ruleset = ruleset_preflight(request, catalog=catalog)
     preflight_own_forms(catalog, request)
     charge_mode = strategy_mode(request)
@@ -843,13 +882,14 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     record_labels = (charge_mode in ("all_subsets", "shield_phases") or
                      "charge_allowlists" in request or "charge_phases" in request)
     for team, masks, full_mask in zip(candidates, masks_by_team, full_masks):
-        cells = []
+        cells, pending, tasks = [], [], []
         for (sid, opponent, weight, basis), pa, pb, seed, tie, mask in product(
                 scenarios, own_policies, opponent_policies, seeds, ("a", "b"), masks):
             check_cancelled(cancelled)
             described = describe_commitment(mask, full_mask)
             key_data = {"dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
                         "pa": pa, "pb": pb, "seed": seed, "tie": tie, "cap": cap,
+                        "shield_tree": shield_tree,
                         'ruleset_id': ruleset['ruleset_id'],
                         **({'elapsed_clock_model': asdict(elapsed_clock_model)}
                            if elapsed_clock_model is not None else {}),
@@ -859,18 +899,25 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
             key = digest(key_data)
             result = cached_battle_result(cache, key, max_turns=cap)
             if result is None:
-                result = battle_cell(catalog, team, opponent, pa, pb, seed, tie, cap, cpms,
-                                     ruleset=ruleset, elapsed_clock_model=elapsed_clock_model,
-                                     animation_timing_model=animation_timing_model, **described["kwargs"])
-                validate_battle_result(result, max_turns=cap)
-                if cache is not None:
-                    cache.put(key, result)
+                pending.append((len(cells), key))
+                tasks.append(((team, opponent, pa, pb, seed, tie, cap),
+                              dict(ruleset=ruleset, elapsed_clock_model=elapsed_clock_model,
+                                   animation_timing_model=animation_timing_model,
+                                   shield_tree=shield_tree, **described["kwargs"])))
             cells.append({"scenario_id": sid, "own_policy": pa, "opponent_policy": pb,
                           "seed": seed, "cmp_tie": tie, "weight": weight / scenario_total / cells_per_scenario,
                           "result": result, **(described["label"] if record_labels else {})})
-            done += 1
-            if progress is not None:
-                progress(done, estimated)
+        evaluated = (executor.map(_battle_worker, tasks) if executor is not None else
+                     (battle_cell(catalog, *args, cpms, **kwargs) for args, kwargs in tasks))
+        for (index, key), result in zip(pending, evaluated):
+            check_cancelled(cancelled)
+            validate_battle_result(result, max_turns=cap)
+            cells[index]["result"] = result
+            if cache is not None:
+                cache.put(key, result)
+        done += len(cells)
+        if progress is not None:
+            progress(done, estimated)
         strategy_rows = []
         for pa, mask in product(own_policies, masks):
             described = describe_commitment(mask, full_mask)
@@ -987,7 +1034,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         "run_id": digest({"request": request, "dependencies": deps}),
         "dependencies": deps, "request": request, "coverage": coverage,
         "original_team_id": original_id, "results": rows,
-        "battery_cells": done, "cache": {"hits": cache.hits, "misses": cache.misses} if cache else None,
+        "battery_cells": done, "workers": workers, "shield_tree": shield_tree, "cache": {"hits": cache.hits, "misses": cache.misses} if cache else None,
         "charge_strategy_mode": charge_mode,
         "contingent_strategy_space_exhausted": False,
         "scenario_weight_basis": "caller_declared_sensitivity_weights_not_GBL_population_probabilities",

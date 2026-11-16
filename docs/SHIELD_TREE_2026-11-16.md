@@ -223,3 +223,38 @@ file, but this still fails the owner's literal prohibition on editing any
 files while a suite runs. The subsequent required full suites used frozen
 repository files and all passed. This procedural acceptance item remains
 **BLOCKED**; later clean runs do not erase the earlier overlap.
+
+## Phase B/C prerequisite: bounded search execution
+
+The closed-form stay answer now fixes only shield versus call when a native
+catch is legal. Both living catch targets still compete with that fixed stay
+answer. This deliberately adds work and changes decisions relative to Phase A.
+At the depth cap the existing public-counterplay fallback remains bounded.
+
+Native rollouts now resume at the prompt's turn-start boundary. The checkpoint
+contains immutable sides, loop/event budget position, events, RNG state,
+execution controllers, delayed intents, public histories and observed Fast
+Attack types. Sibling rollouts clone mutable state; nested drivers restore
+their parent's checkpoint pointer. No opponent knowledge is reconstructed from
+a partial state. `_shield_tree_resume=False` retains turn-0 replay as an exact
+reference path. Thirty catalog GL fixtures at depths 2 and 4 produce identical
+complete BattleRecords on both paths (900 turns, seed 0, fresh battle).
+
+Experiment requests accept `shield_tree: {max_depth, thrower_model, epsilon}`.
+Search defaults to depth **1**; depth 4 remains available for finalist evaluation
+and remains the direct native API default. It explores fewer nested choices,
+so policy quality equivalence across depths is not claimed. Measured means for
+30 fixtures (both sides tree-bank, 900 turns, seed 0): baseline protect 0.01358,
+depths 1/2/3/4: **0.31490 / 0.77324 / 1.60194 / 3.73447 seconds per battle**.
+The depth-4 measurement overlapped a short separate integration run; raw timings
+are in `/workspace/st/evidence-bcd/timing-resume.txt`. These include the new
+closed-form catches and are not a matched comparison with historical Phase A.
+The sample-0 cProfile falls from 62.5 million calls / 98k policy views before
+this work to 26.9 million / 38.6k views after it, despite the added catch paths.
+
+Uncached experiment cells run in processes, with deterministic input/result
+ordering and parent-only cache writes. `workers` or `COUNTERCURRENT_WORKERS`
+selects a positive worker count (request wins); default `os.cpu_count()`.
+`workers: 1` uses the serial path. Tree configuration is included in cell keys.
+Depth 1 targets practical discovery; full search runtime remains a measurement
+gate, not a guaranteed SLA. No exhaustive or broad search was used here.
