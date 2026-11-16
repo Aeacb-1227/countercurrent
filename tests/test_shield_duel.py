@@ -24,6 +24,23 @@ class ChargeLike:
 
 
 class ShieldDuelTests(unittest.TestCase):
+    def test_shielded_pinned_icy_wind_deals_one_damage_and_drops_target_attack(self):
+        from countercurrent.catalog import Catalog
+        icy_wind = Move.from_gm(Catalog.pinned().moves['ICY_WIND'])
+        self.assertEqual(icy_wind.buffs, (-1, 0))
+        fast = Move('TEST_FAST', 'normal', 1, energy_gain=1, turns=5)
+        unready = Move('TEST_UNREADY', 'normal', 1, energy_cost=100)
+        actor = make_fighter('actor', ('ice',), 110, 100, 500, False,
+                             fast, (icy_wind,), public_charged=(icy_wind,))
+        target = make_fighter('target', ('normal',), 90, 100, 20, False,
+                              fast, (unready,), public_charged=(unready,))
+        result = duel(actor, target, shields_b=1, start_energy_a=icy_wind.energy_cost,
+                      turn_cap=1)
+        self.assertEqual(result.charged_throws_a, ('ICY_WIND',))
+        self.assertEqual(target.hp - result.hp_b, 1)
+        self.assertEqual(result.shields_left_b, 0)
+        self.assertEqual(result.stages_b, (-1, 0))
+
     def test_hit_damage_matches_the_engine_formula(self):
         fast = Move("F", "water", 10, energy_gain=8, turns=1)
         charged = Move("C", "water", 60, energy_cost=35, turns=1)
