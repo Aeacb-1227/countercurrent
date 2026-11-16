@@ -1,3 +1,5 @@
+> **Produced before review fixes R4/R5/R6/R9/R10; numbers are historical and a rerun is required.**
+
 # Second charged moves on the LAIC field
 
 This uses the `bank` policy. The older `greedy` policy throws the first

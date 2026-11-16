@@ -1,3 +1,5 @@
+> **Produced before review fixes R4/R5/R6/R9/R10; numbers are historical and a rerun is required.**
+
 # Shadow Walrein moves on the LAIC field
 
 The team is Shadow Shelgon, Grumpig, then Shadow Walrein. Shelgon keeps

@@ -1,3 +1,5 @@
+> **Produced before review fixes R4/R5/R6/R9/R10; numbers are historical and a rerun is required.**
+
 # Lead order against tonight's teams
 
 David's team is Shadow Shelgon, Grumpig, and Shadow Walrein at the

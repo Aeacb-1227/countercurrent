@@ -1,3 +1,5 @@
+> **Produced before review fixes R4/R5/R6/R9/R10; numbers are historical and a rerun is required.**
+
 # 2026 GO LAIC Cup — what to bring
 
 Historical scores retained; labels clarified without rerunning battles. The 40%
