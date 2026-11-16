@@ -141,3 +141,76 @@ are in `/workspace/st/phase_a-final.md`. The spec says “360 turns as now,” b
 the actual native default is **900** and callers may supply another cap. This
 phase preserves that behavior. Acceptance fuzz explicitly uses 360; it does
 not change engine defaults. No exhaustive or broad team search is run.
+
+
+## Verified acceptance record
+
+Behavioral implementation tested at `1f06bb9c4599402a701d9ff30a986fa1bbbabe60`;
+initial native-tree increment is `441b089`. This acceptance addition changes
+only documentation. All commands used a 600-second timeout. No repository files
+were edited during suites, and no existing tests were changed or weakened.
+
+| Check | Observed result |
+| --- | --- |
+| New engine test file on original `4425f6b` | 19 errors: new shield-tree module absent. |
+| New integration file on original `4425f6b`, fuzz enabled for one sample | 3 errors: missing named policies / policy validation rejection. |
+| Catch input-miss regression before its fix | 1 assertion failure: catch incorrectly executed through a guaranteed missed switch. |
+| New targeted tests after implementation | 22 tests, OK; opt-in heavy fuzz skipped in this normal run and separately executed below. |
+| `python -m unittest discover -s tests` | 923 tests in 316.366 s; OK, one skip (new opt-in fuzz). |
+| Research unittest discovery | 364 tests in 6.758 s; OK. |
+| Dashboard | 19 tests; all pass. |
+| Offline smoke | 15 workflow invocations; all complete. |
+| JavaScript syntax | Exit 0. |
+| Catalog-backed crash fuzz | 300 distinct sample indices 0–299, split into 15 processes; all pass, all faint, zero turn/event caps or exceptions. Each process finishes below 600 s. |
+| CLI capabilities | Both `shield_tree_bank` and `shield_tree_cheap` listed. |
+
+The core suite emitted SQLite `ResourceWarning` messages; it had zero test
+failures. The six rejected sample profiles could not produce valid 1500-CP
+stats through the existing member adapter; generation continued until each
+battle had six valid, distinct-Dex modeled members. No battle was skipped.
+
+Across those 300 battles, actual prompts were **1,116 closed form**, **1,445
+tree**, and **0 actual cap fallback** (actual prompts restart the depth budget).
+Hypothetical continuations recorded **153,250 closed form**, **38,028 tree
+nodes**, **91,688 cap fallbacks**, **122,664 native replays**, **86,081 terminal
+faint rollouts**, and **2,298 identical-expected-vector prunes**. Memo hits were
+zero in this battery: the history-preserving key is deliberately conservative.
+No runtime benefit from memoization is claimed for these samples.
+
+Two synthetic reversals finish the whole game: protecting the initial lethal
+loses the sacrifice fixture in 30 turns, whereas the tree calls and wins in 28;
+never shielding loses the second fixture in 14 turns, whereas the tree shields
+and wins in 34. At the first prompt in each fixture the two root branches also
+have opposite terminal win/loss values under the same continuation policies.
+These are correctness fixtures, not population observations.
+
+Matched timing uses sample indices 0–49, both sides using the named bank policy:
+
+| Wall time per battle | `shield_tree_bank` | `bank_for_coverage_protect` |
+| --- | --- | --- |
+| Mean | 8.824109 s | 0.014222 s |
+| Median | 5.670763 s | 0.013635 s |
+| Nearest-rank p95 | 27.901214 s | 0.019668 s |
+| Maximum | 44.770464 s | 0.022358 s |
+
+Ratio of means: **620.48×**. These were bounded parallel processes on the shared
+8-CPU host; wall times include that environment. Both policies use identical
+teams, seed and 360-turn cap. This native-runner benchmark does not supply an
+optional public-combat/source-bounds map; cap fallback therefore retains the
+native unknown-source behavior. Normal experiment integration supplies source
+bounds and is covered separately by the cache/integration tests; its broader
+performance is unmeasured. No broad or exhaustive discovery was attempted.
+The observed cost exceeds the spec's provisional 10–80× estimate; this is not
+ready to become an unqualified default for large searches.
+
+For the 50 timed tree battles specifically, actual prompts were 200 closed
+form and 224 tree comparisons. Rollouts had 22,856 closed-form decisions,
+5,695 tree nodes and 11,857 depth fallbacks. Configuration was the default
+depth 4, experienced weighting, epsilon 0, no low-HP prune, memo enabled.
+
+Unverified: population style/error/moveset probabilities, independent live
+mechanics/timing parity, pending-Fast and late-CMP catches, composition of
+catch with non-stay voluntary-switch policies, and large-search performance.
+Raw logs plus the disjoint-batch aggregation are outside Git under
+`/workspace/st/evidence/`; the final owner-facing report is
+`/workspace/st/phase_a-final.md`.
