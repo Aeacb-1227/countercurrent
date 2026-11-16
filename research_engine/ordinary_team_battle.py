@@ -244,6 +244,7 @@ class BattleRecord:
     elapsed_real_ms: int | None = None
     animation_elapsed: AnimationTime = AnimationTime()
     timing: dict = field(default_factory=animation_timing_report)
+    shield_tree: dict = field(default_factory=dict)
 
     @property
     def eligible_for_strategic_ranking(self) -> bool:
@@ -511,7 +512,8 @@ def _current_charge_move(side: SideState, move: Move) -> Move:
 def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Policy,
             policy_defender: Policy, rng: Random | None, *,
             execution_defender: ExecutionInputs | None = None, turn: int = 0,
-            public_stage_observer=None, defender_view: PolicyView | None = None
+            public_stage_observer=None, defender_view: PolicyView | None = None,
+            forced_shield: bool | None = None
             ) -> tuple[SideState, SideState, str]:
     attacking = actor.current.combatant
     defending = replace(defender.current.combatant, shields=defender.shields)
@@ -524,8 +526,9 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
         attacking = replace(attacking, attack=stats.blade_attack, defense=stats.blade_defense)
         actor = actor.replace_member(replace(actor.current, special_state=AegislashState("blade")))
     move = _current_charge_move(actor, move)
-    shield = _shield(defender, policy_defender, move, defending, attacking,
-                     defender_view=defender_view)
+    shield = (forced_shield if forced_shield is not None else
+              _shield(defender, policy_defender, move, defending, attacking,
+                      defender_view=defender_view))
     shield_provenance = ((assess_public_counterplay_shield(defender_view)
                           if policy_defender.shield == "counterplay" else
                           assess_team_reserve_shield(defender_view)
@@ -698,12 +701,38 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                charge_phases_a=None, charge_phases_b=None,
                public_observer=None, public_moves=None, public_combat=None, fresh_battle=False,
                elapsed_clock_model: ElapsedClockModel | None = None,
-               animation_timing_model: AnimationTimingModel | None = None) -> BattleRecord:
+               animation_timing_model: AnimationTimingModel | None = None,
+               shield_tree_config=None, _shield_tree_hook=None) -> BattleRecord:
     """Run one explicit policy pairing, returning incomplete on event/turn cap.
 
     The switch/charge timing here is a deliberately bounded ordinary trajectory. Dynamic
     routes and chance effects raise, so callers cannot silently count their outcomes.
     """
+    if _shield_tree_hook is None and any(p.shield == "outcome_tree" for p in (policy_a, policy_b)):
+        if __package__:
+            from .shield_tree import ShieldTree, ShieldTreeConfig
+        else:
+            from shield_tree import ShieldTree, ShieldTreeConfig
+        config = shield_tree_config if shield_tree_config is not None else ShieldTreeConfig()
+        if type(config) is not ShieldTreeConfig:
+            raise ValueError("shield_tree_config must be ShieldTreeConfig")
+        replay_args = dict(max_turns=max_turns, max_events=max_events, chance_seed=chance_seed,
+                           allow_oracle_policies=allow_oracle_policies,
+                           execution_a=execution_a, execution_b=execution_b,
+                           execution_seed_a=execution_seed_a, execution_seed_b=execution_seed_b,
+                           charge_allowlists_a=charge_allowlists_a, charge_allowlists_b=charge_allowlists_b,
+                           charge_phases_a=charge_phases_a, charge_phases_b=charge_phases_b,
+                           public_moves=public_moves, public_combat=public_combat, fresh_battle=fresh_battle,
+                           elapsed_clock_model=elapsed_clock_model, animation_timing_model=animation_timing_model)
+        tree = ShieldTree(lambda hook: run_battle(a, b, policy_a, policy_b,
+                                                  **replay_args, _shield_tree_hook=hook), config)
+        # Observers run only on the real battle, never on hypothetical replays.
+        record = run_battle(a, b, policy_a, policy_b, **replay_args,
+                            state_observer=state_observer, phase_observer=phase_observer,
+                            public_observer=public_observer, _shield_tree_hook=tree.decide)
+        report = tree.report()
+        return replace(record, shield_tree=report, events=record.events + (
+            "shield_tree:" + repr(report),))
     if (type(max_turns) is not int or max_turns < 0 or
             type(max_events) is not int or max_events < 1):
         raise ValueError("turn/event caps must be integer counts")
@@ -830,7 +859,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     seen_by_a, seen_by_b = {}, {}
     track_public = public_observer is not None or any(
         p.charge in {'catch_guard', 'public_endgame', 'survival', 'counterplay'} or
-        p.shield in {'public_threat', 'team_reserve', 'counterplay'} for p in (policy_a, policy_b))
+        p.shield in {'public_threat', 'team_reserve', 'counterplay', 'outcome_tree'} for p in (policy_a, policy_b))
     history_a = PublicHistory(initial_energy_known_zero=fresh_battle, initial_stages_known_zero=fresh_battle) if track_public else None
     history_b = PublicHistory(initial_energy_known_zero=fresh_battle, initial_stages_known_zero=fresh_battle) if track_public else None
     delayed_a, delayed_b = set(), set()
@@ -966,6 +995,40 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             cb = _execute_charge(b, cb, eb, turns)
         caught_a = caught_b = False
         before_catch_a, before_catch_b = a, b
+        planned_tree = {}
+        # Native catches precede CMP and fast initiation. Plan the first incoming
+        # charge here only when a stay-policy defender is fast-idle and can swap.
+        # Later CMP shield prompts cannot retroactively catch the earlier throw.
+        pre_order = (("a", "b") if not ca and not cb else ("a", "b") if ca and not cb else ("b", "a") if cb and not ca else
+                     cmp_order(a.current.combatant, b.current.combatant, tie_breaker=policy_a.cmp_tie))
+        first = pre_order[0]
+        actor, defender = (a, b) if first == "a" else (b, a)
+        defending_policy = policy_b if first == "a" else policy_a
+        incoming = ca if first == "a" else cb
+        catches = tuple(i for i in defender.remaining if i != defender.active)
+        if (incoming and defending_policy.shield == "outcome_tree" and
+                defending_policy.switch == "stay" and not defender.pending_fast and
+                defender.switch_ready and catches):
+            label = "b" if first == "a" else "a"
+            incoming, forced_shield, target = _shield_tree_hook(
+                actor, defender, incoming, label, turns,
+                view_b() if first == "a" else view_a(), catches)
+            planned_tree[first] = forced_shield
+            if first == "a":
+                ca = incoming
+            else:
+                cb = incoming
+            if target is not None:
+                defender = defender.swap(target)
+                if first == "a":
+                    b, cb, caught_b = defender, None, True
+                    if history_a:
+                        history_a.observe_voluntary_switch(turns)
+                else:
+                    a, ca, caught_a = defender, None, True
+                    if history_b:
+                        history_b.observe_voluntary_switch(turns)
+                events.append(f"{label}:tree_catch_attempt:{target}")
         # A catch is a declared attempt at the opponent's chosen throw boundary.
         # The switch changes the target before the committed throw resolves.
         if cb and not a.pending_fast and policy_a.switch == "catch":
@@ -1038,10 +1101,17 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 if who == "a" and ca and a.current.combatant.hp and b.current.combatant.hp:
                     before_a, before_b = a, b
                     changes = []
+                    forced_shield = planned_tree.get("a")
+                    if policy_b.shield == "outcome_tree" and "a" not in planned_tree:
+                        if _shield_tree_hook is None:
+                            raise ValueError("outcome_tree requires the battle replay driver")
+                        ca, forced_shield, _ = _shield_tree_hook(
+                            a, b, ca, "b", turns, view_b())
                     revealed = _current_charge_move(a, ca)
                     a, b, event = _charge(a, b, ca, policy_a, policy_b, rng,
                                           execution_defender=eb, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)),
-                                          defender_view=view_b() if policy_b.shield in {"public_threat", "team_reserve", "counterplay"} else None)
+                                          defender_view=view_b() if policy_b.shield in {"public_threat", "team_reserve", "counterplay"} else None,
+                                          forced_shield=forced_shield)
                     events.append("a:" + event + f":turn={turns + 1}")
                     resolved_charges += 1
                     advance_animation(AnimationTime(charged_animations=1, form_changes=
@@ -1052,10 +1122,17 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 if who == "b" and cb and a.current.combatant.hp and b.current.combatant.hp:
                     before_a, before_b = a, b
                     changes = []
+                    forced_shield = planned_tree.get("b")
+                    if policy_a.shield == "outcome_tree" and "b" not in planned_tree:
+                        if _shield_tree_hook is None:
+                            raise ValueError("outcome_tree requires the battle replay driver")
+                        cb, forced_shield, _ = _shield_tree_hook(
+                            b, a, cb, "a", turns, view_a())
                     revealed = _current_charge_move(b, cb)
                     b, a, event = _charge(b, a, cb, policy_b, policy_a, rng,
                                           execution_defender=ea, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)),
-                                          defender_view=view_a() if policy_a.shield in {"public_threat", "team_reserve", "counterplay"} else None)
+                                          defender_view=view_a() if policy_a.shield in {"public_threat", "team_reserve", "counterplay"} else None,
+                                          forced_shield=forced_shield)
                     events.append("b:" + event + f":turn={turns + 1}")
                     resolved_charges += 1
                     advance_animation(AnimationTime(charged_animations=1, form_changes=
