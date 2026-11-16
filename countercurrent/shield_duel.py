@@ -90,7 +90,6 @@ class ChargeSpec:
     move_id: str
     power: float
     energy: int
-    turns: int
     stab: float
     move_type: str
     self_attack: int
@@ -130,7 +129,7 @@ class Fighter:
 def charge_spec(move: Move, species_types) -> ChargeSpec:
     self_vec, opp_vec = _effect_vectors(move)
     return ChargeSpec(
-        move.move_id, float(move.power), move.energy_cost, move.turns,
+        move.move_id, float(move.power), move.energy_cost,
         STAB if move.move_type in species_types else 1.0, move.move_type,
         self_vec[0], self_vec[1], opp_vec[0], opp_vec[1], move.buff_apply_chance,
     )
@@ -791,7 +790,7 @@ def _duel_single(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
                             zip(forms_before, (cram_a, cram_b)))
         advance_clock(AnimationTime(charged_animations=1, form_changes=forms_changed))
         # A charge is one atomic resolution packet, not a measured 1-turn animation.
-        return energy, (new_atk, new_def), (new_opp_atk, new_opp_def), hp_defender, 1
+        return energy, (new_atk, new_def), (new_opp_atk, new_opp_def), hp_defender
 
     if _resume is not None:
         (a, b, hp_a, hp_b, en_a, en_b, st_a, st_b, pending_a, pending_b,
@@ -837,15 +836,14 @@ def _duel_single(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
                 if cmp_seed is not None:
                     tie_winners.append("a" if a_first else "b")
             order = ("a", "b") if a_first else ("b", "a")
-            spent_a = spent_b = 0
             for who in order:
                 if hp_a <= 0 or hp_b <= 0:
                     break
                 if who == "a" and throw_a:
-                    en_a, st_a, st_b, hp_b, spent_a = throw(
+                    en_a, st_a, st_b, hp_b = throw(
                         a, b, en_a, st_a, st_b, 1, hp_b, throws_a, hp_a, en_b)
                 elif who == "b" and throw_b:
-                    en_b, st_b, st_a, hp_a, spent_b = throw(
+                    en_b, st_b, st_a, hp_a = throw(
                         b, a, en_b, st_b, st_a, 0, hp_a, throws_b, hp_b, en_a)
                 after_damage()
             pending_a = 1 if deferred_a else pending_a
