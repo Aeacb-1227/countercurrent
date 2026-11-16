@@ -999,8 +999,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         # Native catches precede CMP and fast initiation. Plan the first incoming
         # charge here only when a stay-policy defender is fast-idle and can swap.
         # Later CMP shield prompts cannot retroactively catch the earlier throw.
-        pre_order = (("a", "b") if not ca and not cb else ("a", "b") if ca and not cb else ("b", "a") if cb and not ca else
-                     cmp_order(a.current.combatant, b.current.combatant, tie_breaker=policy_a.cmp_tie))
+        if ca and cb:
+            pre_order = cmp_order(a.current.combatant, b.current.combatant, tie_breaker=policy_a.cmp_tie)
+        else:
+            pre_order = ("b", "a") if cb else ("a", "b")
         first = pre_order[0]
         actor, defender = (a, b) if first == "a" else (b, a)
         defending_policy = policy_b if first == "a" else policy_a
@@ -1018,6 +1020,9 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 ca = incoming
             else:
                 cb = incoming
+            controller = eb if first == "a" else ea
+            if controller is not None and not controller.switch(target, turns):
+                target = None
             if target is not None:
                 defender = defender.swap(target)
                 if first == "a":

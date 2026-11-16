@@ -193,6 +193,54 @@ class ShieldTreeTests(unittest.TestCase):
         self.assertEqual(tree.b.swaps_used, 1)
 
 
+    def test_catch_requires_idle_fast_and_ready_clock(self):
+        tree_module()
+        a = side('a', moves=(NUKE,))
+        b = side('b', (80, 1, 80), shields=0)
+        for blocked in (replace(b, pending_fast=1), replace(b, switch_clock=2)):
+            r = run_battle(a, blocked, STAY, replace(STAY, shield='outcome_tree'),
+                           max_turns=1, chance_seed=0)
+            self.assertFalse(any('tree_catch_attempt' in e for e in r.events))
+
+    def test_catch_cancels_own_simultaneous_charge(self):
+        tree_module()
+        a = side('a', moves=(NUKE,))
+        a = a.replace_current(replace(a.current.combatant, attack=200))
+        b = side('b', (80, 1, 80), shields=0)
+        r = run_battle(a, b, STAY, replace(STAY, shield='outcome_tree'), max_turns=1, chance_seed=0)
+        self.assertTrue(any('tree_catch_attempt:1' in e for e in r.events))
+        self.assertFalse(any(e.startswith('b:charge:') for e in r.events))
+        self.assertEqual(r.b.members[0].combatant.energy, 60)
+
+    def test_catch_respects_execution_switch_miss(self):
+        st = tree_module()
+        from unittest.mock import patch
+        if __package__:
+            from .execution_inputs import ExecutionProfile
+        else:
+            from execution_inputs import ExecutionProfile
+        a = side('a', moves=(NUKE,))
+        b = side('b', (80, 1, 80), shields=0)
+        with patch.object(st.ShieldTree, 'solve', return_value=((False, 1), (0, 0, 0, 0))):
+            r = run_battle(a, b, STAY, replace(STAY, shield='outcome_tree'), max_turns=1,
+                           execution_b=ExecutionProfile(miss_switch_probability=1), chance_seed=0)
+        self.assertFalse(any('tree_catch_attempt' in e for e in r.events))
+        self.assertEqual(r.b.members[1].combatant.hp, 1)
+        self.assertTrue(any('execution:miss_switch' in e for e in r.events))
+
+    def test_low_hp_pruning_is_optional_and_never_overrides_last_member(self):
+        st = tree_module()
+        a, b = fixture('shield')
+        p = replace(STAY, shield='outcome_tree')
+        normal = run_battle(a, b, replace(STAY, shield='protect'), p, chance_seed=0)
+        prune = run_battle(a, b, replace(STAY, shield='protect'), p, chance_seed=0,
+                           shield_tree_config=st.ShieldTreeConfig(low_hp_prune_fraction=.2))
+        self.assertIn('shield=1', next(e for e in normal.events if e.startswith('a:charge:')))
+        self.assertIn('shield=0', next(e for e in prune.events if e.startswith('a:charge:')))
+        self.assertGreater(prune.shield_tree['rollout']['low_hp_heuristic_prunes'], 0)
+        self.assertEqual(st.closed_form(a, side('x', (14, 0, 0))), (True, 'case4'))
+
+
 def fixture(name):
     rows = {
         'sacrifice': (

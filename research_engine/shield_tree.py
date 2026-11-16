@@ -272,4 +272,5 @@ class ShieldTree:
                                 'queued_throw_hidden_weighted_affordable_equipment',
                                 'deterministic_native_policy_continuations',
                                 'epsilon_blends_values_actual_choice_is_deterministic',
-                                'catch_only_native_precharge_ready_fast_idle_stay_policy_boundary']}
+                                'catch_only_native_precharge_ready_fast_idle_stay_policy_boundary',
+                                'catch_conditional_on_throw_boundary_oracle_timing_approximation']}
