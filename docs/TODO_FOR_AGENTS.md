@@ -588,8 +588,10 @@ passes.
 **What.** Check the live PvP length of Muddy Water. The pin has `turns`
 2. Official combat has no `durationTurns`, like every other charged move.
 
-**Why.** If the pin is wrong, the duel uniquely locks the user because
-R5 only sets `busy` when `turns > 1`.
+**Why.** The duel no longer locks on charged-move `turns`. Muddy Water's
+`turns` value affects source data and labels only; elapsed charge time uses
+the shared owner-MEASURED animation duration. The source-field discrepancy
+remains unverified, but does not give Muddy Water a unique duel lock.
 
 **Where.** `data/pvpoke/gamemaster.json` `MUDDY_WATER`. Official
 `COMBAT_V0316_MOVE_MUDDY_WATER`. `tests/test_gamemaster_grounding.py`.
