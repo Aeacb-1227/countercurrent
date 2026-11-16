@@ -37,7 +37,7 @@ Shelgon, Walrein, Grumpig at IVs 1/15/14, 0/12/15, and 1/14/15.
 The field is the same 34 teams as the prediction: 15 search teams, 10
 surprise movesets, and 9 published teams. This Walrein team is scored
 against those 34. It is not added into their scores.
-Shields, bait, CMP, and the worst closer damage share weights are unchanged. A published
+Shields, bait, CMP, and the worst closer damage share formula are unchanged. A published
 team's closer is still the last Pokémon on the page. Throw counts come
 from this shield model, not from a person. Each count is over
 34 teams × 3 opponents × 3 shield states = 306 battles.

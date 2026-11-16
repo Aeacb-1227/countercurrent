@@ -1,8 +1,8 @@
 """Score Shadow Walrein movesets on the fixed LAIC field of 34 teams.
 
 Shelgon and Grumpig stay on the moves named for this team. Only Walrein's
-fast move and charged pair change. The field, shield rule, and worst closer damage share
-formula are the ones in docs/LAIC_2026_META_PREDICTION.md.
+fast move and charged pair change. The field, shield rule, and worst closer
+damage share formula are the ones in docs/LAIC_2026_META_PREDICTION.md.
 """
 from __future__ import annotations
 
@@ -206,7 +206,7 @@ def render_report(catalog, spreads, rows, partner_lines) -> str:
         "The field is the same 34 teams as the prediction: 15 search teams, 10",
         "surprise movesets, and 9 published teams. This Walrein team is scored",
         "against those 34. It is not added into their scores.",
-        "Shields, bait, CMP, and the worst closer damage share weights are unchanged. A published",
+        "Shields, bait, CMP, and the worst closer damage share formula are unchanged. A published",
         "team's closer is still the last Pokémon on the page. Throw counts come",
         "from this shield model, not from a person. Each count is over",
         "34 teams × 3 opponents × 3 shield states = 306 battles.",
