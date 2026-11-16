@@ -1,5 +1,9 @@
 # 2026 GO LAIC Cup — what to bring
 
+Historical scores retained; labels clarified without rerunning battles. The 40%
+damage-share target and 250-point penalty weight are uncalibrated assumptions
+pending recorded-game evidence. These are not observed win frequencies.
+
 This is a model of the field we could actually name. It is not a ladder
 win rate, and the cup had no public usage sample when this was written.
 The ranking rules are in [LAIC_2026_RANKING_METHODS.md](LAIC_2026_RANKING_METHODS.md).
@@ -8,7 +12,7 @@ The 1v1 search that supplied these teams is in
 Jumpluff list in [LAIC_2026_EXHAUSTIVE_TOP.md](LAIC_2026_EXHAUSTIVE_TOP.md)
 used the previous duel rule and is not this shortlist.
 
-Comeback is the worst damage share any teammate can deal to a likely
+Worst closer damage share is the worst damage share any teammate can deal to a likely
 closer, across 0, 1, and 2 shields. It sits next to the ranking score.
 A published team uses the last Pokémon on the page as its closer, because
 those pages did not name one.
@@ -17,11 +21,11 @@ The comparison has 34 teams: 15 teams from the top of the search, 10 surprise mo
 
 ## Top 3 overall
 
-### 1. Shelgon (Shadow) / Grumpig / Castform (Snowy) — ranking 594.3, comeback 32%
+### 1. Shelgon (Shadow) / Grumpig / Castform (Snowy) — ranking 594.3, worst closer damage share 32%
 
 Source search_best-7.
-Field score 588.0. Synergy 0.67. Comeback worst share 0.32. Search score 734.9. Gap to the next ranked team (Mantine / Castform (Snowy) / Grumpig): 2.1.
-Worst case: Castform (Snowy) removes 32% from Lapras at 0 shields each. This is under the 40% comeback target, so the ranking subtracts a penalty.
+Field score 588.0. Synergy 0.67. Worst closer damage share worst share 0.32. Search score 734.9. Gap to the next ranked team (Mantine / Castform (Snowy) / Grumpig): 2.1.
+Worst case: Castform (Snowy) removes 32% from Lapras at 0 shields each. This is under the uncalibrated 40% damage-share target, so the ranking subtracts a penalty.
 Beats these published teams on the team model: doctor-1 (Jumpluff / Lunatone / Aurorus), doctor-2 (Abomasnow / Grumpig / Lapras), doctor-3 (Shelgon / Lunatone / Goodra), doctor-6 (Arctibax / Gligar / Aurorus), doctor-8 (Castform (Snowy) / Dragonair / Goodra), doctor-9 (Abomasnow / Dragalge / Lapras), doctor-10 (Jumpluff / Arctibax / Toxapex).
 Head-to-head favors these published teams: doctor-4 (Mantine / Castform (Snowy) / Grumpig), doctor-7 (Swalot / Dusknoir / Hypno).
 
@@ -29,11 +33,11 @@ Head-to-head favors these published teams: doctor-4 (Mantine / Castform (Snowy) 
 - Grumpig (Psychic) — Psywave (Psychic) / Dynamic Punch (Fighting), Mirror Coat (Psychic). Level 24, IVs [1, 14, 15], CP 1499.
 - Castform (Snowy) (Ice) — Powder Snow (Ice) / Blizzard (Ice), Weather Ball (Ice). Level 41.5, IVs [0, 14, 15], CP 1496.
 
-### 2. Mantine / Castform (Snowy) / Grumpig — ranking 592.3, comeback 32%
+### 2. Mantine / Castform (Snowy) / Grumpig — ranking 592.3, worst closer damage share 32%
 
 Source doctor-4.
-Field score 586.4. Synergy 0.65. Comeback worst share 0.32. Gap to the next ranked team (Shelgon (Shadow) / Walrein (Shadow) / Grumpig): 2.4.
-Worst case: Castform (Snowy) removes 32% from Lapras at 0 shields each. This is under the 40% comeback target, so the ranking subtracts a penalty.
+Field score 586.4. Synergy 0.65. Worst closer damage share worst share 0.32. Gap to the next ranked team (Shelgon (Shadow) / Walrein (Shadow) / Grumpig): 2.4.
+Worst case: Castform (Snowy) removes 32% from Lapras at 0 shields each. This is under the uncalibrated 40% damage-share target, so the ranking subtracts a penalty.
 Beats these published teams on the team model: doctor-1 (Jumpluff / Lunatone / Aurorus), doctor-2 (Abomasnow / Grumpig / Lapras), doctor-3 (Shelgon / Lunatone / Goodra), doctor-6 (Arctibax / Gligar / Aurorus), doctor-8 (Castform (Snowy) / Dragonair / Goodra), doctor-9 (Abomasnow / Dragalge / Lapras), doctor-10 (Jumpluff / Arctibax / Toxapex).
 Head-to-head favors these published teams: doctor-7 (Swalot / Dusknoir / Hypno).
 
@@ -41,11 +45,11 @@ Head-to-head favors these published teams: doctor-7 (Swalot / Dusknoir / Hypno).
 - Castform (Snowy) (Ice) — Powder Snow (Ice) / Weather Ball (Ice), Ice Beam (Ice). Level 41.5, IVs [0, 14, 15], CP 1496.
 - Grumpig (Psychic) — Psywave (Psychic) / Shadow Ball (Ghost), Dynamic Punch (Fighting). Level 24, IVs [1, 14, 15], CP 1499.
 
-### 3. Shelgon (Shadow) / Walrein (Shadow) / Grumpig — ranking 589.9, comeback 37%
+### 3. Shelgon (Shadow) / Walrein (Shadow) / Grumpig — ranking 589.9, worst closer damage share 37%
 
 Source search_best-4.
-Field score 571.0. Synergy 0.67. Comeback worst share 0.37. Search score 736.0. Gap to the next ranked team (Shelgon (Shadow) / Grumpig / Castform (Snowy)): under 0.1.
-Worst case: Shelgon (Shadow) removes 37% from Castform (Snowy) at 1 shield each. This is under the 40% comeback target, so the ranking subtracts a penalty.
+Field score 571.0. Synergy 0.67. Worst closer damage share worst share 0.37. Search score 736.0. Gap to the next ranked team (Shelgon (Shadow) / Grumpig / Castform (Snowy)): under 0.1.
+Worst case: Shelgon (Shadow) removes 37% from Castform (Snowy) at 1 shield each. This is under the uncalibrated 40% damage-share target, so the ranking subtracts a penalty.
 Beats these published teams on the team model: doctor-1 (Jumpluff / Lunatone / Aurorus), doctor-2 (Abomasnow / Grumpig / Lapras), doctor-3 (Shelgon / Lunatone / Goodra), doctor-4 (Mantine / Castform (Snowy) / Grumpig), doctor-6 (Arctibax / Gligar / Aurorus), doctor-7 (Swalot / Dusknoir / Hypno), doctor-8 (Castform (Snowy) / Dragonair / Goodra), doctor-9 (Abomasnow / Dragalge / Lapras), doctor-10 (Jumpluff / Arctibax / Toxapex).
 
 - Shelgon (Shadow) (Dragon) — Dragon Breath (Dragon) / Crunch (Dark), Twister (Dragon). Level 28, IVs [1, 15, 14], CP 1499.
@@ -54,11 +58,11 @@ Beats these published teams on the team model: doctor-1 (Jumpluff / Lunatone / A
 
 ## Top 3 surprise movesets that still hold up
 
-### 1. Shelgon (Shadow) / Grumpig / Castform (Snowy) — ranking 589.9, comeback 32%
+### 1. Shelgon (Shadow) / Grumpig / Castform (Snowy) — ranking 589.9, worst closer damage share 32%
 
 Source search_surprise-7.
-Field score 588.0. Synergy 0.56. Comeback worst share 0.32. Search score 734.9. Gap to the next ranked team (Shelgon (Shadow) / Walrein (Shadow) / Grumpig): 4.4.
-Worst case: Castform (Snowy) removes 32% from Lapras at 0 shields each. This is under the 40% comeback target, so the ranking subtracts a penalty.
+Field score 588.0. Synergy 0.56. Worst closer damage share worst share 0.32. Search score 734.9. Gap to the next ranked team (Shelgon (Shadow) / Walrein (Shadow) / Grumpig): 4.4.
+Worst case: Castform (Snowy) removes 32% from Lapras at 0 shields each. This is under the uncalibrated 40% damage-share target, so the ranking subtracts a penalty.
 Beats these published teams on the team model: doctor-1 (Jumpluff / Lunatone / Aurorus), doctor-2 (Abomasnow / Grumpig / Lapras), doctor-3 (Shelgon / Lunatone / Goodra), doctor-6 (Arctibax / Gligar / Aurorus), doctor-8 (Castform (Snowy) / Dragonair / Goodra), doctor-9 (Abomasnow / Dragalge / Lapras), doctor-10 (Jumpluff / Arctibax / Toxapex).
 Head-to-head favors these published teams: doctor-4 (Mantine / Castform (Snowy) / Grumpig), doctor-7 (Swalot / Dusknoir / Hypno).
 
@@ -66,29 +70,29 @@ Head-to-head favors these published teams: doctor-4 (Mantine / Castform (Snowy) 
 - Grumpig (Psychic) — Psywave (Psychic) / Dynamic Punch (Fighting), Mirror Coat (Psychic). Level 24, IVs [1, 14, 15], CP 1499.
 - Castform (Snowy) (Ice) — Powder Snow (Ice) / Blizzard (Ice), Weather Ball (Ice). Level 41.5, IVs [0, 14, 15], CP 1496.
 
-### 2. Shelgon (Shadow) / Walrein (Shadow) / Grumpig — ranking 585.5, comeback 37%
+### 2. Shelgon (Shadow) / Walrein (Shadow) / Grumpig — ranking 585.5, worst closer damage share 37%
 
 Source search_surprise-4.
-Field score 571.0. Synergy 0.56. Comeback worst share 0.37. Search score 736.0. Gap to the next ranked team (Shelgon (Shadow) / Walrein (Shadow) / Hypno (Shadow)): 0.6.
-Worst case: Shelgon (Shadow) removes 37% from Castform (Snowy) at 1 shield each. This is under the 40% comeback target, so the ranking subtracts a penalty.
+Field score 571.0. Synergy 0.56. Worst closer damage share worst share 0.37. Search score 736.0. Gap to the next ranked team (Shelgon (Shadow) / Walrein (Shadow) / Hypno (Shadow)): 0.6.
+Worst case: Shelgon (Shadow) removes 37% from Castform (Snowy) at 1 shield each. This is under the uncalibrated 40% damage-share target, so the ranking subtracts a penalty.
 Beats these published teams on the team model: doctor-1 (Jumpluff / Lunatone / Aurorus), doctor-2 (Abomasnow / Grumpig / Lapras), doctor-3 (Shelgon / Lunatone / Goodra), doctor-4 (Mantine / Castform (Snowy) / Grumpig), doctor-6 (Arctibax / Gligar / Aurorus), doctor-7 (Swalot / Dusknoir / Hypno), doctor-8 (Castform (Snowy) / Dragonair / Goodra), doctor-9 (Abomasnow / Dragalge / Lapras), doctor-10 (Jumpluff / Arctibax / Toxapex).
 
 - Shelgon (Shadow) (Dragon) — Dragon Breath (Dragon) / Dragon Pulse (Dragon), Twister (Dragon). Level 28, IVs [1, 15, 14], CP 1499.
 - Walrein (Shadow) (Ice/Water) — Powder Snow (Ice) / Blizzard (Ice), Icicle Spear (Ice). Level 21, IVs [0, 12, 15], CP 1499.
 - Grumpig (Psychic) — Psywave (Psychic) / Dynamic Punch (Fighting), Mirror Coat (Psychic). Level 24, IVs [1, 14, 15], CP 1499.
 
-### 3. Shelgon (Shadow) / Walrein (Shadow) / Hypno (Shadow) — ranking 584.8, comeback 37%
+### 3. Shelgon (Shadow) / Walrein (Shadow) / Hypno (Shadow) — ranking 584.8, worst closer damage share 37%
 
 Source search_surprise-1.
-Field score 570.3. Synergy 0.56. Comeback worst share 0.37. Search score 738.6. Gap to the next ranked team (Shelgon (Shadow) / Hypno (Shadow) / Castform (Snowy)): 1.3.
-Worst case: Shelgon (Shadow) removes 37% from Castform (Snowy) at 1 shield each. This is under the 40% comeback target, so the ranking subtracts a penalty.
+Field score 570.3. Synergy 0.56. Worst closer damage share worst share 0.37. Search score 738.6. Gap to the next ranked team (Shelgon (Shadow) / Hypno (Shadow) / Castform (Snowy)): 1.3.
+Worst case: Shelgon (Shadow) removes 37% from Castform (Snowy) at 1 shield each. This is under the uncalibrated 40% damage-share target, so the ranking subtracts a penalty.
 Beats these published teams on the team model: doctor-1 (Jumpluff / Lunatone / Aurorus), doctor-2 (Abomasnow / Grumpig / Lapras), doctor-3 (Shelgon / Lunatone / Goodra), doctor-4 (Mantine / Castform (Snowy) / Grumpig), doctor-6 (Arctibax / Gligar / Aurorus), doctor-7 (Swalot / Dusknoir / Hypno), doctor-8 (Castform (Snowy) / Dragonair / Goodra), doctor-9 (Abomasnow / Dragalge / Lapras), doctor-10 (Jumpluff / Arctibax / Toxapex).
 
 - Shelgon (Shadow) (Dragon) — Dragon Breath (Dragon) / Crunch (Dark), Twister (Dragon). Level 28, IVs [1, 15, 14], CP 1499.
 - Walrein (Shadow) (Ice/Water) — Powder Snow (Ice) / Blizzard (Ice), Icicle Spear (Ice). Level 21, IVs [0, 12, 15], CP 1499.
 - Hypno (Shadow) (Psychic) — Confusion (Psychic) / Psyshock (Psychic), Thunder Punch (Electric). Level 28, IVs [0, 13, 13], CP 1500.
 
-The top 1v1 search team (Shelgon (Shadow) / Hypno (Shadow) / Walrein (Shadow), search score 738.6) is number 8 on this field ranking, at 582.4 with comeback 37%.
+The top 1v1 search team (Shelgon (Shadow) / Hypno (Shadow) / Walrein (Shadow), search score 738.6) is number 8 on this field ranking, at 582.4 with worst closer damage share 37%.
 
 ## What to build
 

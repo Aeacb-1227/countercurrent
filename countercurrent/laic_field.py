@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # A last Pokémon should still be able to take about 40% of a likely closer's
 # HP in the worst shield state. Shortfall below that is the dead-end penalty.
 # These weights are a model. They are not fit to battle logs.
-COMEBACK_TARGET = 0.40
+CLOSER_DAMAGE_TARGET = 0.40
 DEAD_END_WEIGHT = 250.0
 SYNERGY_WEIGHT = 40.0
 HOLDS_UP_SHARE = 0.30
@@ -117,7 +117,7 @@ def ranking_score(field_score: float, synergy: float, worst_share: float) -> flo
     The penalty is the important term. A member who cannot hurt a likely
     closer pulls the team down even if the average duel looks fine.
     """
-    shortfall = max(0.0, COMEBACK_TARGET - worst_share)
+    shortfall = max(0.0, CLOSER_DAMAGE_TARGET - worst_share)
     return field_score + SYNERGY_WEIGHT * synergy - DEAD_END_WEIGHT * shortfall
 
 
@@ -377,9 +377,9 @@ def _worst_line(row: dict, names: dict) -> str:
     worst = min(members, key=lambda item: item["worst_damage_share"])
     against = worst.get("worst_against_name") or names.get(worst.get("worst_against")) or worst.get("worst_against") or "unknown"
     share = worst["worst_damage_share"]
-    bar = "This is under the 40% comeback target, so the ranking subtracts a penalty."
+    bar = "This is under the uncalibrated 40% damage-share target, so the ranking subtracts a penalty."
     if share >= 0.40:
-        bar = "This meets the 40% comeback target."
+        bar = "This meets the uncalibrated 40% damage-share target."
     return (
         f"Worst case: {worst['name']} removes {_pct(share)} "
         f"from {against} at {_shield_text(worst.get('worst_shields'))}. {bar}"
@@ -407,10 +407,11 @@ def render_prediction(payload: dict) -> str:
         "Timing uses source action turns. Charged-animation durations remain",
         "unmeasured; throw-then-farm/switch deadlines are not verified (#119).",
         "",
-        "Comeback is the worst damage share any teammate can deal to a likely",
+        "Worst closer damage share is the least damage any teammate deals to a modeled",
         "closer, across 0, 1, and 2 shields. It sits next to the ranking score.",
         "A published team uses the last Pokémon on the page as its closer, because",
-        "those pages did not name one.",
+        "those pages did not name one. The 40% damage-share target and 250-point",
+        "penalty weight are uncalibrated assumptions, pending recorded-game evidence.",
         "",
     ]
     origins = {}
@@ -449,7 +450,7 @@ def render_prediction(payload: dict) -> str:
         lines.append(
             f"The top 1v1 search team ({lead}, search score {first['search_score']:.1f}) "
             f"is number {place} on this field ranking, at {first['ranking_score']:.1f} "
-            f"with comeback {_pct(first['comeback_worst_share'])}."
+            f"with worst closer damage share {_pct(first['comeback_worst_share'])}."
         )
         lines.append("")
     lines.extend(["## What to build", ""])
@@ -514,7 +515,7 @@ def _team_blocks(rows: list[dict], ranked: list[dict], names: dict) -> list[str]
         title = " / ".join(member["name"] for member in row["described"])
         lines.append(
             f"### {index}. {title} — ranking {row['ranking_score']:.1f}, "
-            f"comeback {_pct(row['comeback_worst_share'])}"
+            f"worst closer damage share {_pct(row['comeback_worst_share'])}"
         )
         lines.append("")
         lines.append(f"Source {row['id']}.")
@@ -522,7 +523,7 @@ def _team_blocks(rows: list[dict], ranked: list[dict], names: dict) -> list[str]
         search_text = "" if search is None else f" Search score {search:.1f}."
         lines.append(
             f"Field score {row['field_score']:.1f}. Synergy {row['synergy']:.2f}. "
-            f"Comeback worst share {row['comeback_worst_share']:.2f}.{search_text}{gap}"
+            f"Worst closer damage share {row['comeback_worst_share']:.2f}.{search_text}{gap}"
         )
         lines.append(_worst_line(row, names))
         lines.append(f"Beats these published teams on the team model: {web}.")

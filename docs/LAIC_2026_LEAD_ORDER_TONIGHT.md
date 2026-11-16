@@ -13,7 +13,7 @@ no voluntary switches, catches, or choice of replacement; order is
 only the faint sequence, not a full GBL game. Real-time switch
 deadlines remain unresolved in issue #119. Shields are shared across the
 three shield starts 0-0, 1-1, and 2-2. A team win means at least two of
-those three battles were won. Comeback rate is the share of battles
+those three battles were won. Wins after the lead faints is the share of battles
 where the lead fainted and the team still won. His W/L marks are his
 labels for the night, not sim results.
 
@@ -51,12 +51,12 @@ only when the active one faints. There is no voluntary switch.
 
 The current order is Shelgon, Grumpig, Walrein.
 
-- Walrein, Shelgon, Grumpig: average 552.0, wins 5 of 7 teams (15 of 21 battles), comeback rate 71%.
-- Shelgon, Grumpig, Walrein: average 551.9, wins 6 of 7 teams (14 of 21 battles), comeback rate 67%.
-- Grumpig, Walrein, Shelgon: average 538.4, wins 3 of 7 teams (10 of 21 battles), comeback rate 48%.
-- Shelgon, Walrein, Grumpig: average 533.1, wins 5 of 7 teams (14 of 21 battles), comeback rate 67%.
-- Grumpig, Shelgon, Walrein: average 527.4, wins 5 of 7 teams (13 of 21 battles), comeback rate 62%.
-- Walrein, Grumpig, Shelgon: average 493.7, wins 3 of 7 teams (7 of 21 battles), comeback rate 33%.
+- Walrein, Shelgon, Grumpig: average 552.0, wins 5 of 7 teams (15 of 21 battles), wins after the lead faints 71%.
+- Shelgon, Grumpig, Walrein: average 551.9, wins 6 of 7 teams (14 of 21 battles), wins after the lead faints 67%.
+- Grumpig, Walrein, Shelgon: average 538.4, wins 3 of 7 teams (10 of 21 battles), wins after the lead faints 48%.
+- Shelgon, Walrein, Grumpig: average 533.1, wins 5 of 7 teams (14 of 21 battles), wins after the lead faints 67%.
+- Grumpig, Shelgon, Walrein: average 527.4, wins 5 of 7 teams (13 of 21 battles), wins after the lead faints 62%.
+- Walrein, Grumpig, Shelgon: average 493.7, wins 3 of 7 teams (7 of 21 battles), wins after the lead faints 33%.
 
 ## Flips versus Shelgon, Grumpig, Walrein
 
@@ -87,12 +87,12 @@ The saved 34-team report is not on this machine, so Froslass and Rillaboom were 
 - Cramorant (cramorant). Peck / Dive, Fly is the moveset from the skipped DoctorPokeGoGo team. It is not in the 34-team field. Dive is what arms Gulp Missile. Level 27, IVs [0, 14, 11]. Moves: PECK / DIVE, FLY.
 - Rillaboom (rillaboom). Cup-legal form. Not copied from the 34-team field, because that report is not on this machine. Rank-1 stat product under 1500, level 17, IVs [0, 12, 13]. Moves: RAZOR_LEAF / ENERGY_BALL, FRENZY_PLANT. Same assumption rule as Froslass.
 
-- Walrein, Grumpig, Shelgon: average 597.5, team win True, 3 of 3 battles, comeback rate 100%.
-- Shelgon, Walrein, Grumpig: average 584.2, team win True, 3 of 3 battles, comeback rate 100%.
-- Shelgon, Grumpig, Walrein: average 531.5, team win True, 2 of 3 battles, comeback rate 67%.
-- Grumpig, Shelgon, Walrein: average 520.2, team win True, 2 of 3 battles, comeback rate 67%.
-- Grumpig, Walrein, Shelgon: average 515.3, team win True, 2 of 3 battles, comeback rate 67%.
-- Walrein, Shelgon, Grumpig: average 489.4, team win False, 1 of 3 battles, comeback rate 33%.
+- Walrein, Grumpig, Shelgon: average 597.5, team win True, 3 of 3 battles, wins after the lead faints 100%.
+- Shelgon, Walrein, Grumpig: average 584.2, team win True, 3 of 3 battles, wins after the lead faints 100%.
+- Shelgon, Grumpig, Walrein: average 531.5, team win True, 2 of 3 battles, wins after the lead faints 67%.
+- Grumpig, Shelgon, Walrein: average 520.2, team win True, 2 of 3 battles, wins after the lead faints 67%.
+- Grumpig, Walrein, Shelgon: average 515.3, team win True, 2 of 3 battles, wins after the lead faints 67%.
+- Walrein, Shelgon, Grumpig: average 489.4, team win False, 1 of 3 battles, wins after the lead faints 33%.
 
 Versus Shelgon, Grumpig, Walrein on this one team:
 

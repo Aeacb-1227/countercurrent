@@ -223,7 +223,7 @@ def render(built_notes, orders, baseline_name, flame_note, skipped) -> str:
         "only the faint sequence, not a full GBL game. Real-time switch",
         "deadlines remain unresolved in issue #119. Shields are shared across the",
         "three shield starts 0-0, 1-1, and 2-2. A team win means at least two of",
-        "those three battles were won. Comeback rate is the share of battles",
+        "those three battles were won. Wins after the lead faints is the share of battles",
         "where the lead fainted and the team still won. His W/L marks are his",
         "labels for the night, not sim results.",
         "",
@@ -254,7 +254,7 @@ def render(built_notes, orders, baseline_name, flame_note, skipped) -> str:
             f"- {', '.join(row['names'])}: average {summary['average']:.1f}, "
             f"wins {summary['team_wins']} of {len(row['matchups'])} teams "
             f"({summary['scenario_wins']} of {summary['scenarios']} battles), "
-            f"comeback rate {rate:.0f}%."
+            f"wins after the lead faints {rate:.0f}%."
         )
     lines.extend(["", "## Flips versus Shelgon, Grumpig, Walrein", ""])
     for row in orders:
@@ -352,7 +352,7 @@ def froslass_section(catalog, cpms, cup, spreads, field) -> str:
             f"- {', '.join(row['names'])}: average {summary['average']:.1f}, "
             f"team win {match['team_win']}, "
             f"{match['scenario_wins']} of {match['scenarios']} battles, "
-            f"comeback rate {rate:.0f}%."
+            f"wins after the lead faints {rate:.0f}%."
         )
     lines.extend(["", "Versus Shelgon, Grumpig, Walrein on this one team:", ""])
     base_win = base["matchups"][0]["team_win"]
@@ -460,7 +460,7 @@ def main(argv=None) -> int:
     print(flame_note)
     for row in orders:
         summary = row["summary"]
-        print(f"{', '.join(row['names'])}: {summary['average']:.1f} wins {summary['team_wins']} comebacks {summary['comebacks']}/{summary['scenarios']}")
+        print(f"{', '.join(row['names'])}: {summary['average']:.1f} wins {summary['team_wins']} wins after the lead faints {summary['comebacks']}/{summary['scenarios']}")
     return 0
 
 

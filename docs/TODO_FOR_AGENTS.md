@@ -19,7 +19,7 @@ Review-fix continuation: [draft PR #141](https://github.com/Aeacb-1227/countercu
 contains the verified commits and exact test evidence. Unmarked items still
 listed here are **NOT DONE** because this pass did not reach them before its
 capacity checkpoint. R5 is fixed using the owner-confirmed mechanics and
-owner-provided measurements documented below. Continue with High R9 and R10
+owner-provided measurements documented below. Continue with remaining High findings after R9 and R10
 on `fix/review-findings`; do not recreate the branch or start Medium/Low
 ahead of the remaining High work. R26/R27 are withdrawn by the owner.
 
@@ -91,19 +91,6 @@ replay/strategy limitations. This does not close issue #119's broader scope.
 
 **Fix.** If the opponent's Fast Attack damage is at least our HP, throw the
 KO charge when we win CMP. Add that case as a test.
-
-### R10. Give the two comeback numbers different names
-
-**Severity.** High. Verified.
-
-**Where.** `countercurrent/laic_field.py` `ranking_score` and the closer list
-`other["members"][2]`. `countercurrent/shield_duel.py` `fight_three`
-`"comeback"`.
-
-**Fix.** Rename one to worst closer damage share and the other to wins after
-the lead faints. State that the third slot is not an observed closer. Revisit
-the 0.40 target and the 250 weight with real games before using them to order
-a shortlist.
 
 ### R11. Use one coverage penalty, not two
 
