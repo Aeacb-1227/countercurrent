@@ -762,7 +762,11 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
             "cmp": "Higher Attack throws first. Niantic resolves exact Attack ties randomly. By default duel evaluates both orders at every tie and reports the expected value plus conditional branch outcomes. cmp_seed explicitly selects a reproducible single branch; fight_three forwards and discloses this option and tied pairings.",
             "panel": "Up to three non-dominated movesets per species, by damage/energy and charged-move pair. Not a usage ranking.",
             "classification": classification,
-            "probabilistic_buffs": "Stat changes below 100% are not applied.",
+            "probabilistic_buffs": (
+                "Chance below 100% shifts stages by chance times the printed stages. "
+                "This is a fractional expected-value model, not a random proc; "
+                "guaranteed effects apply in full."
+            ),
             "switch_clock": "Team timing uses engine turns and the legacy 90-turn switch clock. Real animation time is not solved (issue #119).",
             "sources": list(cup.sources),
         },
