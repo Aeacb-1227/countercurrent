@@ -29,12 +29,13 @@ from .cup_config import CupSpec, eligible_species, load_cup, species_name_index
 from .iv_analysis import iv_options
 from .meta_opponent_log import FIELDS, parse_csv
 from .moveset_dominance import prune_movesets, static_panel_score
-from .shield_duel import Fighter, duel, make_fighter
+from .shield_duel import FORM_ENTRIES, Fighter, duel, make_fighter, timing_disclosure
+from .special_adapters import form_configuration, special_state
 
 from research_engine.battle_state_core import Move, type_effectiveness
 from research_engine.type_chart import TYPES
 
-CACHE_VERSION = "exhaustive-duel-2"
+CACHE_VERSION = "exhaustive-duel-7"
 _GM = Path(__file__).resolve().parent.parent / "data" / "pvpoke" / "gamemaster.json"
 _META = Path(__file__).resolve().parent.parent / "data" / "meta"
 _WORKER: dict = {}
@@ -95,11 +96,12 @@ def _score_loadout(payload):
         for scenario in scenarios:
             result = duel(fighter, opponent, scenario[0], scenario[1])
             totals[scenario] += result.rating
-            if result.winner == "a":
-                wins[scenario] += 1
-            else:
-                losses[scenario] += 1
-                loss_turns[scenario] += result.turns
+            for probability, physical in result.outcomes:
+                if physical.winner == "a":
+                    wins[scenario] += probability
+                else:
+                    losses[scenario] += probability
+                    loss_turns[scenario] += probability * physical.turns
     rows = []
     for scenario in scenarios:
         count = n or 1
@@ -153,10 +155,21 @@ def build_pool(catalog, cup: CupSpec, cpms):
     cannot_fit = 0
     for pokemon in species:
         sid = pokemon["speciesId"]
-        if pokemon.get("formChange"):
+        if pokemon.get("formChange") and sid not in FORM_ENTRIES:
             special.append({
                 "species_id": sid,
                 "reason": "form_change_not_scored_by_the_ordinary_duel",
+            })
+            continue
+        unsupported_public = [
+            {"move_id": mid, "damage_method": catalog.moves[mid]["damageMethod"]}
+            for mid in pokemon["chargedMoves"] if catalog.moves[mid].get("damageMethod")
+        ]
+        if unsupported_public:
+            special.append({
+                "species_id": sid,
+                "reason": "unsupported_public_damage_method",
+                "moves": unsupported_public,
             })
             continue
         floor_level = float(pokemon.get("levelFloor") or 1)
@@ -185,6 +198,10 @@ def build_pool(catalog, cup: CupSpec, cpms):
             cannot_fit += 1
             continue
         tags = set(pokemon.get("tags") or ())
+        if pokemon.get("formChange"):
+            special_state(catalog, sid)
+        forms = form_configuration(catalog, sid, stats, cpms, cup.cp_cap)
+        public_charged = tuple(Move.from_gm(catalog.moves[mid]) for mid in pokemon["chargedMoves"])
         for moveset in kept:
             fast = Move.from_gm(catalog.moves[moveset.fast_move])
             charged_moves = tuple(Move.from_gm(catalog.moves[move]) for move in moveset.charged_moves)
@@ -198,7 +215,7 @@ def build_pool(catalog, cup: CupSpec, cpms):
                 continue
             fighter = make_fighter(
                 sid, tuple(pokemon["types"]), stats.attack, stats.defense, stats.hp,
-                "shadow" in tags, fast, charged_moves,
+                "shadow" in tags, fast, charged_moves, public_charged=public_charged, **forms,
             )
             charged_key = ",".join(moveset.charged_moves)
             loadouts.append(Loadout(
@@ -365,7 +382,6 @@ def _lookup_tables(members, opponents, table, scenarios):
 
 def _team_score(order, opponents, mean_of, focus_of, model):
     weights = model["weights"]
-    best_answers = []
     leads = []
     switches = []
     closers = []
@@ -378,7 +394,6 @@ def _team_score(order, opponents, mean_of, focus_of, model):
         lead = mean_of[(ids[0], sid)]
         switch = mean_of[(ids[1], sid)]
         closer = mean_of[(ids[2], sid)]
-        best_answers.append(lead if lead >= switch and lead >= closer else switch if switch >= closer else closer)
         leads.append(lead)
         switches.append(switch)
         closers.append(closer)
@@ -390,8 +405,7 @@ def _team_score(order, opponents, mean_of, focus_of, model):
     timing = (timing_hits / timing_cases) if timing_cases else 0.0
     penalty = _shared_weaknesses(order)
     score = (
-        weights["best_answer"] * _avg(best_answers)
-        + weights["lead"] * _avg(leads)
+        weights["lead"] * _avg(leads)
         + weights["switch"] * _avg(switches)
         + weights["closer"] * _avg(closers)
         + model["timing_weight"] * timing
@@ -400,7 +414,8 @@ def _team_score(order, opponents, mean_of, focus_of, model):
     return score, {
         "timing_ready_fraction": timing,
         "shared_weaknesses": penalty,
-        "best_answer": _avg(best_answers),
+        "role_duel_means": {"lead": _avg(leads), "switch": _avg(switches),
+                            "closer": _avg(closers)},
     }
 
 
@@ -648,6 +663,9 @@ def _write_summary(path: Path, report: dict) -> None:
                 f"   - {member['name']} {member['fast_move']} / {moves} "
                 f"level {member['level']} IVs {member['ivs']} CP {member['cp']}{extra}"
             )
+        lines.append("   Separate 1v1 means (lead / switch / closer): " +
+                     " / ".join(f"{team['detail']['role_duel_means'][role]:.1f}"
+                                for role in ("lead", "switch", "closer")))
         lines.append("")
     title = "Surprise movesets" if not report["usage_counts"] else "Lower-usage and surprise movesets"
     lines.append(f"## {title}")
@@ -712,6 +730,7 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
         "gamemaster_sha256": gm_sha,
         "counts": counts,
         "special_unscored_sample": list(special[:30]),
+        "special_unscored": list(special),
         "best_teams": best,
         "surprise_teams": surprise,
         "surprise_note": surprise_note,
@@ -723,24 +742,31 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
         },
         "usage_counts": {},
         "confidence": {
+            "timing": timing_disclosure(),
             "plain_summary": (
                 f"{cup.title} at {cup.cp_cap} CP. Every released Pokémon that passes the "
                 "cup file was given its legal movesets. Only strictly worse movesets were "
-                "removed. Scores are shield duels plus a labeled team model, not a ladder win rate."
+                "removed. Scores combine separate 1v1 means (lead 0.40, switch 0.30, closer 0.30 by default) plus labeled timing/weakness terms. Each duel has its own shields; this is not a shared-resource 3v3 or a ladder win rate."
             ),
             "not_a_ladder_win_rate": True,
             "ivs": "Best stat product at or under the CP cap, from the CP formula. Not a claim about owned IVs.",
             "shields": (
-                "Shield model: faint or half the HP still left on the last shield; "
-                "a quarter of the HP still left when both shields remain. A cheap move "
-                "is thrown only when a harder ready move is a real threat. "
+                "Shield model: an affordable source-possible lethal charge is shielded, "
+                "using the scenario's known energy and the full source move pool, not "
+                "the private queued move. Otherwise the throw is called. Unknown move "
+                "options are labeled and conservatively shielded. Energy is a supplied "
+                "scenario assumption, not an estimate from recordings. "
                 "Battle logs do not record shield presses, so this is a model."
             ),
             "move_effects": "Chance below 100% shifts stages by chance times the printed stages. That is an expected-value model.",
-            "cmp": "Higher Attack throws first. An exact tie uses a per-duel random draw, not species-id order, and is not a verified game rule.",
+            "cmp": "Higher Attack throws first. Niantic resolves exact Attack ties randomly. By default duel evaluates both orders at every tie and reports the expected value plus conditional branch outcomes. cmp_seed explicitly selects a reproducible single branch; fight_three forwards and discloses this option and tied pairings.",
             "panel": "Up to three non-dominated movesets per species, by damage/energy and charged-move pair. Not a usage ranking.",
             "classification": classification,
-            "probabilistic_buffs": "Stat changes below 100% are not applied.",
+            "probabilistic_buffs": (
+                "Chance below 100% shifts stages by chance times the printed stages. "
+                "This is a fractional expected-value model, not a random proc; "
+                "guaranteed effects apply in full."
+            ),
             "switch_clock": "Team timing uses engine turns and the legacy 90-turn switch clock. Real animation time is not solved (issue #119).",
             "sources": list(cup.sources),
         },

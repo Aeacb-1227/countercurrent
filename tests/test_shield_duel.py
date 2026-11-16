@@ -24,6 +24,23 @@ class ChargeLike:
 
 
 class ShieldDuelTests(unittest.TestCase):
+    def test_shielded_pinned_icy_wind_deals_one_damage_and_drops_target_attack(self):
+        from countercurrent.catalog import Catalog
+        icy_wind = Move.from_gm(Catalog.pinned().moves['ICY_WIND'])
+        self.assertEqual(icy_wind.buffs, (-1, 0))
+        fast = Move('TEST_FAST', 'normal', 1, energy_gain=1, turns=5)
+        unready = Move('TEST_UNREADY', 'normal', 1, energy_cost=100)
+        actor = make_fighter('actor', ('ice',), 110, 100, 500, False,
+                             fast, (icy_wind,), public_charged=(icy_wind,))
+        target = make_fighter('target', ('normal',), 90, 100, 20, False,
+                              fast, (unready,), public_charged=(unready,))
+        result = duel(actor, target, shields_b=1, start_energy_a=icy_wind.energy_cost,
+                      turn_cap=1)
+        self.assertEqual(result.charged_throws_a, ('ICY_WIND',))
+        self.assertEqual(target.hp - result.hp_b, 1)
+        self.assertEqual(result.shields_left_b, 0)
+        self.assertEqual(result.stages_b, (-1, 0))
+
     def test_hit_damage_matches_the_engine_formula(self):
         fast = Move("F", "water", 10, energy_gain=8, turns=1)
         charged = Move("C", "water", 60, energy_cost=35, turns=1)
@@ -105,6 +122,25 @@ class ShieldDuelTests(unittest.TestCase):
         self.assertIn("BAIT", recorded.charged_throws_a)
         self.assertTrue(set(recorded.charged_throws_a) <= {"BAIT", "NUKE"})
 
+
+    def test_bank_second_thrower_can_decline_after_first_charge_resolves(self):
+        # Review fix 3 follow-up: first crashing pair from the bank-policy fuzz.
+        # Both sides choose to throw; after A's charge resolves, B's bank choice
+        # declines, which takes throw()'s early exit. It must not crash.
+        def fighter(name, attack, defense, hp, fast_power, charged):
+            fast = Move("F" + name, "water", fast_power, energy_gain=4, turns=2)
+            moves = tuple(Move(move_id, move_type, power, energy_cost=cost)
+                          for move_id, move_type, power, cost in charged)
+            return make_fighter(name, ("grass",), attack, defense, hp, False, fast, moves)
+
+        a = fighter("a", 153, 157, 178, 16, (("Ca0", "normal", 37, 35), ("Ca1", "fire", 117, 35)))
+        b = fighter("b", 138, 111, 129, 9, (("Cb0", "normal", 58, 65), ("Cb1", "fire", 93, 70)))
+        result = duel(a, b, 1, 1, policy="bank", start_energy_a=27, start_energy_b=57,
+                      start_hp_a=67, start_hp_b=85)
+        self.assertEqual(result.winner, "a")
+        self.assertEqual((result.hp_a, result.hp_b), (30, 0))
+        self.assertEqual(result.charged_throws_a, ("Ca1",))
+        self.assertEqual(result.charged_throws_b, ("Cb0",))
 
 if __name__ == "__main__":
     unittest.main()

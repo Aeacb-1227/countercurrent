@@ -189,9 +189,20 @@ class PublicEndgameTests(unittest.TestCase):
         a, b, source = battle_fixture(20, 90, 1)
         baseline = replace(BASE, shield='protect')
         opponent = replace(BASE, switch='sacrifice')
-        old = run_battle(a, b, baseline, opponent, max_turns=300)
+        # Measured animation time now also lets the baseline win this fixture.
+        measured_old = run_battle(a, b, baseline, opponent, max_turns=300)
+        measured_new = run_battle(a, b, replace(baseline, charge='public_endgame'), opponent,
+                                  max_turns=300, public_moves=source)
+        self.assertEqual((measured_old.winner, measured_new.winner), ('a', 'a'))
+        self.assertTrue(measured_new.timing['depends_on_measured_durations'])
+        self.assertEqual(measured_new.timing['duration_evidence_label'], 'MEASURED')
+        # Preserve the original policy comparison under its explicit historical
+        # zero-extra hypothesis; it is no longer the default or a measurement.
+        from elapsed_clock import ElapsedClockModel
+        historical = ElapsedClockModel(0)
+        old = run_battle(a, b, baseline, opponent, max_turns=300, elapsed_clock_model=historical)
         new = run_battle(a, b, replace(baseline, charge='public_endgame'), opponent,
-                         max_turns=300, public_moves=source)
+                         max_turns=300, public_moves=source, elapsed_clock_model=historical)
         self.assertEqual((old.winner, new.winner), ('b', 'a'))
         self.assertTrue(any('catch_delay_without_charge_window' in event for event in new.events))
         self.assertTrue(any('b:charge:NUKE' in event and 'shield=1' in event for event in new.events))

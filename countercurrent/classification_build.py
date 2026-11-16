@@ -135,8 +135,8 @@ def charged_move_roles(charged, species_types) -> dict:
         chance = float(getattr(move, "buff_apply_chance", getattr(move, "chance", 0.0)) or 0.0)
         if chance <= 0:
             continue
-        if hasattr(move, "buffs_opponent"):
-            opp = move.buffs_opponent
+        if isinstance(move, Move):
+            _self, opp = _effect_vectors(move)
         else:
             opp = (getattr(move, "opp_attack", 0), getattr(move, "opp_defense", 0))
         if opp[0] < 0 or opp[1] < 0:

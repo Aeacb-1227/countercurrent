@@ -25,10 +25,9 @@ REGIONAL_PREFIXES = ("Galarian", "Alolan", "Hisuian", "Paldean", "Shadow")
 # A cup file may override any of these keys.
 DEFAULT_TEAM_MODEL = {
     "weights": {
-        "best_answer": 0.50,
-        "lead": 0.20,
-        "switch": 0.15,
-        "closer": 0.15,
+        "lead": 0.40,
+        "switch": 0.30,
+        "closer": 0.30,
     },
     "shared_weakness_penalty": 6.0,
     "timing_weight": 25.0,
@@ -196,7 +195,7 @@ def load_cup(path: str | Path) -> CupSpec:
     if "weights" in override:
         weights = override["weights"]
         if type(weights) is not dict or set(weights) != set(DEFAULT_TEAM_MODEL["weights"]):
-            raise ValueError("team_model.weights must set best_answer, lead, switch, and closer")
+            raise ValueError("team_model.weights must set lead, switch, and closer (best_answer is no longer supported)")
         if any(type(v) not in (int, float) or isinstance(v, bool) or v < 0 for v in weights.values()):
             raise ValueError("team_model.weights must be non-negative numbers")
         model["weights"] = dict(weights)

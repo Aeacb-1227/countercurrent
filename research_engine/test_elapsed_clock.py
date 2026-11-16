@@ -1,7 +1,7 @@
 """Independent-clock regression suite for the 2026 experimental 3v3 engine.
 
-All nonzero charge durations here are explicitly SYNTHETIC sensitivity inputs.
-Nothing in these tests asserts actual Niantic Charged Attack animation length.
+Explicit ElapsedClockModel inputs are SYNTHETIC historical comparators.
+The default now uses owner-provided MEASURED durations, not official totals.
 """
 import unittest
 from dataclasses import replace
@@ -48,13 +48,14 @@ class ElapsedClockTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ElapsedClockModel(8000, evidence_basis="certified_live")
 
-    def test_elapsed_model_explicit_and_legacy_unmodified(self):
+    def test_default_measured_clock_unlocks_swap_and_rejects_implicit_sensitivity(self):
         a, b = team("a", energy=30, cooldown_turns=20), team("b")
         old = run_battle(a, b, AFTER, STAY, max_turns=1)
-        self.assertEqual(old.a.active, 0)
-        self.assertEqual(old.a.switch_clock, 19)
-        self.assertIsNone(old.elapsed_real_ms)
-        self.assertIn("legacy", old.switch_timing_basis)
+        self.assertEqual(old.a.active, 1)
+        self.assertEqual(old.a.switch_clock, 90)
+        self.assertEqual(old.elapsed_real_ms, 10000)
+        self.assertIn("MEASURED", old.switch_timing_basis)
+        self.assertTrue(old.timing["depends_on_measured_durations"])
         with self.assertRaisesRegex(ValueError, "explicit ElapsedClockModel"):
             run_battle(a, b, AFTER, STAY, max_turns=1, elapsed_clock_model=8500)
         with self.assertRaisesRegex(ValueError, "explicit elapsed clock model"):

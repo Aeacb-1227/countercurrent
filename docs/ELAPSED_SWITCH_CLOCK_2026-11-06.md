@@ -1,7 +1,12 @@
 # Conditional real-elapsed switch-clock sensitivity — November 6, 2026
 
-**Status: opt-in implementation and regression fixtures; independently validated
-live-game timing and intelligent timing policies are NOT complete.**
+**Current status, November 15:** R5 now uses the owner's measured shared
+10.0-second charge sequences and separate 3.5-second form increments by default,
+with configurable observed ranges and provenance. See
+[R5_MEASURED_ANIMATION_TIMING.md](R5_MEASURED_ANIMATION_TIMING.md).
+Independent full-trajectory timing and intelligent timing policies remain
+unvalidated. The implementation notes below describe the historical explicit
+synthetic comparator, which remains available and is no longer the default.
 This is the first mechanical increment toward critical [issue #119](https://github.com/Aeacb-1227/countercurrent/issues/119),
 not a declaration that the battle simulator is game-accurate.
 
@@ -18,15 +23,16 @@ Previously, `ordinary_team_battle.SideState.tick()` advanced a synthetic
 90-turn switch countdown exactly once per action turn, including Charged
 Attacks. A nearly expired clock could therefore look locked after a Charged
 Attack even if the corresponding real-time animation would have unlocked it.
-Opposite timing errors were also possible. That legacy model is retained as
-the **explicitly labeled unverified default**, not renamed "real time".
+Opposite timing errors were also possible. That legacy default has now been
+replaced by the measured animation clock. The explicit synthetic comparator
+below remains available for historical sensitivity cases.
 
 Sources:
 - [2026 official turn/swap behavior](https://pokemongo.com/news/pvp-updates2026)
 - [Trainer Battle cooldown and animation behavior](https://bulbapedia.bulbagarden.net/wiki/Trainer_Battle_(GO))
 - [current evidence and independent replay acceptance](2026_TURN_MECHANICS_PARITY.md)
 
-## Implementation
+## Historical explicit synthetic comparator
 
 - `research_engine/elapsed_clock.py`: `ElapsedClockModel` requires an explicit
   nonnegative integer `extra_ms_per_charge`, optionally trace-linked with
@@ -60,7 +66,8 @@ Sources:
 ```
 
 **8000 is an illustrative hypothetical duration, not an actual GO animation
-measurement.** Omit the field for the existing default. A timestamped trace
+measurement.** Omit the field for the measured animation default described in
+the current R5 note. A timestamped trace
 basis requires `source_id` but is still pending independent review. Research
 cache keys include the complete model, so hypotheses are not accidentally
 reused across different timing assumptions. Reports include the model and
@@ -74,7 +81,10 @@ two resolved charges, a cancelled second CMP charge, one-turn quick swaps,
 exact millisecond math, invalid timing inputs, cache separation and
 non-certification. The full existing test suite remains mandatory.
 
-Unfinished, and **blocking any live timing-based team advantage claim**:
+The historical acceptance work below remains broader than R5. The owner has
+now supplied the charge/form observations and configurable ranges described in
+the current note; independent full-trajectory acceptance still blocks claims of
+validated live strategic advantage:
 
 1. Independently timestamp multiple real 2026 battle traces, including 0/1/2
    shield prompts, either/both players throwing, multiple CMP charges, opponent

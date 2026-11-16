@@ -1,8 +1,8 @@
 """Score Shadow Walrein movesets on the fixed LAIC field of 34 teams.
 
 Shelgon and Grumpig stay on the moves named for this team. Only Walrein's
-fast move and charged pair change. The field, shield rule, and comeback
-formula are the ones in docs/LAIC_2026_META_PREDICTION.md.
+fast move and charged pair change. The field, shield rule, and worst closer
+damage share formula are the ones in docs/LAIC_2026_META_PREDICTION.md.
 """
 from __future__ import annotations
 
@@ -15,7 +15,8 @@ from .catalog import Catalog, best_legal_level, load_reference_cpm
 from .cup_config import load_cup
 from .exhaustive_search import _lookup_tables, _team_score
 from .laic_field import (
-    SCENARIOS, _as_keyed, build_member, load_search_teams, load_web_teams,
+    SCENARIOS, _as_keyed, _mean_role_duels, _role_duel_means_line,
+    build_member, load_search_teams, load_web_teams,
     ranking_score, synergy_report, team_comeback,
 )
 from .shield_duel import duel
@@ -96,9 +97,10 @@ def _throw_tally(members, field, policy: str = "greedy") -> dict:
                 for shields_a, shields_b in SCENARIOS:
                     result = table[(attacker.loadout_id, keyed.loadout_id, (shields_a, shields_b))]
                     battles[attacker.loadout_id] += 1
-                    for move_id in result.charged_throws_a:
-                        totals[attacker.loadout_id][move_id] += 1
-                        by_shield[attacker.loadout_id][shields_a][move_id] += 1
+                    for probability, physical in result.outcomes:
+                        for move_id in physical.charged_throws_a:
+                            totals[attacker.loadout_id][move_id] += probability
+                            by_shield[attacker.loadout_id][shields_a][move_id] += probability
     return {"totals": totals, "by_shield": by_shield, "battles": battles, "table": table, "unique": unique}
 
 
@@ -114,16 +116,21 @@ def score_variant(members, field, model, tallied=None, policy: str = "greedy") -
                 keyed_opponents.append(keyed)
     mean_of, focus_of = _lookup_tables(members, keyed_opponents, tallied["table"], SCENARIOS)
     total = 0.0
+    per_opponent = []
     for other in field:
         foes = tuple(_as_keyed(member) for member in other["members"])
-        score, _detail = _team_score(members, foes, mean_of, focus_of, model)
+        score, detail = _team_score(members, foes, mean_of, focus_of, model)
         total += score
+        per_opponent.append({"id": other["id"], "score": score,
+                             "role_duel_means": detail["role_duel_means"]})
     field_score = total / len(field)
     closers = [other["members"][2] for other in field if len(other["members"]) >= 3]
     comeback = team_comeback(members, closers, policy=policy)
     coverage = synergy_report(members)
     return {
         "field_score": field_score,
+        "role_duel_means": _mean_role_duels(per_opponent),
+        "against": per_opponent,
         "synergy": coverage["synergy"],
         "comeback_worst_share": comeback["worst_member_share"],
         "comeback_members": comeback["members"],
@@ -163,7 +170,7 @@ def render_report(catalog, spreads, rows, partner_lines) -> str:
         "Dragon Breath / Crunch, Twister. Grumpig keeps Psywave / Dynamic Punch,",
         "Mirror Coat. Each row changes only Walrein. The score",
         "is the same ranking as [LAIC_2026_META_PREDICTION.md](LAIC_2026_META_PREDICTION.md):",
-        "field score, plus type synergy, minus the dead-end penalty. Comeback is",
+        "field score, plus type synergy, minus the dead-end penalty. Worst closer damage share is",
         "the worst damage share any of the three can deal to the other teams'",
         "closers at 0, 1, and 2 shields.",
         "",
@@ -199,7 +206,7 @@ def render_report(catalog, spreads, rows, partner_lines) -> str:
         "The field is the same 34 teams as the prediction: 15 search teams, 10",
         "surprise movesets, and 9 published teams. This Walrein team is scored",
         "against those 34. It is not added into their scores.",
-        "Shields, bait, CMP, and the comeback weights are unchanged. A published",
+        "Shields, bait, CMP, and the worst closer damage share formula are unchanged. A published",
         "team's closer is still the last Pokémon on the page. Throw counts come",
         "from this shield model, not from a person. Each count is over",
         "34 teams × 3 opponents × 3 shield states = 306 battles.",
@@ -219,13 +226,14 @@ def render_report(catalog, spreads, rows, partner_lines) -> str:
         worst = min(row["comeback_members"], key=lambda item: item["worst_damage_share"])
         lines.append(
             f"### {index}. {row['fast_name']} / {row['charged_names']} — "
-            f"ranking {row['ranking_score']:.1f}, comeback {100 * row['comeback_worst_share']:.0f}%"
+            f"ranking {row['ranking_score']:.1f}, worst closer damage share {100 * row['comeback_worst_share']:.0f}%"
         )
         lines.append("")
         lines.append(
             f"Field score {row['field_score']:.1f}. Synergy {row['synergy']:.2f}. "
-            f"Comeback worst share {row['comeback_worst_share']:.2f}.{gap}"
+            f"Worst closer damage share {row['comeback_worst_share']:.2f}.{gap}"
         )
+        lines.append(_role_duel_means_line(row))
         shields = worst.get("worst_shields")
         shield_word = "shield" if shields == 1 else "shields"
         lines.append(
@@ -239,7 +247,7 @@ def render_report(catalog, spreads, rows, partner_lines) -> str:
         )
         lines.append(
             f"Walrein's own worst closer share is {100 * walrein_share:.0f}%. "
-            "The team comeback above is the worst of the three teammates."
+            "The team worst closer damage share above is the worst of the three teammates."
         )
         lines.append("Walrein charged throws:")
         for line in row["walrein_throws"]:
@@ -256,7 +264,7 @@ def render_report(catalog, spreads, rows, partner_lines) -> str:
         "",
         "No. On Powder Snow / Blizzard, Icicle Spear, Blizzard was thrown 0 times.",
         f"That set is tied for first, at {ice['ranking_score']:.1f}, "
-        f"comeback {100 * ice['comeback_worst_share']:.0f}%.",
+        f"worst closer damage share {100 * ice['comeback_worst_share']:.0f}%.",
         "",
         f"Powder Snow gives {snow} energy. Icicle Spear costs {spear} and Blizzard",
         f"costs {blizzard}. This model throws a charged move as soon as one is",
@@ -294,7 +302,7 @@ def render_report(catalog, spreads, rows, partner_lines) -> str:
         lines.append(
             f"- {row['place']}. {row['fast_name']} / {row['charged_names']}: "
             f"ranking {row['ranking_score']:.1f}, field {row['field_score']:.1f}, "
-            f"comeback {100 * row['comeback_worst_share']:.0f}%"
+            f"worst closer damage share {100 * row['comeback_worst_share']:.0f}%"
         )
     lines.append("")
     return "\n".join(lines) + "\n"

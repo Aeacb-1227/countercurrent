@@ -131,8 +131,12 @@ class PhaseTraceParityTests(unittest.TestCase):
         records, _ = self.trace(a=a, b=b, turns=1)
         charged = next(x for x in records if x["phase"] == "after_charged")
         self.assertEqual(charged["b"]["pending_fast"], 4)
+        self.assertEqual(charged["b"]["members"][0]["energy"], 0)
+        resolved = next(x for x in records if x["phase"] == "after_fast_resolution")
+        self.assertEqual(resolved["b"]["members"][0]["energy"], 8)
         after_tick = next(x for x in records if x["phase"] == "after_tick")
-        self.assertEqual(after_tick["b"]["pending_fast"], 3)
+        self.assertEqual(after_tick["b"]["pending_fast"], 0)
+        self.assertEqual(after_tick["b"]["members"][0]["energy"], 8)
 
     def test_invalid_or_partial_fixture_fails_closed(self):
         expected, _ = self.trace()

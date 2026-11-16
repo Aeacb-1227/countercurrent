@@ -17,14 +17,15 @@ from .catalog import Catalog, battle_stats, load_reference_cpm
 from .cup_config import load_cup
 from .exhaustive_search import Loadout, _lookup_tables, _team_score
 from .iv_analysis import iv_options
-from .shield_duel import duel, make_fighter
+from .shield_duel import FORM_ENTRIES, duel, make_fighter, timing_disclosure
+from .special_adapters import form_configuration, special_state
 
 SCENARIOS = ((0, 0), (1, 1), (2, 2))
 ROOT = Path(__file__).resolve().parent.parent
 # A last Pokémon should still be able to take about 40% of a likely closer's
 # HP in the worst shield state. Shortfall below that is the dead-end penalty.
 # These weights are a model. They are not fit to battle logs.
-COMEBACK_TARGET = 0.40
+CLOSER_DAMAGE_TARGET = 0.40
 DEAD_END_WEIGHT = 250.0
 SYNERGY_WEIGHT = 40.0
 HOLDS_UP_SHARE = 0.30
@@ -116,19 +117,37 @@ def ranking_score(field_score: float, synergy: float, worst_share: float) -> flo
     The penalty is the important term. A member who cannot hurt a likely
     closer pulls the team down even if the average duel looks fine.
     """
-    shortfall = max(0.0, COMEBACK_TARGET - worst_share)
+    shortfall = max(0.0, CLOSER_DAMAGE_TARGET - worst_share)
     return field_score + SYNERGY_WEIGHT * synergy - DEAD_END_WEIGHT * shortfall
+
+
+class UnsupportedDamageMethod(ValueError):
+    """A named member cannot enter the ordinary duel; retain pool-style evidence."""
+
+    def __init__(self, report):
+        self.report = report
+        super().__init__(json.dumps(report, sort_keys=True))
 
 
 def build_member(catalog, cpms, cup, species_id, fast_id, charged_ids, *, ivs=None, level=None,
                  allow_form_change: bool = False):
     pokemon = catalog.species[species_id]
-    if pokemon.get("formChange") and not allow_form_change:
+    if pokemon.get("formChange") and (not allow_form_change or species_id not in FORM_ENTRIES):
         raise ValueError(species_id + " changes form and is not scored here")
     fast_pool = set(pokemon.get("fastMoves") or ())
     charged_pool = set(pokemon.get("chargedMoves") or ())
     if fast_id not in fast_pool or any(move not in charged_pool for move in charged_ids):
         raise ValueError(species_id + " does not have that moveset in the Game Master")
+    unsupported = [
+        {"move_id": mid, "damage_method": catalog.moves[mid]["damageMethod"]}
+        for mid in (fast_id, *pokemon["chargedMoves"])
+        if catalog.moves[mid].get("damageMethod")
+    ]
+    if unsupported:
+        raise UnsupportedDamageMethod({
+            "species_id": species_id, "reason": "unsupported_public_damage_method",
+            "moves": unsupported,
+        })
     if ivs is None or level is None:
         summary = iv_options(pokemon, cpms, cp_cap=cup.cp_cap, max_level=cup.max_level, top_n=1)
         stats = summary.top_stat_product
@@ -136,12 +155,17 @@ def build_member(catalog, cpms, cup, species_id, fast_id, charged_ids, *, ivs=No
             raise ValueError(species_id + " does not fit under the CP cap")
     else:
         stats = battle_stats(pokemon, tuple(ivs), float(level), cpms)
+    if pokemon.get("formChange"):
+        special_state(catalog, species_id)
+    forms = form_configuration(catalog, species_id, stats, cpms, cup.cp_cap)
     fast = Move.from_gm(catalog.moves[fast_id])
     charged = tuple(Move.from_gm(catalog.moves[move]) for move in charged_ids)
     tags = set(pokemon.get("tags") or ())
     fighter = make_fighter(
         species_id, tuple(pokemon["types"]), stats.attack, stats.defense, stats.hp,
         "shadow" in tags, fast, charged,
+        public_charged=tuple(Move.from_gm(catalog.moves[mid]) for mid in pokemon["chargedMoves"]),
+        **forms,
     )
     charged_key = "/".join(charged_ids)
     return Loadout(
@@ -250,6 +274,22 @@ def _as_keyed(member: Loadout) -> Loadout:
     return replace(member, species_id=member.loadout_id)
 
 
+def _mean_role_duels(opponents):
+    """Average the same opponent-team contributions as the field score."""
+    if not opponents:
+        return None
+    return {role: sum(row['role_duel_means'][role] for row in opponents) / len(opponents)
+            for role in ('lead', 'switch', 'closer')}
+
+
+def _role_duel_means_line(row):
+    means = row.get('role_duel_means')
+    prefix = 'Separate 1v1 means (lead / switch / closer): '
+    if means is None:
+        return prefix + 'unavailable in this input.'
+    return prefix + ' / '.join(f'{means[role]:.1f}' for role in ('lead', 'switch', 'closer')) + '.'
+
+
 def score_field(teams, model, scenarios=SCENARIOS, policy: str = "greedy") -> list[dict]:
     table, _members = _duel_table(teams, scenarios, policy=policy)
     # Team scoring looks opponents up by species_id. The loadout id is unique
@@ -267,9 +307,10 @@ def score_field(teams, model, scenarios=SCENARIOS, policy: str = "greedy") -> li
         groups = [other for other in teams if other["id"] != team["id"]]
         for other in groups:
             foes = tuple(_as_keyed(member) for member in other["members"])
-            score, _detail = _team_score(team["members"], foes, mean_of, focus_of, model)
+            score, detail = _team_score(team["members"], foes, mean_of, focus_of, model)
             total += score
-            per_opponent.append({"id": other["id"], "origin": other["origin"], "score": score})
+            per_opponent.append({"id": other["id"], "origin": other["origin"], "score": score,
+                                 "role_duel_means": detail["role_duel_means"]})
         field_score = total / len(groups) if groups else 0.0
         closers = [
             other["members"][2]
@@ -286,6 +327,7 @@ def score_field(teams, model, scenarios=SCENARIOS, policy: str = "greedy") -> li
             "search_score": team.get("search_score"),
             "source_rank": team.get("source_rank"),
             "field_score": field_score,
+            "role_duel_means": _mean_role_duels(per_opponent),
             "synergy": coverage["synergy"],
             "answer_rate": coverage["answer_rate"],
             "shared_weakness_types": coverage["shared_weakness_types"],
@@ -371,9 +413,9 @@ def _worst_line(row: dict, names: dict) -> str:
     worst = min(members, key=lambda item: item["worst_damage_share"])
     against = worst.get("worst_against_name") or names.get(worst.get("worst_against")) or worst.get("worst_against") or "unknown"
     share = worst["worst_damage_share"]
-    bar = "This is under the 40% comeback target, so the ranking subtracts a penalty."
+    bar = "This is under the uncalibrated 40% damage-share target, so the ranking subtracts a penalty."
     if share >= 0.40:
-        bar = "This meets the 40% comeback target."
+        bar = "This meets the uncalibrated 40% damage-share target."
     return (
         f"Worst case: {worst['name']} removes {_pct(share)} "
         f"from {against} at {_shield_text(worst.get('worst_shields'))}. {bar}"
@@ -398,11 +440,15 @@ def render_prediction(payload: dict) -> str:
         "[LAIC_2026_SEARCH_RERUN.md](LAIC_2026_SEARCH_RERUN.md). The earlier",
         "Jumpluff list in [LAIC_2026_EXHAUSTIVE_TOP.md](LAIC_2026_EXHAUSTIVE_TOP.md)",
         "used the previous duel rule and is not this shortlist.",
+        "Timing uses 10.0 s per Charged Attack and 3.5 s per actual form change.",
+        "Both durations are owner-MEASURED, not official; independent replay and",
+        "throw-then-farm/switch deadlines remain unverified (issue #119).",
         "",
-        "Comeback is the worst damage share any teammate can deal to a likely",
+        "Worst closer damage share is the least damage any teammate deals to a modeled",
         "closer, across 0, 1, and 2 shields. It sits next to the ranking score.",
         "A published team uses the last Pokémon on the page as its closer, because",
-        "those pages did not name one.",
+        "those pages did not name one. The 40% damage-share target and 250-point",
+        "penalty weight are uncalibrated assumptions, pending recorded-game evidence.",
         "",
     ]
     origins = {}
@@ -441,7 +487,7 @@ def render_prediction(payload: dict) -> str:
         lines.append(
             f"The top 1v1 search team ({lead}, search score {first['search_score']:.1f}) "
             f"is number {place} on this field ranking, at {first['ranking_score']:.1f} "
-            f"with comeback {_pct(first['comeback_worst_share'])}."
+            f"with worst closer damage share {_pct(first['comeback_worst_share'])}."
         )
         lines.append("")
     lines.extend(["## What to build", ""])
@@ -506,7 +552,7 @@ def _team_blocks(rows: list[dict], ranked: list[dict], names: dict) -> list[str]
         title = " / ".join(member["name"] for member in row["described"])
         lines.append(
             f"### {index}. {title} — ranking {row['ranking_score']:.1f}, "
-            f"comeback {_pct(row['comeback_worst_share'])}"
+            f"worst closer damage share {_pct(row['comeback_worst_share'])}"
         )
         lines.append("")
         lines.append(f"Source {row['id']}.")
@@ -514,8 +560,9 @@ def _team_blocks(rows: list[dict], ranked: list[dict], names: dict) -> list[str]
         search_text = "" if search is None else f" Search score {search:.1f}."
         lines.append(
             f"Field score {row['field_score']:.1f}. Synergy {row['synergy']:.2f}. "
-            f"Comeback worst share {row['comeback_worst_share']:.2f}.{search_text}{gap}"
+            f"Worst closer damage share {row['comeback_worst_share']:.2f}.{search_text}{gap}"
         )
+        lines.append(_role_duel_means_line(row))
         lines.append(_worst_line(row, names))
         lines.append(f"Beats these published teams on the team model: {web}.")
         if missed:
@@ -553,6 +600,7 @@ def main(argv=None) -> int:
         ]
     payload = {
         "modeled": True,
+        "timing": timing_disclosure(),
         "shield_scenarios": [list(pair) for pair in SCENARIOS],
         "skipped_web_teams": skipped,
         "sources": web_payload.get("sources_checked") or [],

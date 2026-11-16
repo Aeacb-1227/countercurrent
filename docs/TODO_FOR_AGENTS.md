@@ -15,6 +15,14 @@ of that order.
 
 ## Still to do
 
+Review-fix continuation: [draft PR #141](https://github.com/Aeacb-1227/countercurrent/pull/141)
+contains the verified commits and exact test evidence. Unmarked items still
+listed here are **NOT DONE** because this pass did not reach them before its
+capacity checkpoint. R5 is fixed using the owner-confirmed mechanics and
+owner-provided measurements documented below. Continue with remaining High findings after R9 and R10
+on `fix/review-findings`; do not recreate the branch or start Medium/Low
+ahead of the remaining High work. R26/R27 are withdrawn by the owner.
+
 ### Review findings, 2026-11-13
 
 These came from `docs/REVIEW_2026-11-13.md`. Each one still needs a fix.
@@ -46,47 +54,23 @@ slot's HP. `docs/LAIC_2026_LEAD_ORDER_TONIGHT.md` does not say this.
 that a benched Pokémon counts at full HP. Show both percentages. Leave the
 comparison in place.
 
-### R3. Stop treating fight_three as a full GBL game
+### R5. FIXED — measured animation clock and deferred Fast Attacks
 
-**Severity.** High. Verified.
+Owner confirmation and measurements on November 15 supersede the previous
+unmeasured-duration blocker. The default shared `CHARGED_ANIMATION_DURATION`
+is 10.0 seconds; `FORM_CHANGE_ANIMATION_DURATION` is 3.5 extra seconds only
+on an actual transition. Both are labeled **MEASURED, not official**, with
+footage provenance and configurable observed ranges (9.6–10.6 and 3.1–3.9
+seconds). Both switch clocks advance; a surviving in-progress opposing Fast
+Attack resolves after charged effects, while a fainted user's Fast Attack
+has no damage/energy effect. Source charge `turns` do not set wall time.
 
-**Where.** `countercurrent/shield_duel.py` `fight_three`, and
-`docs/LAIC_2026_LEAD_ORDER_TONIGHT.md`.
-
-**Fix.** Say in that write-up that order is only a faint sequence. A later
-lead-order run has to use the ordinary team battle's switch clock, or an
-equivalent that can stay in, catch, and choose the next Pokémon.
-
-### R4. Stop using Random(0) for every CMP tie
-
-**Severity.** Medium. Verified.
-
-**Where.** `countercurrent/shield_duel.py`, `tie_rng = Random(0)` inside `duel`.
-
-**Fix.** Give each duel its own seed. A test with two equal-Attack duels must
-be able to see both winners, or the result must record that the tie was the
-fixed seed and not a fresh draw.
-
-### R5. Do not treat a 1-turn Charged Attack as the whole animation
-
-**Severity.** High. Verified in this duel. Issue #119.
-
-**Where.** `countercurrent/shield_duel.py`, `busy` is set only when
-`spent > 1`.
-
-**Fix.** Keep the missing real duration visible on every timing result. When
-a measured duration exists, lock the attacker for it. Do not claim throw-then-farm
-counts from this duel are GBL timing.
-
-### R6. Replace the fixed shield fractions
-
-**Severity.** High for play, already labeled a model.
-
-**Where.** `countercurrent/shield_duel.py` `should_shield` and greedy `_choose`.
-
-**Fix.** Shield from known energy and known moves. Call a move that cannot KO
-when the move is known. Do not invent a percent from popularity. Keep the
-"logs do not record shields" sentence.
+The four required regressions are in `tests/test_review_r5_owner_mechanics.py`;
+extra integrity/range tests are in `tests/test_review_r5_timing_integrity.py`.
+Before/after commands and full-suite evidence are in draft PR #141.
+See [R5_MEASURED_ANIMATION_TIMING.md](R5_MEASURED_ANIMATION_TIMING.md) for
+verified owner statements, supplied measurements and remaining independent
+replay/strategy limitations. This does not close issue #119's broader scope.
 
 ### R8. Do not farm a Fast Attack KO into the opponent's Fast Attack KO
 
@@ -97,31 +81,6 @@ when the move is known. Do not invent a percent from popularity. Keep the
 
 **Fix.** If the opponent's Fast Attack damage is at least our HP, throw the
 KO charge when we win CMP. Add that case as a test.
-
-### R9. Stop double-counting the best 1v1 inside the team score
-
-**Severity.** High. Verified.
-
-**Where.** `countercurrent/cup_config.py` `DEFAULT_TEAM_MODEL` weights, and
-`countercurrent/exhaustive_search.py` `_team_score`.
-
-**Fix.** Drop the extra `best_answer` weight, or stop adding it on top of the
-lead, switch, and closer terms. Share one shield pool across the three
-Pokémon. A test with a great lead and two helpless partners must not outrank
-a balanced team by that 0.50 term alone.
-
-### R10. Give the two comeback numbers different names
-
-**Severity.** High. Verified.
-
-**Where.** `countercurrent/laic_field.py` `ranking_score` and the closer list
-`other["members"][2]`. `countercurrent/shield_duel.py` `fight_three`
-`"comeback"`.
-
-**Fix.** Rename one to worst closer damage share and the other to wins after
-the lead faints. State that the third slot is not an observed closer. Revisit
-the 0.40 target and the 250 weight with real games before using them to order
-a shortlist.
 
 ### R11. Use one coverage penalty, not two
 
@@ -273,27 +232,15 @@ other raw-Attack CMP checks.
 says the Shadow bonus and stat stages do not affect it. `Battle.js`
 compares `stats.atk`, not `getEffectiveStat`. The exact-tie bug stays R4.
 
-### R26. A shield blocks opponent-targeted stat changes only
+### R26 / R27. WITHDRAWN — owner confirmed damage-only shields and Disguise
 
-**Severity.** High. Verified against the live game.
-
-**Where.** `countercurrent/shield_duel.py` `_apply_stages` inside `throw`,
-and `research_engine/battle_state_core.py` `resolve_charged_move`.
-
-**Fix.** On a shield, apply the self vector and skip the opponent vector.
-Test shielded Icy Wind (1 damage, no Attack drop) and shielded Wild Charge
-(the attacker's Defense still drops).
-
-### R27. Disguise must block the move's debuff
-
-**Severity.** High when Disguise pops. Verified by reading the charge path.
-
-**Where.** `research_engine/ordinary_team_battle.py`, the Mimikyu block
-after `resolve_charged_move`.
-
-**Fix.** On a pop, set damage to 1, drop Defense by one from the bust, and
-do not also apply the move's opponent debuff. Keep the attacker's self
-change. Test Icy Wind into an intact Disguise.
+On November 15 the owner confirmed that Protect Shields and Disguise block
+damage only; buff/debuff effects still apply according to the move's proc
+rule. This resolves the previous questions in the R26/R27 evidence notes and
+withdraws their requested opponent-effect suppression. The existing
+source-compatible effect paths are retained. These are withdrawn findings,
+not newly fixed mechanics. The original review text is preserved under the
+owner's restriction on edits to that file.
 
 ### R28. Battle a Best Buddy spread and a CMP spread
 
@@ -307,15 +254,6 @@ change. Test Icy Wind into an intact Disguise.
 **Fix.** Also battle the highest-Attack legal spread. Allow one Best Buddy
 at level 51 per team in Great League. Label that member. Do not silently
 treat level 50 as the only build.
-
-### R29. Read opponent debuffs from the usual Game Master fields
-
-**Severity.** High. Verified. Icy Wind plus Surf returned no debuff move.
-
-**Where.** `countercurrent/classification_build.py` `charged_move_roles`.
-
-**Fix.** Call `_effect_vectors`. A negative opponent vector is a debuff.
-Test Icy Wind and Acid Spray. Power-Up Punch must not be labeled a debuff.
 
 ### R30. Do not score Transform as a one-damage Fast Attack
 
@@ -450,8 +388,9 @@ test_optimization_runner.py` reports 0 tests.
 
 **Where.** `docs/GROUNDED_AND_MODELED.md`, the bank row and the CMP row.
 
-**Fix.** Match the bank sentence to R8. Say Niantic's tie is random, and
-that the shield duel still uses the fixed seed in R4.
+**Fix.** Match the bank sentence to R8. The CMP sentence now states Niantic's
+random tie rule and the duel's both-order expected value; `cmp_seed` is only an
+explicit single-branch override (review fix 2).
 
 ### R43. Take Cramorant off the skipped list
 
@@ -462,34 +401,6 @@ later Froslass / Cramorant / Rillaboom section.
 
 **Fix.** Delete the skipped bullet. The scored section is the current
 result.
-
-### R15. Cramorant and Minior
-
-**Severity.** High. Verified.
-
-This is the existing item "Wire Cramorant and Minior into the shield duel"
-below. Do not score them as ordinary Pokémon.
-
-### Wire Minior's stat change into the shield duel
-
-**What.** Cramorant is now handled in `countercurrent/shield_duel.py` by
-calling `CramorantHandler`. Minior is not. `minior_core` becomes
-`minior_meteor` at battle start, and the shell breaks below half HP. Attack
-and defense change with the form. `Fighter` stores one attack and one defense,
-so a form flag without both stat lines would be a fake score. Do not score
-Minior until the duel can swap those stats. The exhaustive search still skips
-every `formChange` species, including Cramorant, so a search rerun is a
-separate step.
-
-**Why.** Scoring Minior as one static form ignores the shell. The LAIC cup
-still has this species legal and unscored.
-
-**Where.** `research_engine/special_mechanics_state.py` `MiniorHandler`, and
-`countercurrent/shield_duel.py`.
-
-**Done when.** A test starts Minior in meteor, drops it under half HP, and
-shows the core attack and defense on the next hit. The exhaustive skip can
-come off only after that test.
 
 ### Run exhaustive search for open Great League
 
@@ -535,6 +446,13 @@ Low item. Do not treat a PvPoke-identical pin as already correct when
 official disagrees.
 
 ### R44. Put Sacred Sword, not Secret Sword, on Keldeo Resolute
+
+**BLOCKED:** The reviewed official Ordinary → Resolute `formChange` assigns
+Secret Sword; the reverse change explicitly replaces it. Does that move remain
+battle-usable on Resolute, and can Sacred Sword also be obtained/retained?
+See the source hash, exact fields and unresolved question in the R44 annotation
+in [REVIEW_2026-11-13.md](REVIEW_2026-11-13.md). Skip this item until resolved;
+do not remove a potentially valid historical acquisition route.
 
 **Severity.** High.
 
@@ -670,8 +588,10 @@ passes.
 **What.** Check the live PvP length of Muddy Water. The pin has `turns`
 2. Official combat has no `durationTurns`, like every other charged move.
 
-**Why.** If the pin is wrong, the duel uniquely locks the user because
-R5 only sets `busy` when `turns > 1`.
+**Why.** The duel no longer locks on charged-move `turns`. Muddy Water's
+`turns` value affects source data and labels only; elapsed charge time uses
+the shared owner-MEASURED animation duration. The source-field discrepancy
+remains unverified, but does not give Muddy Water a unique duel lock.
 
 **Where.** `data/pvpoke/gamemaster.json` `MUDDY_WATER`. Official
 `COMBAT_V0316_MOVE_MUDDY_WATER`. `tests/test_gamemaster_grounding.py`.

@@ -29,10 +29,10 @@ def _charge_turn_numbers(record):
 
 
 class TeamBattleTests(unittest.TestCase):
-    def test_two_turn_charged_move_waits_before_the_next_throw(self):
-        # Game Master Muddy Water is 2 turns. A 1-turn move must be allowed
-        # to throw again sooner than that 2-turn move. Bench HP is 0 so the
-        # battle is the active pair only.
+    def test_source_charge_turn_counts_have_identical_throw_and_animation_timing(self):
+        # Retain this regression ID, but enforce the owner's R5 correction:
+        # GM turns do not give different charged-animation lengths. Bench HP
+        # is 0 so the battle is the active pair only.
         fast = Move("F", "normal", 0, energy_gain=1, turns=1)
         one = Move("ONE", "normal", 1, energy_cost=20, turns=1)
         two = Move("TWO", "normal", 1, energy_cost=20, turns=2)
@@ -49,11 +49,16 @@ class TeamBattleTests(unittest.TestCase):
                 return SideState(tuple(members), shields=0)
             return run_battle(one_side("a"), one_side("b"), STAY, STAY, max_turns=8)
 
-        short = _charge_turn_numbers(battle(one))
-        long = _charge_turn_numbers(battle(two))
+        short_record, long_record = battle(one), battle(two)
+        short = _charge_turn_numbers(short_record)
+        long = _charge_turn_numbers(long_record)
         self.assertGreaterEqual(len(short), 2)
         self.assertGreaterEqual(len(long), 2)
-        self.assertGreater(long[1] - long[0], short[1] - short[0])
+        self.assertEqual(long[1] - long[0], short[1] - short[0])
+        self.assertEqual(long, short)
+        self.assertEqual(short_record.animation_elapsed, long_record.animation_elapsed)
+        self.assertEqual(short_record.animation_elapsed.charged_animations, 2 * len(short))
+        self.assertEqual(short_record.timing["charged_animation_duration_ms"], 10000)
 
     def test_full_three_member_battle_reaches_terminal(self):
         r = run_battle(side("a", hp=50, attack=150), side("b", hp=30), STAY, STAY)
@@ -110,7 +115,9 @@ class TeamBattleTests(unittest.TestCase):
                 self.assertEqual(swapped.members[0].combatant.hp, 500)
                 self.assertLess(swapped.members[1].combatant.hp, 500)
                 self.assertEqual(swapped.members[1].combatant.energy, 0)
-                self.assertEqual((swapped.switch_clock, swapped.pending_fast, r.turns), (89, 0, 1))
+                self.assertEqual((swapped.switch_clock, swapped.pending_fast, r.turns), (70, 0, 1))
+                self.assertEqual(swapped.animation_switch_clock.remaining_ms, 35000)
+                self.assertEqual(r.elapsed_real_ms, 10000)
                 self.assertEqual(r.oracle_assumptions, ())
 
     def test_charge_selection_does_not_anticipate_opposing_pivot(self):
@@ -215,10 +222,16 @@ class TeamBattleTests(unittest.TestCase):
         b = b.replace_member(replace(b.current, fast=long_fast))
         a = side("a", hp=500, energy=30)
         early = run_battle(a, b, STAY, STAY, max_turns=2)
-        self.assertEqual(early.b.members[0].combatant.energy, 0)
-        self.assertEqual(early.b.pending_fast, 2)
-        later = run_battle(a, b, STAY, STAY, max_turns=4)
-        self.assertEqual(later.b.members[0].combatant.energy, 11)
+        self.assertEqual(early.b.members[0].combatant.energy, 11)
+        self.assertEqual(early.b.pending_fast, 3)
+        # A new fast after the charge still takes its ordinary four turns.
+        boundary = run_battle(a, b, STAY, STAY, max_turns=1)
+        self.assertEqual(boundary.b.pending_fast, 0)
+        self.assertEqual(boundary.b.members[0].combatant.energy, 11)
+        not_yet = run_battle(a, b, STAY, STAY, max_turns=4)
+        self.assertEqual((not_yet.b.members[0].combatant.energy, not_yet.b.pending_fast), (11, 1))
+        later = run_battle(a, b, STAY, STAY, max_turns=5)
+        self.assertEqual(later.b.members[0].combatant.energy, 22)
         self.assertEqual(later.b.pending_fast, 0)
 
     def test_third_charged_slot_cannot_sneak_into_ordinary_simulator(self):

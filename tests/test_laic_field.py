@@ -97,7 +97,7 @@ class LaicWebTeamTests(unittest.TestCase):
         origins = {row["origin"] for row in loaded}
         self.assertEqual(origins, {"search_best", "search_surprise"})
 
-    def test_prediction_text_shows_comeback_and_drops_a_dead_end_surprise(self):
+    def test_prediction_text_shows_closer_damage_and_drops_a_dead_end_surprise(self):
         def row(team_id, origin, ranking, share, holds):
             return {
                 "id": team_id,
@@ -131,8 +131,8 @@ class LaicWebTeamTests(unittest.TestCase):
             "sources": [],
             "notes": ["No usage sample."],
         })
-        self.assertIn("ranking 700.0, comeback 55%", text)
-        self.assertIn("Comeback worst share 0.55", text)
+        self.assertIn("ranking 700.0, worst closer damage share 55%", text)
+        self.assertIn("Worst closer damage share 0.55", text)
         self.assertIn("No surprise moveset cleared the hold-up bar", text)
         self.assertNotIn("search_surprise-1", text.split("## Top 3 surprise")[1])
 
