@@ -739,7 +739,7 @@ def _duel_single(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
             actor_def_stage=stages[1], opp_attack_stage=opp_stages[0],
         )
         if move is None:
-            return energy, stages, opp_stages, hp_defender, 0
+            return energy, stages, opp_stages, hp_defender
         forms_before = (cram_a, cram_b)
         thrown.append(move.move_id)
         shielded = _public_shield(

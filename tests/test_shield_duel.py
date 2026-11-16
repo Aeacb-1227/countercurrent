@@ -123,5 +123,24 @@ class ShieldDuelTests(unittest.TestCase):
         self.assertTrue(set(recorded.charged_throws_a) <= {"BAIT", "NUKE"})
 
 
+    def test_bank_second_thrower_can_decline_after_first_charge_resolves(self):
+        # Review fix 3 follow-up: first crashing pair from the bank-policy fuzz.
+        # Both sides choose to throw; after A's charge resolves, B's bank choice
+        # declines, which takes throw()'s early exit. It must not crash.
+        def fighter(name, attack, defense, hp, fast_power, charged):
+            fast = Move("F" + name, "water", fast_power, energy_gain=4, turns=2)
+            moves = tuple(Move(move_id, move_type, power, energy_cost=cost)
+                          for move_id, move_type, power, cost in charged)
+            return make_fighter(name, ("grass",), attack, defense, hp, False, fast, moves)
+
+        a = fighter("a", 153, 157, 178, 16, (("Ca0", "normal", 37, 35), ("Ca1", "fire", 117, 35)))
+        b = fighter("b", 138, 111, 129, 9, (("Cb0", "normal", 58, 65), ("Cb1", "fire", 93, 70)))
+        result = duel(a, b, 1, 1, policy="bank", start_energy_a=27, start_energy_b=57,
+                      start_hp_a=67, start_hp_b=85)
+        self.assertEqual(result.winner, "a")
+        self.assertEqual((result.hp_a, result.hp_b), (30, 0))
+        self.assertEqual(result.charged_throws_a, ("Ca1",))
+        self.assertEqual(result.charged_throws_b, ("Cb0",))
+
 if __name__ == "__main__":
     unittest.main()
