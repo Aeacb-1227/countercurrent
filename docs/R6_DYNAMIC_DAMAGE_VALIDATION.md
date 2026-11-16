@@ -19,18 +19,75 @@ These use deliberately modified source fixtures: the pinned source's two
 `percentMaxHP` moves (`GULP_MISSILE_ARROKUDA`, `GULP_MISSILE_PIKACHU`) are not
 in any species' declared charged pool.
 
-Full configured-cup search command (no pool or scenario overrides):
+## All-cup pool acceptance
+
+The fast acceptance check builds the complete eligible pool for **every** JSON
+cup in `data/cups`, without battle scoring or pool overrides:
 
 ```
-python scripts/review_r6_all_cups.py --output-dir /tmp/cc-r6-all-cups-001 --workers 4
+python scripts/review_r6_pool_build.py
 ```
 
-**Acceptance remains incomplete.** Two cup files are configured:
-`2026-go-laic` has 1,397 eligible species; `open-great-league` has 2,042.
-These are eligibility counts, not completed battle coverage. The launched run
-started LAIC with 55,839 loadouts and was still scoring at this checkpoint.
-No all-cup completion, final unsupported-species list, or crash-free whole-search
-claim is established. Private progress is in `/tmp/cc-r6-all-cups-001.log`;
-completed scores remain in its output directory's SQLite cache. The script
-writes `all-cups-summary.json` only after every full search returns, with each
-cup's eligible species count, scored loadouts, and complete unsupported list.
+Actual output (November 15, 2026):
+
+```json
+{
+  "cups": [
+    {
+      "cannot_fit_under_cp": 0,
+      "cup": "2026-go-laic",
+      "eligible_species": 1397,
+      "pooled_loadouts": 55839,
+      "pooled_species": 1397,
+      "special_unscored_by_reason": {},
+      "special_unscored_species": 0,
+      "unsupported_damage_method_species": []
+    },
+    {
+      "cannot_fit_under_cp": 2,
+      "cup": "open-great-league",
+      "eligible_species": 2042,
+      "pooled_loadouts": 85689,
+      "pooled_species": 2037,
+      "special_unscored_by_reason": {
+        "form_change_not_scored_by_the_ordinary_duel": 3
+      },
+      "special_unscored_species": 3,
+      "unsupported_damage_method_species": []
+    }
+  ],
+  "cups_completed": 2,
+  "species_cup_entries": 3439
+}
+```
+
+All 3,439 species/cup entries completed without exceptions. Pooled counts are
+loadout construction coverage, **not battle coverage**. Unscored reason counts
+are pool-builder records; the separate species count deduplicates species IDs.
+Neither cup has an unsupported damageMethod species in this pin. The two open
+Great League CP-floor exclusions and three unsupported form handlers remain
+explicit exclusions, rather than pooled species.
+
+Regression command:
+
+```
+python -m unittest discover -s tests -p test_review_r6_all_cup_pools.py
+```
+
+Before adding the verifier: `Ran 1 test`; `FAILED (errors=1)` with
+`ModuleNotFoundError: No module named 'scripts.review_r6_pool_build'`.
+After: `Ran 1 test in 194.330s`; `OK`. The regression checks the configured
+cup list, independently recomputes eligible counts, and accounts for every
+eligible species as pooled, special-unscored, or unable to fit under the CP cap.
+
+## End-of-project full run (not acceptance)
+
+Keep this command for the owner's final end-of-project battle run:
+
+```
+python scripts/review_r6_all_cups.py --output-dir /tmp/cc-r6-final --workers 4
+```
+
+It performs full exhaustive battle scoring and is **not** the R6 acceptance
+check. It was not run for this validation. Pool acceptance does not establish
+crash-free full-search completion or any scored battle result.

@@ -1,4 +1,8 @@
-"""Run the complete exhaustive search for every configured cup, without pool overrides."""
+"""End-of-project full run for the owner, not R6 pool-build acceptance.
+
+Use review_r6_pool_build.py for the fast, no-battle acceptance check.
+This complete exhaustive search has no pool overrides and may take hours.
+"""
 import argparse
 import json
 from pathlib import Path
