@@ -147,8 +147,9 @@ not change engine defaults. No exhaustive or broad team search is run.
 
 Behavioral implementation tested at `1f06bb9c4599402a701d9ff30a986fa1bbbabe60`;
 initial native-tree increment is `441b089`. This acceptance addition changes
-only documentation. All commands used a 600-second timeout. No repository files
-were edited during suites, and no existing tests were changed or weakened.
+only documentation. Validation commands used a 600-second timeout. No repository
+files were edited during the five required final suite/check runs. No existing
+tests were changed or weakened.
 
 | Check | Observed result |
 | --- | --- |
@@ -214,3 +215,11 @@ catch with non-stay voluntary-switch policies, and large-search performance.
 Raw logs plus the disjoint-batch aggregation are outside Git under
 `/workspace/st/evidence/`; the final owner-facing report is
 `/workspace/st/phase_a-final.md`.
+
+
+Process exception: an early targeted engine-test run overlapped an edit to the
+separate integration test file. The running engine test did not import that
+file, but this still fails the owner's literal prohibition on editing any
+files while a suite runs. The subsequent required full suites used frozen
+repository files and all passed. This procedural acceptance item remains
+**BLOCKED**; later clean runs do not erase the earlier overlap.
