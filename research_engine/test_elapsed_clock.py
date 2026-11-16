@@ -48,7 +48,7 @@ class ElapsedClockTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ElapsedClockModel(8000, evidence_basis="certified_live")
 
-    def test_elapsed_model_explicit_and_legacy_unmodified(self):
+    def test_default_measured_clock_unlocks_swap_and_rejects_implicit_sensitivity(self):
         a, b = team("a", energy=30, cooldown_turns=20), team("b")
         old = run_battle(a, b, AFTER, STAY, max_turns=1)
         self.assertEqual(old.a.active, 1)

@@ -29,7 +29,7 @@ def _charge_turn_numbers(record):
 
 
 class TeamBattleTests(unittest.TestCase):
-    def test_two_turn_charged_move_waits_before_the_next_throw(self):
+    def test_source_charge_turn_counts_have_identical_throw_and_animation_timing(self):
         # Retain this regression ID, but enforce the owner's R5 correction:
         # GM turns do not give different charged-animation lengths. Bench HP
         # is 0 so the battle is the active pair only.
