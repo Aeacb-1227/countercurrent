@@ -21,7 +21,7 @@ def main():
     args = parser.parse_args()
     catalog = Catalog.pinned()
     rows = []
-    for path in sorted(Path('data/cups').glob('*.json')):
+    for path in sorted((Path(__file__).resolve().parents[1] / 'data/cups').glob('*.json')):
         species, _ = eligible_species(catalog, load_cup(path))
         print(f'START {path.stem}: eligible_species={len(species)}', flush=True)
         report = run_exhaustive(path, args.output_dir / path.stem,

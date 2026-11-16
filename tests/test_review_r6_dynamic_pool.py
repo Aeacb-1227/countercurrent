@@ -16,7 +16,7 @@ class DynamicPoolTests(unittest.TestCase):
         next(p for p in raw['pokemon'] if p['speciesId'] == 'venusaur')['chargedMoves'].append(
             'GULP_MISSILE_ARROKUDA')
         catalog = Catalog(raw)
-        cup = replace(load_cup(Path('data/cups/open-great-league.json')),
+        cup = replace(load_cup((Path(__file__).resolve().parents[1] / 'data/cups/open-great-league.json')),
                       rules=({'op': 'allow_species_ids', 'ids': ['venusaur']},))
         loadouts, unsupported, _ = build_pool(catalog, cup, load_reference_cpm())
         self.assertEqual(loadouts, ())
@@ -38,7 +38,7 @@ class DynamicPoolTests(unittest.TestCase):
             pokemon['legacyMoves'] = []
             raw['pokemon'].append(pokemon)
             ids.append(pokemon['speciesId'])
-        cup = load_cup(Path('data/cups/open-great-league.json')).as_public_dict()
+        cup = load_cup((Path(__file__).resolve().parents[1] / 'data/cups/open-great-league.json')).as_public_dict()
         cup.pop('path', None)
         cup['rules'] = [{'op': 'allow_species_ids', 'ids': ids}]
         with tempfile.TemporaryDirectory() as folder:
@@ -51,3 +51,17 @@ class DynamicPoolTests(unittest.TestCase):
             self.assertEqual(len(report['special_unscored_sample']), 30)
             self.assertEqual({r['species_id'] for r in report['special_unscored']}, set(ids))
             self.assertEqual(report['counts']['loadouts_scored'], 0)
+
+    def test_named_member_reports_unsupported_public_move_before_building(self):
+        from countercurrent.laic_field import build_member
+        raw = copy.deepcopy(Catalog.pinned().raw)
+        next(p for p in raw['pokemon'] if p['speciesId'] == 'venusaur')['chargedMoves'].append(
+            'GULP_MISSILE_ARROKUDA')
+        with self.assertRaisesRegex(ValueError, 'unsupported_public_damage_method') as caught:
+            build_member(Catalog(raw), load_reference_cpm(),
+                         load_cup(Path(__file__).resolve().parents[1] / 'data/cups/open-great-league.json'),
+                         'venusaur', 'VINE_WHIP', ('FRENZY_PLANT',))
+        self.assertEqual(caught.exception.report, {
+            'species_id': 'venusaur', 'reason': 'unsupported_public_damage_method',
+            'moves': [{'move_id': 'GULP_MISSILE_ARROKUDA', 'damage_method': 'percentMaxHP'}],
+        })

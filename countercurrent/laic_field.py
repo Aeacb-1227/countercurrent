@@ -121,6 +121,14 @@ def ranking_score(field_score: float, synergy: float, worst_share: float) -> flo
     return field_score + SYNERGY_WEIGHT * synergy - DEAD_END_WEIGHT * shortfall
 
 
+class UnsupportedDamageMethod(ValueError):
+    """A named member cannot enter the ordinary duel; retain pool-style evidence."""
+
+    def __init__(self, report):
+        self.report = report
+        super().__init__(json.dumps(report, sort_keys=True))
+
+
 def build_member(catalog, cpms, cup, species_id, fast_id, charged_ids, *, ivs=None, level=None,
                  allow_form_change: bool = False):
     pokemon = catalog.species[species_id]
@@ -130,6 +138,16 @@ def build_member(catalog, cpms, cup, species_id, fast_id, charged_ids, *, ivs=No
     charged_pool = set(pokemon.get("chargedMoves") or ())
     if fast_id not in fast_pool or any(move not in charged_pool for move in charged_ids):
         raise ValueError(species_id + " does not have that moveset in the Game Master")
+    unsupported = [
+        {"move_id": mid, "damage_method": catalog.moves[mid]["damageMethod"]}
+        for mid in (fast_id, *pokemon["chargedMoves"])
+        if catalog.moves[mid].get("damageMethod")
+    ]
+    if unsupported:
+        raise UnsupportedDamageMethod({
+            "species_id": species_id, "reason": "unsupported_public_damage_method",
+            "moves": unsupported,
+        })
     if ivs is None or level is None:
         summary = iv_options(pokemon, cpms, cp_cap=cup.cp_cap, max_level=cup.max_level, top_n=1)
         stats = summary.top_stat_product
