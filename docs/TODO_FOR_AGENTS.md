@@ -388,8 +388,9 @@ test_optimization_runner.py` reports 0 tests.
 
 **Where.** `docs/GROUNDED_AND_MODELED.md`, the bank row and the CMP row.
 
-**Fix.** Match the bank sentence to R8. Say Niantic's tie is random, and
-that the shield duel still uses the fixed seed in R4.
+**Fix.** Match the bank sentence to R8. The CMP sentence now states Niantic's
+random tie rule and the duel's both-order expected value; `cmp_seed` is only an
+explicit single-branch override (review fix 2).
 
 ### R43. Take Cramorant off the skipped list
 

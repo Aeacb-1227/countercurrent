@@ -22,15 +22,17 @@ Master. The choices below are a model, not a recording of human play:
   Charged Attack the opponent would win on CMP.
 * A stat change listed at 100% always happens. A lower chance moves the stage
   by chance times the printed stages (an expected-value model, not a coin flip).
-* Higher Attack throws first. An exact Attack tie draws from a per-duel random
-  stream. That draw is not a measured game rule and does not use species-id
-  spelling.
+* Higher Attack throws first. Niantic resolves an exact Attack tie randomly.
+  By default every tie evaluates both orders with equal probability; reported
+  ratings and numeric state summaries are expected values. Physical outcomes
+  remain separate for continuation. An explicit cmp_seed selects one sampled
+  branch for a reproducible sensitivity run.
 * The duel stops at 360 turns if nobody has fainted. That cap is only here so
   a search can finish. It is not the match clock.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import asdict, dataclass, field, replace
 from math import ceil, floor
 from random import Random
 
@@ -161,20 +163,26 @@ def make_fighter(species_id: str, types, attack: float, defense: float, hp: int,
 
 @dataclass(frozen=True)
 class DuelResult:
+    """Numeric fields are expectations when CMP branches differ.
+
+    Never resume an averaged state: iterate ``outcomes`` for physical states.
+    Branch-dependent traces/clocks are retained in those outcomes, not chosen
+    arbitrarily for the summary. A mixed winner is None; use win_probability_a.
+    """
     winner: str | None
     rating: float
-    turns: int
-    hp_a: int
-    hp_b: int
+    turns: float
+    hp_a: float
+    hp_b: float
     reason: str
     effect_model: str
-    cmp_ties: int = 0
+    cmp_ties: float = 0
     charged_throws_a: tuple[str, ...] = ()
     charged_throws_b: tuple[str, ...] = ()
-    energy_a: int = 0
-    energy_b: int = 0
-    shields_left_a: int = 0
-    shields_left_b: int = 0
+    energy_a: float = 0
+    energy_b: float = 0
+    shields_left_a: float = 0
+    shields_left_b: float = 0
     stages_a: tuple[float, float] = (0.0, 0.0)
     stages_b: tuple[float, float] = (0.0, 0.0)
     form_a: str = ""
@@ -182,55 +190,98 @@ class DuelResult:
     shield_knowledge_a: str = "unknown_moves_conservative_shield"
     shield_knowledge_b: str = "unknown_moves_conservative_shield"
     timing: dict = field(default_factory=timing_disclosure)
-    switch_clock_a: AnimationSwitchClock = AnimationSwitchClock()
-    switch_clock_b: AnimationSwitchClock = AnimationSwitchClock()
+    switch_clock_a: AnimationSwitchClock | None = AnimationSwitchClock()
+    switch_clock_b: AnimationSwitchClock | None = AnimationSwitchClock()
     deferred_fast_events: tuple[dict, ...] = ()
-    cmp_seed: int | str = 0
+    cmp_seed: int | str | None = None
     cmp_tie_winners: tuple[str, ...] = ()
+    cmp_tie_handling: str = "expected_value"
+    cmp_branches: tuple[dict, ...] = ()
+    cmp_outcomes: tuple[tuple[float, DuelResult], ...] = ()
+
+    @property
+    def outcomes(self):
+        return self.cmp_outcomes or ((1.0, self),)
+
+    @property
+    def win_probability_a(self):
+        return sum(p for p, result in self.outcomes if result.winner == "a")
 
 
 def fight_three(order_a, order_b, shields_a: int, shields_b: int, *, policy: str = "bank",
-                turn_cap: int = TURN_CAP, animation_timing_model: AnimationTimingModel | None = None) -> dict:
+                turn_cap: int = TURN_CAP, animation_timing_model: AnimationTimingModel | None = None,
+                cmp_seed: int | str | None = None) -> dict:
     """Forced faint sequence (no voluntary switches). Shared shields carry. A survivor keeps HP, energy, and stages.
 
     The next Pokémon enters at full HP, empty energy, and zero stages. This is
     the bank-policy duel repeated until a team is out. It is not the full
-    switch-clock team battle.
+    switch-clock team battle. Default CMP expectations continue every physical
+    outcome separately, then average team results. cmp_seed explicitly selects
+    one sampled branch and is forwarded to each duel. Pairings disclose ties.
     """
     if len(order_a) != 3 or len(order_b) != 3:
         raise ValueError("each side needs three fighters")
     state_a = [{"hp": mon.hp, "energy": 0, "stages": (0.0, 0.0), "form": ""} for mon in order_a]
     state_b = [{"hp": mon.hp, "energy": 0, "stages": (0.0, 0.0), "form": ""} for mon in order_b]
-    ia = ib = 0
-    left_a, left_b = shields_a, shields_b
-    pairings = 0
-    elapsed = AnimationTime()
-    while ia < 3 and ib < 3 and pairings < 6:
-        result = duel(
-            order_a[ia], order_b[ib], left_a, left_b, turn_cap=turn_cap, policy=policy,
-            start_hp_a=state_a[ia]["hp"], start_hp_b=state_b[ib]["hp"],
-            start_energy_a=state_a[ia]["energy"], start_energy_b=state_b[ib]["energy"],
-            start_stages_a=state_a[ia]["stages"], start_stages_b=state_b[ib]["stages"],
-            start_form_a=state_a[ia]["form"], start_form_b=state_b[ib]["form"],
-            animation_timing_model=animation_timing_model,
-        )
-        state_a[ia] = {
-            "hp": result.hp_a, "energy": result.energy_a, "stages": result.stages_a,
-            "form": result.form_a,
-        }
-        state_b[ib] = {
-            "hp": result.hp_b, "energy": result.energy_b, "stages": result.stages_b,
-            "form": result.form_b,
-        }
-        left_a, left_b = result.shields_left_a, result.shields_left_b
-        elapsed = elapsed.plus(result.switch_clock_a.elapsed)
-        pairings += 1
-        if result.hp_a > 0 and result.hp_b > 0:
+    frontier = [(1.0, (state_a, state_b, 0, 0, shields_a, shields_b, AnimationTime()))]
+    finished, tied_pairings = [], []
+    for pairing_number in range(6):
+        following = []
+        for probability, state in frontier:
+            states_a, states_b, ia, ib, left_a, left_b, elapsed = state
+            result = duel(
+                order_a[ia], order_b[ib], left_a, left_b, turn_cap=turn_cap, policy=policy,
+                start_hp_a=states_a[ia]["hp"], start_hp_b=states_b[ib]["hp"],
+                start_energy_a=states_a[ia]["energy"], start_energy_b=states_b[ib]["energy"],
+                start_stages_a=states_a[ia]["stages"], start_stages_b=states_b[ib]["stages"],
+                start_form_a=states_a[ia]["form"], start_form_b=states_b[ib]["form"],
+                animation_timing_model=animation_timing_model, cmp_seed=cmp_seed,
+            )
+            if result.cmp_ties:
+                tied_pairings.append({
+                    "pairing": pairing_number + 1, "slots": [ia, ib],
+                    "species": [order_a[ia].species_id, order_b[ib].species_id],
+                    "reach_probability": probability,
+                    "entry_state": {"a": states_a[ia], "b": states_b[ib],
+                                    "shields_a": left_a, "shields_b": left_b},
+                    "ties": result.cmp_branches, "sampled_winners": result.cmp_tie_winners,
+                    "outcomes": _outcome_rows(result.outcomes),
+                })
+            for branch_probability, physical in result.outcomes:
+                next_a, next_b = list(states_a), list(states_b)
+                next_a[ia] = {"hp": physical.hp_a, "energy": physical.energy_a,
+                              "stages": physical.stages_a, "form": physical.form_a}
+                next_b[ib] = {"hp": physical.hp_b, "energy": physical.energy_b,
+                              "stages": physical.stages_b, "form": physical.form_b}
+                next_ia, next_ib = ia + (physical.hp_a <= 0), ib + (physical.hp_b <= 0)
+                next_state = (next_a, next_b, next_ia, next_ib,
+                              physical.shields_left_a, physical.shields_left_b,
+                              elapsed.plus(physical.switch_clock_a.elapsed))
+                weighted = (probability * branch_probability, next_state)
+                if (next_ia == 3 or next_ib == 3 or pairing_number == 5
+                        or (physical.hp_a > 0 and physical.hp_b > 0)):
+                    finished.append(weighted)
+                else:
+                    following.append(weighted)
+        frontier = _merge_outcomes(following)
+        if not frontier:
             break
-        if result.hp_a <= 0:
-            ia += 1
-        if result.hp_b <= 0:
-            ib += 1
+    outcomes = [(p, _team_finish(order_a, order_b, state, animation_timing_model))
+                for p, state in _merge_outcomes(finished)]
+    result = dict(outcomes[0][1])
+    for name in ("rating", "won", "lead_fainted", "comeback", "our_alive", "opp_alive"):
+        values = [row[name] for _, row in outcomes]
+        result[name] = (values[0] if all(value == values[0] for value in values)
+                        else sum(p * row[name] for p, row in outcomes))
+    result["timing"] = _expected_timing([(p, row["timing"]) for p, row in outcomes])
+    result.update(cmp_tie_handling="expected_value" if cmp_seed is None else "seeded_single_branch",
+                  cmp_seed=cmp_seed, cmp_pairings=tied_pairings,
+                  cmp_outcomes=[{"probability": p, "result": row} for p, row in outcomes])
+    return result
+
+
+def _team_finish(order_a, order_b, state, animation_timing_model):
+    state_a, state_b, _ia, _ib, _left_a, _left_b, elapsed = state
     our_max = sum(mon.hp for mon in order_a)
     opp_max = sum(mon.hp for mon in order_b)
     our_hp = sum(max(0, row["hp"]) for row in state_a)
@@ -284,8 +335,8 @@ def _clamp(stage: float) -> float:
 def cmp_attacker_first(attack_a: float, attack_b: float, rng: Random) -> tuple[bool, bool]:
     """Higher Attack goes first. The second value is true on an exact tie.
 
-    The tie draw is an explicit random branch. It is not species-id order and
-    the seeded draw is a reproducible model of the random tie rule.
+    Niantic resolves an exact Attack tie randomly. This helper draws an
+    explicit single branch; duel() averages both orders unless cmp_seed is set.
     """
     if attack_a > attack_b:
         return True, False
@@ -485,6 +536,62 @@ def _apply_stages(move, atk_stage, def_stage, opp_atk, opp_def, model: str):
     )
 
 
+class _CMPFork(Exception):
+    def __init__(self, state, turn, attack_a, attack_b):
+        self.state, self.turn = state, turn
+        self.attack_a, self.attack_b = attack_a, attack_b
+
+
+def _merge_outcomes(weighted):
+    """Coalesce identical physical outcomes, without rounding or sampling."""
+    merged = {}
+    for probability, result in weighted:
+        key = repr(result)
+        old_probability, _ = merged.get(key, (0.0, result))
+        merged[key] = (old_probability + probability, result)
+    return tuple(merged.values())
+
+
+def _outcome_rows(outcomes):
+    return [{"probability": p, "result": asdict(result)} for p, result in outcomes]
+
+
+def _expected_timing(weighted):
+    first = weighted[0][1]
+    if all(timing == first for _, timing in weighted):
+        return first
+    report = dict(first)
+    # Keep measured settings/provenance, but do not pretend one branch's event
+    # counts or readiness describes the whole distribution.
+    report["event_counts_known"] = False
+    report["elapsed"] = None
+    report["depends_on_measured_durations"] = any(
+        timing["depends_on_measured_durations"] for _, timing in weighted)
+    report["cmp_branch_timings"] = [{"probability": p, "timing": t} for p, t in weighted]
+    return report
+
+
+def _expected_duel(outcomes, branches):
+    first = outcomes[0][1]
+    numeric = ("rating", "turns", "hp_a", "hp_b", "energy_a", "energy_b",
+               "shields_left_a", "shields_left_b", "cmp_ties")
+    values = {name: sum(p * getattr(result, name) for p, result in outcomes) for name in numeric}
+    for name in ("stages_a", "stages_b"):
+        values[name] = tuple(sum(p * getattr(r, name)[i] for p, r in outcomes) for i in (0, 1))
+    for name, mixed in (("winner", None), ("reason", "cmp_branch_dependent"),
+                        ("charged_throws_a", ()), ("charged_throws_b", ()),
+                        ("form_a", "cmp_branch_dependent"), ("form_b", "cmp_branch_dependent"),
+                        ("switch_clock_a", None), ("switch_clock_b", None),
+                        ("deferred_fast_events", ())):
+        value = getattr(first, name)
+        values[name] = value if all(getattr(r, name) == value for _, r in outcomes) else mixed
+    values["effect_model"] = ("expected_value_model" if any(r.effect_model == "expected_value_model"
+                                                         for _, r in outcomes) else first.effect_model)
+    return replace(first, **values, timing=_expected_timing([(p, r.timing) for p, r in outcomes]),
+                   cmp_seed=None, cmp_tie_winners=(), cmp_tie_handling="expected_value",
+                   cmp_branches=tuple(branches), cmp_outcomes=outcomes)
+
+
 def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
          turn_cap: int = TURN_CAP, policy: str = "greedy",
          start_hp_a: int | None = None, start_hp_b: int | None = None,
@@ -495,6 +602,61 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
          start_switch_ms_a: int = 0, start_switch_ms_b: int = 0,
          animation_timing_model: AnimationTimingModel | None = None,
          cmp_seed: int | str | None = None) -> DuelResult:
+    """Evaluate both equally likely orders at EVERY exact CMP tie by default.
+
+    Identical continuation states share work. The flat cmp_branches graph
+    reports both conditional outcomes and next-tie node IDs, avoiding an
+    exponentially duplicated report for mirrors. cmp_outcomes retains weighted
+    physical terminal states; only those may continue into another pairing.
+    cmp_seed explicitly opts into one reproducible sampled branch instead.
+    """
+    arguments = dict(locals())
+    if cmp_seed is not None:
+        return _duel_single(**arguments)
+    memo, nodes, node_ids = {}, {}, {}
+
+    def solve(state=None, order=None):
+        key = (repr(state), order)
+        if key in memo:
+            return memo[key]
+        try:
+            result = _duel_single(**arguments, _resume=state, _cmp_order=order)
+            answer = (((1.0, result),), None)
+        except _CMPFork as fork:
+            state_key = repr(fork.state)
+            if state_key not in node_ids:
+                node_ids[state_key] = len(node_ids)
+            node_id = node_ids[state_key]
+            left, next_left = solve(fork.state, True)
+            right, next_right = solve(fork.state, False)
+            outcomes = _merge_outcomes([(0.5 * p, r) for branch in (left, right) for p, r in branch])
+            def branch(rows, next_tie):
+                return {"probability": 0.5, "rating": sum(p * r.rating for p, r in rows),
+                        "win_probability_a": sum(p for p, r in rows if r.winner == "a"),
+                        "outcomes": _outcome_rows(rows), "next_tie": next_tie}
+            nodes[node_id] = {"id": node_id, "turn": fork.turn,
+                              "attack_a": fork.attack_a, "attack_b": fork.attack_b,
+                              "a_first": branch(left, next_left), "b_first": branch(right, next_right)}
+            answer = (outcomes, node_id)
+        memo[key] = answer
+        return answer
+
+    outcomes, root = solve()
+    if root is None:
+        return outcomes[0][1]
+    return _expected_duel(outcomes, [nodes[key] for key in sorted(nodes)])
+
+
+def _duel_single(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
+         turn_cap: int = TURN_CAP, policy: str = "greedy",
+         start_hp_a: int | None = None, start_hp_b: int | None = None,
+         start_energy_a: int = 0, start_energy_b: int = 0,
+         start_stages_a: tuple[float, float] = (0.0, 0.0),
+         start_stages_b: tuple[float, float] = (0.0, 0.0),
+         start_form_a: str = "", start_form_b: str = "",
+         start_switch_ms_a: int = 0, start_switch_ms_b: int = 0,
+         animation_timing_model: AnimationTimingModel | None = None,
+         cmp_seed: int | str | None = None, *, _resume=None, _cmp_order=None) -> DuelResult:
     """Fight until one side faints. State is local; the fighters are not changed."""
     hp_a = a.hp if start_hp_a is None else int(start_hp_a)
     hp_b = b.hp if start_hp_b is None else int(start_hp_b)
@@ -518,11 +680,7 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
     shields = [shields_a, shields_b]
     effect_model = "guaranteed_only"
     cmp_ties = 0
-    # Stable matchup seed for reproducibility, with an explicit caller override.
-    # This is a sampled branch, not exhaustive averaging of both CMP orders.
-    if cmp_seed is None:
-        cmp_seed = repr((a.species_id, b.species_id))
-    tie_rng = Random(cmp_seed)
+    tie_rng = Random(cmp_seed) if cmp_seed is not None else None
     tie_winners = []
     turns = 0
     throws_a: list[str] = []
@@ -635,6 +793,14 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         # A charge is one atomic resolution packet, not a measured 1-turn animation.
         return energy, (new_atk, new_def), (new_opp_atk, new_opp_def), hp_defender, 1
 
+    if _resume is not None:
+        (a, b, hp_a, hp_b, en_a, en_b, st_a, st_b, pending_a, pending_b,
+         saved_shields, effect_model, cmp_ties, turns, saved_throws_a, saved_throws_b,
+         clock_a, clock_b, elapsed, saved_deferred, cram_a, cram_b, minior_a, minior_b) = _resume
+        shields = list(saved_shields)
+        throws_a, throws_b = list(saved_throws_a), list(saved_throws_b)
+        deferred_events = list(saved_deferred)
+
     while turns < turn_cap and hp_a > 0 and hp_b > 0:
         throw_a = pending_a == 0 and choose_charged(
             a, en_a, st_a[0], b, hp_b, st_b[1], shields[1],
@@ -653,10 +819,23 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
                 pending_a = a.fast_turns
             deferred_a = pending_a > 0 and not throw_a
             deferred_b = pending_b > 0 and not throw_b
-            a_first, tied = cmp_attacker_first(a.attack, b.attack, tie_rng)
+            tied = a.attack == b.attack
+            if tied and throw_a and throw_b and cmp_seed is None:
+                if _cmp_order is None:
+                    state = (a, b, hp_a, hp_b, en_a, en_b, st_a, st_b, pending_a, pending_b,
+                             tuple(shields), effect_model, cmp_ties, turns, tuple(throws_a), tuple(throws_b),
+                             clock_a, clock_b, elapsed, tuple(deferred_events),
+                             cram_a, cram_b, minior_a, minior_b)
+                    raise _CMPFork(state, turns + 1, a.attack, b.attack)
+                a_first, _cmp_order = _cmp_order, None
+            elif throw_a and throw_b:
+                a_first, tied = cmp_attacker_first(a.attack, b.attack, tie_rng)
+            else:
+                a_first = throw_a
             if tied and throw_a and throw_b:
                 cmp_ties += 1
-                tie_winners.append("a" if a_first else "b")
+                if cmp_seed is not None:
+                    tie_winners.append("a" if a_first else "b")
             order = ("a", "b") if a_first else ("b", "a")
             spent_a = spent_b = 0
             for who in order:
@@ -736,4 +915,5 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         "source_possible_affordable_moves" if a.public_charges is not None else "unknown_moves_conservative_shield",
         animation_timing_report(elapsed, timing_model), clock_a, clock_b, tuple(deferred_events),
         cmp_seed, tuple(tie_winners),
+        "seeded_single_branch" if cmp_seed is not None else "expected_value",
     )

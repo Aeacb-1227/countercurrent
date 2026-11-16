@@ -96,9 +96,10 @@ def _throw_tally(members, field, policy: str = "greedy") -> dict:
                 for shields_a, shields_b in SCENARIOS:
                     result = table[(attacker.loadout_id, keyed.loadout_id, (shields_a, shields_b))]
                     battles[attacker.loadout_id] += 1
-                    for move_id in result.charged_throws_a:
-                        totals[attacker.loadout_id][move_id] += 1
-                        by_shield[attacker.loadout_id][shields_a][move_id] += 1
+                    for probability, physical in result.outcomes:
+                        for move_id in physical.charged_throws_a:
+                            totals[attacker.loadout_id][move_id] += probability
+                            by_shield[attacker.loadout_id][shields_a][move_id] += probability
     return {"totals": totals, "by_shield": by_shield, "battles": battles, "table": table, "unique": unique}
 
 

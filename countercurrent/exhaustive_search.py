@@ -35,7 +35,7 @@ from .special_adapters import form_configuration, special_state
 from research_engine.battle_state_core import Move, type_effectiveness
 from research_engine.type_chart import TYPES
 
-CACHE_VERSION = "exhaustive-duel-6"
+CACHE_VERSION = "exhaustive-duel-7"
 _GM = Path(__file__).resolve().parent.parent / "data" / "pvpoke" / "gamemaster.json"
 _META = Path(__file__).resolve().parent.parent / "data" / "meta"
 _WORKER: dict = {}
@@ -96,11 +96,12 @@ def _score_loadout(payload):
         for scenario in scenarios:
             result = duel(fighter, opponent, scenario[0], scenario[1])
             totals[scenario] += result.rating
-            if result.winner == "a":
-                wins[scenario] += 1
-            else:
-                losses[scenario] += 1
-                loss_turns[scenario] += result.turns
+            for probability, physical in result.outcomes:
+                if physical.winner == "a":
+                    wins[scenario] += probability
+                else:
+                    losses[scenario] += probability
+                    loss_turns[scenario] += probability * physical.turns
     rows = []
     for scenario in scenarios:
         count = n or 1
@@ -758,7 +759,7 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
                 "Battle logs do not record shield presses, so this is a model."
             ),
             "move_effects": "Chance below 100% shifts stages by chance times the printed stages. That is an expected-value model.",
-            "cmp": "Higher Attack throws first. Exact ties use a reproducible random branch seeded by the species pair, with a caller seed override in duel. Duel results record the seed and tie winners; this is not averaging both orders.",
+            "cmp": "Higher Attack throws first. Niantic resolves exact Attack ties randomly. By default duel evaluates both orders at every tie and reports the expected value plus conditional branch outcomes. cmp_seed explicitly selects a reproducible single branch; fight_three forwards and discloses this option and tied pairings.",
             "panel": "Up to three non-dominated movesets per species, by damage/energy and charged-move pair. Not a usage ranking.",
             "classification": classification,
             "probabilistic_buffs": "Stat changes below 100% are not applied.",

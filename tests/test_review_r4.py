@@ -26,22 +26,24 @@ class CMPTieTests(unittest.TestCase):
             outcomes.append(result.winner)
         self.assertEqual(set(outcomes), {'a', 'b'})
 
-    def test_default_seed_depends_on_pair_and_is_disclosed(self):
+    def test_explicit_pair_seed_depends_on_pair_and_is_disclosed(self):
         seeds = set()
         winners = set()
         for index in range(20):
             a, b = self.fighters(f'a{index}', 'b')
-            result = duel(a, b, start_energy_a=20, start_energy_b=20, turn_cap=1)
+            result = duel(a, b, start_energy_a=20, start_energy_b=20, turn_cap=1,
+                          cmp_seed=repr((a.species_id, b.species_id)))
             seeds.add(result.cmp_seed)
             winners.add(result.winner)
         self.assertEqual(len(seeds), 20)
         self.assertEqual(winners, {'a', 'b'})
 
-    def test_default_pair_sampling_does_not_always_give_side_b_cmp(self):
+    def test_explicit_pair_sampling_does_not_always_give_side_b_cmp(self):
         winners = set()
         for index in range(20):
             a, b = self.fighters(f'a{index}', 'b')
-            result = duel(a, b, start_energy_a=20, start_energy_b=20, turn_cap=1)
+            result = duel(a, b, start_energy_a=20, start_energy_b=20, turn_cap=1,
+                          cmp_seed=repr((a.species_id, b.species_id)))
             winners.add(result.winner)
         self.assertEqual(winners, {'a', 'b'})
 
