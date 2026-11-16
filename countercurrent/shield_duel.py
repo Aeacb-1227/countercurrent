@@ -191,7 +191,7 @@ class DuelResult:
 
 def fight_three(order_a, order_b, shields_a: int, shields_b: int, *, policy: str = "bank",
                 turn_cap: int = TURN_CAP, animation_timing_model: AnimationTimingModel | None = None) -> dict:
-    """Sequential 3v3. Shared shields carry. A survivor keeps HP, energy, and stages.
+    """Forced faint sequence (no voluntary switches). Shared shields carry. A survivor keeps HP, energy, and stages.
 
     The next Pokémon enters at full HP, empty energy, and zero stages. This is
     the bank-policy duel repeated until a team is out. It is not the full
