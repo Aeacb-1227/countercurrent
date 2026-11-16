@@ -185,6 +185,8 @@ class DuelResult:
     switch_clock_a: AnimationSwitchClock = AnimationSwitchClock()
     switch_clock_b: AnimationSwitchClock = AnimationSwitchClock()
     deferred_fast_events: tuple[dict, ...] = ()
+    cmp_seed: int | str = 0
+    cmp_tie_winners: tuple[str, ...] = ()
 
 
 def fight_three(order_a, order_b, shields_a: int, shields_b: int, *, policy: str = "bank",
@@ -283,7 +285,7 @@ def cmp_attacker_first(attack_a: float, attack_b: float, rng: Random) -> tuple[b
     """Higher Attack goes first. The second value is true on an exact tie.
 
     The tie draw is an explicit random branch. It is not species-id order and
-    it is not a verified game rule.
+    the seeded draw is a reproducible model of the random tie rule.
     """
     if attack_a > attack_b:
         return True, False
@@ -491,7 +493,8 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
          start_stages_b: tuple[float, float] = (0.0, 0.0),
          start_form_a: str = "", start_form_b: str = "",
          start_switch_ms_a: int = 0, start_switch_ms_b: int = 0,
-         animation_timing_model: AnimationTimingModel | None = None) -> DuelResult:
+         animation_timing_model: AnimationTimingModel | None = None,
+         cmp_seed: int | str | None = None) -> DuelResult:
     """Fight until one side faints. State is local; the fighters are not changed."""
     hp_a = a.hp if start_hp_a is None else int(start_hp_a)
     hp_b = b.hp if start_hp_b is None else int(start_hp_b)
@@ -515,8 +518,12 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
     shields = [shields_a, shields_b]
     effect_model = "guaranteed_only"
     cmp_ties = 0
-    # One stream per duel. Seed 0 is a label, not species order and not the game.
-    tie_rng = Random(0)
+    # Stable matchup seed for reproducibility, with an explicit caller override.
+    # This is a sampled branch, not exhaustive averaging of both CMP orders.
+    if cmp_seed is None:
+        cmp_seed = repr((a.species_id, b.species_id))
+    tie_rng = Random(cmp_seed)
+    tie_winners = []
     turns = 0
     throws_a: list[str] = []
     throws_b: list[str] = []
@@ -647,8 +654,9 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
             deferred_a = pending_a > 0 and not throw_a
             deferred_b = pending_b > 0 and not throw_b
             a_first, tied = cmp_attacker_first(a.attack, b.attack, tie_rng)
-            if tied:
+            if tied and throw_a and throw_b:
                 cmp_ties += 1
+                tie_winners.append("a" if a_first else "b")
             order = ("a", "b") if a_first else ("b", "a")
             spent_a = spent_b = 0
             for who in order:
@@ -727,4 +735,5 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         "source_possible_affordable_moves" if b.public_charges is not None else "unknown_moves_conservative_shield",
         "source_possible_affordable_moves" if a.public_charges is not None else "unknown_moves_conservative_shield",
         animation_timing_report(elapsed, timing_model), clock_a, clock_b, tuple(deferred_events),
+        cmp_seed, tuple(tie_winners),
     )

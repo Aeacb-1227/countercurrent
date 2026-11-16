@@ -77,7 +77,7 @@ behavior.
 | Charged-move choice, `greedy` | Throws as soon as any charged move is ready. With shields, a cheaper nonlethal move can bait only when a higher-energy lethal move is ready. Does not read the classification or wait for a second move | Model. This is the older search policy |
 | Charged-move choice, `bank` | Reads bait, nuke, coverage, and debuff from `charged_move_roles` (the same formulas as the classification). Baits while shields remain, banks to the named bigger move when it can be reached, throws it when shields are down or the hit would be called, skips an overkill, farms a fast-move knockout, and does not farm into a CMP knockout | Model. Not a recording of human presses |
 | Stat changes under 100% | The stage moves by the printed chance times the printed stages | Expected-value model. Chance 1 is exact |
-| CMP | Higher Attack throws first. An exact tie draws from a per-duel random stream | The tie is not a verified game rule and is not species-id order |
+| CMP | Higher Attack throws first; Niantic specifies a random exact tie | The duel samples a reproducible branch from a species-pair seed (caller override available) and records the seed and tie winners. It does not average both orders |
 | Opponent panel | Up to three non-dominated movesets per species, by damage/energy and charged-move pair | Not usage |
 | Team weights | Lead, switch, closer, coverage, shared-weakness penalty, timing weight | Defaults in `countercurrent/cup_config.py`, overridable in the cup file |
 | Switch timing | Compares turns to the first charge with how long a losing lead lasted, on the engine turn clock | Legacy scoring diagnostic, separate from the measured animation switch clock. Its scoring bonus is still open R12; issue #119 stays open |

@@ -758,7 +758,7 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
                 "Battle logs do not record shield presses, so this is a model."
             ),
             "move_effects": "Chance below 100% shifts stages by chance times the printed stages. That is an expected-value model.",
-            "cmp": "Higher Attack throws first. An exact tie uses a per-duel random draw, not species-id order, and is not a verified game rule.",
+            "cmp": "Higher Attack throws first. Exact ties use a reproducible random branch seeded by the species pair, with a caller seed override in duel. Duel results record the seed and tie winners; this is not averaging both orders.",
             "panel": "Up to three non-dominated movesets per species, by damage/energy and charged-move pair. Not a usage ranking.",
             "classification": classification,
             "probabilistic_buffs": "Stat changes below 100% are not applied.",

@@ -54,16 +54,6 @@ slot's HP. `docs/LAIC_2026_LEAD_ORDER_TONIGHT.md` does not say this.
 that a benched Pokémon counts at full HP. Show both percentages. Leave the
 comparison in place.
 
-### R4. Stop using Random(0) for every CMP tie
-
-**Severity.** Medium. Verified.
-
-**Where.** `countercurrent/shield_duel.py`, `tie_rng = Random(0)` inside `duel`.
-
-**Fix.** Give each duel its own seed. A test with two equal-Attack duels must
-be able to see both winners, or the result must record that the tie was the
-fixed seed and not a fresh draw.
-
 ### R5. FIXED — measured animation clock and deferred Fast Attacks
 
 Owner confirmation and measurements on November 15 supersede the previous
