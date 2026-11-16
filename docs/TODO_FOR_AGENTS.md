@@ -456,6 +456,13 @@ official disagrees.
 
 ### R44. Put Sacred Sword, not Secret Sword, on Keldeo Resolute
 
+**BLOCKED:** The reviewed official Ordinary → Resolute `formChange` assigns
+Secret Sword; the reverse change explicitly replaces it. Does that move remain
+battle-usable on Resolute, and can Sacred Sword also be obtained/retained?
+See the source hash, exact fields and unresolved question in the R44 annotation
+in [REVIEW_2026-11-13.md](REVIEW_2026-11-13.md). Skip this item until resolved;
+do not remove a potentially valid historical acquisition route.
+
 **Severity.** High.
 
 **What.** `keldeo_resolute` should use official `SACRED_SWORD` (power 60,
