@@ -146,7 +146,7 @@ class SourceTurnBoundaryTests(unittest.TestCase):
         self.assertEqual(quick.a.switch_clock, 89)
         self.assertEqual(quick.turns, 1)
 
-    def test_pending_multi_turn_fast_still_blocks_that_sides_post_charge_swap(self):
+    def test_consumed_multi_turn_fast_allows_post_charge_swap(self):
         long_fast = self.fast[5]
         short = self.fast[1]
         charger = side("a", short, self.filler, hp=800, energy=self.filler.energy_cost)
