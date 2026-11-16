@@ -10,6 +10,12 @@ better on paper (damage, energy, typing, and guaranteed stat changes). A
 different fast-move duration is kept. Usage and popularity do not remove
 anything.
 
+Team scores combine separate lead, switch and closer 1v1 means with default
+weights 0.40 / 0.30 / 0.30, plus the labeled timing and shared-weakness terms.
+The best answer receives no extra weight. The report publishes the three means
+separately. Shields reset for each duel; this is not a shared-resource 3v3.
+Old reports retain their historical scoring and must be rerun to compare.
+
 Each remaining moveset is scored with 1v1 duels in the shield counts written
 in the cup file (by default 0, 1, and 2 shields on both sides). Teams of three
 are then built from the strongest species in that list, not from every possible

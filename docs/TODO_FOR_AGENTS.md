@@ -92,18 +92,6 @@ replay/strategy limitations. This does not close issue #119's broader scope.
 **Fix.** If the opponent's Fast Attack damage is at least our HP, throw the
 KO charge when we win CMP. Add that case as a test.
 
-### R9. Stop double-counting the best 1v1 inside the team score
-
-**Severity.** High. Verified.
-
-**Where.** `countercurrent/cup_config.py` `DEFAULT_TEAM_MODEL` weights, and
-`countercurrent/exhaustive_search.py` `_team_score`.
-
-**Fix.** Drop the extra `best_answer` weight, or stop adding it on top of the
-lead, switch, and closer terms. Share one shield pool across the three
-Pokémon. A test with a great lead and two helpless partners must not outrank
-a balanced team by that 0.50 term alone.
-
 ### R10. Give the two comeback numbers different names
 
 **Severity.** High. Verified.

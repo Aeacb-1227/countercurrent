@@ -381,7 +381,6 @@ def _lookup_tables(members, opponents, table, scenarios):
 
 def _team_score(order, opponents, mean_of, focus_of, model):
     weights = model["weights"]
-    best_answers = []
     leads = []
     switches = []
     closers = []
@@ -394,7 +393,6 @@ def _team_score(order, opponents, mean_of, focus_of, model):
         lead = mean_of[(ids[0], sid)]
         switch = mean_of[(ids[1], sid)]
         closer = mean_of[(ids[2], sid)]
-        best_answers.append(lead if lead >= switch and lead >= closer else switch if switch >= closer else closer)
         leads.append(lead)
         switches.append(switch)
         closers.append(closer)
@@ -406,8 +404,7 @@ def _team_score(order, opponents, mean_of, focus_of, model):
     timing = (timing_hits / timing_cases) if timing_cases else 0.0
     penalty = _shared_weaknesses(order)
     score = (
-        weights["best_answer"] * _avg(best_answers)
-        + weights["lead"] * _avg(leads)
+        weights["lead"] * _avg(leads)
         + weights["switch"] * _avg(switches)
         + weights["closer"] * _avg(closers)
         + model["timing_weight"] * timing
@@ -416,7 +413,8 @@ def _team_score(order, opponents, mean_of, focus_of, model):
     return score, {
         "timing_ready_fraction": timing,
         "shared_weaknesses": penalty,
-        "best_answer": _avg(best_answers),
+        "role_duel_means": {"lead": _avg(leads), "switch": _avg(switches),
+                            "closer": _avg(closers)},
     }
 
 
@@ -664,6 +662,9 @@ def _write_summary(path: Path, report: dict) -> None:
                 f"   - {member['name']} {member['fast_move']} / {moves} "
                 f"level {member['level']} IVs {member['ivs']} CP {member['cp']}{extra}"
             )
+        lines.append("   Separate 1v1 means (lead / switch / closer): " +
+                     " / ".join(f"{team['detail']['role_duel_means'][role]:.1f}"
+                                for role in ("lead", "switch", "closer")))
         lines.append("")
     title = "Surprise movesets" if not report["usage_counts"] else "Lower-usage and surprise movesets"
     lines.append(f"## {title}")
@@ -744,7 +745,7 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
             "plain_summary": (
                 f"{cup.title} at {cup.cp_cap} CP. Every released Pokémon that passes the "
                 "cup file was given its legal movesets. Only strictly worse movesets were "
-                "removed. Scores are shield duels plus a labeled team model, not a ladder win rate."
+                "removed. Scores combine separate 1v1 means (lead 0.40, switch 0.30, closer 0.30 by default) plus labeled timing/weakness terms. Each duel has its own shields; this is not a shared-resource 3v3 or a ladder win rate."
             ),
             "not_a_ladder_win_rate": True,
             "ivs": "Best stat product at or under the CP cap, from the CP formula. Not a claim about owned IVs.",
