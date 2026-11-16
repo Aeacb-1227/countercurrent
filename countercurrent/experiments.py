@@ -41,7 +41,13 @@ from research_engine.scenario_policy_battery import Policy
 from research_engine.shield_tree import ShieldTreeConfig
 
 
+DEFAULT_STYLE_WEIGHTS = {'experienced': .70, 'bait_heavy': .15, 'nuke_heavy': .15}
+DEFAULT_SHIELD_ERRORS = {'own': .05, 'experienced': .05, 'bait_heavy': .15, 'nuke_heavy': .10}
+
 POLICIES = {
+    "experienced": Policy("outcome_tree", "strong_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "bait_heavy": Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a"),
+    "nuke_heavy": Policy("outcome_tree", "nuke_bank", "throw_ready", "stay", False, "a"),
     "shield_tree_bank": Policy("outcome_tree", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
     "shield_tree_cheap": Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a"),
     "public_counterplay": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, "a", "revealed_matchup"),
@@ -734,7 +740,7 @@ def policy_names(value):
 def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 execution_profile=None, execution_seed=0, charge_allowlists=None,
                 charge_phases=None, ruleset=None, elapsed_clock_model=None, animation_timing_model=None,
-                shield_tree=None):
+                shield_tree=None, shield_error_rates=None):
     from dataclasses import replace
     if charge_allowlists is not None and charge_phases is not None:
         raise ValueError('charge allowlists and shield-phase commitments cannot be combined')
@@ -755,13 +761,18 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 options = public_combat_options(catalog, species_id, cpms, effective_rules)
                 if options is not None:
                     combat_knowledge[species_id] = options
+        tree_config = ShieldTreeConfig(**(shield_tree or {"max_depth": 1}))
+        rates = {**DEFAULT_SHIELD_ERRORS, **(shield_error_rates or {})}
+        tree_config = replace(tree_config, shield_error_rate_a=rates['own'],
+                              shield_error_rate_b=rates.get(pb, 0),
+                              thrower_model_b=pb if pb in DEFAULT_STYLE_WEIGHTS else None)
         trace = run_battle(a, b, replace(POLICIES[pa], cmp_tie=tie), POLICIES[pb],
                            chance_seed=seed, max_turns=cap, execution_a=execution_profile,
                            execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
                            charge_phases_a=charge_phases, public_moves=knowledge,
                            public_combat=combat_knowledge, fresh_battle=True,
                            elapsed_clock_model=elapsed_clock_model, animation_timing_model=animation_timing_model,
-                           shield_tree_config=ShieldTreeConfig(**(shield_tree or {"max_depth": 1})))
+                           shield_tree_config=tree_config)
     except SpecialMechanicRequired as exc:
         return {"status": "unsupported", "reason": str(exc), "utility": None,
                 "events": [], "eligible_for_strategic_ranking": False}
@@ -779,6 +790,34 @@ def _bounds(cells):
     total = sum(c["weight"] for c in cells)
     return [sum(c["weight"] * (c["result"]["utility"] if c["result"]["utility"] is not None else edge)
                 for c in cells) / total for edge in (0, 1)]
+
+
+def opponent_weights(names, raw=None):
+    """Strictly positive sensitivity weights, normalized over the declared set."""
+    raw = ({name: DEFAULT_STYLE_WEIGHTS.get(name, 1) for name in names} if raw is None else raw)
+    if type(raw) is not dict or set(raw) != set(names):
+        raise ValueError('opponent_policy_weights must name every declared opponent policy exactly')
+    if any(type(w) not in (int, float) or not isfinite(w) or w <= 0 for w in raw.values()):
+        raise ValueError('opponent_policy_weights must be positive finite numbers')
+    total = sum(raw.values())
+    if not isfinite(total):
+        raise ValueError('opponent_policy_weights total must be finite')
+    return {name: raw[name] / total for name in names}
+
+
+def shield_errors(raw=None):
+    raw = {} if raw is None else raw
+    obj(raw, {'own', *POLICIES})
+    if any(type(w) not in (int, float) or not isfinite(w) or not 0 <= w <= 1 for w in raw.values()):
+        raise ValueError('shield_error_rates must be finite fractions')
+    return {**DEFAULT_SHIELD_ERRORS, **raw}
+
+
+def win_bounds(cells):
+    total = sum(c['weight'] for c in cells)
+    lower = sum(c['weight'] for c in cells if c['result'].get('winner') == 'a') / total
+    unknown = sum(c['weight'] for c in cells if c['result']['utility'] is None) / total
+    return [lower, lower + unknown]
 
 
 def parse_shield_tree(raw=None):
@@ -822,7 +861,7 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     request = deepcopy(request)
     obj(request, {"mode", "format_id", "cp_cap", "team", "alternatives", "anchors", "locked_slots",
                   "candidate_species", "candidate_builds", "max_candidates", "search_seed", "scenarios", "own_policies",
-                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model", "animation_timing_model", "shield_tree", "workers"},
+                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model", "animation_timing_model", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates"},
         {"mode", "format_id", "scenarios"})
     shield_tree = parse_shield_tree(request.get("shield_tree"))
     ruleset = ruleset_preflight(request, catalog=catalog)
@@ -856,6 +895,8 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     require_released(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset["eligibility_mode"], context="Opponent scenarios")
     own_policies = policy_names(request.get("own_policies", ["protect_cheap", "bank_then_throw"]))
     opponent_policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
+    weights = opponent_weights(opponent_policies, request.get('opponent_policy_weights'))
+    errors = shield_errors(request.get('shield_error_rates'))
     seeds = request.get("seeds", [0, 1])
     if (type(seeds) is not list or not 1 <= len(seeds) <= 20 or
             any(type(s) is not int for s in seeds) or len(set(seeds)) != len(seeds)):
@@ -889,7 +930,7 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
             described = describe_commitment(mask, full_mask)
             key_data = {"dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
                         "pa": pa, "pb": pb, "seed": seed, "tie": tie, "cap": cap,
-                        "shield_tree": shield_tree,
+                        "shield_tree": shield_tree, "opponent_policy_weights": weights, "shield_error_rates": errors,
                         'ruleset_id': ruleset['ruleset_id'],
                         **({'elapsed_clock_model': asdict(elapsed_clock_model)}
                            if elapsed_clock_model is not None else {}),
@@ -903,9 +944,9 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                 tasks.append(((team, opponent, pa, pb, seed, tie, cap),
                               dict(ruleset=ruleset, elapsed_clock_model=elapsed_clock_model,
                                    animation_timing_model=animation_timing_model,
-                                   shield_tree=shield_tree, **described["kwargs"])))
+                                   shield_tree=shield_tree, shield_error_rates=errors, **described["kwargs"])))
             cells.append({"scenario_id": sid, "own_policy": pa, "opponent_policy": pb,
-                          "seed": seed, "cmp_tie": tie, "weight": weight / scenario_total / cells_per_scenario,
+                          "seed": seed, "cmp_tie": tie, "weight": weight / scenario_total / cells_per_scenario * len(opponent_policies) * weights[pb],
                           "result": result, **(described["label"] if record_labels else {})})
         evaluated = (executor.map(_battle_worker, tasks) if executor is not None else
                      (battle_cell(catalog, *args, cpms, **kwargs) for args, kwargs in tasks))
@@ -943,7 +984,7 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                 width = sum(len(set(slot["shielded"]) | set(slot["open"])) for slot in row["charge_phases"])
             else:
                 width = sum(map(len, row["charge_allowlists"]))
-            return (row["worst_opponent_policy_lower_bound"], row["battery_utility_bounds"][0],
+            return (row["battery_utility_bounds"][0], row["battery_utility_bounds"][1],
                     0 if contingent else 1, width, row["policy"], row["strategy_id"])
         selected = max(strategy_rows, key=strategy_objective)
         policies, fixed_policies = {}, {}
@@ -972,6 +1013,9 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                      "best_tested_policy": best, "policy_results": policies,
                      "cells": cells,
                      "battery_utility_bounds": bounds,
+                     "weighted_win_rate_bounds": win_bounds(best_cells),
+                     "per_style_win_rate_bounds": {pb: win_bounds([c for c in best_cells if c['opponent_policy'] == pb])
+                                                   for pb in opponent_policies},
                      "robust_tested_policy_lower_bound": policies[best]["worst_opponent_policy_lower_bound"],
                      "resolved_cells": sum(c["result"]["status"] == "resolved" for c in cells),
                      "total_cells": len(cells),
@@ -1025,8 +1069,7 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         original_id = rows[0]["team_id"]
     else:
         original_id = None
-    rows.sort(key=lambda r: (-r["robust_tested_policy_lower_bound"],
-                            -r["battery_utility_bounds"][0], r["team_id"]))
+    rows.sort(key=lambda r: (-r["battery_utility_bounds"][0], -r["battery_utility_bounds"][1], r["team_id"]))
     if dependencies(catalog) != deps:
         raise ValueError("Dependencies changed during the experiment; refusing a mixed-version report")
     return {
@@ -1035,6 +1078,8 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         "dependencies": deps, "request": request, "coverage": coverage,
         "original_team_id": original_id, "results": rows,
         "battery_cells": done, "workers": workers, "shield_tree": shield_tree, "cache": {"hits": cache.hits, "misses": cache.misses} if cache else None,
+        "opponent_policy_weights": weights, "shield_error_rates": errors,
+        "selection_objective": "weighted_battery_utility_bounds_then_deterministic_ties",
         "charge_strategy_mode": charge_mode,
         "contingent_strategy_space_exhausted": False,
         "scenario_weight_basis": "caller_declared_sensitivity_weights_not_GBL_population_probabilities",

@@ -8,6 +8,7 @@ second battle resolver or global transposition table is maintained here.
 from collections import Counter
 from dataclasses import asdict, dataclass, replace
 from math import isfinite
+from hashlib import sha256
 
 if __package__:
     from .battle_state_core import ordinary_damage, effect_probability, _effect_vectors
@@ -22,6 +23,10 @@ class ShieldTreeConfig:
     max_depth: int = 4
     thrower_model: str = 'experienced'
     epsilon: float = 0.0
+    thrower_model_a: str | None = None
+    thrower_model_b: str | None = None
+    shield_error_rate_a: float = 0.0
+    shield_error_rate_b: float = 0.0
     memo: bool = True
     memo_limit: int = 4096
     # Optional heuristic, disabled by default: save shields below this HP share.
@@ -33,7 +38,10 @@ class ShieldTreeConfig:
             raise ValueError('max_depth must be an integer in 0..4')
         if self.thrower_model not in {'experienced', 'bait_heavy', 'nuke_heavy'}:
             raise ValueError('unknown thrower_model')
-        for name in ('epsilon', 'low_hp_prune_fraction'):
+        for name in ('thrower_model_a', 'thrower_model_b'):
+            if getattr(self, name) not in {None, 'experienced', 'bait_heavy', 'nuke_heavy'}:
+                raise ValueError('unknown side thrower model')
+        for name in ('epsilon', 'low_hp_prune_fraction', 'shield_error_rate_a', 'shield_error_rate_b'):
             value = getattr(self, name)
             if type(value) not in (int, float) or not isfinite(value) or not 0 <= value <= 1:
                 raise ValueError(name + ' must be a finite fraction in 0..1')
@@ -154,8 +162,8 @@ class ShieldTree:
     The prefix pins RNG/public-history/delayed-input state. This trades hit rate
     for correctness when two superficially equal states have different history.
     """
-    def __init__(self, replay, config):
-        self.replay, self.config = replay, config
+    def __init__(self, replay, config, seed=0):
+        self.replay, self.config, self.seed = replay, config, seed
         self.history = []
         self.actual, self.rollout = Counter(), Counter()
         self.memo = {}
@@ -167,6 +175,22 @@ class ShieldTree:
     def checkpoint(self, state):
         history = self.history if self.replay_history is None else self.replay_history
         self.current_checkpoint = (state, tuple(history))
+
+    def _mistake(self, choice, defender, label, turn, index, counts):
+        """Seeded wrong shield/call, independent of hidden queued move and RNG.
+
+        Counterfactuals share the draw at the same prompt index. HP1 and no
+        shields remain physical closed cases. Failed catches become a call.
+        """
+        rate = getattr(self.config, 'shield_error_rate_' + label)
+        if not rate or not defender.shields or defender.current.combatant.hp <= 1:
+            return choice
+        key = repr((self.seed, label, turn, index, 'shield_error')).encode()
+        draw = int.from_bytes(sha256(key).digest()[:8], 'big') / 2**64
+        if draw >= rate:
+            return choice
+        counts['shield_errors'] += 1
+        return (not choice[0], None) if choice[1] is None else (False, None)
 
     def _fallback(self, defender, view, counts):
         counts['cap_fallback'] += 1
@@ -195,6 +219,9 @@ class ShieldTree:
             self.memo.clear()
             prompt = _Prompt(actor, defender, label, view, self.history, turn, catches, self.current_checkpoint)
             (shield, catch), _ = self.solve(prompt, 0)
+        if result is not None or self.config.max_depth == 0:
+            shield, catch = self._mistake((shield, catch), defender, label, turn,
+                                          len(self.history), self.actual)
         # Only AFTER solving do we retain the real hidden move to reproduce past
         # observations. It is never used in evaluating the current commitment.
         self.replay_history = None
@@ -220,8 +247,10 @@ class ShieldTree:
                 shield = self._fallback(defender, view, self.rollout)
             else:
                 raise _Prompt(actor, defender, label, view, history, turn, catches, self.current_checkpoint)
-            history.append((incoming, shield, None))
-            return incoming, shield, None
+            shield, catch = self._mistake((shield, None), defender, label, turn,
+                                          len(history), self.rollout)
+            history.append((incoming, shield, catch))
+            return incoming, shield, catch
 
         self.rollout['replays'] += 1
         try:
@@ -255,7 +284,9 @@ class ShieldTree:
                 (weight, (self.evaluate(prompt.prefix + ((move, shield, catch),), depth + 1, prompt.checkpoint)
                           if prompt.checkpoint is not None else
                           self.evaluate(prompt.prefix + ((move, shield, catch),), depth + 1)))
-                for move, weight in throw_weights(prompt.actor, prompt.defender, self.config)])
+                for move, weight in throw_weights(prompt.actor, prompt.defender, replace(
+                    self.config, thrower_model=(self.config.thrower_model_b if prompt.label == 'a'
+                                               else self.config.thrower_model_a) or self.config.thrower_model))])
         # Terminal-identical expected metrics need no duplicate candidate in
         # selection. This is post-evaluation pruning, not unproved dominance.
         unique = {}
@@ -269,6 +300,14 @@ class ShieldTree:
             return ((value[0], value[1], value[2]) if prompt.label == 'a' else
                     (-value[0], -value[1], value[3]))
         best = max(choices, key=lambda choice: perspective(values[choice]))
+        best = self._mistake(best, prompt.defender, prompt.label, prompt.turn,
+                             len(prompt.prefix), self.actual if depth == 0 else self.rollout)
+        # An error may shield a closed-form chip; evaluate that explicit wrong
+        # commitment as well, rather than assigning it the correct choice value.
+        if best not in values:
+            values[best] = _average([(weight, self.evaluate(
+                prompt.prefix + ((move, *best),), depth + 1, prompt.checkpoint))
+                for move, weight in throw_weights(prompt.actor, prompt.defender, self.config)])
         others = [v for s, v in values.items() if s != best]
         value = (_average([(1 - self.config.epsilon, values[best]),
                            (self.config.epsilon, _average([(1 / len(others), v) for v in others]))]) if others else values[best])
@@ -288,5 +327,6 @@ class ShieldTree:
                                 'queued_throw_hidden_weighted_affordable_equipment',
                                 'deterministic_native_policy_continuations',
                                 'epsilon_blends_values_actual_choice_is_deterministic',
+                                'seeded_shield_errors_uncalibrated_both_sides',
                                 'catch_only_native_precharge_ready_fast_idle_stay_policy_boundary',
                                 'catch_conditional_on_throw_boundary_oracle_timing_approximation']}

@@ -343,6 +343,9 @@ def _charged_choice(side: SideState, policy: Policy,
         return decision.move if decision.action == "charge" else None
     if not ready:
         return None
+    if policy.charge == 'nuke_bank':
+        target = max(charged, key=lambda m: (m.energy_cost, m.move_id))
+        return target if target.energy_cost <= side.current.combatant.energy else None
     fast_gain = _fast(side).energy_gain
     if policy.farm == "overfarm_one" and side.current.combatant.energy + fast_gain <= 100:
         # Use the currently active form's Fast Attack, not the original slot.
@@ -360,6 +363,19 @@ def _charged_choice(side: SideState, policy: Policy,
         if view is None:
             raise ValueError('catch guard requires an observable policy view')
         return choose_catch_guard(view, already_delayed=catch_delayed)
+    if policy.charge == 'strong_pressure':
+        if view is None:
+            raise ValueError('strong-pressure charge requires a public typing view')
+        if __package__:
+            from .observable_policy import typed_power
+        else:
+            from observable_policy import typed_power
+        if not view.opponent_shields or view.opponent_types is None:
+            return choose_banked_charge(view)
+        member = view.own[view.active]
+        target = max(charged, key=lambda m: (typed_power(member, m, view.opponent_types),
+                                              -m.energy_cost, m.move_id))
+        return target if target.energy_cost <= member.energy else None
     if policy.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure"}:
         if view is None:
             raise ValueError("typed-pressure charge requires an observable policy view")
@@ -461,7 +477,7 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
     if policy.switch == "catch" and _charged_choice(
             other, other_policy,
             _policy_view(other, side, charge_allowlists=other_charge_allowlists)
-            if other_policy.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} else None,
+            if other_policy.charge in {"strong_pressure", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} else None,
             other_charge_allowlists[other.active] if other_charge_allowlists is not None else None) is not None:
         return options[0]
     if policy.switch == "sacrifice" and side.shields == 0:
@@ -728,7 +744,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                            elapsed_clock_model=elapsed_clock_model, animation_timing_model=animation_timing_model)
         tree = ShieldTree(lambda hook, state=None: run_battle(
             a, b, policy_a, policy_b, **replay_args, _shield_tree_hook=hook,
-            _resume_state=state, _checkpoint=tree.checkpoint if _shield_tree_resume else None), config)
+            _resume_state=state, _checkpoint=tree.checkpoint if _shield_tree_resume else None), config, chance_seed or 0)
         # Observers run only on the real battle, never on hypothetical replays.
         record = run_battle(a, b, policy_a, policy_b, **replay_args,
                             state_observer=state_observer, phase_observer=phase_observer,
@@ -984,8 +1000,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         phase("ready")
         if state_observer is not None:
             state_observer(a, b, turns)
-        va = view_a() if policy_a.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} or policy_a.switch in {"revealed_matchup", "counterplay"} else None
-        vb = view_b() if policy_b.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} or policy_b.switch in {"revealed_matchup", "counterplay"} else None
+        va = view_a() if policy_a.charge in {"strong_pressure", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} or policy_a.switch in {"revealed_matchup", "counterplay"} else None
+        vb = view_b() if policy_b.charge in {"strong_pressure", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} or policy_b.switch in {"revealed_matchup", "counterplay"} else None
         key_a = (a.active, va.public_opponent.active_entry) if policy_a.charge in {'catch_guard', 'public_endgame', 'survival'} else None
         key_b = (b.active, vb.public_opponent.active_entry) if policy_b.charge in {'catch_guard', 'public_endgame', 'survival'} else None
         decisions_a, decisions_b = [], []

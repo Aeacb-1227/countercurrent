@@ -258,3 +258,40 @@ selects a positive worker count (request wins); default `os.cpu_count()`.
 `workers: 1` uses the serial path. Tree configuration is included in cell keys.
 Depth 1 targets practical discovery; full search runtime remains a measurement
 gate, not a guaranteed SLA. No exhaustive or broad search was used here.
+
+## Phase B: opponent styles and imperfect shielding
+
+`experienced`, `bait_heavy`, and `nuke_heavy` are selectable full-team policies.
+All use outcome-tree shielding. Experienced banks for the strongest public-typed
+power while shields remain, then uses coverage banking; this values a damaging
+shield-strip even if called. It is a deterministic heuristic, not a proof of a
+profitable throw. Bait-heavy throws the cheapest ready attack; nuke-heavy banks
+for the highest-cost equipped attack. The tree's hidden-button distribution is
+respectively experienced/bait-heavy/nuke-heavy for that opponent side, with
+nonzero mass on every affordable equipped attack. Charge heuristics and the
+lookahead distribution are explicitly different assumptions.
+
+`opponent_policy_weights` must name exactly the declared opponent policies,
+with strictly positive finite numeric weights; these are normalized. Omit a
+policy to exclude it. Without explicit weights, named styles use 0.70/0.15/0.15;
+legacy policy names use equal weights. The default policy lists change in
+Phase D. Weighted battery utility (win 1, draw 0.5, loss 0; unresolved 0..1) is
+the selection headline throughout candidate, strategy and continuation sorting.
+Maximin remains diagnostic. Reports also give literal weighted win-rate bounds
+(draws count zero wins), per-style win-rate bounds, and all negative outcomes.
+These are synthetic tested-battery scores, not ladder win probabilities.
+
+`shield_error_rates` accepts `own` and opponent policy names as fraction keys.
+Defaults: own 0.05, experienced 0.05, bait-heavy 0.15, nuke-heavy 0.10;
+other opponent policies 0. Each can be set to 0. Rates are hypothetical,
+uncalibrated sensitivity inputs. Both actual decisions and future continuations
+use a reproducible draw keyed by chance seed, side, turn and prompt index,
+independent of the hidden incoming button. An error flips shield/call; an
+erroneous catch becomes a call. HP1/no-shield physical gates remain fixed.
+Errors can spend on pure chip. This is actual sampled imperfect play, separate
+from `epsilon` (which still blends continuation values). Configuration, weights
+and rates enter the battle-cell cache key and reports.
+
+Matched sample-0 timing with the catch correction on BOTH paths, depths 1–4,
+turn-0 replay versus resume (seconds): 0.7571→0.4236, 1.6527→0.6739,
+4.1973→1.7286, 10.1071→3.4129. The depth-4 speedup is 2.96×.
