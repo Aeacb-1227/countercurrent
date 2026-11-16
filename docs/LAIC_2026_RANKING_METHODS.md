@@ -9,12 +9,25 @@ The code is `countercurrent/laic_field.py`. The constants are
 
 ## Field score
 
-Each team is scored against every other team in the field with the same team
-weights the exhaustive search uses (best answer, lead, switch, closer). The
-duels use 0, 1, and 2 shields on both sides and the current shield rule:
-faint or a large share of remaining HP is shielded, a small hit is called.
-The field score is the average of those team scores. Higher Attack wins
-Charged Attack priority. An exact tie is the labeled random draw.
+Each team is scored against every other team in the field with the exhaustive
+search's separate lead, switch, and closer 1v1 means. Their default weights are
+0.40 / 0.30 / 0.30, plus the disclosed timing and shared-weakness terms in the
+cup model. Reports retain the three means for each opponent team and their
+field averages, and print the field averages in each rendered team block.
+Shields reset for each duel, with 0, 1, and 2 shields on both sides.
+
+The public-threat shield rule considers the full source move pool and the
+scenario's known energy. With a shield available, a source-possible affordable
+hit is shielded only if its damage bound exceeds 1 and can KO the current HP.
+Otherwise the throw is called. Unknown move options are labeled and
+conservatively shielded. The private queued move is not read; the scenario's
+energy is a model input, not an estimate from recordings or a human probability.
+
+The field score averages those opponent-team scores. Higher Attack wins
+Charged Attack priority. Niantic resolves exact Attack ties randomly; the duel
+evaluates both equally likely orders at every tie and reports expected values
+and both outcomes. These scores combine independent 1v1s; shields are not shared
+across the three members.
 
 Meta teams from a real published source stay in the field. They are useful.
 The search side of the field is the top distinct teams plus the search's

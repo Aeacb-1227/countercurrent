@@ -15,7 +15,8 @@ from .catalog import Catalog, best_legal_level, load_reference_cpm
 from .cup_config import load_cup
 from .exhaustive_search import _lookup_tables, _team_score
 from .laic_field import (
-    SCENARIOS, _as_keyed, build_member, load_search_teams, load_web_teams,
+    SCENARIOS, _as_keyed, _mean_role_duels, _role_duel_means_line,
+    build_member, load_search_teams, load_web_teams,
     ranking_score, synergy_report, team_comeback,
 )
 from .shield_duel import duel
@@ -115,16 +116,21 @@ def score_variant(members, field, model, tallied=None, policy: str = "greedy") -
                 keyed_opponents.append(keyed)
     mean_of, focus_of = _lookup_tables(members, keyed_opponents, tallied["table"], SCENARIOS)
     total = 0.0
+    per_opponent = []
     for other in field:
         foes = tuple(_as_keyed(member) for member in other["members"])
-        score, _detail = _team_score(members, foes, mean_of, focus_of, model)
+        score, detail = _team_score(members, foes, mean_of, focus_of, model)
         total += score
+        per_opponent.append({"id": other["id"], "score": score,
+                             "role_duel_means": detail["role_duel_means"]})
     field_score = total / len(field)
     closers = [other["members"][2] for other in field if len(other["members"]) >= 3]
     comeback = team_comeback(members, closers, policy=policy)
     coverage = synergy_report(members)
     return {
         "field_score": field_score,
+        "role_duel_means": _mean_role_duels(per_opponent),
+        "against": per_opponent,
         "synergy": coverage["synergy"],
         "comeback_worst_share": comeback["worst_member_share"],
         "comeback_members": comeback["members"],
@@ -227,6 +233,7 @@ def render_report(catalog, spreads, rows, partner_lines) -> str:
             f"Field score {row['field_score']:.1f}. Synergy {row['synergy']:.2f}. "
             f"Worst closer damage share {row['comeback_worst_share']:.2f}.{gap}"
         )
+        lines.append(_role_duel_means_line(row))
         shields = worst.get("worst_shields")
         shield_word = "shield" if shields == 1 else "shields"
         lines.append(

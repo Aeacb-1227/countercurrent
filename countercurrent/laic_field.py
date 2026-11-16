@@ -274,6 +274,22 @@ def _as_keyed(member: Loadout) -> Loadout:
     return replace(member, species_id=member.loadout_id)
 
 
+def _mean_role_duels(opponents):
+    """Average the same opponent-team contributions as the field score."""
+    if not opponents:
+        return None
+    return {role: sum(row['role_duel_means'][role] for row in opponents) / len(opponents)
+            for role in ('lead', 'switch', 'closer')}
+
+
+def _role_duel_means_line(row):
+    means = row.get('role_duel_means')
+    prefix = 'Separate 1v1 means (lead / switch / closer): '
+    if means is None:
+        return prefix + 'unavailable in this input.'
+    return prefix + ' / '.join(f'{means[role]:.1f}' for role in ('lead', 'switch', 'closer')) + '.'
+
+
 def score_field(teams, model, scenarios=SCENARIOS, policy: str = "greedy") -> list[dict]:
     table, _members = _duel_table(teams, scenarios, policy=policy)
     # Team scoring looks opponents up by species_id. The loadout id is unique
@@ -291,9 +307,10 @@ def score_field(teams, model, scenarios=SCENARIOS, policy: str = "greedy") -> li
         groups = [other for other in teams if other["id"] != team["id"]]
         for other in groups:
             foes = tuple(_as_keyed(member) for member in other["members"])
-            score, _detail = _team_score(team["members"], foes, mean_of, focus_of, model)
+            score, detail = _team_score(team["members"], foes, mean_of, focus_of, model)
             total += score
-            per_opponent.append({"id": other["id"], "origin": other["origin"], "score": score})
+            per_opponent.append({"id": other["id"], "origin": other["origin"], "score": score,
+                                 "role_duel_means": detail["role_duel_means"]})
         field_score = total / len(groups) if groups else 0.0
         closers = [
             other["members"][2]
@@ -310,6 +327,7 @@ def score_field(teams, model, scenarios=SCENARIOS, policy: str = "greedy") -> li
             "search_score": team.get("search_score"),
             "source_rank": team.get("source_rank"),
             "field_score": field_score,
+            "role_duel_means": _mean_role_duels(per_opponent),
             "synergy": coverage["synergy"],
             "answer_rate": coverage["answer_rate"],
             "shared_weakness_types": coverage["shared_weakness_types"],
@@ -544,6 +562,7 @@ def _team_blocks(rows: list[dict], ranked: list[dict], names: dict) -> list[str]
             f"Field score {row['field_score']:.1f}. Synergy {row['synergy']:.2f}. "
             f"Worst closer damage share {row['comeback_worst_share']:.2f}.{search_text}{gap}"
         )
+        lines.append(_role_duel_means_line(row))
         lines.append(_worst_line(row, names))
         lines.append(f"Beats these published teams on the team model: {web}.")
         if missed:
