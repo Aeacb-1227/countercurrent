@@ -51,7 +51,7 @@ class SavedSearchTests(unittest.TestCase):
                                  "scenario_count": 1, "scenario_seed": 7})
         self.assertTrue(result["opponent_generation"]["observed_human_data"])
         self.assertTrue(all(any(m["species_id"] == "quagsire" for m in r["team"]) for r in result["results"]))
-        self.assertIn("not observed live meta", summarize(self.catalog, result))
+        self.assertIn("pinned verified observations", summarize(self.catalog, result))
 
     def test_explicit_battery_cannot_silently_ignore_automatic_settings(self):
         with self.assertRaisesRegex(ValueError, "cannot accompany"):

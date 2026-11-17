@@ -126,7 +126,7 @@ class LocalAppTests(unittest.TestCase):
         result = self.api("/api/experiment", {"mode": "review", "format_id": "great-hypothesis",
                           "team": TEAM, "alternatives": [], "max_candidates": 1,
                           "scenarios": [{"id": "mirror", "team": TEAM, "basis": "hypothesis"}],
-                          "own_policies": ["shield_tree_cheap"], "opponent_policies": ["shield_tree_cheap"], "seeds": [0]})
+                          "own_policies": ["shield_tree_cheap"], "opponent_policies": ["shield_tree_cheap"], "seeds": [0], "shield_error_rates": {"own": 0}})
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
             job = self.api("/api/jobs/" + result["job_id"])

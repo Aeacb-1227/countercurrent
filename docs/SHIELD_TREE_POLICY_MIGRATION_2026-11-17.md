@@ -35,7 +35,7 @@ hypothesis, never a compatibility alias or a promise of historical results.
 Experienced, bait-heavy and nuke-heavy styles remain. Historical docs/results
 with removed IDs are historical only; supplied saved requests must be migrated
 explicitly and rerun. All current examples and workflow callers use current IDs.
-`EXPERIMENT_CELL_VERSION=2` enters experiment and paired-execution keys, and
+`EXPERIMENT_CELL_VERSION=3` enters experiment and paired-execution keys, and
 all source modules/data pins enter the dependency fingerprint. Old entries
 miss; nothing is deleted or silently regraded.
 
@@ -75,3 +75,17 @@ charge heuristics, pairwise `duel` and `fight_three` continuation, and consumers
 in `exhaustive_search` and `laic_*` reports. These paths do not use the native
 3v3 outcome tree. Their behavior and `exhaustive_search.CACHE_VERSION` remain
 unchanged. Do not present their historical results as new tree results.
+
+The final experiment/execution cell version is **3**. Native lookahead now
+projects the current static/shield-phase move-use commitment into possible
+throws, without changing the actual equipped team/checkpoint. With nonzero
+wrong-button sensitivity it retains every affordable physical button. A red
+regression saw `CHIP, NUKE` despite a NUKE-only commitment; green sees only
+NUKE. The wrong-button negative control still sees both. Existing physical
+single-move equivalence assertions remain intact and pass.
+
+The asynchronous mirror fixture now explicitly sets own shield errors to zero;
+its non-style opponent already has zero errors. This restores its intended
+symmetrical experiment without changing the production 5% own-error default
+or weakening the 0.5 mirror assertion. The guided summary assertion now checks
+verified historical observations instead of a synthetic-opponent label.

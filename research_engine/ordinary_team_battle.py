@@ -649,6 +649,18 @@ def _form_changes(before: SideState, after: SideState) -> int:
                for left, right in zip(before.members, after.members))
 
 
+def _tree_thrower(side, allowlists, inputs):
+    """Project a frozen move-use commitment into hypothetical throw choices.
+
+    Equipment stays on the real side/checkpoint. With wrong-button sensitivity,
+    every affordable physical button remains possible, including ignored moves.
+    """
+    if allowlists is None or inputs is not None and inputs.profile.wrong_charge_probability > 0:
+        return side
+    charged = tuple(m for m in side.current.charged if m.move_id in allowlists[side.active])
+    return side.replace_member(replace(side.current, charged=charged))
+
+
 def _phase_allowlists(commitment, opponent: SideState):
     state = opponent.current.special_state
     disguise = (isinstance(state, MimikyuState) and not state.busted
@@ -1039,7 +1051,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 defender.switch_ready and catches):
             label = "b" if first == "a" else "a"
             incoming, forced_shield, target = _shield_tree_hook(
-                actor, defender, incoming, label, turns,
+                _tree_thrower(actor, lists_a() if first == "a" else lists_b(), ea if first == "a" else eb),
+                defender, incoming, label, turns,
                 view_b() if first == "a" else view_a(), catches)
             planned_tree[first] = forced_shield
             if first == "a":
@@ -1137,7 +1150,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                         if _shield_tree_hook is None:
                             raise ValueError("outcome_tree requires the battle replay driver")
                         ca, forced_shield, _ = _shield_tree_hook(
-                            a, b, ca, "b", turns, view_b())
+                            _tree_thrower(a, lists_a(), ea), b, ca, "b", turns, view_b())
                     revealed = _current_charge_move(a, ca)
                     a, b, event = _charge(a, b, ca, policy_a, policy_b, rng,
                                           execution_defender=eb, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)),
@@ -1158,7 +1171,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                         if _shield_tree_hook is None:
                             raise ValueError("outcome_tree requires the battle replay driver")
                         cb, forced_shield, _ = _shield_tree_hook(
-                            b, a, cb, "a", turns, view_a())
+                            _tree_thrower(b, lists_b(), eb), a, cb, "a", turns, view_a())
                     revealed = _current_charge_move(b, cb)
                     b, a, event = _charge(b, a, cb, policy_b, policy_a, rng,
                                           execution_defender=ea, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)),
