@@ -12,7 +12,8 @@ from countercurrent.charge_strategy import compare_charge_strategies
 from countercurrent.execution_sensitivity import evaluate_execution
 from countercurrent.experiment_cache import (ExperimentCache, cached_battle_result, dependencies,
                                            digest, validate_battle_result)
-from countercurrent.experiments import battle_cell, experiment_request, parse_team, team_json
+from countercurrent.experiments import (battle_cell, experiment_request, opponent_weights, parse_shield_tree,
+                                        parse_team, shield_errors, team_json)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -23,9 +24,14 @@ def request():
     return r
 
 
-def key(catalog, own, opponent, *, pa='protect_cheap', pb='protect_cheap', allowlists=None):
+def key(catalog, own, opponent, *, pa='protect_cheap', pb='protect_cheap', allowlists=None, experiment=False):
     raw = {'dependencies': dependencies(catalog), 'own': team_json(own), 'opponent': team_json(opponent),
            'pa': pa, 'pb': pb, 'seed': 0, 'tie': 'a', 'cap': 900, 'ruleset_id': 'ordinary_great_1500_v1'}
+    if experiment:
+        # experiment_request cell identity also includes the shield-tree
+        # configuration, opponent style weights and shield error rates.
+        raw.update(shield_tree=parse_shield_tree(None), opponent_policy_weights=opponent_weights([pb]),
+                   shield_error_rates=shield_errors(None))
     if allowlists is not None:
         raw['charge_allowlists'] = allowlists
     return digest(raw)
@@ -42,7 +48,7 @@ class BattleResultIntegrityTests(unittest.TestCase):
     def test_matching_checksum_cannot_turn_invalid_utility_into_a_ranked_win(self):
         with tempfile.TemporaryDirectory() as directory, ExperimentCache(Path(directory) / 'cache.sqlite3') as cache:
             bad = deepcopy(self.valid); bad['utility'] = 9
-            identity = key(self.catalog, self.own, self.opponent); cache.put(identity, bad)
+            identity = key(self.catalog, self.own, self.opponent, experiment=True); cache.put(identity, bad)
             before = cache.connection.execute('SELECT payload,sha256 FROM experiments WHERE key=?', (identity,)).fetchone()
             self.assertEqual(hashlib.sha256(before[0].encode()).hexdigest(), before[1])
             with self.assertRaisesRegex(ValueError, 'cached battle result'):
