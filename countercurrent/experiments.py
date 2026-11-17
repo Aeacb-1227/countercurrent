@@ -33,6 +33,7 @@ from .strategy_space import (battle_charge_moves, charge_masks, describe_commitm
 from .special_adapters import SUPPORTED_ENTRY_FORMS, form_configuration, special_state
 from .team_characteristics import describe_team
 from .public_knowledge import public_move_options, public_combat_options
+from .opponent_moveset_pool import expand_scenarios
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
 from research_engine.elapsed_clock import ElapsedClockModel, AnimationTimingModel, animation_timing_report
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
@@ -861,7 +862,7 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     request = deepcopy(request)
     obj(request, {"mode", "format_id", "cp_cap", "team", "alternatives", "anchors", "locked_slots",
                   "candidate_species", "candidate_builds", "max_candidates", "search_seed", "scenarios", "own_policies",
-                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model", "animation_timing_model", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates"},
+                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model", "animation_timing_model", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates", "opponent_moveset_pool"},
         {"mode", "format_id", "scenarios"})
     shield_tree = parse_shield_tree(request.get("shield_tree"))
     ruleset = ruleset_preflight(request, catalog=catalog)
@@ -893,6 +894,9 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     scenarios = parse_scenarios(catalog, request["scenarios"])
     require_format_forms(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset, context='Opponent scenarios')
     require_released(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset["eligibility_mode"], context="Opponent scenarios")
+    scenarios, moveset_pool = expand_scenarios(catalog, scenarios, request.get('opponent_moveset_pool'))
+    if moveset_pool['enabled'] and (ruleset['cp_cap'] != 1500 or ruleset['mega_allowed']):
+        raise ValueError('Pinned opponent moveset pool supports ordinary Great League only')
     own_policies = policy_names(request.get("own_policies", ["protect_cheap", "bank_then_throw"]))
     opponent_policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
     weights = opponent_weights(opponent_policies, request.get('opponent_policy_weights'))
@@ -930,7 +934,7 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
             described = describe_commitment(mask, full_mask)
             key_data = {"dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
                         "pa": pa, "pb": pb, "seed": seed, "tie": tie, "cap": cap,
-                        "shield_tree": shield_tree, "opponent_policy_weights": weights, "shield_error_rates": errors,
+                        "shield_tree": shield_tree, "opponent_policy_weights": weights, "shield_error_rates": errors, "opponent_moveset_pool": moveset_pool,
                         'ruleset_id': ruleset['ruleset_id'],
                         **({'elapsed_clock_model': asdict(elapsed_clock_model)}
                            if elapsed_clock_model is not None else {}),
@@ -947,6 +951,8 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                                    shield_tree=shield_tree, shield_error_rates=errors, **described["kwargs"])))
             cells.append({"scenario_id": sid, "own_policy": pa, "opponent_policy": pb,
                           "seed": seed, "cmp_tie": tie, "weight": weight / scenario_total / cells_per_scenario * len(opponent_policies) * weights[pb],
+                          "moveset_variant": moveset_pool["variants"][sid]["kind"],
+                          "original_scenario_id": moveset_pool["variants"][sid]["original_scenario_id"],
                           "result": result, **(described["label"] if record_labels else {})})
         evaluated = (executor.map(_battle_worker, tasks) if executor is not None else
                      (battle_cell(catalog, *args, cpms, **kwargs) for args, kwargs in tasks))
@@ -1014,6 +1020,9 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                      "cells": cells,
                      "battery_utility_bounds": bounds,
                      "weighted_win_rate_bounds": win_bounds(best_cells),
+                     "moveset_pool_win_rate_bounds": {kind: win_bounds([c for c in best_cells if c['moveset_variant'] == kind])
+                                                       for kind in ('meta', 'niche')
+                                                       if any(c['moveset_variant'] == kind for c in best_cells)},
                      "per_style_win_rate_bounds": {pb: win_bounds([c for c in best_cells if c['opponent_policy'] == pb])
                                                    for pb in opponent_policies},
                      "robust_tested_policy_lower_bound": policies[best]["worst_opponent_policy_lower_bound"],
@@ -1079,6 +1088,7 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         "original_team_id": original_id, "results": rows,
         "battery_cells": done, "workers": workers, "shield_tree": shield_tree, "cache": {"hits": cache.hits, "misses": cache.misses} if cache else None,
         "opponent_policy_weights": weights, "shield_error_rates": errors,
+        "opponent_moveset_pool": moveset_pool,
         "selection_objective": "weighted_battery_utility_bounds_then_deterministic_ties",
         "charge_strategy_mode": charge_mode,
         "contingent_strategy_space_exhausted": False,

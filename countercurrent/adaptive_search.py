@@ -104,7 +104,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         raise ValueError("experiment must be an ordinary search or review request")
     obj(request, {"mode", "format_id", "cp_cap", "team", "anchors", "locked_slots",
                   "candidate_species", "max_candidates", "search_seed", "scenarios",
-                  "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates"},
+                  "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates", "opponent_moveset_pool"},
         {"mode", "format_id", "scenarios"})
     ruleset = ruleset_preflight(request, catalog=catalog)
     preflight_own_forms(catalog, request)
@@ -139,7 +139,9 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         raise ValueError("seeds must be 1..20 distinct integers")
     for s in seeds:
         count(s, 0, 2**31 - 1, "chance seed")
-    unit = len(scenarios) * len(own) * len(opposing) * len(seeds) * 2
+    from .opponent_moveset_pool import expand_scenarios
+    expanded, _ = expand_scenarios(catalog, scenarios, request.get("opponent_moveset_pool"))
+    unit = len(expanded) * len(own) * len(opposing) * len(seeds) * 2
     # Cumulative reevaluations hit the cell cache but still count against the
     # workload budget. Never silently shrink the requested scenario/policy set.
     targets = sorted({max(1, (limit * i + rounds - 1) // rounds) for i in range(1, rounds + 1)})

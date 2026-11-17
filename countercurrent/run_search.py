@@ -174,6 +174,8 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
         if 'weighted_win_rate_bounds' in row:
             lines += [f"Weighted win rate bounds (tested battery): {row['weighted_win_rate_bounds']}",
                       f"Per-style win rate bounds: {row['per_style_win_rate_bounds']}"]
+        if row.get('moveset_pool_win_rate_bounds', {}).get('niche') is not None:
+            lines.append(f"Niche moveset robustness (win rate bounds): {row['moveset_pool_win_rate_bounds']['niche']}; meta: {row['moveset_pool_win_rate_bounds']['meta']}")
         if row.get("best_tested_charge_phases"):
             lines.append("Frozen shield-phase move use: " + "; ".join(
                 "shields " + " / ".join(catalog.moves[m].get('name', m) for m in slot["shielded"]) +

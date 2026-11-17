@@ -33,7 +33,9 @@ def dependencies(catalog):
     root = Path(__file__).resolve().parent.parent
     return {"catalog_sha256": digest(catalog.raw),
             "cpm_sha256": hashlib.sha256((root / "data/reference/cpms_pvpoke.json").read_bytes()).hexdigest(),
-            "engine_sha256": engine_fingerprint()}
+            "engine_sha256": engine_fingerprint(),
+            "opponent_rankings_sha256": hashlib.sha256((root / 'data/pvpoke/rankings-great-overall-2026-11-16.json').read_bytes()).hexdigest(),
+            "battle_cell_protocol": 2}
 
 
 def validate_battle_result(value, *, max_turns):

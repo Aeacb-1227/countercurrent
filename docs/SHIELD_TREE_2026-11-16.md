@@ -295,3 +295,39 @@ and rates enter the battle-cell cache key and reports.
 Matched sample-0 timing with the catch correction on BOTH paths, depths 1–4,
 turn-0 replay versus resume (seconds): 0.7571→0.4236, 1.6527→0.6739,
 4.1973→1.7286, 10.1071→3.4129. The depth-4 speedup is 2.96×.
+
+## Phase C: optional opponent moveset pool
+
+`opponent_moveset_pool` accepts `enabled` (default false), `meta_weight`
+(default 0.75, strictly above 0.5 and below 1), `niche_cutoff` (default 0.10,
+above 0 and at most 1), and `max_per_member` (default 1, range 1–10).
+The pinned ordinary Great League overall rankings were downloaded November 16
+from https://pvpoke.com/data/rankings/all/overall/rankings-1500.json into
+`data/pvpoke/rankings-great-overall-2026-11-16.json`; adjacent provenance records
+SHA-256 `d750d8fc08ccb74cb4a6bdee12f6bc97df4cc2d8077a8c8259f9633c66d6fe24`.
+The existing MIT attribution is retained at `third_party/PVPOKE_LICENSE.txt`
+(the checkout has no `third_party/data` directory).
+
+META means the caller's declared exact loadout, regardless of PvPoke's preferred
+moveset. NICHE requires every move's rankings `uses` to be at least the cutoff
+times the highest-use **legal** move in the same species/slot (Fast or Charged).
+Exact form IDs must match; no base/purified substitution is inferred. Candidate
+loadouts retain the declared charged-slot count and exact specimen stats.
+Products of relative uses order alternatives; move IDs break ties. All moves
+are checked against the pinned catalog, including retained battle equipment.
+JUNK here means failing this declared proxy or source legality; it is excluded,
+not proven competitively worthless. Move-use combinations need not themselves
+have been tested together by PvPoke. Simulation uses do not establish observed
+usage, independent acquisition legality, calibrated viability or population
+frequency, and a fresh download does not date the underlying sample.
+
+The original gets 0.75 of its scenario mass. Up to N alternatives per member
+share the remaining 0.25 across the whole scenario, with **one** member changed
+per variant. With no eligible alternative the original keeps all its weight.
+Missing ranking entries are reported and never filled. Expanded IDs, exact
+alternative builds, parent IDs, weights, cutoff and source digest are saved.
+This pin supports ordinary GL only; other enabled formats fail explicitly.
+Both optimizer preflight and actual max_battles validation count the expanded
+battery. Reports include separate meta/niche win-rate bounds. Niche outcomes
+contribute minority weight to the headline, never an implicit maximin filter.
+Pool configuration/variants and the ranking-file dependency enter cache keys.
