@@ -11,14 +11,13 @@
       "max_candidates": 64,
       "search_seed": 0,
       "own_policies": [
-        "protect_cheap",
-        "bank_then_throw",
-        "bank_for_coverage_protect",
-        "catch_guard_protect"
+        "shield_tree_bank",
+        "shield_tree_cheap"
       ],
       "opponent_policies": [
-        "protect_cheap",
-        "preserve_expensive"
+        "experienced",
+        "bait_heavy",
+        "nuke_heavy"
       ],
       "seeds": [
         0,
@@ -207,9 +206,25 @@
           ]
         }
       ],
-      "sampling": "balanced"
+      "sampling": "balanced",
+      "opponent_policy_weights": {
+        "experienced": 0.7,
+        "bait_heavy": 0.15,
+        "nuke_heavy": 0.15
+      },
+      "shield_tree": {
+        "max_depth": 1,
+        "thrower_model": "experienced",
+        "epsilon": 0
+      },
+      "opponent_moveset_pool": {
+        "enabled": true,
+        "meta_weight": 0.75,
+        "niche_cutoff": 0.1,
+        "max_per_member": 1
+      }
     },
-    "rounds": 3,
+    "rounds": 1,
     "beam_width": 6
   }
 }

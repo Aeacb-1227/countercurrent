@@ -264,3 +264,12 @@ test('pending workspace reload blocks edits until its snapshot is installed', as
   assert.equal(h.run('workspaceRevisions.roster'),3);
   assert.equal(h.run('workspaceBusy'),false);
 });
+
+test('shield tree and opponent style policies have readable result labels', () => {
+  const h = harness(() => new Promise(() => {}));
+  for (const id of ['shield_tree_bank', 'shield_tree_cheap', 'experienced', 'bait_heavy', 'nuke_heavy']) {
+    const label = h.run(`policyNames[${JSON.stringify(id)}]`);
+    assert.equal(typeof label, 'string', `missing label for ${id}`);
+    assert.ok(label.length > 4);
+  }
+});

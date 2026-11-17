@@ -14,7 +14,7 @@ from pathlib import Path
 
 from .catalog import Catalog
 from .experiment_cache import ExperimentCache, dependencies, digest
-from .experiments import count, experiment_request, obj, parse_scenarios, parse_team, policy_names, team_json, text_id
+from .experiments import DEFAULT_OWN_POLICIES, DEFAULT_OPPONENT_POLICIES, parse_shield_tree, shield_errors, count, experiment_request, obj, parse_scenarios, parse_team, policy_names, team_json, text_id
 from .rulesets import ruleset_preflight
 from .strategy_space import battle_charge_moves, mask_json, phase_json, validate_allowlists, validate_phases
 
@@ -37,7 +37,7 @@ def freeze_discovery(catalog, discovery):
         identity = digest([b.json() for b in team])
         if identity != row["team_id"] or identity in seen:
             raise ValueError("Duplicate or inconsistent frozen team identity")
-        if row["best_tested_policy"] not in request.get("own_policies", ["protect_cheap", "bank_then_throw"]):
+        if row["best_tested_policy"] not in request.get("own_policies", DEFAULT_OWN_POLICIES):
             raise ValueError("Frozen policy was not in the discovery battery")
         seen.add(identity)
         saved = {"team_id": identity, "team": row["team"], "policy": row["best_tested_policy"]}
@@ -65,6 +65,11 @@ def freeze_discovery(catalog, discovery):
         frozen.append(saved)
     return {"discovery_run_id": discovery["run_id"], "dependencies": discovery["dependencies"],
             "teams": frozen, "original_team_id": discovery.get("original_team_id"),
+            "shield_tree": {k: discovery['shield_tree'][k] for k in ('max_depth', 'thrower_model', 'epsilon')},
+            "shield_error_rates": discovery['shield_error_rates'],
+            "opponent_policy_weights": discovery['opponent_policy_weights'],
+            "opponent_moveset_pool": {k: discovery['opponent_moveset_pool'][k]
+                                      for k in ('enabled', 'meta_weight', 'niche_cutoff', 'max_per_member')},
             "training_scenarios": request["scenarios"], "format_id": request["format_id"],
             "ruleset_id": ruleset["ruleset_id"], 'cp_cap': ruleset['cp_cap'], "eligibility_mode": ruleset["eligibility_mode"],
             "caller_supplied_report_not_independently_authenticated": True}
@@ -107,7 +112,7 @@ def _evidence_split(training, test):
 def evaluate_frozen(catalog, discovery, request, *, cache=None, progress=None, cancelled=None):
     catalog = Catalog.snapshot(catalog)
     discovery, request = deepcopy(discovery), deepcopy(request)
-    obj(request, {"format_id", "scenarios", "opponent_policies", "seeds", "max_turns", "max_battles", "ruleset_id", "cp_cap", "eligibility_mode"},
+    obj(request, {"format_id", "scenarios", "opponent_policies", "seeds", "max_turns", "max_battles", "ruleset_id", "cp_cap", "eligibility_mode", "workers", "shield_tree", "shield_error_rates", "opponent_policy_weights", "opponent_moveset_pool"},
         {"format_id", "scenarios"})
     original_request = deepcopy(request)
     frozen = freeze_discovery(catalog, discovery)
@@ -117,6 +122,13 @@ def evaluate_frozen(catalog, discovery, request, *, cache=None, progress=None, c
         request[field] = frozen[field]
     if request["format_id"] != frozen["format_id"]:
         raise ValueError("Holdout format must match discovery format")
+    if 'shield_tree' in request and parse_shield_tree(request['shield_tree']) != parse_shield_tree(frozen['shield_tree']):
+        raise ValueError('Holdout must freeze the discovery shield_tree configuration')
+    request['shield_tree'] = frozen['shield_tree']
+    request.setdefault('shield_error_rates', frozen['shield_error_rates'])
+    if shield_errors(request['shield_error_rates'])['own'] != frozen['shield_error_rates']['own']:
+        raise ValueError('Holdout must freeze the own shield error rate')
+    request.setdefault('opponent_moveset_pool', frozen['opponent_moveset_pool'])
     training = parse_scenarios(catalog, frozen["training_scenarios"])
     testing = parse_scenarios(catalog, request["scenarios"])
     train_ids = {s["id"] for s in frozen["training_scenarios"]}
@@ -126,13 +138,15 @@ def evaluate_frozen(catalog, discovery, request, *, cache=None, progress=None, c
     if training_teams & {digest(team_json(team)) for _, team, *_ in testing}:
         raise ValueError("Holdout repeats an exact discovery opponent team; renaming a scenario is not a new case")
     split = _evidence_split(frozen["training_scenarios"], request["scenarios"])
-    policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
+    policies = policy_names(request.get("opponent_policies", DEFAULT_OPPONENT_POLICIES))
     seeds = request.get("seeds", [0, 1])
     if type(seeds) is not list or not 1 <= len(seeds) <= 20 or any(type(s) is not int for s in seeds) or len(set(seeds)) != len(seeds):
         raise ValueError("Holdout seeds must be an array of 1..20 distinct integers")
     for seed in seeds:
         count(seed, 0, 2**31 - 1, "chance seed")
-    planned = len(frozen["teams"]) * len(request["scenarios"]) * len(policies) * len(seeds) * 2
+    from .opponent_moveset_pool import expand_scenarios
+    expanded, _ = expand_scenarios(catalog, testing, request.get('opponent_moveset_pool'))
+    planned = len(frozen["teams"]) * len(expanded) * len(policies) * len(seeds) * 2
     budget = count(request.get("max_battles", 5000), 1, 100000, "max_battles")
     if planned > budget:
         raise ValueError(f"Complete frozen battery requires {planned} cells, exceeding max_battles={budget}")

@@ -28,6 +28,14 @@ class ShieldTreeExecutionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             experiment_request(catalog, raw)
 
+    def test_parallel_progress_reports_each_cell(self):
+        raw = request()
+        raw.update(workers=2, max_candidates=1, max_turns=1)
+        observed = []
+        report = experiment_request(Catalog.pinned(), raw,
+                                    progress=lambda done, total: observed.append((done, total)))
+        self.assertEqual(observed, [(i, report['battery_cells']) for i in range(1, report['battery_cells']+1)])
+
     def test_tree_request_config_validation_and_cache_miss(self):
         raw = request()
         raw.update(max_candidates=1, workers=1, max_turns=20,

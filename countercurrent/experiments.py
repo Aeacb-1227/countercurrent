@@ -42,6 +42,8 @@ from research_engine.scenario_policy_battery import Policy
 from research_engine.shield_tree import ShieldTreeConfig
 
 
+DEFAULT_OWN_POLICIES = ['shield_tree_bank', 'shield_tree_cheap']
+DEFAULT_OPPONENT_POLICIES = ['experienced', 'bait_heavy', 'nuke_heavy']
 DEFAULT_STYLE_WEIGHTS = {'experienced': .70, 'bait_heavy': .15, 'nuke_heavy': .15}
 DEFAULT_SHIELD_ERRORS = {'own': .05, 'experienced': .05, 'bait_heavy': .15, 'nuke_heavy': .10}
 
@@ -897,8 +899,8 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     scenarios, moveset_pool = expand_scenarios(catalog, scenarios, request.get('opponent_moveset_pool'))
     if moveset_pool['enabled'] and (ruleset['cp_cap'] != 1500 or ruleset['mega_allowed']):
         raise ValueError('Pinned opponent moveset pool supports ordinary Great League only')
-    own_policies = policy_names(request.get("own_policies", ["protect_cheap", "bank_then_throw"]))
-    opponent_policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
+    own_policies = policy_names(request.get("own_policies", DEFAULT_OWN_POLICIES))
+    opponent_policies = policy_names(request.get("opponent_policies", DEFAULT_OPPONENT_POLICIES))
     weights = opponent_weights(opponent_policies, request.get('opponent_policy_weights'))
     errors = shield_errors(request.get('shield_error_rates'))
     seeds = request.get("seeds", [0, 1])
@@ -962,9 +964,13 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
             cells[index]["result"] = result
             if cache is not None:
                 cache.put(key, result)
-        done += len(cells)
-        if progress is not None:
-            progress(done, estimated)
+        # Preserve the existing per-cell notification contract even though
+        # execution is concurrent and results are merged in declared order.
+        for _ in cells:
+            check_cancelled(cancelled)
+            done += 1
+            if progress is not None:
+                progress(done, estimated)
         strategy_rows = []
         for pa, mask in product(own_policies, masks):
             described = describe_commitment(mask, full_mask)

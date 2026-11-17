@@ -25,6 +25,7 @@ def engine_fingerprint():
     # Python module rather than maintaining an incomplete dependency allowlist.
     paths += sorted((root / "countercurrent").glob("*.py"))
     paths.append(root / 'data/reference/historical_access.json')
+    paths.append(root / 'data/pvpoke/rankings-great-overall-2026-11-16.json')
     return digest({str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
                    for p in paths if not p.name.startswith("test_")})
 
@@ -33,9 +34,7 @@ def dependencies(catalog):
     root = Path(__file__).resolve().parent.parent
     return {"catalog_sha256": digest(catalog.raw),
             "cpm_sha256": hashlib.sha256((root / "data/reference/cpms_pvpoke.json").read_bytes()).hexdigest(),
-            "engine_sha256": engine_fingerprint(),
-            "opponent_rankings_sha256": hashlib.sha256((root / 'data/pvpoke/rankings-great-overall-2026-11-16.json').read_bytes()).hexdigest(),
-            "battle_cell_protocol": 2}
+            "engine_sha256": engine_fingerprint()}
 
 
 def validate_battle_result(value, *, max_turns):

@@ -8,7 +8,7 @@ The queued charged button is hidden from its current shield commitment.
 
 `shield_tree_bank` matches `bank_for_coverage_protect` except for the new
 `outcome_tree` shield policy. `shield_tree_cheap` similarly matches
-`protect_cheap`. Neither is a default. Capabilities enumerate their names.
+`protect_cheap`. They were opt-in in Phase A; Phase D below supersedes those defaults. Capabilities enumerate their names.
 Existing policy IDs, battle commitments and the engine fingerprint separate
 cache entries. The older `countercurrent/shield_duel.py` is unchanged.
 
@@ -89,8 +89,8 @@ throw/wait/catch planner is outside Phase A.
 
 Python callers pass `shield_tree_config=ShieldTreeConfig(...)` to `run_battle`.
 Configuration is shared symmetrically by both outcome-tree sides. Phase A's
-normal experiment policies use the defaults; arbitrary config is not a new
-experiment-request field. Named-policy configs are fixed by code/fingerprint.
+normal experiment policies used the defaults. The Phase B/C/D request fields
+below supersede that initial configuration boundary.
 
 | Field | Default | Meaning |
 | --- | --- | --- |
@@ -331,3 +331,55 @@ Both optimizer preflight and actual max_battles validation count the expanded
 battery. Reports include separate meta/niche win-rate bounds. Niche outcomes
 contribute minority weight to the headline, never an implicit maximin filter.
 Pool configuration/variants and the ranking-file dependency enter cache keys.
+
+## Phase D: defaults and reproducible downstream evaluation
+
+Omitting own/opponent policy lists now selects tree-bank/tree-cheap and the
+experienced/bait-heavy/nuke-heavy mix respectively. Explicit legacy lists retain
+their policies and equal opponent weights unless weights are supplied. All IDs
+remain in `run_search --capabilities`, alongside depth, worker and pool settings.
+Open/core agent examples explicitly select the new lists and enable the pool.
+They request one discovery round: the prior three rounds would require 74,304
+visits at 64 candidates, exceeding the standard 50,000 guard. One round retains
+every battery axis and caps this workload at 36,864 cells; it gives up adaptive
+rounds in this preset. Multi-round requests remain supported when budgeted.
+`examples/agent-open-legacy.json` preserves the prior complete explicit battery;
+the established survival preset remains paired with that historical baseline.
+
+Frozen holdout preserves the own tree configuration and shield-error rate.
+Execution sensitivity preserves tree settings, errors, style weights, expanded
+movesets and ordering, so its zero-input-error profile reproduces the discovery
+commitment. Tree button errors remain present in both paired arms. All settings
+enter experiment/execution cell identities; the rankings bytes enter the engine
+dependency digest without changing durable jobs' three-hash schema. The older
+1v1 duel and its cache version remain unchanged.
+
+The usual standard allowance (64 candidates) can contain up to 36,864 cells
+with these six scenarios, two own policies, three styles, two seeds, two CMP
+orders and four moveset variants per scenario. At the 0.315 s/battle catalog
+mean, ideal eight-worker battle time is about 24 minutes, before source-pool,
+process/serialization and source-bound overhead. This is a projection, not a
+measured 64-candidate run or guaranteed deadline. Depth 4 is about 12 times
+slower on that catalog sample and is reserved for small finalist batteries.
+Expanded broad (200-candidate) example batteries can exceed the fixed 100,000
+cell guard and then fail explicitly. Use a smaller declared candidate allowance
+or an explicitly reviewed smaller battery; no axis is silently truncated.
+
+Two existing test fixtures were migrated without changing their assertions:
+`test_battle_result_integrity.key` now includes effective experiment/execution
+configuration (the separate charge-strategy fixture retains its own identity);
+`test_survival_workflows` compares the fixed legacy survival preset to the saved
+legacy open preset, because the current open preset is required to change.
+
+An additional five-fixture / three-style ordinary experiment-cell measurement
+(including public source bounds, default shield errors and depth 1) resolved all
+15 battles at mean **0.37996 s/battle**. Ideal eight-worker battle time for
+36,864 cells is about **29.2 minutes**, before parallel overhead. The 64-candidate
+run itself has not been executed. Raw rows are in
+`/workspace/st/evidence-bcd/experiment-cell-timing.txt`.
+
+Parallel evaluation preserves every per-cell progress notification and cache
+validation. A regression initially observed only `(2,2)` instead of `(1,2),
+(2,2)`; notifications now retain the established ordered contract. Dashboard
+policy labels include both new own policies and the three styles. Existing
+dashboard assertions remain intact; one label regression was added.

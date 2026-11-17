@@ -156,3 +156,14 @@ Every cached/fresh cell validates 0/0.5/1 utility, terminal reason/winner/HP con
 ## Public-energy endgame policies
 
 `public_endgame_protect` and `public_endgame_preserve` retain the affordability-only baseline. The completed bounded `survival_protect` / `survival_preserve` path also compares whole-bank survival, fast-only finishes and ready KO damage bounds with public stat/energy/stage information, shields, Disguise and possible losing CMP. The version-1 request envelope is unchanged. Python, saved CLI, generic asynchronous API, joint commitments and frozen holdout/execution share the scorer. Every decision/unknown/computation-limit status remains in cell events. Forecasts assume the visible opponent stays and use conservative source envelopes, never hidden builds or chosen actions. See [completed scope and reproduction](SURVIVAL_CHOICES_2026-11-01.md). Adaptive team counterplay, optimal human strategies and independent game/human calibration remain separate gates.
+
+Shield-tree experiments default to own `shield_tree_bank`/`shield_tree_cheap`
+and opponent `experienced`/`bait_heavy`/`nuke_heavy` (0.70/0.15/0.15).
+`shield_tree` accepts `max_depth` (default 1, range 0–4), `thrower_model` and
+`epsilon`; `opponent_policy_weights`, `shield_error_rates`,
+`opponent_moveset_pool` and `workers` configure the battery. Worker count also
+reads `COUNTERCURRENT_WORKERS`, otherwise `os.cpu_count()`. The optional GL
+moveset pool uses `enabled`, `meta_weight` (0.75), `niche_cutoff` (0.10) and
+`max_per_member` (1). Weights/rates are uncalibrated hypotheses. See
+[the full configuration and limitations](SHIELD_TREE_2026-11-16.md). Explicit
+legacy policy lists remain valid; disable the pool for the old battery shape.

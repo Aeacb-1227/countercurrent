@@ -11,7 +11,7 @@ from pathlib import Path
 from .catalog import Catalog, load_reference_cpm
 from .experiment_cache import (ExperimentCache, cached_battle_result, dependencies, digest, engine_fingerprint,
                                validate_battle_result)
-from .experiments import (_LOADED_ENGINE_SHA256, _bounds, battle_cell, check_cancelled, count, obj,
+from .experiments import (DEFAULT_OPPONENT_POLICIES, opponent_weights, _LOADED_ENGINE_SHA256, _bounds, battle_cell, check_cancelled, count, obj,
                           parse_scenarios, parse_team, policy_names, text_id)
 from .validation import freeze_discovery
 from .rulesets import ruleset_preflight
@@ -57,7 +57,14 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
     native = discovery['request']
     ruleset = ruleset_preflight(native, catalog=catalog)
     scenarios = parse_scenarios(catalog, frozen['training_scenarios'])
-    opponent_policies = policy_names(native.get('opponent_policies', ['protect_cheap', 'preserve_expensive']))
+    opponent_policies = policy_names(native.get('opponent_policies', DEFAULT_OPPONENT_POLICIES))
+    from .opponent_moveset_pool import expand_scenarios
+    scenarios, moveset_pool = expand_scenarios(catalog, scenarios, frozen['opponent_moveset_pool'])
+    weights = opponent_weights(opponent_policies, native.get('opponent_policy_weights'))
+    # Identical effective settings/expanded battery to discovery, before errors.
+    from .experiments import parse_shield_tree
+    tree_config = parse_shield_tree(frozen['shield_tree'])
+    errors = frozen['shield_error_rates']
     game_seeds = native.get('seeds', [0, 1])
     if (type(game_seeds) is not list or not game_seeds or
             any(type(x) is not int or not 0 <= x <= 2**31 - 1 for x in game_seeds) or
@@ -91,7 +98,9 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
             check_cancelled(cancelled)
             base_key = {'dependencies': deps, 'own': frozen_row['team'],
                         'opponent': [b.json() for b in opponent], 'pa': policy, 'pb': opponent_policy,
-                        'seed': game_seed, 'tie': tie, 'cap': cap, 'ruleset_id': ruleset['ruleset_id']}
+                        'seed': game_seed, 'tie': tie, 'cap': cap, 'ruleset_id': ruleset['ruleset_id'],
+                        'shield_tree': tree_config, 'shield_error_rates': errors,
+                        'opponent_policy_weights': weights, 'opponent_moveset_pool': moveset_pool}
             if phase_tuple is not None:
                 base_key['charge_phases'] = phase_json(phase_tuple)
             elif restricted:
@@ -109,7 +118,7 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
                                      {'charge_allowlists': tuple(tuple(moves) for moves in allowed)} if restricted else {})
                     value = battle_cell(catalog, own, opponent, policy, opponent_policy,
                         game_seed, tie, cap, cpms, execution_profile=profile, execution_seed=execution_seed, ruleset=ruleset,
-                        **battle_kwargs)
+                        shield_tree=tree_config, shield_error_rates=errors, **battle_kwargs)
                     validate_battle_result(value, max_turns=cap)
                     if cache is not None:
                         cache.put(identity, value)
@@ -120,7 +129,7 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
             nominal = cell()
             descriptor = {'scenario_id': sid, 'opponent_policy': opponent_policy,
                           'game_seed': game_seed, 'cmp_tie': tie}
-            base_weight = weight / total_weight / base_count
+            base_weight = weight / total_weight / base_count * len(opponent_policies) * weights[opponent_policy]
             ideal.append({**descriptor, 'weight': base_weight, 'result': nominal})
             for identity, profile in profiles:
                 for execution_seed in execution_seeds:

@@ -23,9 +23,15 @@ def request():
     return r
 
 
-def key(catalog, own, opponent, *, pa='protect_cheap', pb='protect_cheap', allowlists=None):
+def key(catalog, own, opponent, *, pa='protect_cheap', pb='protect_cheap', allowlists=None, configured=True):
     raw = {'dependencies': dependencies(catalog), 'own': team_json(own), 'opponent': team_json(opponent),
            'pa': pa, 'pb': pb, 'seed': 0, 'tie': 'a', 'cap': 900, 'ruleset_id': 'ordinary_great_1500_v1'}
+    if configured:
+        from countercurrent.experiments import parse_shield_tree, shield_errors, opponent_weights, parse_scenarios
+        from countercurrent.opponent_moveset_pool import expand_scenarios
+        _, pool = expand_scenarios(catalog, parse_scenarios(catalog, request()['scenarios']))
+        raw.update(shield_tree=parse_shield_tree(), shield_error_rates=shield_errors(),
+                   opponent_policy_weights=opponent_weights([pb]), opponent_moveset_pool=pool)
     if allowlists is not None:
         raw['charge_allowlists'] = allowlists
     return digest(raw)
@@ -98,7 +104,7 @@ class BattleResultIntegrityTests(unittest.TestCase):
         allowed = tuple((b.charged_moves[0],) for b in own)
         bad = deepcopy(self.valid); bad['utility'] = 9
         with tempfile.TemporaryDirectory() as directory, ExperimentCache(Path(directory) / 'cache.sqlite3') as cache:
-            cache.put(key(self.catalog, own, opponent, pa=raw['own_policies'][0], pb=raw['opponent_policies'][0], allowlists=allowed), bad)
+            cache.put(key(self.catalog, own, opponent, pa=raw['own_policies'][0], pb=raw['opponent_policies'][0], allowlists=allowed, configured=False), bad)
             with self.assertRaisesRegex(ValueError, 'cached battle result'):
                 compare_charge_strategies(self.catalog, raw, cache=cache)
 

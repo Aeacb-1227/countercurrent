@@ -43,6 +43,17 @@ must not receive a second purification IV bonus.
 
 Use the runnable engine. Do not infer numeric team scores or a supposedly optimal team from this README, source ranks, popularity, or an earlier chat. The default conversational model should need this file, the capability output, and the saved summary; inspecting the whole source tree is unnecessary for routine runs.
 
+Team experiments now default to `shield_tree_bank` / `shield_tree_cheap` at
+search depth 1, against `experienced` / `bait_heavy` / `nuke_heavy` weighted
+0.70/0.15/0.15. These are hypothetical full-team styles with configurable shield
+errors, not calibrated human probabilities; use `shield_tree.max_depth: 4` for
+slower finalist checks. Agent open/core examples enable a 75% declared / 25%
+viable-niche moveset pool from pinned PvPoke simulation uses. Set explicit
+`own_policies` and `opponent_policies` (for example `protect_cheap`,
+`bank_then_throw`, `preserve_expensive`) to select the old policies, and
+`opponent_moveset_pool.enabled: false` for the unexpanded battery. See
+[configuration and limitations](docs/SHIELD_TREE_2026-11-16.md).
+
 **Joint equipment contract:** species, all three exact movesets, order and policy
 are selected as complete-team candidates. Do not select species and then attach
 PvPoke-recommended moves, or replace a finalist's tested equipment after scoring.

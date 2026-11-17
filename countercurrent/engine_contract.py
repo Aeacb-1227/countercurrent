@@ -1,6 +1,6 @@
 """Versioned public request boundary around existing experimental engines."""
 from .experiment_cache import dependencies
-from .experiments import POLICIES, obj
+from .experiments import POLICIES, obj, DEFAULT_OWN_POLICIES, DEFAULT_OPPONENT_POLICIES, DEFAULT_STYLE_WEIGHTS, DEFAULT_SHIELD_ERRORS
 from .rulesets import ELIGIBILITY_MODES, RULESET_ID, RULESETS
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from .special_adapters import SUPPORTED_ENTRY_FORMS
@@ -48,6 +48,19 @@ def normalize_request(value, *, kind=None):
 def capabilities(catalog):
     """Cheap supported-interface disclosure; not live game/cup certification."""
     return {"schema_version": SCHEMA_VERSION, "request_schema_versions": [SCHEMA_VERSION],
+            "default_own_policies": DEFAULT_OWN_POLICIES,
+            "default_opponent_policies": DEFAULT_OPPONENT_POLICIES,
+            "opponent_policy_weights": DEFAULT_STYLE_WEIGHTS,
+            "shield_error_rates": DEFAULT_SHIELD_ERRORS,
+            "shield_tree": {"search_max_depth": 1, "native_max_depth": 4,
+                            "max_depth_range": [0, 4], "thrower_model": "experienced", "epsilon": 0,
+                            "resume_native_state": True, "perfect_information_equipment": True,
+                            "queued_throw_hidden": True, "independent_game_parity": False},
+            "opponent_moveset_pool": {"enabled_by_default": False, "enabled_in_agent_examples": True,
+                                      "meta_weight": .75, "niche_cutoff": .10, "max_per_member": 1,
+                                      "source": "pinned_GL_overall_simulation_uses_not_ladder_observations"},
+            "battle_cell_parallelism": {"request_field": "workers", "env": "COUNTERCURRENT_WORKERS",
+                                        "default": "os.cpu_count()", "deterministic_result_order": True},
             "request_kinds": list(KINDS), "search_modes": ["search", "review"],
             "search_sampling": ["random", "balanced"], "saved_cli_budget_profiles": ["quick", "standard", "broad"],
             "matched_discovery_coverage_continuation_cli": True,

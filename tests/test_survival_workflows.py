@@ -57,7 +57,7 @@ class SurvivalWorkflowTests(unittest.TestCase):
 
     def test_survival_discovery_presets_preserve_the_complete_battery_and_fit_budgets(self):
         preset = json.loads((ROOT / 'examples/agent-survival-open.json').read_text())
-        original = json.loads((ROOT / 'examples/agent-open.json').read_text())
+        original = json.loads((ROOT / 'examples/agent-open-legacy.json').read_text())
         a, b = preset['request']['experiment'], original['request']['experiment']
         self.assertEqual(a['scenarios'], b['scenarios'])
         self.assertEqual(a['opponent_policies'], b['opponent_policies'])

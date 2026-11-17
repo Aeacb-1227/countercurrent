@@ -127,6 +127,11 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
         else:
             lines.append("Source-release flags and move pools do not certify live availability or current cup legality.")
         lines.append("")
+    if report.get('shield_tree'):
+        lines.append(f"Shield tree search: depth={report['shield_tree']['max_depth']}, thrower={report['shield_tree']['thrower_model']}, epsilon={report['shield_tree']['epsilon']}; workers={report['workers']}.")
+    if report.get('opponent_moveset_pool'):
+        pool = report['opponent_moveset_pool']
+        lines.append(f"Opponent moveset pool: enabled={pool['enabled']}; declared weight={pool['meta_weight']}, niche cutoff={pool['niche_cutoff']}, max/member={pool['max_per_member']}; scenarios={pool['original_scenarios']} → {pool['expanded_scenarios']}.")
     if report.get("opponent_generation"):
         lines += ["Opponents: automatic synthetic source sample, not observed live meta.", ""]
     if report.get("opponent_evidence"):
