@@ -102,9 +102,11 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     request = deepcopy(payload["experiment"])
     if type(request) is not dict:
         raise ValueError("experiment must be an ordinary search or review request")
+    from .verified_meta import resolve_opponents
+    request, verified_meta = resolve_opponents(catalog, request)
     obj(request, {"mode", "format_id", "cp_cap", "team", "anchors", "locked_slots",
                   "candidate_species", "max_candidates", "search_seed", "scenarios",
-                  "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates", "opponent_moveset_pool"},
+                  "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates", "opponent_moveset_pool", "opponent_source"},
         {"mode", "format_id", "scenarios"})
     ruleset = ruleset_preflight(request, catalog=catalog)
     preflight_own_forms(catalog, request)

@@ -131,9 +131,17 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
         lines.append(f"Shield tree search: depth={report['shield_tree']['max_depth']}, thrower={report['shield_tree']['thrower_model']}, epsilon={report['shield_tree']['epsilon']}; workers={report['workers']}.")
     if report.get('opponent_moveset_pool'):
         pool = report['opponent_moveset_pool']
-        lines.append(f"Opponent moveset pool: enabled={pool['enabled']}; declared weight={pool['meta_weight']}, niche cutoff={pool['niche_cutoff']}, max/member={pool['max_per_member']}; scenarios={pool['original_scenarios']} → {pool['expanded_scenarios']}.")
+        lines.append(f"Opponent moveset pool: enabled={pool['enabled']}; PvPoke recommended weight={pool['meta_weight']}, niche cutoff={pool['niche_cutoff']}, max/member={pool['max_per_member']}; scenarios={pool['original_scenarios']} → {pool['expanded_scenarios']}.")
+    if report.get('opponent_moveset_pool', {}).get('source'):
+        source = report['opponent_moveset_pool']['source']
+        lines.append(f"Moveset source: {source['path']}; sha256={source['sha256']}; downloaded {source['download_date']}.")
+    if report.get('verified_meta'):
+        lines.append(f"Verified opponent observations: {report['verified_meta']['observation_count']}; complete compositions: {report['verified_meta']['complete_team_count']}; exact format {report['verified_meta']['format_id']}.")
+        lines.append('Moves and IVs are source assumptions, not observations. Counts describe the sample only.')
+    for sid, source in report.get('opponent_sources', {}).items():
+        lines.append(f"Opponent {sid}: {source.get('source_ref', source['basis'])}")
     if report.get("opponent_generation"):
-        lines += ["Opponents: automatic synthetic source sample, not observed live meta.", ""]
+        lines += ["Opponents: pinned verified observations; sample counts do not establish a representative current meta.", ""]
     if report.get("opponent_evidence"):
         evidence = report["opponent_evidence"]
         lines += [f"Opponent structures ({evidence['evidence_kind']}): {evidence['discovery_observations']} dated, deduplicated complete teams; {len(evidence['discovery_scenarios'])} explicit loadout/order hypotheses.",

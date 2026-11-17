@@ -7,11 +7,15 @@ from countercurrent.opponent_moveset_pool import expand_scenarios, load_rankings
 from countercurrent.run_search import summarize
 from tests.test_experiments import request
 
-RANKINGS = {'quagsire': {'moves': {
+RANKINGS = {'quagsire': {'moveset': ['MUD_SHOT','AQUA_TAIL','STONE_EDGE'], 'moves': {
     'fastMoves': [{'moveId':'MUD_SHOT','uses':100}, {'moveId':'WATER_GUN','uses':1}],
     'chargedMoves': [{'moveId':m,'uses':n} for m,n in
                      [('AQUA_TAIL',100),('STONE_EDGE',80),('EARTHQUAKE',40),
                       ('SLUDGE_BOMB',1),('JUNK_ILLEGAL',1000)]]}}}
+# Other fixture members retain their exact source recommendation, with no
+# artificial niche alternatives. Missing recommendations must now fail closed.
+for member in request()['scenarios'][0]['team'][1:]:
+    RANKINGS[member['species_id']] = {'moveset': [member['fast_move'], *member['charged_moves']]}
 CONFIG = {'enabled':True, 'meta_weight':.75, 'niche_cutoff':.2, 'max_per_member':1}
 
 
@@ -42,8 +46,8 @@ class OpponentMovesetPoolTests(unittest.TestCase):
         rows,_ = expand_scenarios(catalog,scenarios,many,rankings=RANKINGS)
         self.assertEqual(len(rows),3)
         self.assertAlmostEqual(sum(r[2] for r in rows),1)
-        absent,_ = expand_scenarios(catalog,scenarios,CONFIG,rankings={})
-        self.assertEqual(absent,scenarios)
+        with self.assertRaisesRegex(ValueError, 'No pinned recommended moveset'):
+            expand_scenarios(catalog,scenarios,CONFIG,rankings={})
 
     def test_pinned_rankings_and_attribution(self):
         ranks = load_rankings()

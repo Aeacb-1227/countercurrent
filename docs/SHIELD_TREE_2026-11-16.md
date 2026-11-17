@@ -394,3 +394,42 @@ invalidating results and preventing resume after a pin changes. The dependency
 regression tests fail on `4176fac` (one assertion, one saved-job error) and pass
 on the integrated branch. Experiment and paired-execution integrity fixtures
 include the moveset-pool identity; charge-strategy keeps its separate identity.
+
+## Phase F verified opponents (supersedes Phase C's declared META definition)
+
+`opponent_source: "verified"` materializes only complete, format-matched teams
+from the repository's opponent-only owner reports and the pinned GO Battle Log
+snapshot. Open GL means **exactly `great`**. There are six open GL compositions
+(six observations) in `data/meta/2026-10-13-reported-opponents.csv`. The public
+November 6 snapshot is Mega-labelled and contributes **zero** open GL teams.
+Two-member public cores contribute usage evidence only, never a third member.
+Owner CSVs already project the corresponding `data/battle_logs` without wins,
+ratings or owner teams, so those observations are not counted twice.
+
+Every scenario saves file path, SHA-256, CSV row, source/battle ID, original
+names, resolved exact form IDs and known dates. Named order remains the
+reported order; it is not independent verification of the lead. Counts weight
+the sample, not a population prior. Unknown moves/IVs remain unobserved.
+`report.json` includes `verified_meta` and `opponent_sources`; summary prints
+counts and citations. No source-free padding is permitted. A format without
+complete observations fails clearly; one without matching pinned rankings
+also fails. Historical observations are not advertised as today's meta.
+
+For the enabled **opponent-only** pool, META is now the exact form's `moveset`
+from `data/pvpoke/rankings-great-overall-2026-11-16.json`, never a caller's junk
+loadout. The adjacent provenance file records download date November 16 and
+SHA-256 `d750d8fc08ccb74cb4a6bdee12f6bc97df4cc2d8077a8c8259f9633c66d6fe24`.
+Default META mass is 0.75. NICHE shares 0.25 and requires every move to have
+at least 10% of the highest-use legal move in that slot, plus pinned-catalog
+legality. Missing exact-form recommendations fail instead of retaining
+unverified equipment. One member changes per variant; no alternative receives
+majority mass. Reports preserve cutoff, pin, date, digest and weights. These
+simulation uses are a transparent proxy, not observed ladder move frequencies.
+
+`examples/agent-open.json` and `agent-open-verified.json` use this battery.
+Guided requests also draw only from verified complete observations, with an
+explicit count/seed selecting a deterministic subset before simulation; they
+never fabricate source-sampled compositions. Explicit caller-provided
+hypothesis scenarios remain available and labelled. Own-team generation is
+independent of opponent recommendations and continues to enumerate source
+moves and complete-team candidates.

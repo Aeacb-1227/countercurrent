@@ -38,7 +38,7 @@ def normalize_request(value, *, kind=None):
     experiment = value["experiment"]
     if type(experiment) is not dict:
         raise ValueError("experiment must be an object")
-    if "scenarios" not in experiment:
+    if "scenarios" not in experiment and experiment.get("opponent_source") != "verified":
         return "guided", value, version
     if "scenario_count" in value or "scenario_seed" in value:
         raise ValueError("Automatic opponent settings cannot accompany explicit scenarios")

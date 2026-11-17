@@ -47,6 +47,17 @@ def _viable_moves(rows, legal, cutoff):
     return {move: value / top for move, value in sorted(uses.items()) if value >= top * cutoff}
 
 
+def recommended_build(catalog, build, ranking):
+    """Opponent-only equipment assumption from this exact form's recommendation."""
+    from .experiments import parse_build
+    if not ranking or not ranking.get('moveset'):
+        raise ValueError('No pinned recommended moveset for exact form ' + build.species_id)
+    moves = ranking['moveset']
+    recommended = replace(build, fast_move=moves[0], charged_moves=tuple(sorted(moves[1:])))
+    parse_build(catalog, recommended.json())
+    return recommended
+
+
 def niche_builds(catalog, build, ranking, config):
     source = catalog.species[build.species_id]
     moves = ranking.get('moves', {})
@@ -71,6 +82,7 @@ def expand_scenarios(catalog, scenarios, raw=None, *, rankings=None):
     """
     config = pool_config(raw)
     info = {**config, 'variants': {}, 'original_scenarios': len(scenarios),
+            'meta_basis': 'pinned_exact_form_rankings_moveset_not_caller_equipment',
             'viability_basis': 'relative_pvpoke_rankings_simulation_uses_not_ladder_usage'}
     if config['enabled']:
         rankings = load_rankings() if rankings is None else rankings
@@ -82,6 +94,8 @@ def expand_scenarios(catalog, scenarios, raw=None, *, rankings=None):
     for sid, team, weight, basis in scenarios:
         variants = []
         missing = []
+        if config['enabled']:
+            team = tuple(recommended_build(catalog, b, rankings.get(b.species_id)) for b in team)
         if config['enabled']:
             for slot, build in enumerate(team):
                 if build.species_id not in rankings:

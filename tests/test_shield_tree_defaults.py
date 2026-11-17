@@ -43,7 +43,8 @@ class ShieldTreeDefaultTests(unittest.TestCase):
         from countercurrent.opponent_moveset_pool import expand_scenarios
         raw = json.loads((ROOT/'examples/agent-open.json').read_text())
         native = budget_request(raw, 'standard')['request']
-        e = native['experiment']
+        from countercurrent.verified_meta import resolve_opponents
+        e, _ = resolve_opponents(Catalog.pinned(), native['experiment'])
         scenarios, _ = expand_scenarios(Catalog.pinned(), parse_scenarios(Catalog.pinned(), e['scenarios']), e['opponent_moveset_pool'])
         rounds, limit = native['rounds'], e['max_candidates']
         targets = sorted({max(1, (limit*i + rounds-1)//rounds) for i in range(1,rounds+1)})

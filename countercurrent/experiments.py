@@ -715,7 +715,7 @@ def parse_scenarios(catalog, raw):
         raise ValueError("Provide 1..30 complete explicit opponent scenarios")
     scenarios, ids = [], set()
     for row in raw:
-        obj(row, {"id", "team", "weight", "basis", "source_ref", "evidence"}, {"id", "team", "basis"})
+        obj(row, {"id", "team", "weight", "basis", "source_ref", "source", "evidence"}, {"id", "team", "basis"})
         sid = text_id(row["id"])
         if sid in ids:
             raise ValueError("Duplicate scenario ID")
@@ -862,9 +862,11 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         raise ValueError("Engine files changed after import; restart Python before running experiments")
     catalog = Catalog.snapshot(catalog)
     request = deepcopy(request)
+    from .verified_meta import resolve_opponents
+    request, verified_meta = resolve_opponents(catalog, request)
     obj(request, {"mode", "format_id", "cp_cap", "team", "alternatives", "anchors", "locked_slots",
                   "candidate_species", "candidate_builds", "max_candidates", "search_seed", "scenarios", "own_policies",
-                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model", "animation_timing_model", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates", "opponent_moveset_pool"},
+                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model", "animation_timing_model", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates", "opponent_moveset_pool", "opponent_source"},
         {"mode", "format_id", "scenarios"})
     shield_tree = parse_shield_tree(request.get("shield_tree"))
     ruleset = ruleset_preflight(request, catalog=catalog)
@@ -1096,6 +1098,9 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         "battery_cells": done, "workers": workers, "shield_tree": shield_tree, "cache": {"hits": cache.hits, "misses": cache.misses} if cache else None,
         "opponent_policy_weights": weights, "shield_error_rates": errors,
         "opponent_moveset_pool": moveset_pool,
+        "verified_meta": verified_meta,
+        "opponent_sources": {row['id']: {k: row[k] for k in ('basis', 'source_ref', 'source', 'team', 'weight') if k in row}
+                             for row in request['scenarios']},
         "selection_objective": "weighted_battery_utility_bounds_then_deterministic_ties",
         "charge_strategy_mode": charge_mode,
         "contingent_strategy_space_exhausted": False,
