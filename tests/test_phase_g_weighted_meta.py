@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from countercurrent.catalog import Catalog
+from countercurrent.engine_contract import normalize_request
 from countercurrent.verified_meta import resolve_opponents
 
 
@@ -48,3 +49,8 @@ class WeightedMetaTests(unittest.TestCase):
         self.assertFalse(meta.public_open_form(self.catalog, 'Pecharunt'))
         self.assertFalse(meta.public_open_form(self.catalog, 'sableye_mega'))
         self.assertTrue(meta.public_open_form(self.catalog, 'Altaria'))
+
+    def test_legacy_wrapper_detects_pinned_weighted_search_as_optimization(self):
+        request = json.loads((ROOT / 'examples/agent-open.json').read_text())['request']
+        request['finalist_movesets_per_member'] = 1
+        self.assertEqual(normalize_request(request)[0], 'optimize')

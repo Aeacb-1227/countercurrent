@@ -47,23 +47,25 @@ Exact open Great League search uses `shield_tree_lookahead` for own charges.
 `experienced` uses the same eight-turn planner against a fixed continuation.
 `bait_heavy` and `nuke_heavy` keep their distinct baseline charge policies.
 
-Team experiments use **only `outcome_tree` shielding**. Defaults are
-`shield_tree_bank` / `shield_tree_cheap` at depth 1, against
+Team experiments use **only `outcome_tree` shielding**. General-purpose
+baselines are `shield_tree_bank` / `shield_tree_cheap`. Shield depth defaults to 1, against
 `experienced` / `bait_heavy` / `nuke_heavy` weighted 0.70/0.15/0.15.
 Style/error weights remain adjustable, uncalibrated hypotheses. Depth 4 is
 available for slower finalist checks. Charge, farm and switch variants retain
 clear `shield_tree_*` names; old shield modes and their named policies are
 rejected. See [current policy migration](docs/SHIELD_TREE_POLICY_MIGRATION_2026-11-17.md).
 
-`examples/agent-open.json` and `agent-open-verified.json` request exact open GL
-(`great`) verified complete-team observations, without invented padding or
-Mega observations. Their opponent-only equipment pool weights the exact-form
+`examples/agent-open.json` uses the weighted pinned Great League evidence.
+All 131 owner observations retain their cup labels, and Mega/Halloween
+observations enter as weighted transfer cases. `agent-open-verified.json`
+retains the six format-matched owner observations. Both use released-only
+candidate pools. Their opponent-only equipment pool weights the exact-form
 pinned PvPoke recommended `moveset` 75%, with 25% viable niches (every move at
 least 10% of that slot's top legal simulation uses). Source rows, hashes, dates
 and cutoff are saved. Own teams enumerate legal source equipment independently
 and choose complete candidates by simulation. Sparse verified data is reported
 honestly; missing format data fails. Explicit supplied hypothesis batteries
-remain allowed. See [scope and limitations](docs/SHIELD_TREE_2026-11-16.md).
+remain allowed. See [the weighted evidence and search contract](docs/ENGINE_API.md).
 
 **Joint equipment contract:** species, all three exact movesets, order and policy
 are selected as complete-team candidates. Do not select species and then attach
@@ -128,16 +130,16 @@ Common non-strategies to challenge: automatically throwing cheapest/bait wheneve
 
 When building a recommendation, supply an actual plan for early shield/energy threats, fast-move alignment, pivot counter-switch, remaining team win condition, and failure/alternative line. Source-declared timing diagnostics are not substitutes for measured complete 3v3 outcomes. Preserve strategies and limitations as source-controlled knowledge so new assistants do not ask users to restate them.
 
-1. From the checkout root, run `python -m countercurrent.run_search --capabilities`. This is a cheap query with no battles. Supported battle scopes are Little Cup (500 CP with evolution checks), ordinary Great League (1500 CP), Ultra League (2500 CP), uncapped Master League, and explicit Mega Great/Ultra/Master/Mega Halloween rulesets. Select an explicit ruleset; contradictory league/Mega/cup labels fail preflight. Mega Halloween permits one Mega per team and only Bug/Poison/Ghost/Dark/Fairy types. Source-declared Mega extra attacks and Mega Levels 1–4 use the experimental battle adapter and complete move-use commitments; independent game parity remains unverified. Master discovery includes level-50 and level-51 profiles with at most one boosted buddy per team, separately from the modeled Super Max bonus. Source-wide agent examples explicitly use `eligibility_mode: source_all`; other scored requests default to source-released forms. Neither mode certifies live legality. If execution tools are unavailable, say that no engine run was performed and provide the exact runnable request/command. Never invent a run.
+1. From the checkout root, run `python -m countercurrent.run_search --capabilities`. This is a cheap query with no battles. Supported battle scopes are Little Cup (500 CP with evolution checks), ordinary Great League (1500 CP), Ultra League (2500 CP), uncapped Master League, and explicit Mega Great/Ultra/Master/Mega Halloween rulesets. Select an explicit ruleset; contradictory league/Mega/cup labels fail preflight. Mega Halloween permits one Mega per team and only Bug/Poison/Ghost/Dark/Fairy types. Source-declared Mega extra attacks and Mega Levels 1–4 use the experimental battle adapter and complete move-use commitments; independent game parity remains unverified. Master discovery includes level-50 and level-51 profiles with at most one boosted buddy per team, separately from the modeled Super Max bonus. Default open and verified searches use source-released forms. Archived research examples with explicit `eligibility_mode: source_all` opt into the wider source pool. Neither mode certifies live legality. If execution tools are unavailable, say that no engine run was performed and provide the exact runnable request/command. Never invent a run.
 2. Establish the requested format/date, supplied anchor/core/team, and any exact move/IV constraints. Verify time-sensitive live rules and source assumptions when relevant. Use exact source form/move IDs. Treat unknown equipment, IVs and ownership as unknown; do not silently reuse historical personal details.
-3. For open discovery, start from `examples/agent-open.json`; for a core example, see `examples/agent-core.json`. The open request uses the six verified format-matched owner observations; the core request supplies explicit hypotheses. Review the dated evidence for the actual question; neither is a representative current-meta sample. Never infer exact opponent moves from species-only sightings.
+3. For open discovery, start from `examples/agent-open.json`; for a core example, see `examples/agent-core.json`. The open request uses weighted owner and public evidence; the core request supplies explicit hypotheses. Review the dated evidence for the actual question. Never infer exact opponent moves from species-only sightings.
 4. For a substantive discovery request, use the broad preset rather than a tiny demonstration budget:
 
 ```bash
 python -m countercurrent.run_search --request examples/agent-open.json --budget broad --output-dir /tmp/countercurrent-open-001 --top 5
 ```
 
-The broad preset uses up to 200 candidate teams, a 100,000-cell workload ceiling and least-represented-form sampling. It preserves the full declared opponent/policy/seed battery. If that battery exceeds the budget, the engine fails explicitly; do not silently shorten it. Use a new output directory for every run.
+The broad preset uses least-represented-form sampling. For the weighted example it samples up to five candidate teams and allows 2,000,000 cell visits, including complete-team moveset comparisons. Other batteries use up to 200 teams and 100,000 cells. All presets preserve the declared opponent, policy and seed axes. If that battery exceeds the budget, the engine fails explicitly. Use a new output directory for every run.
 
 5. Keep global discovery roster-blind. Do not bias recommendations toward familiar pieces of an earlier team. Check ownership only after global discovery or in a separately requested restricted run. For current-meta requests, gather dated public/community evidence beyond the owner log; do not equate a recent crawl with a recent sample or training/bot data with ladder observations. Ace is one relevant rating slice, not a permanent scope boundary: the objective is improvement across rating bands. Follow the latest owner priority and START_HERE checkpoint; ultimate Master League comparisons must include level 51, without convenience filters. If the user explicitly supplies a collection, attach `--roster` to check finalists, or run a separate `--owned-forms-only` search. Do not insert a handpicked popular-species pool, ownership or rarity filters into global discovery. An explicit user-requested pool is supported but must be disclosed. Off-meta means scarce observed usage in the relevant format; missing usage evidence does not establish weakness or strong counter-meta value.
 6. Read `summary.md` first. Report exact teams/moves/order, weakest tested scenarios, unresolved results and **evaluated form coverage**. Read selected details from `report.json` when needed. Catalog inventory is not evaluated coverage. The full list of unrepresented modelable forms is saved in the coverage ledger.

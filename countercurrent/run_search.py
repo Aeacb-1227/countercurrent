@@ -188,6 +188,13 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
     if comparison:
         lines.append(f"Finalist equipment comparison: {len(comparison['comparisons'])} discovery teams, "
                      f"up to {comparison['alternatives_per_member']} legal alternatives per member.")
+        for batch in comparison.get('pruning', []):
+            for line in batch['dropped']:
+                kits = ' → '.join(' / '.join([b['species_id'], b['fast_move'], *b['charged_moves']])
+                                  for b in line['team'])
+                lines.append(f"- Screened {kits}. Optimistic utility {line['optimistic_bound']:.4f}; "
+                             f"incumbent {line['cutoff_lower_bound']:.4f}; margin {batch['safe_margin']}; "
+                             f"{line['full_accuracy_cells']} scored cells and {line['remaining_cells']} omitted.")
     selected = list(report["results"][:top])
     if comparison:
         off_meta_ids = {t['team_id'] for t in report['off_meta_viable_teams']['teams'][:top]}
@@ -214,6 +221,10 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
                 build = alternative['build']
                 moves = ' / '.join([build['fast_move'], *build['charged_moves']])
                 lines.append(f"- {moves}: best team bounds {alternative['best_tested_team_utility_bounds']}; worst {alternative['worst_tested_team_utility_bounds']}; {len(alternative['contexts'])} tested contexts (team IDs/slots/policies in report.json).")
+                if comparison:
+                    for context in alternative['contexts']:
+                        lines.append(f"  - Team `{context['team_id']}`, slot {context['slot'] + 1}, "
+                                     f"{context['policy']}, bounds {context['battery_utility_bounds']}.")
         lines += [f"Best tested policy: {row['best_tested_policy']}",
                   f"Battery utility bounds: {row['battery_utility_bounds']}; worst tested opponent-policy lower bound: {row['robust_tested_policy_lower_bound']}",
                   f"Resolved cells: {row['resolved_cells']}/{row['total_cells']}"]

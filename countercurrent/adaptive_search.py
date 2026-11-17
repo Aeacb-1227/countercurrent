@@ -98,7 +98,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     catalog = Catalog.snapshot(catalog)
     payload = deepcopy(payload)
     obj(payload, {"experiment", "rounds", "beam_width", "proposal_strategy", "initial_teams",
-                  "finalist_movesets_per_member"}, {"experiment"})
+                  "finalist_movesets_per_member", "finalist_pruning"}, {"experiment"})
     strategy = proposal_strategy(payload.get("proposal_strategy", "random"))
     request = deepcopy(payload["experiment"])
     if type(request) is not dict:
@@ -127,6 +127,9 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
                        0, 10, "finalist_movesets_per_member")
     if per_member and mode != 'search':
         raise ValueError('Finalist equipment comparison requires optimize search mode')
+    prune = payload.get('finalist_pruning', True)
+    if type(prune) is not bool:
+        raise ValueError('finalist_pruning must be boolean')
     beam = count(payload.get("beam_width", 3), 1, 20, "beam_width")
     limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
     seed = count(request.get("search_seed", 0), 0, 2**31 - 1, "search_seed")
@@ -299,7 +302,9 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         def admissible(team):
             return satisfies(team, original, anchors, locks, catalog)
 
-        def evaluate_variants(variants):
+        pruning = []
+
+        def evaluate_variants(variants, cutoffs):
             nonlocal visits
             evaluated = []
             for start in range(0, len(variants), 200):
@@ -310,9 +315,12 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
                 offset = visits
                 scored = experiment_request(
                     catalog, variant_request, cache=cache, cancelled=cancelled,
+                    screening=cutoffs if prune else None,
                     progress=(lambda done, total: progress(offset + done, planned)) if progress else None)
                 visits += scored['battery_cells']
                 evaluated.extend(scored['results'])
+                if prune:
+                    pruning.append(scored['pruning'])
                 for team in batch:
                     team_id = digest(team_json(team))
                     lineage[team_id] = {'round': len(history) + 1, 'kind': 'finalist_equipment', 'parent': None}
@@ -323,6 +331,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
             catalog, report['results'], pool[0], per_member=per_member, seed=seed,
             admissible=admissible, evaluate=evaluate_variants)
         report['results'] = leaders
+        comparison['pruning'] = pruning
         report['finalist_moveset_comparison'] = comparison
         all_rows = leaders + comparison['other_tested_results']
         off_meta = annotate_search_evidence(catalog, all_rows, ruleset=ruleset, scenarios=expanded,
@@ -330,7 +339,8 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         leader_ids = {row['team_id'] for row in leaders}
         off_meta['teams'] = [row for row in off_meta['teams'] if row['team_id'] in leader_ids]
         report['off_meta_viable_teams'] = off_meta
-        report['battery_cells'] = sum(row['total_cells'] for row in all_rows)
+        report['battery_cells'] = (sum(row['total_cells'] for row in all_rows) +
+                                   sum(team['full_accuracy_cells'] for batch in pruning for team in batch['dropped']))
     else:
         all_rows = report['results']
     if dependencies(catalog) != deps:
@@ -354,7 +364,8 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         "proposal_strategy": strategy, "proposal_attempt_bound_per_round": limit * 100,
         "initial_team_ids": [digest(team_json(team)) for team in seeds_teams],
         "score_based_species_or_combination_exclusions": False,
-        "all_evaluated_candidates_retained": len(all_rows) == len(seen),
+        "all_evaluated_candidates_retained": (len(all_rows) == len(seen) or per_member and
+            len(all_rows) + sum(len(batch['dropped']) for batch in pruning) == len(seen)),
         "neighborhood_bound_per_parent_per_round": limit * 4 if strategy == "mixed" else None,
         "rounds_completed": len(history), "stop_reason": stop, "cell_visits_including_cache_reuse": visits,
         "planned_cell_visit_bound": planned, "unique_declared_cells": sum(len(team_masks(t)) for t in seen) * unit,

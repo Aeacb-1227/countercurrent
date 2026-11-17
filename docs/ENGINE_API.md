@@ -208,3 +208,17 @@ the entire unchanged battery. The report keeps the discovery line, the
 selected complete team, and the scores and traces of the other fully
 evaluated lines in `finalist_moveset_comparison`. This is bounded equipment
 search. An untested combination of changes can have a different score.
+
+The finalist equipment pass screens new complete teams with the same full
+battle settings used for ranking. By default it first evaluates the
+highest-weight half of the cells in each own policy and charge commitment.
+The optimistic full-battery utility gives every unrun or unresolved cell a
+win and takes the maximum across the available policies and commitments.
+It skips the remaining cells only if that bound is strictly more than
+0.01 below the already fully scored parent team's lower bound. A proposal
+shared by several parents uses their lowest cutoff. A tie or a near-cutoff
+proposal gets every remaining cell. The report records each rejected team,
+its cutoff and bound, and the number of exact cells visited and omitted.
+Final scores use the complete battery. Set `finalist_pruning: false` on the
+optimizer wrapper for paired verification. Discovery candidates are fully
+evaluated before this pass.

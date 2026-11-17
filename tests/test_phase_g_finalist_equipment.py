@@ -39,7 +39,8 @@ class FinalistEquipmentTests(unittest.TestCase):
                                   shield_tree={'max_depth': 0},
                                   scenarios=[dict(id='opponent', team=opponent, basis='hypothesis')])
                 report = optimize_request(catalog, dict(
-                    experiment=experiment, rounds=1, initial_teams=[own], finalist_movesets_per_member=1),
+                    experiment=experiment, rounds=1, initial_teams=[own], finalist_movesets_per_member=1,
+                    finalist_pruning=False),
                     prepared_pool=(groups, census))
                 finalist = report['results'][0]
                 self.assertEqual(finalist['team'][0]['fast_move'], winning_fast)

@@ -14,7 +14,7 @@ from itertools import combinations, permutations, product
 import json
 import os
 from concurrent.futures import ProcessPoolExecutor
-from math import factorial, isfinite
+from math import factorial, fsum, inf, isfinite, nextafter
 from pathlib import Path
 from random import Random
 
@@ -49,6 +49,7 @@ DEFAULT_STYLE_WEIGHTS = {'experienced': .70, 'bait_heavy': .15, 'nuke_heavy': .1
 DEFAULT_SHIELD_ERRORS = {'own': .05, 'experienced': .05, 'bait_heavy': .15, 'nuke_heavy': .10}
 
 EXPERIMENT_CELL_VERSION = 4
+FINALIST_PRUNE_MARGIN = .01
 
 POLICIES = {
     "experienced": Policy("outcome_tree", "charge_lookahead", "throw_ready", "stay", False, "a", "typed_pressure"),
@@ -873,7 +874,8 @@ def _battle_worker(task):
     return battle_cell(_WORKER_CATALOG, *args, _WORKER_CPMS, **kwargs)
 
 
-def experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None, prepared_pool=None):
+def experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None, prepared_pool=None,
+                       screening=None):
     """Evaluate uncached cells in processes; parent alone owns cache and ordering."""
     catalog = Catalog.snapshot(catalog)
     request = deepcopy(request)
@@ -886,10 +888,12 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                              initargs=(catalog, load_reference_cpm())) as executor:
         return _experiment_request(catalog, request, cache=cache, progress=progress,
                                    cancelled=cancelled, prepared_pool=prepared_pool,
-                                   executor=executor if workers > 1 else None, workers=workers)
+                                   executor=executor if workers > 1 else None, workers=workers,
+                                   screening=screening)
 
 
-def _experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None, prepared_pool=None, executor=None, workers=1):
+def _experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None,
+                        prepared_pool=None, executor=None, workers=1, screening=None):
     """Run an auditable finite experimental comparison. No roster or human prior."""
     if engine_fingerprint() != _LOADED_ENGINE_SHA256:
         raise ValueError("Engine files changed after import; restart Python before running experiments")
@@ -942,7 +946,8 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     require_released(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset["eligibility_mode"], context="Opponent scenarios")
     scenarios, moveset_pool = expand_scenarios(catalog, scenarios, request.get('opponent_moveset_pool'),
                                               preselected=bool(opponent_rules))
-    pool_identity = {k: v for k, v in moveset_pool.items() if k != 'variants'}
+    pool_identity = ({k: v for k, v in moveset_pool.items() if k != 'variants'}
+                     if opponent_rules else moveset_pool)
     if moveset_pool['enabled'] and (ruleset['cp_cap'] != 1500 or ruleset['mega_allowed']):
         raise ValueError('Pinned opponent moveset pool supports ordinary Great League only')
     own_policies = own_policy_names(request)
@@ -974,9 +979,14 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     done = 0
     record_labels = (charge_mode in ("all_subsets", "shield_phases") or
                      "charge_allowlists" in request or "charge_phases" in request)
-    batches, pending, tasks = [], [], []
+    batches, pending, stage_a = [], [], []
+    screen_candidates = []
     for team, masks, full_mask in zip(candidates, masks_by_team, full_masks):
         cells = []
+        team_key = digest(team_json(team))
+        cutoff = (screening or {}).get(team_key)
+        strategy_indexes = defaultdict(list)
+        jobs = []
         for (sid, opponent, weight, basis), pa, pb, seed, tie, mask in product(
                 scenarios, own_policies, opponent_policies, seeds, ("a", "b"), masks):
             check_cancelled(cancelled)
@@ -999,32 +1009,78 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                 if progress is not None:
                     progress(done, estimated)
             else:
-                pending.append((cells, len(cells), key))
-                tasks.append(((team, opponent, pa, pb, seed, tie, cap),
-                              dict(ruleset=ruleset, opponent_ruleset=opposing_rules, elapsed_clock_model=elapsed_clock_model,
-                                   animation_timing_model=animation_timing_model,
-                                   shield_tree=shield_tree, shield_error_rates=errors, **described["kwargs"])))
+                jobs.append((cells, len(cells), key, (
+                    (team, opponent, pa, pb, seed, tie, cap),
+                    dict(ruleset=ruleset, opponent_ruleset=opposing_rules, elapsed_clock_model=elapsed_clock_model,
+                         animation_timing_model=animation_timing_model,
+                         shield_tree=shield_tree, shield_error_rates=errors, **described["kwargs"]))))
+            if cutoff is not None:
+                strategy_indexes[pa, mask].append(len(cells))
             cells.append({"scenario_id": sid, "own_policy": pa, "opponent_policy": pb,
                           "seed": seed, "cmp_tie": tie, "weight": weight / scenario_total / cells_per_scenario * len(opponent_policies) * weights[pb],
                           "moveset_variant": moveset_pool["variants"][sid]["kind"],
                           "original_scenario_id": moveset_pool["variants"][sid]["original_scenario_id"],
                           "result": result, **(described["label"] if record_labels else {})})
         batches.append((team, masks, full_mask, cells))
-    # One queue spans the entire candidate battery. A two-cell candidate no
-    # longer leaves six workers idle before the next candidate is submitted.
-    evaluated = (executor.map(_battle_worker, tasks) if executor is not None else
-                 (battle_cell(catalog, *args, cpms, **kwargs) for args, kwargs in tasks))
-    for (cells, index, key), result in zip(pending, evaluated):
-        check_cancelled(cancelled)
-        validate_battle_result(result, max_turns=cap)
-        cells[index]["result"] = result
-        if cache is not None:
-            cache.put(key, result)
-        # Report every evaluated cell exactly once; cached cells report above.
-        done += 1
-        if progress is not None:
-            progress(done, estimated)
+        pilot = set()
+        if cutoff is not None:
+            for indexes in strategy_indexes.values():
+                order = sorted(indexes, key=lambda i: -cells[i]['weight'])
+                pilot.update(order[:len(order) // 2])
+            screen_candidates.append((team, team_key, cutoff, cells, strategy_indexes))
+        for job in jobs:
+            (stage_a if job[1] in pilot else pending).append(job)
+
+    completed = {}
+
+    def resolve(jobs):
+        nonlocal done
+        # The queue spans teams and uses bounded worker submissions. Equivalent
+        # cells can share a native trajectory even without a persistent cache.
+        batch_size = workers * 16
+        for start in range(0, len(jobs), batch_size):
+            chunk = jobs[start:start+batch_size]
+            distinct = {key: task for _, _, key, task in chunk if key not in completed}
+            tasks = distinct.values()
+            evaluated = (executor.map(_battle_worker, tasks) if executor is not None else
+                         (battle_cell(catalog, *args, cpms, **kwargs) for args, kwargs in tasks))
+            fresh = dict(zip(distinct, evaluated))
+            for cells, index, key, _ in chunk:
+                check_cancelled(cancelled)
+                if key not in completed:
+                    result = fresh[key]
+                    validate_battle_result(result, max_turns=cap)
+                    if cache is not None:
+                        cache.put(key, result)
+                    completed[key] = result
+                cells[index]["result"] = completed[key]
+                done += 1
+                if progress is not None:
+                    progress(done, estimated)
+
+    resolve(stage_a)
+    dropped, dropped_cells = [], set()
+    for team, team_key, cutoff, cells, strategy_indexes in screen_candidates:
+        optimistic = []
+        for indexes in strategy_indexes.values():
+            # An unrun or unresolved cell may still be a win. The bound applies
+            # to the full configuration, including the best remaining policy/mask.
+            weights = [cells[i]['weight'] for i in indexes]
+            optimistic.append(fsum(weight * (1 if cells[i]['result'] is None or
+                                             cells[i]['result']['utility'] is None
+                                             else cells[i]['result']['utility'])
+                                   for i, weight in zip(indexes, weights)) / fsum(weights))
+        upper = min(1., nextafter(max(optimistic), inf))
+        scored = sum(c['result'] is not None for c in cells)
+        if scored < len(cells) and upper < cutoff - FINALIST_PRUNE_MARGIN:
+            dropped_cells.add(id(cells))
+            dropped.append(dict(team_id=team_key, team=team_json(team), optimistic_bound=upper,
+                                cutoff_lower_bound=cutoff, full_accuracy_cells=scored,
+                                remaining_cells=len(cells) - scored))
+    resolve([job for job in pending if id(job[0]) not in dropped_cells])
     for team, masks, full_mask, cells in batches:
+        if id(cells) in dropped_cells:
+            continue
         strategy_rows = []
         for pa, mask in product(own_policies, masks):
             described = describe_commitment(mask, full_mask)
@@ -1124,7 +1180,7 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         else:
             full_cells = cells
         all_cells.append(full_cells)
-    if request["mode"] == "review":
+    if request["mode"] == "review" and id(batches[0][3]) not in dropped_cells:
         baseline = all_cells[0]
         for row, cells in zip(rows, all_cells):
             total = sum(c["weight"] for c in cells)
@@ -1154,6 +1210,8 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         "own_moveset_evidence_basis": "all_evaluated_complete_team_contexts_not_individual_move_scores",
         "off_meta_viable_teams": off_meta_teams,
         "battery_cells": done, "workers": workers, "shield_tree": shield_tree, "cache": {"hits": cache.hits, "misses": cache.misses} if cache else None,
+        **({"pruning": {"safe_margin": FINALIST_PRUNE_MARGIN, "screened_candidates": len(screen_candidates),
+                        "dropped": dropped}} if screening is not None else {}),
         "opponent_policy_weights": weights, "shield_error_rates": errors,
         "opponent_moveset_pool": moveset_pool,
         "verified_meta": verified_meta,
