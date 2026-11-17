@@ -181,6 +181,12 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
             mega = (f"; Mega Level: {member.get('mega_level', 3)}"
                     if 'mega' in catalog.species[member['species_id']].get('tags', ()) else '')
             lines.append(f"{slot}. {species} ({member['species_id']}): {' / '.join(moves)}; IVs: {ivs}{level}{mega}")
+        for member in row.get('member_moveset_evidence', []):
+            lines.append(f"Evaluated moveset alternatives for {member['species_id']} (complete-team contexts; untested kits unknown):")
+            for alternative in member['evaluated_alternatives']:
+                build = alternative['build']
+                moves = ' / '.join([build['fast_move'], *build['charged_moves']])
+                lines.append(f"- {moves}: best team bounds {alternative['best_tested_team_utility_bounds']}; worst {alternative['worst_tested_team_utility_bounds']}; {len(alternative['contexts'])} tested contexts (team IDs/slots/policies in report.json).")
         lines += [f"Best tested policy: {row['best_tested_policy']}",
                   f"Battery utility bounds: {row['battery_utility_bounds']}; worst tested opponent-policy lower bound: {row['robust_tested_policy_lower_bound']}",
                   f"Resolved cells: {row['resolved_cells']}/{row['total_cells']}"]
@@ -218,6 +224,19 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
         lines.extend("- " + limit for limit in roster_overlay["limits"])
         for conflict in roster_overlay["roster_diagnostics"]["conflicts"]:
             lines.append("- Roster conflict: " + json.dumps(conflict, sort_keys=True))
+    section = report.get('off_meta_viable_teams')
+    if section is not None:
+        lines += ['', '## Off-meta viable teams', '']
+        definition = section['definition']
+        lines.append(f"Definition: absent from pinned rankings top {definition['rankings_top_n']} and absent from format-matched owner/GO Battle Log verified usage; tested-battery utility lower bound at least {definition['minimum_battery_utility_lower_bound']}. Absence in these samples does not establish population rarity.")
+        if not section['available']:
+            lines.append(section['reason'])
+        elif not section['teams']:
+            lines.append('No tested team meets the documented off-meta and battery-viability thresholds.')
+        for team in section['teams'][:top]:
+            lines.append(f"Team {team['team_id']}: " + ' → '.join(m['species_id'] for m in team['team']) + f"; bounds {team['battery_utility_bounds']}; policy {team['policy']}.")
+            for member in team['off_meta_members']:
+                lines.append(f"- {member['species_id']}: rank {member['rank']}, verified usage signals {member['verified_usage_count']}; moves " + ' / '.join([member['build']['fast_move'], *member['build']['charged_moves']]) + '; complete-team wins against ' + ', '.join(member['team_winning_scenarios']) + f"; typing coverage {member['type_coverage']}. " + member['interpretation'])
     lines += ["", "Full teams, coverage, policies, scenarios, traces and dependency hashes are in report.json."]
     return "\n".join(lines) + "\n"
 

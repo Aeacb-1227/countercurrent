@@ -444,3 +444,48 @@ Public counterplay and its dependencies remain the bounded tree fallback.
 The older 1v1 LAIC/exhaustive duel remains explicitly legacy and unchanged,
 required by the owner's hard prohibition on changing its R6 behavior. Its
 scores must not be described as new 3v3 tree results.
+
+## Phase F own equipment and separate off-meta results
+
+Own equipment is never selected from the opponent recommendation pool. Audit:
+
+| Path | Own equipment source / decision |
+| --- | --- |
+| experiments.search_candidates | source_pool enumerates every source Fast Attack and one/two-charge combination; exact builds/locks are explicit caller constraints |
+| adaptive_search | initial source pool, full legal mutations, neighborhood/recombination and source restarts; complete-team simulation selects commitments |
+| guided_search | same own source pool; verified opponent preparation does not constrain it |
+| optimization_runner | evaluates caller-supplied complete candidates with their equipment using the injected evaluator; no rankings/default-kit lookup |
+| refinement (coverage_history/search_proposals) | retains parent exact builds; source neighborhoods and fresh starts remain eligible |
+| loadout_atlas | lossless persisted source pool; incomplete requested partitions fail, no recommended-set truncation |
+| moveset_search | generic explicit alternative mutation primitive; no PvPoke lookup or default kit; callers validate legal builds |
+
+`tests/test_own_moveset_audit.py` uses deliberately synthetic scalars on exact
+source IDs: the pinned recommended Quagsire kit loses (0), a legal Water Gun
+alternative wins (1), and all six constrained kits are simulated. Ordinary,
+adaptive, guided, atlas-backed and seeded-refinement paths retain the
+alternative; the generic runner ranks those actual native results. This proves
+search plumbing, not a real recommendation to use the synthetic equipment.
+
+Every finalist in `report.json` has `member_moveset_evidence`: each member
+species' evaluated exact builds, best/worst **complete-team** utility bounds,
+and all team-ID/slot/policy contexts. Summary prints these alternatives and
+bounds. These are not individual move scores, causal attribution or an
+assertion that untested kits lose. Own species/move eligibility and the main
+leaderboard do not change.
+
+`off_meta_viable_teams` and the separate summary section list best tested teams
+with a member **outside the pinned ordinary-GL rankings top 100 (or absent)**
+and with **zero matching verified usage signals** in exact `great` owner/GO
+Battle Log rows. Viability here requires battery-utility lower bound >= 0.5.
+Public aggregate rows contribute presence only; overlapping windows/sections
+are not summed into invented battle counts. The exact threshold, pin digest,
+download date, usage sources/digests and unmatched tokens are recorded. Other
+rulesets abstain because this pin is GL-only. Absence from these small dated
+samples is not proof of rare population usage.
+
+For each off-meta member the section records tested equipment/typing, the
+complete-team winning scenarios and super-effective move coverage against
+battery species. It explicitly says that the member's contribution is not
+isolated; a weak bench carried by its partner is not promoted as individually
+strong. These sections do not rerank discovery, select on holdout or grant
+strategic-ranking eligibility.

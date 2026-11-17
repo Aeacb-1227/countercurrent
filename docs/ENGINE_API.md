@@ -173,4 +173,5 @@ reads `COUNTERCURRENT_WORKERS`, otherwise `os.cpu_count()`. The optional GL
 moveset pool uses `enabled`, `meta_weight` (0.75), `niche_cutoff` (0.10) and
 `max_per_member` (1). Weights/rates are uncalibrated hypotheses. See
 [the full configuration and limitations](SHIELD_TREE_2026-11-16.md). Explicit
-legacy policy lists remain valid; disable the pool for the old battery shape.
+policy lists must use current tree IDs; removed legacy names are rejected.
+Disable the opponent pool only for an explicitly supplied exact hypothesis battery.

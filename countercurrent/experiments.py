@@ -1083,6 +1083,8 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     else:
         original_id = None
     rows.sort(key=lambda r: (-r["battery_utility_bounds"][0], -r["battery_utility_bounds"][1], r["team_id"]))
+    from .own_search_evidence import annotate_search_evidence
+    off_meta_teams = annotate_search_evidence(catalog, rows, ruleset=ruleset, scenarios=scenarios)
     if dependencies(catalog) != deps:
         raise ValueError("Dependencies changed during the experiment; refusing a mixed-version report")
     return {
@@ -1090,6 +1092,8 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         "run_id": digest({"request": request, "dependencies": deps}),
         "dependencies": deps, "request": request, "coverage": coverage,
         "original_team_id": original_id, "results": rows,
+        "own_moveset_evidence_basis": "all_evaluated_complete_team_contexts_not_individual_move_scores",
+        "off_meta_viable_teams": off_meta_teams,
         "battery_cells": done, "workers": workers, "shield_tree": shield_tree, "cache": {"hits": cache.hits, "misses": cache.misses} if cache else None,
         "opponent_policy_weights": weights, "shield_error_rates": errors,
         "opponent_moveset_pool": moveset_pool,
