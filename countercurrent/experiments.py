@@ -47,7 +47,7 @@ DEFAULT_OPPONENT_POLICIES = ['experienced', 'bait_heavy', 'nuke_heavy']
 DEFAULT_STYLE_WEIGHTS = {'experienced': .70, 'bait_heavy': .15, 'nuke_heavy': .15}
 DEFAULT_SHIELD_ERRORS = {'own': .05, 'experienced': .05, 'bait_heavy': .15, 'nuke_heavy': .10}
 
-EXPERIMENT_CELL_VERSION = 2
+EXPERIMENT_CELL_VERSION = 3
 
 POLICIES = {
     "experienced": Policy("outcome_tree", "strong_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
@@ -176,7 +176,22 @@ def team_json(team):
     return [b.json() for b in team]
 
 
-def modeled_member(catalog, build, cpms, *, ruleset=None):
+def _reference_stats(pokemon, cpms, cap_key, cache):
+    if cache is None:
+        return representative_stats(pokemon, cpms, cap_key)
+    # Scoped to one source-pool call. Include mutable source fields so even a
+    # caller callback cannot reuse a specimen after changing its facts.
+    reference = pokemon.get('defaultIVs', {}).get(cap_key)
+    if not isinstance(reference, list) or len(reference) != 4:
+        return representative_stats(pokemon, cpms, cap_key)
+    key = (pokemon['speciesId'], tuple(sorted(pokemon['baseStats'].items())),
+           cap_key, tuple(reference))
+    if key not in cache:
+        cache[key] = representative_stats(pokemon, cpms, cap_key)
+    return cache[key]
+
+
+def modeled_member(catalog, build, cpms, *, ruleset=None, _reference_cache=None):
     ruleset = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
     cp_cap = ruleset['cp_cap']
     require_format_forms(catalog, [build.species_id], ruleset, context='Battle member')
@@ -216,7 +231,7 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
     else:
         stats = (battle_stats(p, build.ivs or (15, 15, 15), 50 + bonus, cpms) if cp_cap is None else
                  best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap) if build.ivs is not None else
-                 representative_stats(p, cpms, f'cp{cp_cap}'))
+                 _reference_stats(p, cpms, f'cp{cp_cap}', _reference_cache))
         # A missing/invalid reference is not evidence that every obtainable
         # build is impossible. For tradeable forms keep a deterministic low-IV
         # traded profile if the published one violates its own source floor/cap.
@@ -279,6 +294,7 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_re
         raise ValueError("candidate_species must contain distinct exact source forms")
     cpms = load_reference_cpm()
     groups = defaultdict(list)
+    reference_cache = {}
     census = []
     for sid in ids:
         check_cancelled(cancelled)
@@ -319,7 +335,7 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_re
                                         for mega in levels)
                     for build in profiles:
                         try:
-                            modeled_member(catalog, build, cpms, ruleset=ruleset)
+                            modeled_member(catalog, build, cpms, ruleset=ruleset, _reference_cache=reference_cache)
                         except (ValueError, SpecialMechanicRequired) as exc:
                             errors[str(exc)] += 1
                         else:

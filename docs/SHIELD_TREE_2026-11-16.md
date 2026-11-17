@@ -489,3 +489,11 @@ battery species. It explicitly says that the member's contribution is not
 isolated; a weak bench carried by its partner is not promoted as individually
 strong. These sections do not rerank discovery, select on holdout or grant
 strategic-ranking eligibility.
+
+Source-pool enumeration now reuses published reference specimen calculations
+within one call, keyed by exact source stats/reference spread and CP cap. Every
+legal equipment combination is still adapted/validated. The cache is local and
+never survives a catalog call. Regression: 56 Quagsire kits previously repeated
+the same reference calculation 56 times; now it runs once with identical pool
+and census. A changed catalog starts a fresh calculation. This is computation
+reuse, not an equipment/ranking filter; no wall-time speedup is assumed.
