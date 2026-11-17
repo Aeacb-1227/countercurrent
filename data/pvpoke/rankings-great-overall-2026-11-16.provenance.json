@@ -1,0 +1,9 @@
+{
+  "url": "https://pvpoke.com/data/rankings/all/overall/rankings-1500.json",
+  "download_date": "2026-11-16",
+  "sha256": "d750d8fc08ccb74cb4a6bdee12f6bc97df4cc2d8077a8c8259f9633c66d6fe24",
+  "license": "MIT",
+  "license_file": "third_party/PVPOKE_LICENSE.txt",
+  "attribution": "PvPoke, Copyright (c) 2019 pvpoke. Existing full license retained.",
+  "scope": "Great League overall rankings. Move uses are simulation counts, not observed ladder usage. Download date does not establish sample or publication date."
+}

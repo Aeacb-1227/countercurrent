@@ -1,3 +1,10 @@
+**November 17 policy contract:** `outcome_tree` is the only selectable native
+shield mode. All `shield_tree_*` names below combine it with charge/farm/switch
+choices. Removed modes are rejected; old saved requests require explicit
+migration and reevaluation. `opponent_source: "verified"` resolves complete
+format-matched pinned observations; explicit hypothesis scenarios remain
+supported. [Migration details](SHIELD_TREE_POLICY_MIGRATION_2026-11-17.md).
+
 # Team-builder request contract, version 1
 
 This interface wraps the existing experimental engines. Python, saved-run CLI and authenticated HTTP use the same adapter and agree on normalized requests, candidate results, coverage and source/engine dependencies. It does not establish current cup eligibility, empirical prediction accuracy or global optimality.
@@ -155,4 +162,16 @@ Every cached/fresh cell validates 0/0.5/1 utility, terminal reason/winner/HP con
 
 ## Public-energy endgame policies
 
-`public_endgame_protect` and `public_endgame_preserve` retain the affordability-only baseline. The completed bounded `survival_protect` / `survival_preserve` path also compares whole-bank survival, fast-only finishes and ready KO damage bounds with public stat/energy/stage information, shields, Disguise and possible losing CMP. The version-1 request envelope is unchanged. Python, saved CLI, generic asynchronous API, joint commitments and frozen holdout/execution share the scorer. Every decision/unknown/computation-limit status remains in cell events. Forecasts assume the visible opponent stays and use conservative source envelopes, never hidden builds or chosen actions. See [completed scope and reproduction](SURVIVAL_CHOICES_2026-11-01.md). Adaptive team counterplay, optimal human strategies and independent game/human calibration remain separate gates.
+`shield_tree_endgame` and `shield_tree_endgame_overfarm` retain the affordability-only baseline. The completed bounded `shield_tree_survival` / `shield_tree_survival_pivot` path also compares whole-bank survival, fast-only finishes and ready KO damage bounds with public stat/energy/stage information, shields, Disguise and possible losing CMP. The version-1 request envelope is unchanged. Python, saved CLI, generic asynchronous API, joint commitments and frozen holdout/execution share the scorer. Every decision/unknown/computation-limit status remains in cell events. Forecasts assume the visible opponent stays and use conservative source envelopes, never hidden builds or chosen actions. See [completed scope and reproduction](SURVIVAL_CHOICES_2026-11-01.md). Adaptive team counterplay, optimal human strategies and independent game/human calibration remain separate gates.
+
+Shield-tree experiments default to own `shield_tree_bank`/`shield_tree_cheap`
+and opponent `experienced`/`bait_heavy`/`nuke_heavy` (0.70/0.15/0.15).
+`shield_tree` accepts `max_depth` (default 1, range 0–4), `thrower_model` and
+`epsilon`; `opponent_policy_weights`, `shield_error_rates`,
+`opponent_moveset_pool` and `workers` configure the battery. Worker count also
+reads `COUNTERCURRENT_WORKERS`, otherwise `os.cpu_count()`. The optional GL
+moveset pool uses `enabled`, `meta_weight` (0.75), `niche_cutoff` (0.10) and
+`max_per_member` (1). Weights/rates are uncalibrated hypotheses. See
+[the full configuration and limitations](SHIELD_TREE_2026-11-16.md). Explicit
+policy lists must use current tree IDs; removed legacy names are rejected.
+Disable the opponent pool only for an explicitly supplied exact hypothesis battery.

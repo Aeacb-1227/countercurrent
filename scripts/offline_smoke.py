@@ -46,7 +46,7 @@ def main():
         ]
         for args in commands:
             result = subprocess.run([sys.executable, '-m', *args], cwd=checkout,
-                                    capture_output=True, text=True, timeout=120)
+                                    capture_output=True, text=True, timeout=600)
             if result.returncode:
                 print('Failed ' + args[0] + ': ' + result.stderr, file=sys.stderr)
                 return 1

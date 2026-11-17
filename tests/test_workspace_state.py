@@ -77,7 +77,7 @@ class WorkspaceStateTests(unittest.TestCase):
         with sqlite3.connect(self.store.path) as db:self.assertEqual(db.execute('SELECT version FROM workspace_schema').fetchone()[0],99)
 
     def test_selected_teams_preserve_equipment_and_move_commitment(self):
-        row=self.selection();row['charge_allowlists']=[['AQUA_TAIL'],['ROCK_SLIDE'],['SKY_ATTACK']];row['policy']='protect_cheap'
+        row=self.selection();row['charge_allowlists']=[['AQUA_TAIL'],['ROCK_SLIDE'],['SKY_ATTACK']];row['policy']='shield_tree_cheap'
         original=deepcopy(row)
         saved=self.store.save('teams',[row],expected_revision=0,catalog=self.catalog)
         row['team'][0]['charged_moves'].clear()

@@ -7,10 +7,11 @@ from battle_state_core import Combatant, Move, SpecialMechanicRequired
 from observable_policy import choose_matchup_replacement, choose_matchup_switch
 from ordinary_team_battle import Member, SideState, _policy_view, _voluntary_target, run_battle
 from scenario_policy_battery import Policy
+from test_shield_tree import scripted_battle
 
 FAST = Move('TAP', 'normal', 5, energy_gain=1, turns=2)
 CHARGE = Move('THROW', 'normal', 1, energy_cost=100)
-BASE = Policy('preserve', 'cheap', 'throw_ready', 'stay', False, 'a')
+BASE = Policy('outcome_tree', 'cheap', 'throw_ready', 'stay', False, 'a')
 REACTIVE = replace(BASE, charge='typed_pressure', switch='revealed_matchup', replacement='revealed_matchup')
 
 
@@ -113,7 +114,7 @@ class RevealedMatchupTests(unittest.TestCase):
         b=replace(b,pending_fast=1)
         views=[]
         with patch('ordinary_team_battle.choose_matchup_switch',side_effect=lambda v: views.append(v)):
-            r=run_battle(a,b,REACTIVE,BASE,max_turns=2)
+            r=scripted_battle(a,b,REACTIVE,BASE,max_turns=2)
         self.assertTrue(any('forced_swap' in e for e in r.events))
         self.assertTrue(all(v.opponent_fast_type is None for v in views))
 

@@ -196,9 +196,9 @@ class TimedBankingTests(unittest.TestCase):
         enemy = SideState(tuple(Member(
             replace(c, species_id="foe" if i == 0 else f"foe{i}", hp=76 if i == 0 else 0),
             source.fast[0], source.charged) for i in range(3)), shields=0)
-        planner = Policy("counterplay", "counterplay", "throw_ready", "counterplay",
+        planner = Policy("outcome_tree", "counterplay", "throw_ready", "counterplay",
                          False, "a", "revealed_matchup")
-        opponent = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
+        opponent = Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a")
         def run():
             return run_battle(ours, enemy, planner, opponent, max_turns=200,
                               public_combat={"foe": source})

@@ -37,7 +37,7 @@ class ShieldTreeIntegrationTests(unittest.TestCase):
                 reused = experiment_request(catalog, raw, cache=cache)
             self.assertEqual(tree['results'], reused['results'])
             baseline = copy.deepcopy(raw)
-            baseline['own_policies'] = ['bank_for_coverage_protect']
+            baseline['own_policies'] = ['shield_tree_expensive']
             baseline_result = experiment_request(catalog, baseline, cache=cache)
             self.assertEqual(baseline_result['cache']['hits'], reused['cache']['hits'])
             self.assertGreater(baseline_result['cache']['misses'], reused['cache']['misses'])
@@ -60,10 +60,11 @@ class ShieldTreeIntegrationTests(unittest.TestCase):
                 tree_seconds = perf_counter() - began
                 if os.environ.get('COUNTERCURRENT_SHIELD_TREE_BENCHMARK') and index < 50:
                     began = perf_counter()
-                    baseline = run_battle(a, b, POLICIES['bank_for_coverage_protect'],
-                                          POLICIES['bank_for_coverage_protect'],
+                    baseline = run_battle(a, b, POLICIES['shield_tree_cheap'],
+                                          POLICIES['shield_tree_cheap'],
                                           max_turns=360, chance_seed=index, fresh_battle=True)
-                    benchmark.append({'index': index, 'tree_seconds': tree_seconds,
+                    benchmark.append({'index': index, 'baseline_policy': 'shield_tree_cheap',
+                                      'tree_seconds': tree_seconds,
                                       'baseline_seconds': perf_counter() - began,
                                       'tree_reason': result.reason, 'baseline_reason': baseline.reason})
                 self.assertLessEqual(result.turns, 360)

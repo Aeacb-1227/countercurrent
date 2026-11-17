@@ -46,8 +46,8 @@ class OpponentStyleTests(unittest.TestCase):
     def test_bad_weights_rejected(self):
         raw = request()
         raw.update(workers=1, max_candidates=1)
-        for weights in ([], {}, {'unknown': 1}, {'protect_cheap': 0}, {'protect_cheap': -1},
-                        {'protect_cheap': True}, {'protect_cheap': float('nan')}, {'protect_cheap': float('inf')}):
+        for weights in ([], {}, {'unknown': 1}, {'shield_tree_cheap': 0}, {'shield_tree_cheap': -1},
+                        {'shield_tree_cheap': True}, {'shield_tree_cheap': float('nan')}, {'shield_tree_cheap': float('inf')}):
             raw['opponent_policy_weights'] = weights
             with self.subTest(weights=weights), self.assertRaises(ValueError):
                 experiment_request(Catalog.pinned(), raw)

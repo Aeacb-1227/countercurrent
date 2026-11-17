@@ -1,8 +1,4 @@
-"""Generate an explicit synthetic opponent battery for a guided team search.
-
-The source-wide sample is independent of the submitted team, ownership and
-search feedback. It is a sensitivity baseline, never an estimated live meta.
-"""
+"""Build a guided search from pinned complete opponent observations."""
 from copy import deepcopy
 from .catalog import Catalog
 
@@ -43,7 +39,7 @@ def guided_request(catalog, payload, *, cache=None, progress=None, cancelled=Non
     if dependencies(catalog) != deps:
         raise ValueError("Dependencies changed while preparing the guided experiment")
     report["opponent_generation"] = {**generation, "request": deepcopy(payload)}
-    report["limits"].append("Automatically generated opponents are synthetic source samples, not the live meta or evidence of human team choices.")
+    report["limits"].append("Guided opponents are a deterministic subset of pinned verified observations, not a representative current meta.")
     return report
 
 
@@ -54,15 +50,21 @@ def sample_opponents(catalog, settings, *, cancelled=None):
     scope = settings.get("experiment", settings)
     ruleset = ruleset_preflight(scope, catalog=catalog)
     pool = source_pool(catalog, cancelled=cancelled, eligibility=ruleset["eligibility_mode"], ruleset=ruleset)
-    opponents, coverage = search_candidates(catalog, {"max_candidates": count_requested,
-        "search_seed": seed, "format_id": scope['format_id'], 'ruleset_id': ruleset['ruleset_id'],
-        'cp_cap': ruleset['cp_cap'], "eligibility_mode": ruleset["eligibility_mode"]}, prepared_pool=pool, cancelled=cancelled)
-    scenarios = [{"id": f"source-sample-{seed}-{i + 1}", "basis": "hypothesis",
-        "team": team_json(team), "weight": 1} for i, team in enumerate(opponents)]
-    return scenarios, pool, {"method": "independent_source_species_balanced_sample",
-        "seed": seed, "requested_teams": count_requested, "generated_teams": len(opponents),
-        "coverage": coverage, "conditioned_on_own_team": False, "observed_human_data": False,
+    from .verified_meta import verified_scenarios
+    # Historical *-hypothesis labels identify the ordinary league ruleset, not
+    # a license to fabricate teams. Keep the original label in the run report.
+    format_id = scope['format_id'].removesuffix('-hypothesis')
+    scenarios, audit = verified_scenarios(catalog, format_id)
+    # Explicit count/seed choose a reproducible source subset before simulation.
+    # Never pad a sparse format or choose opponents from battle outcomes.
+    start = (seed * count_requested) % len(scenarios)
+    scenarios = (scenarios[start:] + scenarios[:start])[:count_requested]
+    return scenarios, pool, {"method": "verified_complete_team_observations",
+        "seed": seed, "requested_teams": count_requested, "generated_teams": len(scenarios),
+        "available_teams": audit['complete_team_count'], "verified_meta": audit,
+        "conditioned_on_own_team": False, "observed_human_data": True,
         "population_representative": False}
+
 
 
 def guided_evaluation(catalog, discovery, request, *, cache=None, progress=None, cancelled=None):

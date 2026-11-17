@@ -16,7 +16,7 @@ from ordinary_team_battle import Member, SideState, run_battle
 from scenario_policy_battery import Policy
 
 
-STAY=Policy("preserve","cheap","throw_ready","stay",False,"a")
+STAY=Policy("outcome_tree","cheap","throw_ready","stay",False,"a")
 SWAP_FIRST=replace(STAY,switch="swap_first")
 ONE_TURN=Move("FAST_1","normal",40,energy_gain=1,turns=1)
 LONG_FAST=Move("FAST_4","normal",1,energy_gain=1,turns=4)
@@ -62,7 +62,7 @@ class NewTurnOrderingEvidenceTests(unittest.TestCase):
         # Inspect the transient post-charge stage BEFORE the forced switch.
         # The stage correctly resets on the fainted Pokémon's eventual exit.
         after_charge_a,after_charge_b,event=_charge(
-            a,b,DEFENSE_DROP,STAY,STAY,None)
+            a,b,DEFENSE_DROP,STAY,STAY,None, forced_shield=False)
         self.assertEqual(after_charge_a.current.combatant.defense_stage,-2)
         self.assertEqual(ordinary_damage(after_charge_b.current.combatant,
                                          after_charge_a.current.combatant,

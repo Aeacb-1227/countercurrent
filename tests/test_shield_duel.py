@@ -12,7 +12,7 @@ from countercurrent.shield_duel import (
 )
 
 
-STAY = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
+STAY = Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a")
 
 
 class ChargeLike:

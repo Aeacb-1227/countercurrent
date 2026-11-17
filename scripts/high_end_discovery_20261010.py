@@ -206,14 +206,14 @@ def main():
       "source_wide":{"mode":"review","format_id":FORMAT,"team":BASELINE,"alternatives":broad,
                      "max_candidates":120,"search_seed":SEED,
                      "scenarios":[case("discover_"+str(i),t) for i,t in enumerate(DISCOVERY)],
-                     "own_policies":["protect_cheap","bank_then_throw"],
-                     "opponent_policies":["protect_cheap","preserve_expensive"],
+                     "own_policies":["shield_tree_cheap","shield_tree_overfarm"],
+                     "opponent_policies":["shield_tree_cheap","shield_tree_expensive"],
                      "seeds":[7],"max_turns":750,"max_battles":10000},
       "focused":{"mode":"review","format_id":FORMAT,"team":BASELINE,"alternatives":focused,
                      "max_candidates":120,"search_seed":SEED,
                      "scenarios":[case("discover_"+str(i),t) for i,t in enumerate(DISCOVERY)],
-                     "own_policies":["protect_cheap","bank_then_throw"],
-                     "opponent_policies":["protect_cheap","preserve_expensive"],
+                     "own_policies":["shield_tree_cheap","shield_tree_overfarm"],
+                     "opponent_policies":["shield_tree_cheap","shield_tree_expensive"],
                      "seeds":[7],"max_turns":750,"max_battles":10000},
     }
     disclosures={}
@@ -235,7 +235,7 @@ def main():
     holdout_request={
       "format_id":FORMAT,
       "scenarios":[case("holdout_"+str(i),team) for i,team in enumerate(HOLDOUT)],
-      "opponent_policies":["protect_cheap","pivot_first","post_charge_pivot"],
+      "opponent_policies":["shield_tree_cheap","shield_tree_pivot","shield_tree_post_charge_pivot"],
       "seeds":[19,43],"max_turns":750,"max_battles":10000,
     }
     winners={r["team_id"] for _,r in ranked[:10]}

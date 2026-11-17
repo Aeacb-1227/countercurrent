@@ -15,7 +15,7 @@ def request():
     raw = json.loads((Path(__file__).resolve().parents[1] / "examples/review.json").read_text())
     raw.update(mode="search", anchors=[{**b, "lock_moves": True} for b in raw.pop("team")],
                candidate_species=["quagsire", "melmetal", "altaria"],
-               own_policies=["protect_cheap"], opponent_policies=["protect_cheap"], seeds=[0])
+               own_policies=["shield_tree_cheap"], opponent_policies=["shield_tree_cheap"], seeds=[0])
     return {"schema_version": 1, "kind": "optimize", "request": {"experiment": raw, "rounds": 3, "beam_width": 2}}
 
 

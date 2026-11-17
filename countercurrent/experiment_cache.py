@@ -25,6 +25,9 @@ def engine_fingerprint():
     # Python module rather than maintaining an incomplete dependency allowlist.
     paths += sorted((root / "countercurrent").glob("*.py"))
     paths.append(root / 'data/reference/historical_access.json')
+    paths.append(root / 'data/pvpoke/rankings-great-overall-2026-11-16.json')
+    paths += sorted((root / 'data/meta').glob('*.csv'))
+    paths += sorted((root / 'data/pvpoke').glob('rankings*.provenance.json'))
     return digest({str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
                    for p in paths if not p.name.startswith("test_")})
 

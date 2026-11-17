@@ -47,8 +47,6 @@ if __package__:
     from .public_endgame import analyze_public_endgame
     from .public_combat import PublicCombatOptions
     from .public_survival import analyze_survival
-    from .public_shield_threat import assess_public_shield
-    from .public_team_shield import assess_team_reserve_shield
     from .public_counterplay import analyze_public_counterplay, assess_public_counterplay_shield
     from .charge_phases import active_allowlists
     from .observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_disguise_pressure, choose_catch_guard, choose_replacement, choose_matchup_replacement, choose_matchup_switch
@@ -59,8 +57,6 @@ else:
     from public_endgame import analyze_public_endgame
     from public_combat import PublicCombatOptions
     from public_survival import analyze_survival
-    from public_shield_threat import assess_public_shield
-    from public_team_shield import assess_team_reserve_shield
     from public_counterplay import analyze_public_counterplay, assess_public_counterplay_shield
     from charge_phases import active_allowlists
     from observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_disguise_pressure, choose_catch_guard, choose_replacement, choose_matchup_replacement, choose_matchup_switch
@@ -263,8 +259,6 @@ def _oracle_assumptions(policy_a: Policy, policy_b: Policy) -> tuple[str, ...]:
     """
     assumptions=[]
     for side, policy in (("a", policy_a), ("b", policy_b)):
-        if policy.shield == "lethal":
-            assumptions.append(side + ":shield_knows_unrevealed_incoming_move")
         if policy.switch == "catch":
             assumptions.append(side + ":catch_knows_opponent_throw_intent")
     return tuple(assumptions)
@@ -330,7 +324,7 @@ def _charged_choice(side: SideState, policy: Policy,
     if policy.charge == 'survival':
         if view is None:
             raise ValueError('survival policy requires an observable policy view')
-        decision = analyze_survival(view, protect=policy.shield == 'protect', already_delayed=catch_delayed)
+        decision = analyze_survival(view, protect=True, already_delayed=catch_delayed)
         if decision_observer is not None:
             decision_observer(decision)
         return decision.move
@@ -423,25 +417,16 @@ def _execute_charge(side: SideState, intended: Move | None,
 
 def _shield(side: SideState, policy: Policy, incoming: Move, target: Combatant, attacker: Combatant,
             *, defender_view: PolicyView | None = None) -> bool:
-    # No hidden incoming move/equipment/energy is used by public threat policy.
-    if policy.shield in {"public_threat", "team_reserve", "counterplay"}:
-        if defender_view is None:
-            raise ValueError("Public threat shield policy needs a public-information view")
-        decision = (assess_public_counterplay_shield(defender_view)
-                    if policy.shield == "counterplay" else
-                    assess_team_reserve_shield(defender_view)
-                    if policy.shield == "team_reserve" else assess_public_shield(defender_view))
-        return bool(side.shields) and decision.shield
-    if side.shields == 0 or policy.shield == "preserve":
+    # Native full battles supply a tree commitment through forced_shield. Direct
+    # resolver callers have no rollout context: use the same bounded public
+    # fallback as the tree at its depth cap, never the hidden incoming attack.
+    if policy.shield != 'outcome_tree':
+        raise ValueError('invalid shield policy; only outcome_tree is supported')
+    if not side.shields:
         return False
-    if policy.shield == "protect":
-        return True
-    if policy.shield == 'disguise_first':
-        state = side.current.special_state
-        return not (isinstance(state, MimikyuState) and not state.busted)
-    if policy.shield == "lethal":
-        return ordinary_damage(attacker, target, incoming) >= target.hp
-    raise ValueError("unknown shield policy")
+    if defender_view is None:
+        raise ValueError('Outcome tree fallback needs a public-information view')
+    return bool(side.shields) and assess_public_counterplay_shield(defender_view).shield
 
 
 def _forced(side: SideState, policy: Policy | None = None,
@@ -546,12 +531,6 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
     shield = (forced_shield if forced_shield is not None else
               _shield(defender, policy_defender, move, defending, attacking,
                       defender_view=defender_view))
-    shield_provenance = ((assess_public_counterplay_shield(defender_view)
-                          if policy_defender.shield == "counterplay" else
-                          assess_team_reserve_shield(defender_view)
-                          if policy_defender.shield == "team_reserve" else
-                          assess_public_shield(defender_view)).event()
-                         if policy_defender.shield in {"public_threat", "team_reserve", "counterplay"} else None)
     if execution_defender is not None:
         shield = execution_defender.shield(shield, turn)
     chance = effect_probability(move)
@@ -622,8 +601,7 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
     if public_stage_observer is not None:
         for stage_actor, stage_defender in public_stage_changes:
             public_stage_observer(stage_actor, stage_defender)
-    public_note = f":public_shield:{shield_provenance}" if shield_provenance else ""
-    return actor, defender, f"charge:{move.move_id}:damage={actual_damage}:shield={int(shield)}:effect={int(applied)}{missile_note}{disguise_note}{form_note}{public_note}"
+    return actor, defender, f"charge:{move.move_id}:damage={actual_damage}:shield={int(shield)}:effect={int(applied)}{missile_note}{disguise_note}{form_note}"
 
 
 def _after_hp_change(side: SideState) -> SideState:
@@ -669,6 +647,18 @@ def _form_changes(before: SideState, after: SideState) -> int:
         return (type(state).__name__, getattr(state, "form", None))
     return sum(identity(left) != identity(right)
                for left, right in zip(before.members, after.members))
+
+
+def _tree_thrower(side, allowlists, inputs):
+    """Project a frozen move-use commitment into hypothetical throw choices.
+
+    Equipment stays on the real side/checkpoint. With wrong-button sensitivity,
+    every affordable physical button remains possible, including ignored moves.
+    """
+    if allowlists is None or inputs is not None and inputs.profile.wrong_charge_probability > 0:
+        return side
+    charged = tuple(m for m in side.current.charged if m.move_id in allowlists[side.active])
+    return side.replace_member(replace(side.current, charged=charged))
 
 
 def _phase_allowlists(commitment, opponent: SideState):
@@ -879,7 +869,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     seen_by_a, seen_by_b = {}, {}
     track_public = public_observer is not None or any(
         p.charge in {'catch_guard', 'public_endgame', 'survival', 'counterplay'} or
-        p.shield in {'public_threat', 'team_reserve', 'counterplay', 'outcome_tree'} for p in (policy_a, policy_b))
+        p.shield == 'outcome_tree' for p in (policy_a, policy_b))
     history_a = PublicHistory(initial_energy_known_zero=fresh_battle, initial_stages_known_zero=fresh_battle) if track_public else None
     history_b = PublicHistory(initial_energy_known_zero=fresh_battle, initial_stages_known_zero=fresh_battle) if track_public else None
     delayed_a, delayed_b = set(), set()
@@ -1061,7 +1051,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                 defender.switch_ready and catches):
             label = "b" if first == "a" else "a"
             incoming, forced_shield, target = _shield_tree_hook(
-                actor, defender, incoming, label, turns,
+                _tree_thrower(actor, lists_a() if first == "a" else lists_b(), ea if first == "a" else eb),
+                defender, incoming, label, turns,
                 view_b() if first == "a" else view_a(), catches)
             planned_tree[first] = forced_shield
             if first == "a":
@@ -1159,11 +1150,11 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                         if _shield_tree_hook is None:
                             raise ValueError("outcome_tree requires the battle replay driver")
                         ca, forced_shield, _ = _shield_tree_hook(
-                            a, b, ca, "b", turns, view_b())
+                            _tree_thrower(a, lists_a(), ea), b, ca, "b", turns, view_b())
                     revealed = _current_charge_move(a, ca)
                     a, b, event = _charge(a, b, ca, policy_a, policy_b, rng,
                                           execution_defender=eb, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)),
-                                          defender_view=view_b() if policy_b.shield in {"public_threat", "team_reserve", "counterplay"} else None,
+                                          defender_view=view_b() if policy_b.shield == "outcome_tree" else None,
                                           forced_shield=forced_shield)
                     events.append("a:" + event + f":turn={turns + 1}")
                     resolved_charges += 1
@@ -1180,11 +1171,11 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                         if _shield_tree_hook is None:
                             raise ValueError("outcome_tree requires the battle replay driver")
                         cb, forced_shield, _ = _shield_tree_hook(
-                            b, a, cb, "a", turns, view_a())
+                            _tree_thrower(b, lists_b(), eb), a, cb, "a", turns, view_a())
                     revealed = _current_charge_move(b, cb)
                     b, a, event = _charge(b, a, cb, policy_b, policy_a, rng,
                                           execution_defender=ea, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)),
-                                          defender_view=view_a() if policy_a.shield in {"public_threat", "team_reserve", "counterplay"} else None,
+                                          defender_view=view_a() if policy_a.shield == "outcome_tree" else None,
                                           forced_shield=forced_shield)
                     events.append("b:" + event + f":turn={turns + 1}")
                     resolved_charges += 1

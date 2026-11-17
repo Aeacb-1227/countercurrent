@@ -33,6 +33,7 @@ from .strategy_space import (battle_charge_moves, charge_masks, describe_commitm
 from .special_adapters import SUPPORTED_ENTRY_FORMS, form_configuration, special_state
 from .team_characteristics import describe_team
 from .public_knowledge import public_move_options, public_combat_options
+from .opponent_moveset_pool import expand_scenarios
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
 from research_engine.elapsed_clock import ElapsedClockModel, AnimationTimingModel, animation_timing_report
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
@@ -41,40 +42,37 @@ from research_engine.scenario_policy_battery import Policy
 from research_engine.shield_tree import ShieldTreeConfig
 
 
+DEFAULT_OWN_POLICIES = ['shield_tree_bank', 'shield_tree_cheap']
+DEFAULT_OPPONENT_POLICIES = ['experienced', 'bait_heavy', 'nuke_heavy']
 DEFAULT_STYLE_WEIGHTS = {'experienced': .70, 'bait_heavy': .15, 'nuke_heavy': .15}
 DEFAULT_SHIELD_ERRORS = {'own': .05, 'experienced': .05, 'bait_heavy': .15, 'nuke_heavy': .10}
 
+EXPERIMENT_CELL_VERSION = 3
+
 POLICIES = {
     "experienced": Policy("outcome_tree", "strong_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "bait_heavy": Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a"),
-    "nuke_heavy": Policy("outcome_tree", "nuke_bank", "throw_ready", "stay", False, "a"),
+    "bait_heavy": Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a", "first"),
+    "nuke_heavy": Policy("outcome_tree", "nuke_bank", "throw_ready", "stay", False, "a", "first"),
+    "shield_tree_cheap": Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a", "first"),
+    "shield_tree_expensive": Policy("outcome_tree", "expensive", "throw_ready", "stay", False, "a", "first"),
+    "shield_tree_overfarm": Policy("outcome_tree", "expensive", "overfarm_one", "stay", False, "a", "first"),
     "shield_tree_bank": Policy("outcome_tree", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "shield_tree_cheap": Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a"),
-    "public_counterplay": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, "a", "revealed_matchup"),
-    "team_reserve_pressure": Policy("team_reserve", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "team_reserve_bank": Policy("team_reserve", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "public_threat_pressure": Policy("public_threat", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "public_threat_bank": Policy("public_threat", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "survival_protect": Policy("protect", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "survival_preserve": Policy("preserve", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "protect_cheap": Policy("protect", "cheap", "throw_ready", "stay", False, "a"),
-    "preserve_expensive": Policy("preserve", "expensive", "throw_ready", "stay", False, "a"),
-    "bank_then_throw": Policy("protect", "expensive", "overfarm_one", "stay", False, "a"),
-    "pivot_first": Policy("protect", "cheap", "throw_ready", "swap_first", False, "a"),
-    "post_charge_pivot": Policy("protect", "cheap", "throw_ready", "after_charge_first", False, "a"),
-    "sacrifice": Policy("preserve", "cheap", "throw_ready", "sacrifice", False, "a"),
-    "revealed_matchup_protect": Policy("protect", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "revealed_matchup_preserve": Policy("preserve", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "disguise_first_protect": Policy("disguise_first", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "disguise_fast_pressure": Policy("disguise_first", "disguise_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "typed_pressure_protect": Policy("protect", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "typed_pressure_preserve": Policy("preserve", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "bank_for_coverage_protect": Policy("protect", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "bank_for_coverage_preserve": Policy("preserve", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "catch_guard_protect": Policy("protect", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "catch_guard_preserve": Policy("preserve", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "public_endgame_protect": Policy("protect", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "public_endgame_preserve": Policy("preserve", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "shield_tree_bank_overfarm": Policy("outcome_tree", "bank_for_coverage", "overfarm_one", "stay", False, "a", "typed_pressure"),
+    "shield_tree_pressure": Policy("outcome_tree", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "shield_tree_pressure_overfarm": Policy("outcome_tree", "typed_pressure", "overfarm_one", "stay", False, "a", "typed_pressure"),
+    "shield_tree_matchup": Policy("outcome_tree", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
+    "shield_tree_matchup_overfarm": Policy("outcome_tree", "typed_pressure", "overfarm_one", "revealed_matchup", False, "a", "revealed_matchup"),
+    "shield_tree_disguise_pressure": Policy("outcome_tree", "disguise_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
+    "shield_tree_counterplay": Policy("outcome_tree", "counterplay", "throw_ready", "counterplay", False, "a", "revealed_matchup"),
+    "shield_tree_pivot": Policy("outcome_tree", "cheap", "throw_ready", "swap_first", False, "a", "first"),
+    "shield_tree_post_charge_pivot": Policy("outcome_tree", "cheap", "throw_ready", "after_charge_first", False, "a", "first"),
+    "shield_tree_sacrifice": Policy("outcome_tree", "cheap", "throw_ready", "sacrifice", False, "a", "first"),
+    "shield_tree_survival": Policy("outcome_tree", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "shield_tree_survival_pivot": Policy("outcome_tree", "survival", "throw_ready", "after_charge_first", False, "a", "typed_pressure"),
+    "shield_tree_catch_guard": Policy("outcome_tree", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "shield_tree_catch_guard_overfarm": Policy("outcome_tree", "catch_guard", "overfarm_one", "stay", False, "a", "typed_pressure"),
+    "shield_tree_endgame": Policy("outcome_tree", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "shield_tree_endgame_overfarm": Policy("outcome_tree", "public_endgame", "overfarm_one", "stay", False, "a", "typed_pressure"),
 }
 _LOADED_ENGINE_SHA256 = engine_fingerprint()
 
@@ -178,7 +176,22 @@ def team_json(team):
     return [b.json() for b in team]
 
 
-def modeled_member(catalog, build, cpms, *, ruleset=None):
+def _reference_stats(pokemon, cpms, cap_key, cache):
+    if cache is None:
+        return representative_stats(pokemon, cpms, cap_key)
+    # Scoped to one source-pool call. Include mutable source fields so even a
+    # caller callback cannot reuse a specimen after changing its facts.
+    reference = pokemon.get('defaultIVs', {}).get(cap_key)
+    if not isinstance(reference, list) or len(reference) != 4:
+        return representative_stats(pokemon, cpms, cap_key)
+    key = (pokemon['speciesId'], tuple(sorted(pokemon['baseStats'].items())),
+           cap_key, repr(reference))
+    if key not in cache:
+        cache[key] = representative_stats(pokemon, cpms, cap_key)
+    return cache[key]
+
+
+def modeled_member(catalog, build, cpms, *, ruleset=None, _reference_cache=None):
     ruleset = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
     cp_cap = ruleset['cp_cap']
     require_format_forms(catalog, [build.species_id], ruleset, context='Battle member')
@@ -218,7 +231,7 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
     else:
         stats = (battle_stats(p, build.ivs or (15, 15, 15), 50 + bonus, cpms) if cp_cap is None else
                  best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap) if build.ivs is not None else
-                 representative_stats(p, cpms, f'cp{cp_cap}'))
+                 _reference_stats(p, cpms, f'cp{cp_cap}', _reference_cache))
         # A missing/invalid reference is not evidence that every obtainable
         # build is impossible. For tradeable forms keep a deterministic low-IV
         # traded profile if the published one violates its own source floor/cap.
@@ -281,6 +294,7 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_re
         raise ValueError("candidate_species must contain distinct exact source forms")
     cpms = load_reference_cpm()
     groups = defaultdict(list)
+    reference_cache = {}
     census = []
     for sid in ids:
         check_cancelled(cancelled)
@@ -321,7 +335,7 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_re
                                         for mega in levels)
                     for build in profiles:
                         try:
-                            modeled_member(catalog, build, cpms, ruleset=ruleset)
+                            modeled_member(catalog, build, cpms, ruleset=ruleset, _reference_cache=reference_cache)
                         except (ValueError, SpecialMechanicRequired) as exc:
                             errors[str(exc)] += 1
                         else:
@@ -712,7 +726,7 @@ def parse_scenarios(catalog, raw):
         raise ValueError("Provide 1..30 complete explicit opponent scenarios")
     scenarios, ids = [], set()
     for row in raw:
-        obj(row, {"id", "team", "weight", "basis", "source_ref", "evidence"}, {"id", "team", "basis"})
+        obj(row, {"id", "team", "weight", "basis", "source_ref", "source", "evidence"}, {"id", "team", "basis"})
         sid = text_id(row["id"])
         if sid in ids:
             raise ValueError("Duplicate scenario ID")
@@ -754,7 +768,7 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 if options is not None:
                     knowledge[species_id] = options
         combat_knowledge = None
-        if any(POLICIES[p].charge == 'survival' or POLICIES[p].shield in {'public_threat', 'team_reserve', 'counterplay', 'outcome_tree'} for p in (pa, pb)):
+        if any(POLICIES[p].charge == 'survival' or POLICIES[p].shield == 'outcome_tree' for p in (pa, pb)):
             effective_rules = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
             combat_knowledge = {}
             for species_id in {build.species_id for build in (*own, *opponent)}:
@@ -841,6 +855,8 @@ def _battle_worker(task):
 
 def experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None, prepared_pool=None):
     """Evaluate uncached cells in processes; parent alone owns cache and ordering."""
+    catalog = Catalog.snapshot(catalog)
+    request = deepcopy(request)
     workers = request.get('workers', os.environ.get('COUNTERCURRENT_WORKERS', os.cpu_count() or 1))
     if type(workers) is str and workers.isdecimal():
         workers = int(workers)
@@ -859,9 +875,11 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         raise ValueError("Engine files changed after import; restart Python before running experiments")
     catalog = Catalog.snapshot(catalog)
     request = deepcopy(request)
+    from .verified_meta import resolve_opponents
+    request, verified_meta = resolve_opponents(catalog, request)
     obj(request, {"mode", "format_id", "cp_cap", "team", "alternatives", "anchors", "locked_slots",
                   "candidate_species", "candidate_builds", "max_candidates", "search_seed", "scenarios", "own_policies",
-                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model", "animation_timing_model", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates"},
+                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model", "animation_timing_model", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates", "opponent_moveset_pool", "opponent_source"},
         {"mode", "format_id", "scenarios"})
     shield_tree = parse_shield_tree(request.get("shield_tree"))
     ruleset = ruleset_preflight(request, catalog=catalog)
@@ -893,8 +911,11 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     scenarios = parse_scenarios(catalog, request["scenarios"])
     require_format_forms(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset, context='Opponent scenarios')
     require_released(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset["eligibility_mode"], context="Opponent scenarios")
-    own_policies = policy_names(request.get("own_policies", ["protect_cheap", "bank_then_throw"]))
-    opponent_policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
+    scenarios, moveset_pool = expand_scenarios(catalog, scenarios, request.get('opponent_moveset_pool'))
+    if moveset_pool['enabled'] and (ruleset['cp_cap'] != 1500 or ruleset['mega_allowed']):
+        raise ValueError('Pinned opponent moveset pool supports ordinary Great League only')
+    own_policies = policy_names(request.get("own_policies", DEFAULT_OWN_POLICIES))
+    opponent_policies = policy_names(request.get("opponent_policies", DEFAULT_OPPONENT_POLICIES))
     weights = opponent_weights(opponent_policies, request.get('opponent_policy_weights'))
     errors = shield_errors(request.get('shield_error_rates'))
     seeds = request.get("seeds", [0, 1])
@@ -922,15 +943,16 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     done = 0
     record_labels = (charge_mode in ("all_subsets", "shield_phases") or
                      "charge_allowlists" in request or "charge_phases" in request)
+    batches, pending, tasks = [], [], []
     for team, masks, full_mask in zip(candidates, masks_by_team, full_masks):
-        cells, pending, tasks = [], [], []
+        cells = []
         for (sid, opponent, weight, basis), pa, pb, seed, tie, mask in product(
                 scenarios, own_policies, opponent_policies, seeds, ("a", "b"), masks):
             check_cancelled(cancelled)
             described = describe_commitment(mask, full_mask)
-            key_data = {"dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
+            key_data = {"cell_version": EXPERIMENT_CELL_VERSION, "dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
                         "pa": pa, "pb": pb, "seed": seed, "tie": tie, "cap": cap,
-                        "shield_tree": shield_tree, "opponent_policy_weights": weights, "shield_error_rates": errors,
+                        "shield_tree": shield_tree, "opponent_policy_weights": weights, "shield_error_rates": errors, "opponent_moveset_pool": moveset_pool,
                         'ruleset_id': ruleset['ruleset_id'],
                         **({'elapsed_clock_model': asdict(elapsed_clock_model)}
                            if elapsed_clock_model is not None else {}),
@@ -944,26 +966,32 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                 if progress is not None:
                     progress(done, estimated)
             else:
-                pending.append((len(cells), key))
+                pending.append((cells, len(cells), key))
                 tasks.append(((team, opponent, pa, pb, seed, tie, cap),
                               dict(ruleset=ruleset, elapsed_clock_model=elapsed_clock_model,
                                    animation_timing_model=animation_timing_model,
                                    shield_tree=shield_tree, shield_error_rates=errors, **described["kwargs"])))
             cells.append({"scenario_id": sid, "own_policy": pa, "opponent_policy": pb,
                           "seed": seed, "cmp_tie": tie, "weight": weight / scenario_total / cells_per_scenario * len(opponent_policies) * weights[pb],
+                          "moveset_variant": moveset_pool["variants"][sid]["kind"],
+                          "original_scenario_id": moveset_pool["variants"][sid]["original_scenario_id"],
                           "result": result, **(described["label"] if record_labels else {})})
-        evaluated = (executor.map(_battle_worker, tasks) if executor is not None else
-                     (battle_cell(catalog, *args, cpms, **kwargs) for args, kwargs in tasks))
-        for (index, key), result in zip(pending, evaluated):
-            check_cancelled(cancelled)
-            validate_battle_result(result, max_turns=cap)
-            cells[index]["result"] = result
-            if cache is not None:
-                cache.put(key, result)
-            # Report every battery cell, cached or evaluated, exactly once.
-            done += 1
-            if progress is not None:
-                progress(done, estimated)
+        batches.append((team, masks, full_mask, cells))
+    # One queue spans the entire candidate battery. A two-cell candidate no
+    # longer leaves six workers idle before the next candidate is submitted.
+    evaluated = (executor.map(_battle_worker, tasks) if executor is not None else
+                 (battle_cell(catalog, *args, cpms, **kwargs) for args, kwargs in tasks))
+    for (cells, index, key), result in zip(pending, evaluated):
+        check_cancelled(cancelled)
+        validate_battle_result(result, max_turns=cap)
+        cells[index]["result"] = result
+        if cache is not None:
+            cache.put(key, result)
+        # Report every evaluated cell exactly once; cached cells report above.
+        done += 1
+        if progress is not None:
+            progress(done, estimated)
+    for team, masks, full_mask, cells in batches:
         strategy_rows = []
         for pa, mask in product(own_policies, masks):
             described = describe_commitment(mask, full_mask)
@@ -1019,6 +1047,9 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                      "cells": cells,
                      "battery_utility_bounds": bounds,
                      "weighted_win_rate_bounds": win_bounds(best_cells),
+                     "moveset_pool_win_rate_bounds": {kind: win_bounds([c for c in best_cells if c['moveset_variant'] == kind])
+                                                       for kind in ('meta', 'niche')
+                                                       if any(c['moveset_variant'] == kind for c in best_cells)},
                      "per_style_win_rate_bounds": {pb: win_bounds([c for c in best_cells if c['opponent_policy'] == pb])
                                                    for pb in opponent_policies},
                      "robust_tested_policy_lower_bound": policies[best]["worst_opponent_policy_lower_bound"],
@@ -1075,6 +1106,8 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     else:
         original_id = None
     rows.sort(key=lambda r: (-r["battery_utility_bounds"][0], -r["battery_utility_bounds"][1], r["team_id"]))
+    from .own_search_evidence import annotate_search_evidence
+    off_meta_teams = annotate_search_evidence(catalog, rows, ruleset=ruleset, scenarios=scenarios)
     if dependencies(catalog) != deps:
         raise ValueError("Dependencies changed during the experiment; refusing a mixed-version report")
     return {
@@ -1082,12 +1115,19 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         "run_id": digest({"request": request, "dependencies": deps}),
         "dependencies": deps, "request": request, "coverage": coverage,
         "original_team_id": original_id, "results": rows,
+        "own_moveset_evidence_basis": "all_evaluated_complete_team_contexts_not_individual_move_scores",
+        "off_meta_viable_teams": off_meta_teams,
         "battery_cells": done, "workers": workers, "shield_tree": shield_tree, "cache": {"hits": cache.hits, "misses": cache.misses} if cache else None,
         "opponent_policy_weights": weights, "shield_error_rates": errors,
+        "opponent_moveset_pool": moveset_pool,
+        "verified_meta": verified_meta,
+        "opponent_sources": {row['id']: {k: row[k] for k in ('basis', 'source_ref', 'source', 'team', 'weight') if k in row}
+                             for row in request['scenarios']},
         "selection_objective": "weighted_battery_utility_bounds_then_deterministic_ties",
         "charge_strategy_mode": charge_mode,
         "contingent_strategy_space_exhausted": False,
-        "scenario_weight_basis": "caller_declared_sensitivity_weights_not_GBL_population_probabilities",
+        "scenario_weight_basis": ("verified_observed_sample_counts_not_population_priors" if verified_meta else
+                                  "caller_declared_sensitivity_weights_not_GBL_population_probabilities"),
         "human_behavior_model_used": False,
         "elapsed_clock_model": asdict(elapsed_clock_model) if elapsed_clock_model else None,
         "elapsed_clock_calibrated_to_live_play": False,

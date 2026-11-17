@@ -25,7 +25,7 @@ def team():
 def request():
     return {"mode": "review", "format_id": "great-hypothesis", "team": team(), "max_candidates": 2,
             "scenarios": [{"id": "fictional-mirror", "team": team(), "basis": "hypothesis"}],
-            "own_policies": ["protect_cheap"], "opponent_policies": ["protect_cheap"], "seeds": [0]}
+            "own_policies": ["shield_tree_cheap"], "opponent_policies": ["shield_tree_cheap"], "seeds": [0]}
 
 
 class ExperimentTests(unittest.TestCase):
@@ -34,7 +34,10 @@ class ExperimentTests(unittest.TestCase):
         cls.catalog = Catalog.pinned()
 
     def test_paired_mirror_has_no_preselected_cmp_advantage(self):
-        r = experiment_request(self.catalog, request())
+        raw = request()
+        # Match the non-style opponent's zero error rate for this mirror.
+        raw['shield_error_rates'] = {'own': 0}
+        r = experiment_request(self.catalog, raw)
         original = next(x for x in r["results"] if x["team_id"] == r["original_team_id"])
         self.assertEqual(original["battery_utility_bounds"], [.5, .5])
         self.assertEqual(original["paired_delta_bounds_vs_original_same_policy"], [0, 0])
@@ -55,8 +58,8 @@ class ExperimentTests(unittest.TestCase):
     def test_observable_policies_use_cache_and_freeze_without_reselection(self):
         from countercurrent.validation import evaluate_frozen
         raw = request()
-        raw["own_policies"] = ["typed_pressure_protect", "typed_pressure_preserve"]
-        raw["opponent_policies"] = ["typed_pressure_protect"]
+        raw["own_policies"] = ["shield_tree_pressure", "shield_tree_pressure_overfarm"]
+        raw["opponent_policies"] = ["shield_tree_pressure"]
         with tempfile.TemporaryDirectory() as d, ExperimentCache(Path(d) / "adaptive.sqlite") as cache:
             result = experiment_request(self.catalog, raw, cache=cache)
             self.assertEqual(result["battery_cells"], 8)
@@ -67,7 +70,7 @@ class ExperimentTests(unittest.TestCase):
             later[0]["id"] = "new-fictional-order"
             later[0]["team"] = list(reversed(later[0]["team"]))
             held = evaluate_frozen(self.catalog, result, {"format_id": raw["format_id"],
-                "scenarios": later, "opponent_policies": ["typed_pressure_preserve"], "seeds": [0]}, cache=cache)
+                "scenarios": later, "opponent_policies": ["shield_tree_pressure_overfarm"], "seeds": [0]}, cache=cache)
             frozen = held["results_in_frozen_discovery_order_not_test_ranked"]
             self.assertEqual([(r["team_id"], r["best_tested_policy"]) for r in frozen],
                              [(r["team_id"], r["best_tested_policy"]) for r in result["results"]])
@@ -287,7 +290,7 @@ class ExperimentTests(unittest.TestCase):
     def test_truthy_flags_unknown_fields_or_oracles_are_rejected(self):
         for key, value in [("max_candidates", True), ("seeds", [False]), ("cp_cap", 2500),
                            ("own_policies", ["lethal"]), ("ownership", ["quagsire"]),
-                           ("opponent_policies", ["protect_cheap", "protect_cheap"])]:
+                           ("opponent_policies", ["shield_tree_cheap", "shield_tree_cheap"])]:
             with self.subTest(key=key):
                 raw = request()
                 raw[key] = value

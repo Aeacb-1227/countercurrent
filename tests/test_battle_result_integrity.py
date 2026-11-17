@@ -20,18 +20,20 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def request():
     r = json.loads((ROOT / 'examples/review.json').read_text())
-    r.update(alternatives=[], max_candidates=1, own_policies=['protect_cheap'], opponent_policies=['protect_cheap'], seeds=[0])
+    r.update(alternatives=[], max_candidates=1, own_policies=['shield_tree_cheap'], opponent_policies=['shield_tree_cheap'], seeds=[0])
     return r
 
 
-def key(catalog, own, opponent, *, pa='protect_cheap', pb='protect_cheap', allowlists=None, experiment=False):
+def key(catalog, own, opponent, *, pa='shield_tree_cheap', pb='shield_tree_cheap', allowlists=None, experiment=False):
     raw = {'dependencies': dependencies(catalog), 'own': team_json(own), 'opponent': team_json(opponent),
            'pa': pa, 'pb': pb, 'seed': 0, 'tie': 'a', 'cap': 900, 'ruleset_id': 'ordinary_great_1500_v1'}
     if experiment:
-        # experiment_request cell identity also includes the shield-tree
-        # configuration, opponent style weights and shield error rates.
-        raw.update(shield_tree=parse_shield_tree(None), opponent_policy_weights=opponent_weights([pb]),
-                   shield_error_rates=shield_errors(None))
+        from countercurrent.experiments import parse_shield_tree, shield_errors, opponent_weights, parse_scenarios
+        from countercurrent.opponent_moveset_pool import expand_scenarios
+        _, pool = expand_scenarios(catalog, parse_scenarios(catalog, request()['scenarios']))
+        from countercurrent.experiments import EXPERIMENT_CELL_VERSION
+        raw.update(cell_version=EXPERIMENT_CELL_VERSION, shield_tree=parse_shield_tree(), shield_error_rates=shield_errors(),
+                   opponent_policy_weights=opponent_weights([pb]), opponent_moveset_pool=pool)
     if allowlists is not None:
         raw['charge_allowlists'] = allowlists
     return digest(raw)
@@ -43,7 +45,7 @@ class BattleResultIntegrityTests(unittest.TestCase):
         cls.catalog = Catalog.pinned()
         cls.own = parse_team(cls.catalog, request()['team'])
         cls.opponent = parse_team(cls.catalog, request()['scenarios'][0]['team'])
-        cls.valid = battle_cell(cls.catalog, cls.own, cls.opponent, 'protect_cheap', 'protect_cheap', 0, 'a', 900, load_reference_cpm())
+        cls.valid = battle_cell(cls.catalog, cls.own, cls.opponent, 'shield_tree_cheap', 'shield_tree_cheap', 0, 'a', 900, load_reference_cpm())
 
     def test_matching_checksum_cannot_turn_invalid_utility_into_a_ranked_win(self):
         with tempfile.TemporaryDirectory() as directory, ExperimentCache(Path(directory) / 'cache.sqlite3') as cache:
@@ -104,7 +106,7 @@ class BattleResultIntegrityTests(unittest.TestCase):
         allowed = tuple((b.charged_moves[0],) for b in own)
         bad = deepcopy(self.valid); bad['utility'] = 9
         with tempfile.TemporaryDirectory() as directory, ExperimentCache(Path(directory) / 'cache.sqlite3') as cache:
-            cache.put(key(self.catalog, own, opponent, pa=raw['own_policies'][0], pb=raw['opponent_policies'][0], allowlists=allowed), bad)
+            cache.put(key(self.catalog, own, opponent, pa=raw['own_policies'][0], pb=raw['opponent_policies'][0], allowlists=allowed, experiment=False), bad)
             with self.assertRaisesRegex(ValueError, 'cached battle result'):
                 compare_charge_strategies(self.catalog, raw, cache=cache)
 
@@ -112,7 +114,7 @@ class BattleResultIntegrityTests(unittest.TestCase):
         discovery = experiment_request(self.catalog, request())
         with tempfile.TemporaryDirectory() as directory, ExperimentCache(Path(directory) / 'cache.sqlite3') as cache:
             bad = deepcopy(self.valid); bad['utility'] = 9
-            cache.put(key(self.catalog, self.own, self.opponent), bad)
+            cache.put(key(self.catalog, self.own, self.opponent, experiment=True), bad)
             with self.assertRaisesRegex(ValueError, 'cached battle result'):
                 evaluate_execution(self.catalog, discovery, {'profiles': [{'id': 'zero'}], 'execution_seeds': [0]}, cache=cache)
 

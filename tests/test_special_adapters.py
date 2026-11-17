@@ -31,11 +31,11 @@ class SpecialAdapterTests(unittest.TestCase):
     def side(self, first):
         return make_side(self.catalog, parse_team(self.catalog, [first, CLOD, ALT]), self.cpms)
 
-    def charged(self, first, defender, move_index=0, defender_policy='preserve_expensive'):
+    def charged(self, first, defender, move_index=0, defender_policy='shield_tree_expensive'):
         a = self.side(first)
         a = a.replace_current(replace(a.current.combatant, energy=100))
-        return _charge(a, defender, a.current.charged[move_index], POLICIES['protect_cheap'],
-                       POLICIES[defender_policy], None)
+        return _charge(a, defender, a.current.charged[move_index], POLICIES['shield_tree_cheap'],
+                       POLICIES[defender_policy], None, forced_shield=defender_policy == 'shield_tree_cheap')
 
     def test_base_forms_are_in_search_pool_but_battle_only_forms_are_not(self):
         groups, census = source_pool(self.catalog, ['mimikyu', 'cramorant', 'morpeko_full_belly',
@@ -71,10 +71,10 @@ class SpecialAdapterTests(unittest.TestCase):
 
     def test_shield_preserves_disguise_and_disguise_first_keeps_real_shields(self):
         target = self.side(MIMI)
-        _, shielded, _ = self.charged(MEL, target, defender_policy='protect_cheap')
+        _, shielded, _ = self.charged(MEL, target, defender_policy='shield_tree_cheap')
         self.assertFalse(shielded.current.special_state.busted)
         self.assertEqual(shielded.shields, 1)
-        _, busted, _ = self.charged(MEL, target, defender_policy='disguise_first_protect')
+        _, busted, _ = self.charged(MEL, target, defender_policy='shield_tree_matchup')
         self.assertTrue(busted.current.special_state.busted)
         self.assertEqual(busted.shields, 2)
 
@@ -100,11 +100,11 @@ class SpecialAdapterTests(unittest.TestCase):
         mask = (('AURA_WHEEL_ELECTRIC',), ('EARTHQUAKE',), ('MOONBLAST',))
         view = _policy_view(a,self.side(MEL),charge_allowlists=mask)
         self.assertEqual(view.own[0].charged[0].move_id, 'AURA_WHEEL_DARK')
-        a2, _, event = _charge(a,self.side(MEL),choose_charge(view),POLICIES['protect_cheap'],
-                              POLICIES['preserve_expensive'],None)
+        a2, _, event = _charge(a,self.side(MEL),choose_charge(view),POLICIES['shield_tree_cheap'],
+                              POLICIES['shield_tree_expensive'],None, forced_shield=False)
         self.assertIn('AURA_WHEEL_DARK',event)
         self.assertEqual(a2.current.special_state.form,'full_belly')
-        r = run_battle(a,self.side(MEL),POLICIES['revealed_matchup_protect'],POLICIES['protect_cheap'],
+        r = run_battle(a,self.side(MEL),POLICIES['shield_tree_matchup'],POLICIES['shield_tree_cheap'],
                        chance_seed=0,charge_allowlists_a=mask)
         self.assertEqual(r.reason,'faint')
 
@@ -113,8 +113,8 @@ class SpecialAdapterTests(unittest.TestCase):
         cr = cr.replace_member(replace(cr.current,special_state=CramorantState('gulping'),
                                       combatant=replace(cr.current.combatant,hp=1)))
         a = self.side(MIMI).replace_current(replace(self.side(MIMI).current.combatant,energy=100))
-        a2, cr2, event = _charge(a,cr,a.current.charged[0],POLICIES['protect_cheap'],
-                               POLICIES['preserve_expensive'],None)
+        a2, cr2, event = _charge(a,cr,a.current.charged[0],POLICIES['shield_tree_cheap'],
+                               POLICIES['shield_tree_expensive'],None, forced_shield=False)
         self.assertEqual(cr2.current.combatant.hp,0)
         self.assertLess(a2.current.combatant.hp,a.current.combatant.hp)
         self.assertFalse(a2.current.special_state.busted)
@@ -126,8 +126,8 @@ class SpecialAdapterTests(unittest.TestCase):
         r=experiment_request(self.catalog,dict(mode='review',format_id='great-hypothesis',
             team=team,alternatives=[],max_candidates=1,
             scenarios=[dict(id='declared_special_battery',basis='hypothesis',team=[MEL,CLOD,ALT])],
-            own_policies=['protect_cheap','revealed_matchup_protect','disguise_first_protect','disguise_fast_pressure'],
-            opponent_policies=['protect_cheap','revealed_matchup_protect'],seeds=[0,1],max_battles=100))
+            own_policies=['shield_tree_cheap','shield_tree_matchup','shield_tree_matchup_overfarm','shield_tree_disguise_pressure'],
+            opponent_policies=['shield_tree_cheap','shield_tree_matchup'],seeds=[0,1],max_battles=100))
         result=r['results'][0]
         self.assertEqual(result['resolved_cells'],result['total_cells'])
         self.assertEqual(result['unresolved_reasons'],{})

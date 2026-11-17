@@ -8,7 +8,7 @@ from research_engine.scenario_policy_battery import Policy
 from research_engine.special_mechanics_state import MimikyuState
 
 
-STAY = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
+STAY = Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a")
 FAST = Move("TEST_FAST", "normal", 10, energy_gain=8, turns=5)
 
 

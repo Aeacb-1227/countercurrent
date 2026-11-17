@@ -22,7 +22,7 @@ class VersionedContractTests(unittest.TestCase):
 
     def test_versioned_native_result_equivalence_and_input_preservation(self):
         raw=json.loads((ROOT/'examples/review.json').read_text())
-        raw.update(max_candidates=1,own_policies=['protect_cheap'],opponent_policies=['protect_cheap'],seeds=[0])
+        raw.update(max_candidates=1,own_policies=['shield_tree_cheap'],opponent_policies=['shield_tree_cheap'],seeds=[0])
         envelope={'schema_version':1,'kind':'experiment','request':raw}
         before=deepcopy(envelope)
         plain=run_request(self.catalog,raw)
@@ -60,11 +60,11 @@ class VersionedContractTests(unittest.TestCase):
         self.assertEqual(result['supported_cp_caps'],[500,1500,2500,None])
         self.assertFalse(result['evidence_gates']['eligible_for_strategic_ranking'])
         self.assertFalse(result['catalog']['presence_proves_model_support_or_live_legality'])
-        self.assertIn('protect_cheap',result['policy_ids'])
+        self.assertIn('shield_tree_cheap',result['policy_ids'])
 
     def test_versioned_saved_owned_search_retains_the_envelope(self):
         raw=json.loads((ROOT/'examples/core-search.json').read_text())
-        raw.update(max_candidates=1,own_policies=['protect_cheap'],opponent_policies=['protect_cheap'],seeds=[0])
+        raw.update(max_candidates=1,own_policies=['shield_tree_cheap'],opponent_policies=['shield_tree_cheap'],seeds=[0])
         envelope={'schema_version':1,'kind':'experiment','request':raw}
         roster={'flags':[{'species_id':sid,'ownership_state':'owned_confirmed'} for sid in ['quagsire','melmetal','altaria']],'specimens':[]}
         with tempfile.TemporaryDirectory() as temp:

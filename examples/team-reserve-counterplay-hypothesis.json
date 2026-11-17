@@ -153,17 +153,15 @@
     }
   ],
   "own_policies": [
-    "team_reserve_pressure",
-    "team_reserve_bank",
-    "public_threat_pressure",
-    "public_threat_bank",
-    "protect_cheap",
-    "preserve_expensive"
+    "shield_tree_matchup",
+    "shield_tree_bank",
+    "shield_tree_cheap",
+    "shield_tree_expensive"
   ],
   "opponent_policies": [
-    "public_threat_pressure",
-    "protect_cheap",
-    "preserve_expensive"
+    "shield_tree_matchup",
+    "shield_tree_cheap",
+    "shield_tree_expensive"
   ],
   "seeds": [
     0

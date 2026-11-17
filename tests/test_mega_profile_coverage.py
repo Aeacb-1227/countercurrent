@@ -30,7 +30,7 @@ def request(ruleset, level=None):
     return dict(mode='review', format_id=label, ruleset_id=ruleset,
                 team=own, alternatives=[], max_candidates=1,
                 scenarios=[dict(id='hypothetical-mirror', basis='hypothesis', team=deepcopy(own))],
-                own_policies=['protect_cheap'], opponent_policies=['protect_cheap'],
+                own_policies=['shield_tree_cheap'], opponent_policies=['shield_tree_cheap'],
                 seeds=[0], max_battles=100)
 
 

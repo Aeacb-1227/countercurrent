@@ -32,7 +32,7 @@ def compare_video_observations(evidence, states, **kwargs):
 
 FAST = Move("FAST", "normal", 5, energy_gain=10, turns=2)
 CHARGE = Move("CHARGE", "normal", 50, energy_cost=30)
-STAY = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
+STAY = Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a")
 
 
 def team(letter, energy=30):

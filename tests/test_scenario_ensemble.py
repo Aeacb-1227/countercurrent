@@ -199,7 +199,7 @@ class ScenarioEnsembleTests(unittest.TestCase):
 
     def test_three_battery_sections_keep_distinct_roles_and_reject_wrong_labels(self):
         raw = evidence()
-        native = json.loads((ROOT / 'examples/agent-open.json').read_text())['request']['experiment']
+        native = json.loads((ROOT / 'examples/agent-open-legacy.json').read_text())['request']['experiment']
         probe = deepcopy(native['scenarios'][0]); probe.update(id='broad-probe', basis='hypothesis')
         stress = deepcopy(native['scenarios'][1]); stress.update(id='adversarial-stress', basis='adversarial')
         raw.update(discovery_probes=[probe], adversarial_scenarios=[stress])

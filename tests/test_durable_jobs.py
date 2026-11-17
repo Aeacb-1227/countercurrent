@@ -22,8 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def request():
     raw = json.loads((ROOT / 'examples/review.json').read_text())
-    raw.update(max_candidates=1, alternatives=[], own_policies=['protect_cheap'],
-               opponent_policies=['protect_cheap'], seeds=[0])
+    raw.update(max_candidates=1, alternatives=[], own_policies=['shield_tree_cheap'],
+               opponent_policies=['shield_tree_cheap'], seeds=[0])
     return raw
 
 

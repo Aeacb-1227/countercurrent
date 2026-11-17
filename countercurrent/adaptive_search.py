@@ -13,7 +13,7 @@ from random import Random
 
 from .experiment_cache import dependencies, digest
 from .catalog import Catalog, load_reference_cpm
-from .experiments import (check_cancelled, count, experiment_request, obj,
+from .experiments import (DEFAULT_OWN_POLICIES, DEFAULT_OPPONENT_POLICIES, check_cancelled, count, experiment_request, obj,
                           parse_team, policy_names, review_candidates, form_coverage, modeled_member,
                           search_candidates, source_pool, species_key, team_json)
 from research_engine.battle_state_core import SpecialMechanicRequired
@@ -102,9 +102,11 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     request = deepcopy(payload["experiment"])
     if type(request) is not dict:
         raise ValueError("experiment must be an ordinary search or review request")
+    from .verified_meta import resolve_opponents
+    request, verified_meta = resolve_opponents(catalog, request)
     obj(request, {"mode", "format_id", "cp_cap", "team", "anchors", "locked_slots",
                   "candidate_species", "max_candidates", "search_seed", "scenarios",
-                  "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates"},
+                  "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates", "opponent_moveset_pool", "opponent_source"},
         {"mode", "format_id", "scenarios"})
     ruleset = ruleset_preflight(request, catalog=catalog)
     preflight_own_forms(catalog, request)
@@ -131,15 +133,17 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     require_released(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset["eligibility_mode"], context="Opponent scenarios")
     if mode == "review":
         require_released(catalog, [b.species_id for b in parse_team(catalog, request["team"])], ruleset["eligibility_mode"], context="Submitted team")
-    own = policy_names(request.get("own_policies", ["protect_cheap", "bank_then_throw"]))
-    opposing = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
+    own = policy_names(request.get("own_policies", DEFAULT_OWN_POLICIES))
+    opposing = policy_names(request.get("opponent_policies", DEFAULT_OPPONENT_POLICIES))
     seeds = request.get("seeds", [0, 1])
     if (type(seeds) is not list or not 1 <= len(seeds) <= 20 or
             any(type(s) is not int for s in seeds) or len(set(seeds)) != len(seeds)):
         raise ValueError("seeds must be 1..20 distinct integers")
     for s in seeds:
         count(s, 0, 2**31 - 1, "chance seed")
-    unit = len(scenarios) * len(own) * len(opposing) * len(seeds) * 2
+    from .opponent_moveset_pool import expand_scenarios
+    expanded, _ = expand_scenarios(catalog, scenarios, request.get("opponent_moveset_pool"))
+    unit = len(expanded) * len(own) * len(opposing) * len(seeds) * 2
     # Cumulative reevaluations hit the cell cache but still count against the
     # workload budget. Never silently shrink the requested scenario/policy set.
     targets = sorted({max(1, (limit * i + rounds - 1) // rounds) for i in range(1, rounds + 1)})

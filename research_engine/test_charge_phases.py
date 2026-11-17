@@ -13,6 +13,7 @@ from battle_state_core import Combatant, Move
 from charge_phases import active_allowlists, uses_shielded_moves
 from ordinary_team_battle import Member, SideState, run_battle
 from scenario_policy_battery import Policy
+from test_shield_tree import scripted_battle
 from special_mechanics_state import MimikyuState
 
 FAST_A = Move('F', 'normal', 1, energy_gain=25, turns=1)
@@ -21,7 +22,7 @@ WEAK = Move('W', 'normal', 1, energy_cost=25)
 NUKE = Move('N', 'normal', 70, energy_cost=75)
 SLOW = Move('S', 'normal', 1, energy_cost=100)
 OTHER = Move('Z', 'normal', 1, energy_cost=80)
-CHEAP = Policy('protect', 'cheap', 'throw_ready', 'stay', False, 'a')
+CHEAP = Policy('outcome_tree', 'cheap', 'throw_ready', 'stay', False, 'a')
 
 
 def side(prefix, charged, fast, *, hp, attack, shields, special=None):
@@ -39,7 +40,7 @@ def battle(a_charged, a_phases=None, *, allow=None, b_charged=(SLOW,), b_special
            policy=CHEAP, max_turns=80):
     a = side('a', a_charged, FAST_A, hp=40, attack=160, shields=0)
     b = side('b', b_charged, FAST_B, hp=20, attack=350, shields=b_shields, special=b_special)
-    return run_battle(a, b, policy, CHEAP, chance_seed=0, max_turns=max_turns,
+    return scripted_battle(a, b, policy, CHEAP, chance_seed=0, shield_b=True, max_turns=max_turns,
                       charge_phases_a=a_phases, charge_allowlists_a=allow)
 
 
@@ -92,7 +93,7 @@ class ChargePhaseTests(unittest.TestCase):
 
     def test_intact_disguise_uses_the_shielded_subset_with_zero_shields(self):
         record = battle((WEAK, NUKE), phases((('W',), ('N',)), (('W',), ('N',)), (('W',), ('N',))),
-                        b_special=MimikyuState(), b_shields=0, policy=replace(CHEAP, shield='preserve'),
+                        b_special=MimikyuState(), b_shields=0, policy=replace(CHEAP, shield='outcome_tree'),
                         max_turns=8)
         self.assertEqual(own_charges(record)[:2], ['W', 'N'])
         self.assertTrue(any('disguise_busted=1' in event for event in record.events))

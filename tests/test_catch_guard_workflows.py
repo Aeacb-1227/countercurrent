@@ -22,12 +22,12 @@ class CatchGuardWorkflowTests(unittest.TestCase):
     def request(self):
         raw = json.loads((ROOT / 'examples/review.json').read_text())
         raw.update(alternatives=[], max_candidates=1, seeds=[0],
-                   own_policies=['catch_guard_protect'], opponent_policies=['protect_cheap'])
+                   own_policies=['shield_tree_catch_guard'], opponent_policies=['shield_tree_cheap'])
         return raw
 
     def test_saved_adapter_and_cache_retain_the_new_policy_results(self):
         raw = self.request()
-        raw['own_policies'].append('bank_for_coverage_protect')
+        raw['own_policies'].append('shield_tree_bank')
         with tempfile.TemporaryDirectory() as directory, ExperimentCache(Path(directory) / 'cells.sqlite3') as cache:
             first = run_request(self.catalog, raw, cache=cache)
             second = run_request(self.catalog, raw, cache=cache)
@@ -42,19 +42,19 @@ class CatchGuardWorkflowTests(unittest.TestCase):
         execution = evaluate_execution(self.catalog, parent,
             {'profiles': [{'id': 'zero'}], 'execution_seeds': [0]})
         row = execution['teams_in_frozen_discovery_order'][0]
-        self.assertEqual(row['frozen_policy'], 'catch_guard_protect')
+        self.assertEqual(row['frozen_policy'], 'shield_tree_catch_guard')
         self.assertEqual([c['result'] for c in parent['results'][0]['cells']],
                          [c['result'] for c in row['ideal_cells']])
         self.assertEqual([c['result'] for c in row['ideal_cells']],
                          [c['result'] for c in row['profiles'][0]['cells']])
         later = {'format_id': raw['format_id'], 'scenarios': deepcopy(raw['scenarios']),
-                 'opponent_policies': ['protect_cheap'], 'seeds': [0]}
+                 'opponent_policies': ['shield_tree_cheap'], 'seeds': [0]}
         for scenario in later['scenarios']:
             scenario['id'] = 'later-' + scenario['id']
             scenario['team'].reverse()
         held = evaluate_frozen(self.catalog, parent, later)
         self.assertEqual(held['results_in_frozen_discovery_order_not_test_ranked'][0]['best_tested_policy'],
-                         'catch_guard_protect')
+                         'shield_tree_catch_guard')
 
 
 if __name__ == '__main__':

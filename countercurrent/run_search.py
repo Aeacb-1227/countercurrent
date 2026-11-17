@@ -127,8 +127,21 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
         else:
             lines.append("Source-release flags and move pools do not certify live availability or current cup legality.")
         lines.append("")
+    if report.get('shield_tree'):
+        lines.append(f"Shield tree search: depth={report['shield_tree']['max_depth']}, thrower={report['shield_tree']['thrower_model']}, epsilon={report['shield_tree']['epsilon']}; workers={report['workers']}.")
+    if report.get('opponent_moveset_pool'):
+        pool = report['opponent_moveset_pool']
+        lines.append(f"Opponent moveset pool: enabled={pool['enabled']}; PvPoke recommended weight={pool['meta_weight']}, niche cutoff={pool['niche_cutoff']}, max/member={pool['max_per_member']}; scenarios={pool['original_scenarios']} → {pool['expanded_scenarios']}.")
+    if report.get('opponent_moveset_pool', {}).get('source'):
+        source = report['opponent_moveset_pool']['source']
+        lines.append(f"Moveset source: {source['path']}; sha256={source['sha256']}; downloaded {source['download_date']}.")
+    if report.get('verified_meta'):
+        lines.append(f"Verified opponent observations: {report['verified_meta']['observation_count']}; complete compositions: {report['verified_meta']['complete_team_count']}; exact format {report['verified_meta']['format_id']}.")
+        lines.append('Moves and IVs are source assumptions, not observations. Counts describe the sample only.')
+    for sid, source in report.get('opponent_sources', {}).items():
+        lines.append(f"Opponent {sid}: {source.get('source_ref', source['basis'])}")
     if report.get("opponent_generation"):
-        lines += ["Opponents: automatic synthetic source sample, not observed live meta.", ""]
+        lines += ["Opponents: pinned verified observations; sample counts do not establish a representative current meta.", ""]
     if report.get("opponent_evidence"):
         evidence = report["opponent_evidence"]
         lines += [f"Opponent structures ({evidence['evidence_kind']}): {evidence['discovery_observations']} dated, deduplicated complete teams; {len(evidence['discovery_scenarios'])} explicit loadout/order hypotheses.",
@@ -168,12 +181,20 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
             mega = (f"; Mega Level: {member.get('mega_level', 3)}"
                     if 'mega' in catalog.species[member['species_id']].get('tags', ()) else '')
             lines.append(f"{slot}. {species} ({member['species_id']}): {' / '.join(moves)}; IVs: {ivs}{level}{mega}")
+        for member in row.get('member_moveset_evidence', []):
+            lines.append(f"Evaluated moveset alternatives for {member['species_id']} (complete-team contexts; untested kits unknown):")
+            for alternative in member['evaluated_alternatives']:
+                build = alternative['build']
+                moves = ' / '.join([build['fast_move'], *build['charged_moves']])
+                lines.append(f"- {moves}: best team bounds {alternative['best_tested_team_utility_bounds']}; worst {alternative['worst_tested_team_utility_bounds']}; {len(alternative['contexts'])} tested contexts (team IDs/slots/policies in report.json).")
         lines += [f"Best tested policy: {row['best_tested_policy']}",
                   f"Battery utility bounds: {row['battery_utility_bounds']}; worst tested opponent-policy lower bound: {row['robust_tested_policy_lower_bound']}",
                   f"Resolved cells: {row['resolved_cells']}/{row['total_cells']}"]
         if 'weighted_win_rate_bounds' in row:
             lines += [f"Weighted win rate bounds (tested battery): {row['weighted_win_rate_bounds']}",
                       f"Per-style win rate bounds: {row['per_style_win_rate_bounds']}"]
+        if row.get('moveset_pool_win_rate_bounds', {}).get('niche') is not None:
+            lines.append(f"Niche moveset robustness (win rate bounds): {row['moveset_pool_win_rate_bounds']['niche']}; meta: {row['moveset_pool_win_rate_bounds']['meta']}")
         if row.get("best_tested_charge_phases"):
             lines.append("Frozen shield-phase move use: " + "; ".join(
                 "shields " + " / ".join(catalog.moves[m].get('name', m) for m in slot["shielded"]) +
@@ -203,6 +224,19 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
         lines.extend("- " + limit for limit in roster_overlay["limits"])
         for conflict in roster_overlay["roster_diagnostics"]["conflicts"]:
             lines.append("- Roster conflict: " + json.dumps(conflict, sort_keys=True))
+    section = report.get('off_meta_viable_teams')
+    if section is not None:
+        lines += ['', '## Off-meta viable teams', '']
+        definition = section['definition']
+        lines.append(f"Definition: absent from pinned rankings top {definition['rankings_top_n']} and absent from format-matched owner/GO Battle Log verified usage; tested-battery utility lower bound at least {definition['minimum_battery_utility_lower_bound']}. Absence in these samples does not establish population rarity.")
+        if not section['available']:
+            lines.append(section['reason'])
+        elif not section['teams']:
+            lines.append('No tested team meets the documented off-meta and battery-viability thresholds.')
+        for team in section['teams'][:top]:
+            lines.append(f"Team {team['team_id']}: " + ' → '.join(m['species_id'] for m in team['team']) + f"; bounds {team['battery_utility_bounds']}; policy {team['policy']}.")
+            for member in team['off_meta_members']:
+                lines.append(f"- {member['species_id']}: rank {member['rank']}, verified usage signals {member['verified_usage_count']}; moves " + ' / '.join([member['build']['fast_move'], *member['build']['charged_moves']]) + '; complete-team wins against ' + ', '.join(member['team_winning_scenarios']) + f"; typing coverage {member['type_coverage']}. " + member['interpretation'])
     lines += ["", "Full teams, coverage, policies, scenarios, traces and dependency hashes are in report.json."]
     return "\n".join(lines) + "\n"
 

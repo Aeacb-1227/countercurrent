@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def request():
     raw = json.loads((ROOT / 'examples/review.json').read_text())
-    raw.update(alternatives=[], max_candidates=1, own_policies=['protect_cheap'], opponent_policies=['protect_cheap'], seeds=[0])
+    raw.update(alternatives=[], max_candidates=1, own_policies=['shield_tree_cheap'], opponent_policies=['shield_tree_cheap'], seeds=[0])
     return raw
 
 
@@ -135,7 +135,7 @@ class EngineInputSnapshotTests(unittest.TestCase):
 
     def test_guided_generation_does_not_follow_caller_source_changes_during_cancellation_checks(self):
         payload = {'experiment': {'mode': 'search', 'format_id': 'great-hypothesis', 'max_candidates': 1,
-                                 'own_policies': ['protect_cheap'], 'opponent_policies': ['protect_cheap'],
+                                 'own_policies': ['shield_tree_cheap'], 'opponent_policies': ['shield_tree_cheap'],
                                  'seeds': [0]}, 'scenario_count': 1, 'scenario_seed': 11, 'rounds': 1}
         expected = guided_request(self.catalog, payload)
         hp = self.catalog.species['quagsire']['baseStats']['hp']

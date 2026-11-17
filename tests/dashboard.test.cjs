@@ -165,7 +165,7 @@ test('loading a reference example clears prior explicit IV inputs', () => {
 
 test('ownership projection sends only team identity after discovery, without scores or policy edits', () => {
   const h = harness(async () => {});
-  h.run('currentReport={request:{format_id:"great-hypothesis"},results:[{team_id:"a",team:[{species_id:"talonflame"}],score:999,best_tested_policy:"protect_cheap"}]};ownedRoster={flags:[{species_id:"talonflame",ownership_state:"owned_confirmed"}],specimens:[]}');
+  h.run('currentReport={request:{format_id:"great-hypothesis"},results:[{team_id:"a",team:[{species_id:"talonflame"}],score:999,best_tested_policy:"shield_tree_cheap"}]};ownedRoster={flags:[{species_id:"talonflame",ownership_state:"owned_confirmed"}],specimens:[]}');
   const payload=JSON.parse(h.run('JSON.stringify(rosterOverlayPayload())'));
   assert.deepEqual(payload.teams,[{team_id:'a',team:[{species_id:'talonflame'}]}]);
   assert.equal(payload.roster.flags[0].species_id,'talonflame');
@@ -263,4 +263,13 @@ test('pending workspace reload blocks edits until its snapshot is installed', as
   assert.equal(requests,1);finish();await pending;
   assert.equal(h.run('workspaceRevisions.roster'),3);
   assert.equal(h.run('workspaceBusy'),false);
+});
+
+test('shield tree and opponent style policies have readable result labels', () => {
+  const h = harness(() => new Promise(() => {}));
+  for (const id of ['shield_tree_bank', 'shield_tree_cheap', 'experienced', 'bait_heavy', 'nuke_heavy']) {
+    const label = h.run(`policyNames[${JSON.stringify(id)}]`);
+    assert.equal(typeof label, 'string', `missing label for ${id}`);
+    assert.ok(label.length > 4);
+  }
 });

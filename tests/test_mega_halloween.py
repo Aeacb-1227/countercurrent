@@ -170,8 +170,8 @@ class MegaHalloweenTests(unittest.TestCase):
             "team": [MEGA_SABLEYE, MIMIKYU, FORRETRESS],
             "scenarios": [{"id": "declared_probe", "basis": "hypothesis",
                            "team": [MEGA_GRENINJA, TINKATON, CLODSIRE]}],
-            "own_policies": ["protect_cheap"],
-            "opponent_policies": ["protect_cheap"],
+            "own_policies": ["shield_tree_cheap"],
+            "opponent_policies": ["shield_tree_cheap"],
             "seeds": [0], "max_candidates": 1, "max_battles": 2,
         }
         report = experiment_request(self.catalog, request)

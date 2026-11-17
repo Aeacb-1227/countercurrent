@@ -26,7 +26,7 @@ class PublicEndgameWorkflowTests(unittest.TestCase):
     def request(self):
         raw = json.loads((ROOT / 'examples/review.json').read_text())
         raw.update(alternatives=[], max_candidates=1, seeds=[0],
-                   own_policies=['public_endgame_preserve'], opponent_policies=['public_endgame_protect'])
+                   own_policies=['shield_tree_endgame_overfarm'], opponent_policies=['shield_tree_endgame'])
         return raw
 
     def test_source_knowledge_keeps_every_declared_attack_and_mega_extra(self):
@@ -49,7 +49,7 @@ class PublicEndgameWorkflowTests(unittest.TestCase):
 
     def test_saved_cli_cache_and_baselines_keep_the_same_complete_cells(self):
         raw = self.request()
-        raw['own_policies'] += ['catch_guard_preserve', 'bank_for_coverage_preserve']
+        raw['own_policies'] += ['shield_tree_catch_guard_overfarm', 'shield_tree_bank_overfarm']
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             with ExperimentCache(root / 'cells.sqlite3') as cache:
@@ -78,7 +78,7 @@ class PublicEndgameWorkflowTests(unittest.TestCase):
         execution = evaluate_execution(self.catalog, parent,
             {'profiles': [{'id': 'zero'}], 'execution_seeds': [0]})
         row = execution['teams_in_frozen_discovery_order'][0]
-        self.assertEqual(row['frozen_policy'], 'public_endgame_preserve')
+        self.assertEqual(row['frozen_policy'], 'shield_tree_endgame_overfarm')
         selected = parent['results'][0]
         self.assertEqual([c['result'] for c in selected['cells']
                           if c['charge_allowlists'] == selected['best_tested_charge_allowlists']],
@@ -86,13 +86,13 @@ class PublicEndgameWorkflowTests(unittest.TestCase):
         self.assertEqual([c['result'] for c in row['ideal_cells']],
                          [c['result'] for c in row['profiles'][0]['cells']])
         later = {'format_id': raw['format_id'], 'scenarios': deepcopy(raw['scenarios']),
-                 'opponent_policies': ['public_endgame_protect'], 'seeds': [1]}
+                 'opponent_policies': ['shield_tree_endgame'], 'seeds': [1]}
         for scenario in later['scenarios']:
             scenario['id'] = 'later-' + scenario['id']
             scenario['team'].reverse()
         held = evaluate_frozen(self.catalog, parent, later)
         frozen = held['results_in_frozen_discovery_order_not_test_ranked'][0]
-        self.assertEqual(frozen['best_tested_policy'], 'public_endgame_preserve')
+        self.assertEqual(frozen['best_tested_policy'], 'shield_tree_endgame_overfarm')
         self.assertEqual(frozen['best_tested_charge_allowlists'], selected['best_tested_charge_allowlists'])
         self.assertFalse(parent['human_behavior_model_used'])
         self.assertFalse(held['eligible_for_strategic_ranking'])

@@ -22,7 +22,7 @@ from scenario_policy_battery import Policy
 from source_fact_chain import load_pinned_gamemaster, slot_census
 
 
-STAY = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
+STAY = Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a")
 AFTER = replace(STAY, switch="after_charge_first")
 QUICK = replace(STAY, switch="swap_first")
 
@@ -85,7 +85,7 @@ class SourceTurnBoundaryTests(unittest.TestCase):
         charger = side("a", fast, self.self_debuff, hp=500, energy=self.self_debuff.energy_cost)
         incoming = side("b", fast, self.filler, hp=500, attack=180, defense=100, pending=1)
         preview_a, preview_b, _event = _charge(
-            charger, incoming, self.self_debuff, STAY, STAY, None)
+            charger, incoming, self.self_debuff, STAY, STAY, None, forced_shield=False)
         self.assertEqual(preview_a.current.combatant.defense_stage, -2)
         leaked = ordinary_damage(preview_b.current.combatant,
                                  preview_a.current.combatant, fast)

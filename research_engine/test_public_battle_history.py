@@ -10,7 +10,7 @@ from scenario_policy_battery import Policy
 
 FAST = Move('FAST', 'normal', 1, energy_gain=1, turns=1)
 NUKE = Move('NUKE', 'normal', 1000, energy_cost=90)
-BASE = Policy('preserve', 'cheap', 'throw_ready', 'stay', False, 'a')
+BASE = Policy('outcome_tree', 'cheap', 'throw_ready', 'stay', False, 'a')
 GUARD = replace(BASE, charge='catch_guard')
 
 

@@ -21,7 +21,7 @@ def request():
     raw=json.loads((ROOT/'examples/core-search.json').read_text())
     raw.pop('anchors')
     raw.update(max_candidates=1,candidate_species=FORMS,sampling='balanced',max_battles=5000,
-               own_policies=['protect_cheap'],opponent_policies=['protect_cheap'],seeds=[0])
+               own_policies=['shield_tree_cheap'],opponent_policies=['shield_tree_cheap'],seeds=[0])
     return {'schema_version':1,'kind':'experiment','request':raw}
 
 

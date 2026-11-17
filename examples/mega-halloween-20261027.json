@@ -521,12 +521,12 @@
       }
     ],
     "own_policies": [
-      "protect_cheap",
-      "revealed_matchup_protect"
+      "shield_tree_cheap",
+      "shield_tree_matchup"
     ],
     "opponent_policies": [
-      "protect_cheap",
-      "revealed_matchup_protect"
+      "shield_tree_cheap",
+      "shield_tree_matchup"
     ],
     "seeds": [
       0

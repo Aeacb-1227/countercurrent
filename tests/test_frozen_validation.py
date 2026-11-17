@@ -21,13 +21,13 @@ class FrozenValidationTests(unittest.TestCase):
         return experiment_request(self.catalog, {"mode": "review", "format_id": "great-hypothesis",
                                   "team": TEAM, "max_candidates": 2,
                                   "scenarios": [{"id": "training-mirror", "basis": "hypothesis", "team": TEAM}],
-                                  "own_policies": ["protect_cheap", "preserve_expensive"],
-                                  "opponent_policies": ["protect_cheap"], "seeds": [0]})
+                                  "own_policies": ["shield_tree_cheap", "shield_tree_expensive"],
+                                  "opponent_policies": ["shield_tree_cheap"], "seeds": [0]})
 
     def heldout(self):
         return {"format_id": "great-hypothesis", "scenarios": [
                     {"id": "unseen-order", "team": list(reversed(TEAM)), "basis": "hypothesis"}],
-                "seeds": [1], "opponent_policies": ["bank_then_throw"]}
+                "seeds": [1], "opponent_policies": ["shield_tree_overfarm"]}
 
     def test_holdout_never_reselects_policies_or_ranks_test_teams(self):
         discovery = self.discovery()

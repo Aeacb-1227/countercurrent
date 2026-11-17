@@ -126,7 +126,7 @@ class LocalAppTests(unittest.TestCase):
         result = self.api("/api/experiment", {"mode": "review", "format_id": "great-hypothesis",
                           "team": TEAM, "alternatives": [], "max_candidates": 1,
                           "scenarios": [{"id": "mirror", "team": TEAM, "basis": "hypothesis"}],
-                          "own_policies": ["protect_cheap"], "opponent_policies": ["protect_cheap"], "seeds": [0]})
+                          "own_policies": ["shield_tree_cheap"], "opponent_policies": ["shield_tree_cheap"], "seeds": [0], "shield_error_rates": {"own": 0}})
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
             job = self.api("/api/jobs/" + result["job_id"])
@@ -143,8 +143,8 @@ class LocalAppTests(unittest.TestCase):
         with patch('countercurrent.guided_search.source_pool', return_value=pool):
             submitted = self.api('/api/guided-search', {'experiment': {
                 'mode':'search', 'format_id':'great-hypothesis', 'anchors':[{'species_id':'quagsire'}],
-                'max_candidates':2, 'max_turns':1, 'own_policies':['protect_cheap'],
-                'opponent_policies':['protect_cheap'], 'seeds':[0]}, 'scenario_count':1, 'rounds':1})
+                'max_candidates':2, 'max_turns':1, 'own_policies':['shield_tree_cheap'],
+                'opponent_policies':['shield_tree_cheap'], 'seeds':[0]}, 'scenario_count':1, 'rounds':1})
             deadline = time.monotonic() + 10
             while time.monotonic() < deadline:
                 job = self.api('/api/jobs/' + submitted['job_id'])
@@ -172,7 +172,7 @@ class LocalAppTests(unittest.TestCase):
             "experiment": {"mode": "review", "format_id": "great-hypothesis", "team": TEAM,
                 "max_candidates": 2, "locked_slots": [0],
                 "scenarios": [{"id": "optimizer-fiction", "team": TEAM, "basis": "hypothesis"}],
-                "own_policies": ["typed_pressure_protect"], "opponent_policies": ["protect_cheap"], "seeds": [0]}})
+                "own_policies": ["shield_tree_pressure"], "opponent_policies": ["shield_tree_cheap"], "seeds": [0]}})
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
             job = self.api("/api/jobs/" + submitted["job_id"])

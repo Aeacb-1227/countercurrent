@@ -96,7 +96,7 @@ class SearchProposalTests(unittest.TestCase):
         raw.pop("team")
         raw.update(mode="search", max_candidates=64, max_turns=1, sampling="balanced",
                    candidate_species=["quagsire", "melmetal", "altaria", "dunsparce"],
-                   own_policies=["protect_cheap"], opponent_policies=["protect_cheap"], seeds=[0])
+                   own_policies=["shield_tree_cheap"], opponent_policies=["shield_tree_cheap"], seeds=[0])
         payload = {"experiment": raw, "rounds": 3, "beam_width": 4, "proposal_strategy": "mixed"}
         before = deepcopy(payload)
         report = optimize_request(self.catalog, payload)

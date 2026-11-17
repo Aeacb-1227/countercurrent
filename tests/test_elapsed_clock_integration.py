@@ -27,8 +27,8 @@ def request():
         "mode": "review", "format_id": "great-hypothesis",
         "team": TEAM, "max_candidates": 1, "max_turns": 3,
         "scenarios": [{"id": "synthetic-mirror", "team": TEAM, "basis": "hypothesis"}],
-        "own_policies": ["protect_cheap"],
-        "opponent_policies": ["protect_cheap"],
+        "own_policies": ["shield_tree_cheap"],
+        "opponent_policies": ["shield_tree_cheap"],
         "seeds": [0],
     }
 

@@ -18,8 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def nominal_request():
     r = json.loads((ROOT / 'examples/review.json').read_text())
-    r.update(alternatives=[], max_candidates=1, own_policies=['protect_cheap'],
-             opponent_policies=['protect_cheap'], seeds=[0])
+    r.update(alternatives=[], max_candidates=1, own_policies=['shield_tree_cheap'],
+             opponent_policies=['shield_tree_cheap'], seeds=[0])
     return r
 
 
@@ -75,7 +75,7 @@ class ExecutionSensitivityTests(unittest.TestCase):
 
     def test_wrong_button_profile_replays_frozen_strategy_and_cache_with_full_equipment(self):
         native = nominal_request()
-        native['own_policies'] = ['bank_then_throw']
+        native['own_policies'] = ['shield_tree_overfarm']
         native['charge_allowlists'] = [[member['charged_moves'][0]] for member in native['team']]
         discovery = experiment_request(self.catalog, native)
         request = {'profiles': [{'id': 'wrong-button', 'wrong_charge_probability': 1}],
@@ -93,7 +93,7 @@ class ExecutionSensitivityTests(unittest.TestCase):
                 zero = evaluate_execution(self.catalog, discovery, zero_request, cache=cache)
         row = result['teams_in_frozen_discovery_order'][0]
         profile = row['profiles'][0]
-        self.assertEqual(row['frozen_policy'], 'bank_then_throw')
+        self.assertEqual(row['frozen_policy'], 'shield_tree_overfarm')
         self.assertEqual(row['frozen_charge_allowlists'], native['charge_allowlists'])
         self.assertEqual(row['team'], discovery['results'][0]['team'])
         self.assertEqual(profile['assumptions']['wrong_charge_probability'], 1)

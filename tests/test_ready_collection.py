@@ -24,7 +24,7 @@ def roster():
 
 def request():
     raw = json.loads((ROOT / 'examples/ready-collection-hypothesis.json').read_text())
-    raw['experiment'].update(own_policies=['protect_cheap'], opponent_policies=['protect_cheap'])
+    raw['experiment'].update(own_policies=['shield_tree_cheap'], opponent_policies=['shield_tree_cheap'])
     return raw
 
 

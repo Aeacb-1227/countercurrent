@@ -62,15 +62,15 @@
     }
   ],
   "own_policies": [
-    "bank_for_coverage_protect",
-    "public_endgame_protect",
-    "survival_protect",
-    "survival_preserve"
+    "shield_tree_bank",
+    "shield_tree_endgame",
+    "shield_tree_survival",
+    "shield_tree_survival_pivot"
   ],
   "opponent_policies": [
-    "protect_cheap",
-    "preserve_expensive",
-    "survival_preserve"
+    "shield_tree_cheap",
+    "shield_tree_expensive",
+    "shield_tree_survival_pivot"
   ],
   "seeds": [
     0,

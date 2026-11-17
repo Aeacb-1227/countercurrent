@@ -36,12 +36,12 @@
     }
   ],
   "own_policies": [
-    "protect_cheap",
-    "bank_then_throw"
+    "shield_tree_cheap",
+    "shield_tree_overfarm"
   ],
   "opponent_policies": [
-    "protect_cheap",
-    "preserve_expensive"
+    "shield_tree_cheap",
+    "shield_tree_expensive"
   ],
   "seeds": [
     0,

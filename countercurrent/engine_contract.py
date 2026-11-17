@@ -1,6 +1,6 @@
 """Versioned public request boundary around existing experimental engines."""
 from .experiment_cache import dependencies
-from .experiments import POLICIES, obj
+from .experiments import POLICIES, obj, DEFAULT_OWN_POLICIES, DEFAULT_OPPONENT_POLICIES, DEFAULT_STYLE_WEIGHTS, DEFAULT_SHIELD_ERRORS
 from .rulesets import ELIGIBILITY_MODES, RULESET_ID, RULESETS
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from .special_adapters import SUPPORTED_ENTRY_FORMS
@@ -38,7 +38,7 @@ def normalize_request(value, *, kind=None):
     experiment = value["experiment"]
     if type(experiment) is not dict:
         raise ValueError("experiment must be an object")
-    if "scenarios" not in experiment:
+    if "scenarios" not in experiment and experiment.get("opponent_source") != "verified":
         return "guided", value, version
     if "scenario_count" in value or "scenario_seed" in value:
         raise ValueError("Automatic opponent settings cannot accompany explicit scenarios")
@@ -48,6 +48,21 @@ def normalize_request(value, *, kind=None):
 def capabilities(catalog):
     """Cheap supported-interface disclosure; not live game/cup certification."""
     return {"schema_version": SCHEMA_VERSION, "request_schema_versions": [SCHEMA_VERSION],
+            "default_own_policies": DEFAULT_OWN_POLICIES,
+            "default_opponent_policies": DEFAULT_OPPONENT_POLICIES,
+            "opponent_policy_weights": DEFAULT_STYLE_WEIGHTS,
+            "shield_error_rates": DEFAULT_SHIELD_ERRORS,
+            "shield_modes": ["outcome_tree"],
+            "legacy_duel_shielding": "public-affordable-lethal R6; LAIC/exhaustive paths; not outcome_tree",
+            "shield_tree": {"search_max_depth": 1, "native_max_depth": 4,
+                            "max_depth_range": [0, 4], "thrower_model": "experienced", "epsilon": 0,
+                            "resume_native_state": True, "perfect_information_equipment": True,
+                            "queued_throw_hidden": True, "independent_game_parity": False},
+            "opponent_moveset_pool": {"enabled_by_default": False, "enabled_in_agent_examples": True,
+                                      "meta_weight": .75, "niche_cutoff": .10, "max_per_member": 1,
+                                      "source": "pinned_GL_overall_simulation_uses_not_ladder_observations"},
+            "battle_cell_parallelism": {"request_field": "workers", "env": "COUNTERCURRENT_WORKERS",
+                                        "default": "os.cpu_count()", "deterministic_result_order": True},
             "request_kinds": list(KINDS), "search_modes": ["search", "review"],
             "search_sampling": ["random", "balanced"], "saved_cli_budget_profiles": ["quick", "standard", "broad"],
             "matched_discovery_coverage_continuation_cli": True,
@@ -84,21 +99,12 @@ def capabilities(catalog):
                 "legacy_default": "pvp_turn_proxy_unverified",
                 "real_animation_duration_measured": False,
                 "independent_2026_game_parity": False},
-            "optional_public_credible_lethal_shield_policies": {
-                "policy_ids": ["public_threat_pressure", "public_threat_bank"],
-                "uses_hidden_thrown_move": False,
-                "source_wide_lethal_attack_and_public_energy_bound": True,
-                "teamwide_optimal_shield_decision": False,
-                "human_shield_probability_calibrated": False},
-            "optional_public_team_reserve_shield_policies": {
-                "policy_ids": ["team_reserve_pressure", "team_reserve_bank"],
-                "can_preserve_both_shields_on_credible_lethal": True,
-                "only_own_team_and_public_opponent_active_used": True,
-                "conservative_bench_survival_and_fast_pressure_gates": True,
-                "teamwide_optimal_shield_decision": False,
-                "human_shield_probability_calibrated": False},
+            "outcome_tree_depth_cap_fallback": {
+                "function": "assess_public_counterplay_shield",
+                "public_information_only": True,
+                "team_reserve_and_public_threat_helpers_internal_only": True},
             "optional_public_two_window_counterplay": {
-                "policy_ids": ["public_counterplay"],
+                "policy_ids": ["shield_tree_counterplay"],
                 "decision_windows": 2,
                 "legal_own_actions": ["charged", "fast", "voluntary_switch"],
                 "public_opponent_responses": ["call", "shield", "fast",

@@ -8,6 +8,7 @@ from ordinary_team_battle import Member, SideState, _shield, run_battle
 from public_battle_history import PublicHistory
 from public_combat import PublicCombatOptions
 from public_team_shield import assess_team_reserve_shield
+from public_counterplay import assess_public_counterplay_shield
 from scenario_policy_battery import Policy
 
 FAST = Move("VISIBLE_FAST", "normal", 1, energy_gain=20, turns=1)
@@ -21,8 +22,8 @@ SOURCE = PublicCombatOptions(
     "enemy0", (100., 160.), (100., 100.), (100, 100),
     (FAST,), (CHEAP, NUKE),
 )
-SHIELD_RESERVE = Policy("team_reserve", "cheap", "throw_ready", "stay", False, "a")
-SHIELD_PUBLIC = replace(SHIELD_RESERVE, shield="public_threat")
+SHIELD_RESERVE = Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a")
+SHIELD_PUBLIC = replace(SHIELD_RESERVE, shield="outcome_tree")
 ATTACK = Combatant("enemy0", ("normal",), 160, 100, 100, 100)
 
 
@@ -73,7 +74,7 @@ class TeamReserveShieldTests(unittest.TestCase):
             for hidden_attack in (40, 900):
                 with self.subTest(move=hidden_move.move_id, attack=hidden_attack):
                     attacker = replace(ATTACK, attack=hidden_attack)
-                    self.assertFalse(_shield(side_from_view(v), SHIELD_RESERVE,
+                    self.assertEqual(assess_public_counterplay_shield(v).shield, _shield(side_from_view(v), SHIELD_RESERVE,
                                              hidden_move, v.own[0].combatant, attacker,
                                              defender_view=v))
 
@@ -102,15 +103,17 @@ class TeamReserveShieldTests(unittest.TestCase):
         enemy = SideState(enemies)
         own = side_from_view(view(active_energy=0))
         result = run_battle(
-            enemy, own, replace(SHIELD_RESERVE, shield="preserve", charge="expensive"),
+            enemy, own, replace(SHIELD_RESERVE, shield="outcome_tree", charge="expensive"),
             SHIELD_RESERVE, max_turns=5, fresh_battle=True,
             public_combat={"enemy0": SOURCE},
         )
         throws = [x for x in result.events if x.startswith("a:charge:NUKE:")]
         self.assertEqual(len(throws), 1, result.events)
-        self.assertIn("shield=0", throws[0])
-        self.assertIn("dominant_reserve_survives_public_threat", throws[0])
-        self.assertEqual(result.b.shields, 2)
+        # Full-game comparison may spend here; the internal reserve heuristic
+        # no longer mandates a call. Preserve its separate unit assertions.
+        self.assertIn("shield=1", throws[0])
+        self.assertGreater(result.shield_tree['actual']['tree'], 0)
+        self.assertEqual(result.b.shields, 1)
         self.assertEqual(result.oracle_assumptions, ())
         self.assertFalse(result.eligible_for_strategic_ranking)
 

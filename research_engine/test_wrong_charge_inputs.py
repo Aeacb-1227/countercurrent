@@ -6,13 +6,14 @@ from battle_state_core import Combatant, Move, MEGA_BONUS
 from execution_inputs import ExecutionInputs, ExecutionProfile
 from ordinary_team_battle import Member, SideState, run_battle
 from scenario_policy_battery import Policy
+from test_shield_tree import scripted_battle as run_battle
 from special_mechanics_state import MorpekoState
 
 
 FAST = Move('F', 'normal', 5, energy_gain=10, turns=2)
 WEAK = Move('WEAK', 'normal', 1, energy_cost=30)
 NUKE = Move('NUKE', 'normal', 100, energy_cost=60)
-STAY = Policy('preserve', 'cheap', 'throw_ready', 'stay', False, 'a')
+STAY = Policy('outcome_tree', 'cheap', 'throw_ready', 'stay', False, 'a')
 WRONG = ExecutionProfile(wrong_charge_probability=1)
 
 

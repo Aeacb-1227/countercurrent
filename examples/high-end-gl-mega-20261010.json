@@ -1,8 +1,8 @@
 {
   "mode": "review",
   "format_id": "great-hypothesis",
-      "ruleset_id": "ordinary_great_1500_v1",
-      "eligibility_mode": "source_all",
+  "ruleset_id": "ordinary_great_1500_v1",
+  "eligibility_mode": "source_all",
   "cp_cap": 1500,
   "team": [
     {
@@ -217,12 +217,12 @@
   "max_candidates": 8,
   "search_seed": 10,
   "own_policies": [
-    "protect_cheap",
-    "bank_then_throw"
+    "shield_tree_cheap",
+    "shield_tree_overfarm"
   ],
   "opponent_policies": [
-    "protect_cheap",
-    "preserve_expensive"
+    "shield_tree_cheap",
+    "shield_tree_expensive"
   ],
   "seeds": [
     11,

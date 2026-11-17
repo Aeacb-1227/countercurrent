@@ -11,6 +11,7 @@ from public_combat import PublicCombatOptions
 from public_counterplay import (PublicCounterplayContext, analyze_public_counterplay,
                                 assess_public_counterplay_shield)
 from scenario_policy_battery import Policy
+from test_shield_tree import scripted_battle
 
 FOE_FAST = Move("OP_FAST", "normal", 3, energy_gain=20, turns=1)
 FOE_BAIT = Move("OP_BAIT", "normal", 8, energy_cost=35)
@@ -21,9 +22,9 @@ OWN_NUKE = Move("OWN_NUKE", "steel", 120, energy_cost=60)
 WEAK_FAST = Move("WEAK_FAST", "normal", 1, energy_gain=2, turns=5)
 PUBLIC = PublicCombatOptions("foe0", (100., 130.), (100., 140.), (80, 120),
                              (FOE_FAST,), (FOE_BAIT, FOE_NUKE))
-COUNTERPLAY = Policy("counterplay", "counterplay", "throw_ready",
+COUNTERPLAY = Policy("outcome_tree", "counterplay", "throw_ready",
                      "counterplay", False, "a", "revealed_matchup")
-SIMPLE = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
+SIMPLE = Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a")
 
 
 def own(name, hp, energy, *, types=("steel",), fast=OWN_FAST, charged=(OWN_BAIT, OWN_NUKE)):
@@ -417,8 +418,8 @@ class PublicCounterplayTests(unittest.TestCase):
         # repository's already-implemented ordinary CMP resolver, not a claim
         # of independent 2026 footage parity.
         lethal = replace(OWN_NUKE, power=500)
-        our_policy = Policy("preserve", "expensive", "throw_ready", "stay", False, "a")
-        their_policy = Policy("preserve", "expensive", "throw_ready", "stay", False, "b")
+        our_policy = Policy("outcome_tree", "expensive", "throw_ready", "stay", False, "a")
+        their_policy = Policy("outcome_tree", "expensive", "throw_ready", "stay", False, "b")
         def trio(prefix, attack, hp, energy, fast, charge, types):
             return SideState(tuple(
                 Member(Combatant(f"{prefix}{i}", types, attack, 130, 120,
@@ -430,7 +431,7 @@ class PublicCounterplayTests(unittest.TestCase):
         for foe_attack, our_charge_fires in ((90, True), (140, False)):
             foe = trio("foe", foe_attack, 100, 60, FOE_FAST,
                        FOE_NUKE, ("normal",))
-            native = run_battle(
+            native = scripted_battle(
                 ours, foe, our_policy, their_policy,
                 max_turns=1)
             with self.subTest(foe_attack=foe_attack):
@@ -499,8 +500,8 @@ class PublicCounterplayTests(unittest.TestCase):
     def test_fast_completion_after_our_charge_matches_native_scheduler(self):
         # This is an internal consistency check for ordinary 2026-style
         # charged-before-fast resolution, not a video-observed timing proof.
-        our_policy = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
-        their_policy = Policy("preserve", "cheap", "throw_ready", "stay", False, "b")
+        our_policy = Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a")
+        their_policy = Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "b")
 
         def team(prefix, fast, move, energy, *, hp=120, types=("steel",)):
             return SideState(tuple(Member(
@@ -511,7 +512,7 @@ class PublicCounterplayTests(unittest.TestCase):
         ours = team("a", WEAK_FAST, OWN_BAIT, 40, hp=65)
         foe = team("b", FOE_FAST, FOE_BAIT, 0, hp=100,
                    types=("normal",))
-        native = run_battle(ours, foe, our_policy, their_policy,
+        native = scripted_battle(ours, foe, our_policy, their_policy,
                             max_turns=1)
         self.assertEqual(native.a.members[0].combatant.energy, 5)
         self.assertEqual(native.b.members[0].combatant.energy, 20)
@@ -520,7 +521,7 @@ class PublicCounterplayTests(unittest.TestCase):
 
         stronger = team("a", WEAK_FAST, replace(OWN_NUKE, power=500),
                         80, hp=65)
-        canceled = run_battle(stronger, foe, our_policy, their_policy,
+        canceled = scripted_battle(stronger, foe, our_policy, their_policy,
                               max_turns=1)
         self.assertEqual(canceled.b.members[0].combatant.hp, 0)
         self.assertEqual(canceled.b.members[0].combatant.energy, 0)
