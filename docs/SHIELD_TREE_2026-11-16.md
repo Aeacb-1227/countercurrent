@@ -497,3 +497,12 @@ never survives a catalog call. Regression: 56 Quagsire kits previously repeated
 the same reference calculation 56 times; now it runs once with identical pool
 and census. A changed catalog starts a fresh calculation. This is computation
 reuse, not an equipment/ranking filter; no wall-time speedup is assumed.
+
+Paired execution sensitivity now uses the frozen discovery worker count.
+Uncached ideal/disturbed cells run concurrently, with deterministic declared
+result order and parent-only validation/cache writes. Every cached or evaluated
+cell still reports progress once. No policies, equipment, game seeds, profile
+seeds or battery axes change. Serial/parallel complete result arrays match;
+the existing asynchronous API comparison retains its ten-second deadline.
+The earlier serial path exceeded that deadline after old shield policies were
+replaced with tree decisions. Hypothetical profile rates remain uncalibrated.

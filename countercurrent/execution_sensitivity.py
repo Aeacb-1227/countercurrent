@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 from copy import deepcopy
 from dataclasses import asdict
 from itertools import product
@@ -42,7 +43,33 @@ def _profiles(request):
     return result, seeds, budget
 
 
+def _execution_worker(task):
+    from .experiments import _WORKER_CATALOG, _WORKER_CPMS
+    args, kwargs = task
+    return battle_cell(_WORKER_CATALOG, *args, _WORKER_CPMS, **kwargs)
+
+
 def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=None, progress=None):
+    # Worker count is performance configuration, never a battle assumption.
+    # Freeze it from discovery; serial and parallel paths share cell identities.
+    from .experiments import _init_battle_worker
+    catalog = Catalog.snapshot(catalog)
+    discovery, request = deepcopy(discovery), deepcopy(request)
+    if type(discovery) is not dict:
+        raise ValueError('Discovery report is missing or belongs to stale source/engine dependencies')
+    workers = count(discovery.get('workers', 1), 1, 256, 'workers')
+    if workers == 1:
+        return _evaluate_execution(catalog, discovery, request, cache=cache,
+                                   cancelled=cancelled, progress=progress, workers=workers)
+    with ProcessPoolExecutor(max_workers=workers, initializer=_init_battle_worker,
+                             initargs=(catalog, load_reference_cpm())) as executor:
+        return _evaluate_execution(catalog, discovery, request, cache=cache,
+                                   cancelled=cancelled, progress=progress,
+                                   workers=workers, executor=executor)
+
+
+def _evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=None, progress=None,
+                        workers=1, executor=None):
     """Freeze discovery order/policies; pair identical teams, batteries and game seeds.
 
     Only own-side command execution varies. No policy is selected on disturbed
@@ -93,6 +120,9 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
         phase_tuple = validate_phases(own, phases, equipped=equipped) if phases is not None else None
         ideal, disturbed = [], {identity: [] for identity, _ in profiles}
         deltas, examples = {identity: [] for identity, _ in profiles}, {identity: [] for identity, _ in profiles}
+        specs, pending, tasks, bundles = [], [], [], []
+        # Construct the full frozen battery before execution. The parent alone
+        # validates/writes cache records and reports each completed cell once.
         for (sid, opponent, weight, basis), opponent_policy, game_seed, tie in product(
                 scenarios, opponent_policies, game_seeds, ('a', 'b')):
             check_cancelled(cancelled)
@@ -101,51 +131,69 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
                         'seed': game_seed, 'tie': tie, 'cap': cap, 'ruleset_id': ruleset['ruleset_id'],
                         'shield_tree': tree_config, 'shield_error_rates': errors,
                         'opponent_policy_weights': weights, 'opponent_moveset_pool': moveset_pool}
+            battle_kwargs = {}
             if phase_tuple is not None:
                 base_key['charge_phases'] = phase_json(phase_tuple)
+                battle_kwargs['charge_phases'] = phase_tuple
             elif restricted:
                 base_key['charge_allowlists'] = allowed
-            def cell(profile=None, execution_seed=0):
-                nonlocal done
+                battle_kwargs['charge_allowlists'] = tuple(tuple(moves) for moves in allowed)
+            descriptor = {'scenario_id': sid, 'opponent_policy': opponent_policy,
+                          'game_seed': game_seed, 'cmp_tie': tie}
+            base_weight = weight / total_weight / base_count * len(opponent_policies) * weights[opponent_policy]
+            choices = [(None, None, 0), *((identity, profile, seed) for identity, profile in profiles
+                                        for seed in execution_seeds)]
+            indexes = []
+            for profile_id, profile, execution_seed in choices:
                 check_cancelled(cancelled)
                 key = dict(base_key)
                 if profile is not None:
                     key.update(execution_profile=asdict(profile), execution_seed=execution_seed)
                 identity = digest(key)
                 value = cached_battle_result(cache, identity, max_turns=cap)
-                if value is None:
-                    battle_kwargs = ({'charge_phases': phase_tuple} if phase_tuple is not None else
-                                     {'charge_allowlists': tuple(tuple(moves) for moves in allowed)} if restricted else {})
-                    value = battle_cell(catalog, own, opponent, policy, opponent_policy,
-                        game_seed, tie, cap, cpms, execution_profile=profile, execution_seed=execution_seed, ruleset=ruleset,
-                        shield_tree=tree_config, shield_error_rates=errors, **battle_kwargs)
-                    validate_battle_result(value, max_turns=cap)
-                    if cache is not None:
-                        cache.put(identity, value)
-                done += 1
-                if progress is not None:
-                    progress(done, planned)
-                return value
-            nominal = cell()
-            descriptor = {'scenario_id': sid, 'opponent_policy': opponent_policy,
-                          'game_seed': game_seed, 'cmp_tie': tie}
-            base_weight = weight / total_weight / base_count * len(opponent_policies) * weights[opponent_policy]
+                index = len(specs)
+                indexes.append(index)
+                specs.append(dict(profile_id=profile_id, execution_seed=execution_seed, result=value))
+                if value is not None:
+                    done += 1
+                    if progress is not None:
+                        progress(done, planned)
+                else:
+                    pending.append((index, identity))
+                    tasks.append(((own, opponent, policy, opponent_policy, game_seed, tie, cap),
+                                  dict(execution_profile=profile, execution_seed=execution_seed,
+                                       ruleset=ruleset, shield_tree=tree_config,
+                                       shield_error_rates=errors, **battle_kwargs)))
+            bundles.append((descriptor, base_weight, indexes))
+        evaluated = (executor.map(_execution_worker, tasks) if executor is not None else
+                     (battle_cell(catalog, *args, cpms, **kwargs) for args, kwargs in tasks))
+        for (index, identity), value in zip(pending, evaluated):
+            check_cancelled(cancelled)
+            validate_battle_result(value, max_turns=cap)
+            specs[index]['result'] = value
+            if cache is not None:
+                cache.put(identity, value)
+            done += 1
+            if progress is not None:
+                progress(done, planned)
+        for descriptor, base_weight, indexes in bundles:
+            nominal = specs[indexes[0]]['result']
             ideal.append({**descriptor, 'weight': base_weight, 'result': nominal})
-            for identity, profile in profiles:
-                for execution_seed in execution_seeds:
-                    actual = cell(profile, execution_seed)
-                    paired_weight = base_weight / len(execution_seeds)
-                    disturbed[identity].append({**descriptor, 'execution_seed': execution_seed,
-                        'weight': paired_weight, 'result': actual})
-                    au, nu = actual['utility'], nominal['utility']
-                    low = (au if au is not None else 0) - (nu if nu is not None else 1)
-                    high = (au if au is not None else 1) - (nu if nu is not None else 0)
-                    deltas[identity].append((paired_weight, low, high))
-                    if nu is not None and au is not None and au < nu and len(examples[identity]) < 3:
-                        examples[identity].append({**descriptor, 'execution_seed': execution_seed,
-                            'ideal_utility': nu, 'disturbed_utility': au,
-                            'execution_events': [e for e in actual['events'] if ':execution:' in e],
-                            'ideal_events': nominal['events'], 'disturbed_events': actual['events']})
+            for index in indexes[1:]:
+                spec = specs[index]
+                identity, execution_seed, actual = spec['profile_id'], spec['execution_seed'], spec['result']
+                paired_weight = base_weight / len(execution_seeds)
+                disturbed[identity].append({**descriptor, 'execution_seed': execution_seed,
+                    'weight': paired_weight, 'result': actual})
+                au, nu = actual['utility'], nominal['utility']
+                low = (au if au is not None else 0) - (nu if nu is not None else 1)
+                high = (au if au is not None else 1) - (nu if nu is not None else 0)
+                deltas[identity].append((paired_weight, low, high))
+                if nu is not None and au is not None and au < nu and len(examples[identity]) < 3:
+                    examples[identity].append({**descriptor, 'execution_seed': execution_seed,
+                        'ideal_utility': nu, 'disturbed_utility': au,
+                        'execution_events': [e for e in actual['events'] if ':execution:' in e],
+                        'ideal_events': nominal['events'], 'disturbed_events': actual['events']})
         profile_rows = []
         for identity, profile in profiles:
             cells = disturbed[identity]
@@ -166,7 +214,7 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
             rows[-1]['frozen_charge_allowlists'] = deepcopy(allowed)
     if dependencies(catalog) != deps:
         raise ValueError('Dependencies changed during execution sensitivity')
-    return {'status': 'paired_hypothetical_own_execution_sensitivity',
+    return {'status': 'paired_hypothetical_own_execution_sensitivity', 'workers': workers,
             'format_id': frozen['format_id'], 'discovery_run_id': frozen['discovery_run_id'],
             'dependencies': deps, 'request': request, 'cell_visits_including_cache_reuse': done,
             'teams_in_frozen_discovery_order': rows, 'policy_reselected': False,
