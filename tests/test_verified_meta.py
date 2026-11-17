@@ -64,6 +64,7 @@ class VerifiedMetaTests(unittest.TestCase):
         self.assertEqual(expanded[0][1][0].fast_move, recommendation[0])
         self.assertEqual(set(expanded[0][1][0].charged_moves), set(recommendation[1:]))
         self.assertAlmostEqual(expanded[0][2], .75)
+        self.assertTrue(pool['source']['provenance_sha256_verified'])
         rankings = load_rankings()['melmetal']['moves']
         for _, team, _, _ in expanded[1:]:
             for slot, moves in [('fastMoves', [team[0].fast_move]), ('chargedMoves', team[0].charged_moves)]:

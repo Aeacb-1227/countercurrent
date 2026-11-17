@@ -16,7 +16,7 @@
         "shield_tree_bank",
         "shield_tree_catch_guard",
         "shield_tree_survival",
-        "shield_tree_survival_overfarm"
+        "shield_tree_survival_pivot"
       ],
       "opponent_policies": [
         "shield_tree_cheap",

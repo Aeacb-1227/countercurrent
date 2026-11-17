@@ -12,7 +12,9 @@ tree comparison. These are modeled mechanics, not independently verified parity.
 The owner required removal of the replaced shield strategies while retaining
 charge/farm/switch variety. Redundant shield-only variants consolidate. For
 formerly paired protect/preserve charge strategies, the second current variant
-uses `overfarm_one`, explicitly named `_overfarm`. This is a changed farming
+uses `overfarm_one`, explicitly named `_overfarm`, except survival, whose
+chooser owns its farming decision: that variant uses `after_charge_first`,
+explicitly named `shield_tree_survival_pivot`. This is a changed farming
 hypothesis, never a compatibility alias or a promise of historical results.
 
 | Former policy IDs | Current ID(s) |
@@ -25,7 +27,7 @@ hypothesis, never a compatibility alias or a promise of historical results.
 | bank_for_coverage_protect / bank_for_coverage_preserve | shield_tree_bank / shield_tree_bank_overfarm |
 | catch_guard_protect / catch_guard_preserve | shield_tree_catch_guard / shield_tree_catch_guard_overfarm |
 | public_endgame_protect / public_endgame_preserve | shield_tree_endgame / shield_tree_endgame_overfarm |
-| survival_protect / survival_preserve | shield_tree_survival / shield_tree_survival_overfarm |
+| survival_protect / survival_preserve | shield_tree_survival / shield_tree_survival_pivot |
 | revealed_matchup_protect / revealed_matchup_preserve | shield_tree_matchup / shield_tree_matchup_overfarm |
 | disguise_first_protect / disguise_fast_pressure | shield_tree_matchup / shield_tree_disguise_pressure |
 | public_threat_pressure / team_reserve_pressure | shield_tree_matchup |

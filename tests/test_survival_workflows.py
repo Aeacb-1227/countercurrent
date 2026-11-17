@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def request():
     raw = json.loads((ROOT / 'examples/survival-review.json').read_text())
-    raw.update(own_policies=['shield_tree_survival_overfarm'], opponent_policies=['shield_tree_cheap'], seeds=[0])
+    raw.update(own_policies=['shield_tree_survival_pivot'], opponent_policies=['shield_tree_cheap'], seeds=[0])
     return raw
 
 
@@ -63,7 +63,7 @@ class SurvivalWorkflowTests(unittest.TestCase):
         self.assertEqual(a['opponent_policies'], b['opponent_policies'])
         self.assertEqual(a['seeds'], b['seeds'])
         self.assertTrue(set(b['own_policies']) <= set(a['own_policies']))
-        self.assertTrue({'shield_tree_survival', 'shield_tree_survival_overfarm'} <= set(a['own_policies']))
+        self.assertTrue({'shield_tree_survival', 'shield_tree_survival_pivot'} <= set(a['own_policies']))
         for profile, expected in (('quick', 3456), ('standard', 18432), ('broad', 57600)):
             effective = budget_request(preset, profile)
             e = effective['request']['experiment']
@@ -82,7 +82,7 @@ class SurvivalWorkflowTests(unittest.TestCase):
                 execution = evaluate_execution(self.catalog, parent,
                     {'profiles': [{'id': 'zero'}], 'execution_seeds': [0]})
                 row = execution['teams_in_frozen_discovery_order'][0]
-                self.assertEqual(row['frozen_policy'], 'shield_tree_survival_overfarm')
+                self.assertEqual(row['frozen_policy'], 'shield_tree_survival_pivot')
                 self.assertEqual([c['result'] for c in row['ideal_cells']],
                                   [c['result'] for c in row['profiles'][0]['cells']])
                 if 'best_tested_charge_phases' in selected:
@@ -134,7 +134,7 @@ class SurvivalWorkflowTests(unittest.TestCase):
                     team.append(build)
                 raw = dict(mode='review', format_id=label, ruleset_id=rules, eligibility_mode='source_all',
                     team=team, alternatives=[], max_candidates=1, max_turns=4,
-                    own_policies=['shield_tree_survival_overfarm'], opponent_policies=['shield_tree_cheap'], seeds=[0],
+                    own_policies=['shield_tree_survival_pivot'], opponent_policies=['shield_tree_cheap'], seeds=[0],
                     scenarios=[dict(id='fictional-scope', basis='hypothesis', team=deepcopy(team))])
                 result = run_request(self.catalog, raw)
                 cells = result['results'][0]['cells']

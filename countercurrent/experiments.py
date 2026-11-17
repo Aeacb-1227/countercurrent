@@ -68,7 +68,7 @@ POLICIES = {
     "shield_tree_post_charge_pivot": Policy("outcome_tree", "cheap", "throw_ready", "after_charge_first", False, "a", "first"),
     "shield_tree_sacrifice": Policy("outcome_tree", "cheap", "throw_ready", "sacrifice", False, "a", "first"),
     "shield_tree_survival": Policy("outcome_tree", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "shield_tree_survival_overfarm": Policy("outcome_tree", "survival", "overfarm_one", "stay", False, "a", "typed_pressure"),
+    "shield_tree_survival_pivot": Policy("outcome_tree", "survival", "throw_ready", "after_charge_first", False, "a", "typed_pressure"),
     "shield_tree_catch_guard": Policy("outcome_tree", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
     "shield_tree_catch_guard_overfarm": Policy("outcome_tree", "catch_guard", "overfarm_one", "stay", False, "a", "typed_pressure"),
     "shield_tree_endgame": Policy("outcome_tree", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),

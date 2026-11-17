@@ -65,12 +65,12 @@
     "shield_tree_bank",
     "shield_tree_endgame",
     "shield_tree_survival",
-    "shield_tree_survival_overfarm"
+    "shield_tree_survival_pivot"
   ],
   "opponent_policies": [
     "shield_tree_cheap",
     "shield_tree_expensive",
-    "shield_tree_survival_overfarm"
+    "shield_tree_survival_pivot"
   ],
   "seeds": [
     0,

@@ -24,6 +24,12 @@ class OutcomeTreeOnlyTests(unittest.TestCase):
         self.assertFalse({'protect_cheap','preserve_expensive','public_threat_bank','team_reserve_bank'} & set(POLICIES))
         self.assertEqual(capabilities(Catalog.pinned())['shield_modes'], ['outcome_tree'])
 
+    def test_survival_variants_express_a_real_switch_choice(self):
+        self.assertEqual(POLICIES['shield_tree_survival'].charge,'survival')
+        self.assertEqual(POLICIES['shield_tree_survival_pivot'].charge,'survival')
+        self.assertEqual(POLICIES['shield_tree_survival_pivot'].switch,'after_charge_first')
+        self.assertNotIn('shield_tree_survival_overfarm',POLICIES)
+
     def test_disguise_compares_carried_form_and_damage_never_raw_nuke(self):
         fast = Move('fast','normal',1,energy_gain=1,turns=2)
         nuke = Move('nuke','normal',500,energy_cost=35)
