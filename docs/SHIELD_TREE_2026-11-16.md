@@ -1,0 +1,297 @@
+# Outcome-tree shield policy — Phase A, November 16
+
+Authority: [owner-approved spec](SHIELD_TREE_SPEC_2026-11-16.md). This is an
+opt-in experimental policy, with perfect knowledge of both teams' equipment,
+exact HP, energy, stages and form state. It is not a public-information player,
+calibrated human model, ladder win-rate predictor or proof of optimal play.
+The queued charged button is hidden from its current shield commitment.
+
+`shield_tree_bank` matches `bank_for_coverage_protect` except for the new
+`outcome_tree` shield policy. `shield_tree_cheap` similarly matches
+`protect_cheap`. Neither is a default. Capabilities enumerate their names.
+Existing policy IDs, battle commitments and the engine fingerprint separate
+cache entries. The older `countercurrent/shield_duel.py` is unchanged.
+
+## Algorithm and outcome ordering
+
+`research_engine/shield_tree.py` drives the native `ordinary_team_battle`
+resolver through deterministic replays. At a compare prompt it forces each
+candidate commitment across **every affordable equipped charged move**, then
+plays through all living members until faint, the caller's turn cap or the
+existing event cap. Both sides retain their supplied charge, switch,
+replacement and shield policies. A nested `outcome_tree` prompt recursively
+chooses from its own defender perspective; other shield policies retain their
+original behavior. It does not change an opponent's equipped moves or fabricate
+an unseen attack. Future charge choices use the supplied deterministic policy;
+only compare prompts branch over throw options.
+
+Outcomes are expected vectors: win/loss (ties neutral), centered team battle
+rating, and each side's remaining team-HP fraction. Centered rating is
+`500 * (own_remaining_HP / own_max_HP - enemy_remaining_HP / enemy_max_HP)`;
+adding 500 gives the usual damage-dealt plus HP-retained battle-rating form,
+aggregated over the team. The defender maximizes win first, rating second,
+then its own HP fraction. Expectations are taken **before** comparing
+commitments, so one shield/call/catch choice covers all unknown throws.
+A capped child has unknown outcome, represented by neutral outcome utility
+plus its HP diagnostics for planning; it is counted as capped, never recorded
+as a resolved draw or win. The outer engine preserves its incomplete result.
+This approximation can influence decisions when rollouts cap.
+
+Replay prefixes pin prior throws and choices. Replays reconstruct native
+public histories, charge/CMP order and cancellation, seeded chance effects,
+execution input state, pending Fast Attacks, special form state, move-use
+commitments and animation/switch clocks. They do not invoke caller observers.
+The current actual move is recorded in the prefix **after** choosing, so past
+revealed moves can be reproduced without revealing today's queued button.
+Seeded stat effects are sampled by the existing resolver, not analytically
+integrated over every buff outcome. Independent live parity remains unverified.
+
+The per-actual-decision bounded memo includes the full immutable sides, turn,
+compare depth, catch targets and replay prefix. The latter also pins RNG and
+public-history dependencies. This conservative key may give few transpositions;
+there is no cross-battle global cache. Exact expected-terminal-vector ties
+are deduplicated after evaluation. This saves selection alternatives, not the
+work required to establish their equality. No heuristic dominance is claimed.
+
+## Cases and native catch scope
+
+| Spec case | Implementation |
+| --- | --- |
+| 5 | HP 1: call, including shield-chip faint; no search. |
+| 4 | Last living member, HP > 1, shield available and any affordable equipped hit lethal: shield. Intact Disguise reduces the hit to 1. |
+| 1 | Call when no affordable charge is lethal, no possible nonzero stage effect or special form applies, and every charge plus one opposing Fast Attack is below current HP. |
+| 6 nonlethal | Call if a pending own Fast Attack KOs and all affordable charges are nonlethal, without a possible stage/form change that could stop the KO. |
+| 2, 3, 6 lethal, 7–10 | Compare complete continuations; sacrifice is an outcome, not an automatic lethal shield rule. |
+| 11 | Compare both living bench targets at the native catch boundary, without HP or resistance filters. Catch takes the hit without shielding and cancels the defender's own queued attack, exactly as the native catch action does. |
+| 12 | Special forms enter compare unless cases 4 or 5 apply. Native adapters carry all form state. No Minior timing or Keldeo behavior changes. |
+| 13 | No default low-HP shield prohibition. Optional heuristic described below. |
+
+For case 1, **matchup flip** is deliberately defined as a possible stage effect,
+a special form interaction, or immediate charge-plus-one-Fast farm-down. It is
+a concrete conservative gate relative to these effects, not a proof that a
+longer race cannot flip. Multi-cycle tempo beyond this closed-form gate remains
+an approximation. Case 6 only closes when the pending KO remains certain.
+
+Catch planning is inserted **before** the engine's existing catch/CMP/fast-start
+packet, for the first incoming charge when a stay-policy defender is Fast-idle,
+has a ready switch clock and a living bench. It can cancel that defender's own
+simultaneous charge. A later CMP shield prompt cannot retroactively switch
+before an already-resolved throw. Pending-Fast catches and catch composition
+with other voluntary-switch policies remain **BLOCKED**: the existing native
+catch route excludes pending Fast Attacks and makes different switch-policy
+commitments at that boundary. The tree implements only this representable
+scope; it does not teleport a switch into a shield dialog. Its catch planning
+is conditional on a native throw boundary, an oracle timing approximation,
+not a learned human prediction/reaction policy. A true pre-turn uncertain
+throw/wait/catch planner is outside Phase A.
+
+## Configuration and visible assumptions
+
+Python callers pass `shield_tree_config=ShieldTreeConfig(...)` to `run_battle`.
+Configuration is shared symmetrically by both outcome-tree sides. Phase A's
+normal experiment policies use the defaults; arbitrary config is not a new
+experiment-request field. Named-policy configs are fixed by code/fingerprint.
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `max_depth` | 4 | 0–4 nested compare decisions; beyond the cap use `assess_public_counterplay_shield` with the native public-history view. Closed forms do not consume depth. Each real prompt starts a new bounded lookahead. |
+| `thrower_model` | `experienced` | 70% extra probability mass on strongest effective immediate hit, 30% uniform over all affordable equipped attacks. With two moves this is 85%/15%. |
+| alternative model | `bait_heavy` | 80% extra on cheapest, 20% uniform: 90%/10% with two moves. |
+| alternative model | `nuke_heavy` | 90% extra on strongest, 10% uniform: 95%/5% with two moves. |
+| `epsilon` | 0.0 | Expected selected value is `(1-epsilon)*best + epsilon*mean(other options)`, applied on either defender side at compare nodes. Actual battle execution deterministically chooses the best option; this is value sensitivity, not random button mistakes or a measured player-error model. Closed forms stay fixed. |
+| `memo` / `memo_limit` | true / 4096 | Enable memo and bound entries per actual decision. |
+| `low_hp_prune_fraction` | 0.0 | Disabled by default. A positive fraction prunes the shield option at/below that HP share **only at compare nodes**, retaining call/catches. It can discard rare winning shield lines and is explicitly a heuristic. |
+
+Strongest ranks immediate effective damage, then energy cost and ID. Cheapest
+ranks cost, damage and ID. Every affordable equipped move retains nonzero
+weight. These style labels/weights are hypothetical and uncalibrated. They do
+not represent a meta/off-meta moveset population or measured bait probability.
+Moveset-pool/style mixing and defaults belong to later phases.
+
+`BattleRecord.shield_tree` and its saved `shield_tree:` event expose config,
+assumptions, actual closed/tree/fallback counts, replay counts, terminal caps,
+memo hits, heuristic/tie prunes, and the last decision's expected vectors and
+blended selected value. Actual and hypothetical prompt counts are separate.
+The record remains ineligible for strategic ranking.
+
+## Validation and cost
+
+Regression tests live in `research_engine/test_shield_tree.py` and
+`tests/test_shield_tree_integration.py`. They include full-game save-vs-spend
+reversals, hidden bait/nuke commitment, one-HP catch, memo on/off, deterministic
+replay, cap fallback and opt-in catalog-backed 3v3 fuzz. The fixture generator
+samples reviewed source-released GL forms/equipment and uses the existing
+member adapter; this establishes model legality, not independent live legality.
+
+The heavy test is opt-in; split into batches to keep each process below ten
+minutes. `SHIELD_TREE_FUZZ_START`/`COUNT` select the sample interval; use 300 total
+for acceptance. Optional benchmarking records matched tree-vs-protect timings
+for sample indices 0–49, with both sides using the named bank policy:
+
+```bash
+export PATH=/workspace/bin:$PATH
+COUNTERCURRENT_SHIELD_TREE_FUZZ=1 COUNTERCURRENT_SHIELD_TREE_BENCHMARK=1 \
+SHIELD_TREE_FUZZ_START=0 SHIELD_TREE_FUZZ_COUNT=10 \
+timeout 600 python3 -m unittest \
+  tests.test_shield_tree_integration.ShieldTreeIntegrationTests.test_catalog_crash_fuzz
+```
+
+The authoritative run evidence, timings, suite counts and remaining limitations
+are in `/workspace/st/phase_a-final.md`. The spec says “360 turns as now,” but
+the actual native default is **900** and callers may supply another cap. This
+phase preserves that behavior. Acceptance fuzz explicitly uses 360; it does
+not change engine defaults. No exhaustive or broad team search is run.
+
+
+## Verified acceptance record
+
+Behavioral implementation tested at `1f06bb9c4599402a701d9ff30a986fa1bbbabe60`;
+initial native-tree increment is `441b089`. This acceptance addition changes
+only documentation. Validation commands used a 600-second timeout. No repository
+files were edited during the five required final suite/check runs. No existing
+tests were changed or weakened.
+
+| Check | Observed result |
+| --- | --- |
+| New engine test file on original `4425f6b` | 19 errors: new shield-tree module absent. |
+| New integration file on original `4425f6b`, fuzz enabled for one sample | 3 errors: missing named policies / policy validation rejection. |
+| Catch input-miss regression before its fix | 1 assertion failure: catch incorrectly executed through a guaranteed missed switch. |
+| New targeted tests after implementation | 22 tests, OK; opt-in heavy fuzz skipped in this normal run and separately executed below. |
+| `python -m unittest discover -s tests` | 923 tests in 316.366 s; OK, one skip (new opt-in fuzz). |
+| Research unittest discovery | 364 tests in 6.758 s; OK. |
+| Dashboard | 19 tests; all pass. |
+| Offline smoke | 15 workflow invocations; all complete. |
+| JavaScript syntax | Exit 0. |
+| Catalog-backed crash fuzz | 300 distinct sample indices 0–299, split into 15 processes; all pass, all faint, zero turn/event caps or exceptions. Each process finishes below 600 s. |
+| CLI capabilities | Both `shield_tree_bank` and `shield_tree_cheap` listed. |
+
+The core suite emitted SQLite `ResourceWarning` messages; it had zero test
+failures. The six rejected sample profiles could not produce valid 1500-CP
+stats through the existing member adapter; generation continued until each
+battle had six valid, distinct-Dex modeled members. No battle was skipped.
+
+Across those 300 battles, actual prompts were **1,116 closed form**, **1,445
+tree**, and **0 actual cap fallback** (actual prompts restart the depth budget).
+Hypothetical continuations recorded **153,250 closed form**, **38,028 tree
+nodes**, **91,688 cap fallbacks**, **122,664 native replays**, **86,081 terminal
+faint rollouts**, and **2,298 identical-expected-vector prunes**. Memo hits were
+zero in this battery: the history-preserving key is deliberately conservative.
+No runtime benefit from memoization is claimed for these samples.
+
+Two synthetic reversals finish the whole game: protecting the initial lethal
+loses the sacrifice fixture in 30 turns, whereas the tree calls and wins in 28;
+never shielding loses the second fixture in 14 turns, whereas the tree shields
+and wins in 34. At the first prompt in each fixture the two root branches also
+have opposite terminal win/loss values under the same continuation policies.
+These are correctness fixtures, not population observations.
+
+Matched timing uses sample indices 0–49, both sides using the named bank policy:
+
+| Wall time per battle | `shield_tree_bank` | `bank_for_coverage_protect` |
+| --- | --- | --- |
+| Mean | 8.824109 s | 0.014222 s |
+| Median | 5.670763 s | 0.013635 s |
+| Nearest-rank p95 | 27.901214 s | 0.019668 s |
+| Maximum | 44.770464 s | 0.022358 s |
+
+Ratio of means: **620.48×**. These were bounded parallel processes on the shared
+8-CPU host; wall times include that environment. Both policies use identical
+teams, seed and 360-turn cap. This native-runner benchmark does not supply an
+optional public-combat/source-bounds map; cap fallback therefore retains the
+native unknown-source behavior. Normal experiment integration supplies source
+bounds and is covered separately by the cache/integration tests; its broader
+performance is unmeasured. No broad or exhaustive discovery was attempted.
+The observed cost exceeds the spec's provisional 10–80× estimate; this is not
+ready to become an unqualified default for large searches.
+
+For the 50 timed tree battles specifically, actual prompts were 200 closed
+form and 224 tree comparisons. Rollouts had 22,856 closed-form decisions,
+5,695 tree nodes and 11,857 depth fallbacks. Configuration was the default
+depth 4, experienced weighting, epsilon 0, no low-HP prune, memo enabled.
+
+Unverified: population style/error/moveset probabilities, independent live
+mechanics/timing parity, pending-Fast and late-CMP catches, composition of
+catch with non-stay voluntary-switch policies, and large-search performance.
+Raw logs plus the disjoint-batch aggregation are outside Git under
+`/workspace/st/evidence/`; the final owner-facing report is
+`/workspace/st/phase_a-final.md`.
+
+
+Process exception: an early targeted engine-test run overlapped an edit to the
+separate integration test file. The running engine test did not import that
+file, but this still fails the owner's literal prohibition on editing any
+files while a suite runs. The subsequent required full suites used frozen
+repository files and all passed. This procedural acceptance item remains
+**BLOCKED**; later clean runs do not erase the earlier overlap.
+
+## Phase B/C prerequisite: bounded search execution
+
+The closed-form stay answer now fixes only shield versus call when a native
+catch is legal. Both living catch targets still compete with that fixed stay
+answer. This deliberately adds work and changes decisions relative to Phase A.
+At the depth cap the existing public-counterplay fallback remains bounded.
+
+Native rollouts now resume at the prompt's turn-start boundary. The checkpoint
+contains immutable sides, loop/event budget position, events, RNG state,
+execution controllers, delayed intents, public histories and observed Fast
+Attack types. Sibling rollouts clone mutable state; nested drivers restore
+their parent's checkpoint pointer. No opponent knowledge is reconstructed from
+a partial state. `_shield_tree_resume=False` retains turn-0 replay as an exact
+reference path. Thirty catalog GL fixtures at depths 2 and 4 produce identical
+complete BattleRecords on both paths (900 turns, seed 0, fresh battle).
+
+Experiment requests accept `shield_tree: {max_depth, thrower_model, epsilon}`.
+Search defaults to depth **1**; depth 4 remains available for finalist evaluation
+and remains the direct native API default. It explores fewer nested choices,
+so policy quality equivalence across depths is not claimed. Measured means for
+30 fixtures (both sides tree-bank, 900 turns, seed 0): baseline protect 0.01358,
+depths 1/2/3/4: **0.31490 / 0.77324 / 1.60194 / 3.73447 seconds per battle**.
+The depth-4 measurement overlapped a short separate integration run; raw timings
+are in `/workspace/st/evidence-bcd/timing-resume.txt`. These include the new
+closed-form catches and are not a matched comparison with historical Phase A.
+The sample-0 cProfile falls from 62.5 million calls / 98k policy views before
+this work to 26.9 million / 38.6k views after it, despite the added catch paths.
+
+Uncached experiment cells run in processes, with deterministic input/result
+ordering and parent-only cache writes. `workers` or `COUNTERCURRENT_WORKERS`
+selects a positive worker count (request wins); default `os.cpu_count()`.
+`workers: 1` uses the serial path. Tree configuration is included in cell keys.
+Depth 1 targets practical discovery; full search runtime remains a measurement
+gate, not a guaranteed SLA. No exhaustive or broad search was used here.
+
+## Phase B: opponent styles and imperfect shielding
+
+`experienced`, `bait_heavy`, and `nuke_heavy` are selectable full-team policies.
+All use outcome-tree shielding. Experienced banks for the strongest public-typed
+power while shields remain, then uses coverage banking; this values a damaging
+shield-strip even if called. It is a deterministic heuristic, not a proof of a
+profitable throw. Bait-heavy throws the cheapest ready attack; nuke-heavy banks
+for the highest-cost equipped attack. The tree's hidden-button distribution is
+respectively experienced/bait-heavy/nuke-heavy for that opponent side, with
+nonzero mass on every affordable equipped attack. Charge heuristics and the
+lookahead distribution are explicitly different assumptions.
+
+`opponent_policy_weights` must name exactly the declared opponent policies,
+with strictly positive finite numeric weights; these are normalized. Omit a
+policy to exclude it. Without explicit weights, named styles use 0.70/0.15/0.15;
+legacy policy names use equal weights. The default policy lists change in
+Phase D. Weighted battery utility (win 1, draw 0.5, loss 0; unresolved 0..1) is
+the selection headline throughout candidate, strategy and continuation sorting.
+Maximin remains diagnostic. Reports also give literal weighted win-rate bounds
+(draws count zero wins), per-style win-rate bounds, and all negative outcomes.
+These are synthetic tested-battery scores, not ladder win probabilities.
+
+`shield_error_rates` accepts `own` and opponent policy names as fraction keys.
+Defaults: own 0.05, experienced 0.05, bait-heavy 0.15, nuke-heavy 0.10;
+other opponent policies 0. Each can be set to 0. Rates are hypothetical,
+uncalibrated sensitivity inputs. Both actual decisions and future continuations
+use a reproducible draw keyed by chance seed, side, turn and prompt index,
+independent of the hidden incoming button. An error flips shield/call; an
+erroneous catch becomes a call. HP1/no-shield physical gates remain fixed.
+Errors can spend on pure chip. This is actual sampled imperfect play, separate
+from `epsilon` (which still blends continuation values). Configuration, weights
+and rates enter the battle-cell cache key and reports.
+
+Matched sample-0 timing with the catch correction on BOTH paths, depths 1–4,
+turn-0 replay versus resume (seconds): 0.7571→0.4236, 1.6527→0.6739,
+4.1973→1.7286, 10.1071→3.4129. The depth-4 speedup is 2.96×.

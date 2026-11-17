@@ -16,7 +16,7 @@ from .experiments import (check_cancelled, count, experiment_request, obj, parse
 
 
 def objective(row):
-    return (row["robust_tested_policy_lower_bound"], row["battery_utility_bounds"][0])
+    return tuple(row["battery_utility_bounds"])
 
 
 def compare_reference(reference, trial):

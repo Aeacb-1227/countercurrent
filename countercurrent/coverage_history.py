@@ -76,8 +76,7 @@ def refinement_request(catalog, request, previous):
     selected = previous["results"][:width]
     native.update(proposal_strategy="mixed", initial_teams=[deepcopy(row["team"]) for row in selected])
     return effective, {"parent_run_id": previous["run_id"], "seed_team_ids": [row["team_id"] for row in selected],
-                       "parent_best_lower_bound_objective": [previous["results"][0]["robust_tested_policy_lower_bound"],
-                                                             previous["results"][0]["battery_utility_bounds"][0]],
+                       "parent_best_lower_bound_objective": list(previous["results"][0]["battery_utility_bounds"]),
                        "scope_sha256": digest(_scope(request)), "holdout_used_for_selection": False,
                        "note": "Leading parent teams remain evaluated under the identical complete discovery battery; mixed proposals explore their moves, order and combinations. This is not full partner/strategy exhaustion."}
 
@@ -93,8 +92,8 @@ def combine_discovery(catalog, current, previous, source_request, *, cache=None)
     if _scope(source_request) != _scope(_source_request(current)):
         raise ValueError("Current discovery scope changed")
     unique = {row["team_id"]: row for row in (*previous["results"], *current["results"])}
-    chosen = sorted(unique.values(), key=lambda row: (-row["robust_tested_policy_lower_bound"],
-                    -row["battery_utility_bounds"][0], row["team_id"]))[:200]
+    chosen = sorted(unique.values(), key=lambda row: (-row["battery_utility_bounds"][0],
+                    -row["battery_utility_bounds"][1], row["team_id"]))[:200]
     request = deepcopy(current["request"])
     for key in ("anchors", "candidate_species", "candidate_builds", "locked_slots", "sampling", "prior_forms"):
         request.pop(key, None)

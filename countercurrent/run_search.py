@@ -149,6 +149,9 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
         if report.get("discovery_history"):
             lines += [f"Cumulative discovery coverage: {coverage['cumulative_represented_forms']}/{coverage['eligible_modelable_forms']} forms; {len(coverage['cumulative_unrepresented_form_ids'])} remain.",
                       "Shortlist retains and reevaluates strong finalists from previous matched-battery discovery runs. Per-batch results are saved separately.", ""]
+    if report.get('opponent_policy_weights'):
+        lines += [f"Opponent policy weights: {report['opponent_policy_weights']}",
+                  f"Shield error rates (hypothetical): {report['shield_error_rates']}"]
     selected = list(report["results"][:top])
     original = next((r for r in report["results"] if r["team_id"] == report.get("original_team_id")), None)
     if original is not None and original not in selected:
@@ -168,6 +171,9 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
         lines += [f"Best tested policy: {row['best_tested_policy']}",
                   f"Battery utility bounds: {row['battery_utility_bounds']}; worst tested opponent-policy lower bound: {row['robust_tested_policy_lower_bound']}",
                   f"Resolved cells: {row['resolved_cells']}/{row['total_cells']}"]
+        if 'weighted_win_rate_bounds' in row:
+            lines += [f"Weighted win rate bounds (tested battery): {row['weighted_win_rate_bounds']}",
+                      f"Per-style win rate bounds: {row['per_style_win_rate_bounds']}"]
         if row.get("best_tested_charge_phases"):
             lines.append("Frozen shield-phase move use: " + "; ".join(
                 "shields " + " / ".join(catalog.moves[m].get('name', m) for m in slot["shielded"]) +
@@ -325,7 +331,7 @@ def main(argv=None):
                 if not set(refinement["seed_team_ids"]) <= {row["team_id"] for row in report["results"]}:
                     raise ValueError("Refinement failed to retain its explicit parent finalists")
                 best = report["results"][0]
-                if (best["robust_tested_policy_lower_bound"], best["battery_utility_bounds"][0]) < tuple(refinement["parent_best_lower_bound_objective"]):
+                if tuple(best["battery_utility_bounds"]) < tuple(refinement["parent_best_lower_bound_objective"]):
                     raise ValueError("Refinement changed its matched parent objective")
                 report["refinement"] = refinement
             if collection_scope is not None:
