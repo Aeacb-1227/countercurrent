@@ -445,33 +445,14 @@ Bulk tables are in `docs/GM_REVIEW_2026-11-14_LISTS.md`. Do not drop a
 Low item. Do not treat a PvPoke-identical pin as already correct when
 official disagrees.
 
-### R44. Put Sacred Sword, not Secret Sword, on Keldeo Resolute
+### R44. RESOLVED by owner (2026-11-16) — keep Secret Sword on Keldeo Resolute
 
-**BLOCKED:** The reviewed official Ordinary → Resolute `formChange` assigns
-Secret Sword; the reverse change explicitly replaces it. Does that move remain
-battle-usable on Resolute, and can Sacred Sword also be obtained/retained?
-See the source hash, exact fields and unresolved question in the R44 annotation
-in [REVIEW_2026-11-13.md](REVIEW_2026-11-13.md). Skip this item until resolved;
-do not remove a potentially valid historical acquisition route.
-
-**Severity.** High.
-
-**What.** `keldeo_resolute` should use official `SACRED_SWORD` (power 60,
-energy 35) as a regular charged move, the same as `keldeo_ordinary`.
-Remove `SECRET_SWORD` from that species.
-
-**Why.** Official Resolute learns Sacred Sword only. Secret Sword (power
-70) exists as a combat record with no official learner. The pin gives
-Resolute a stronger Fighting charge and marks it elite.
-
-**Where.** `data/pvpoke/gamemaster.json` `keldeo_resolute` and move
-`SECRET_SWORD` / `SACRED_SWORD`. Official `V0647_POKEMON_KELDEO_RESOLUTE`.
-
-**Fix.** Swap the charged/elite lists as above and test both Keldeo
-forms against official Sacred Sword at power 60.
-
-**Done when.** Resolute's selectable Fighting charge is Sacred Sword at
-60/35, not Secret Sword, and a test fails if that changes.
+David: "keldeo doesn't change form in battle, but yes it gets that move when
+resolute." The pinned data already matches: `keldeo_resolute` has
+`SECRET_SWORD` (Fighting, 70 power, 35 energy) and no `SACRED_SWORD`;
+`keldeo_ordinary` has `SACRED_SWORD`; neither has an in-battle `formChange`.
+The originally requested swap is withdrawn. Locked by
+`tests/test_owner_decisions_minior_keldeo.py`.
 
 ### R45. Give Mega Clefable the official Fairy/Flying typing
 
