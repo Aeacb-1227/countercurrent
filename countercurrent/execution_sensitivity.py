@@ -83,10 +83,15 @@ def _evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=No
     frozen = freeze_discovery(catalog, discovery)
     native = discovery['request']
     ruleset = ruleset_preflight(native, catalog=catalog)
-    scenarios = parse_scenarios(catalog, frozen['training_scenarios'])
+    from .experiments import parse_request_scenarios
+    from .verified_meta import scenario_rulesets
+    scenarios = parse_request_scenarios(catalog, native)
+    opposing_rules = scenario_rulesets(catalog, discovery.get('verified_meta'), ruleset)
     opponent_policies = policy_names(native.get('opponent_policies', DEFAULT_OPPONENT_POLICIES))
     from .opponent_moveset_pool import expand_scenarios
-    scenarios, moveset_pool = expand_scenarios(catalog, scenarios, frozen['opponent_moveset_pool'])
+    scenarios, moveset_pool = expand_scenarios(catalog, scenarios, frozen['opponent_moveset_pool'],
+                                              preselected=bool(opposing_rules))
+    pool_identity = {k: v for k, v in moveset_pool.items() if k != 'variants'}
     weights = opponent_weights(opponent_policies, native.get('opponent_policy_weights'))
     # Identical effective settings/expanded battery to discovery, before errors.
     from .experiments import parse_shield_tree
@@ -130,8 +135,11 @@ def _evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=No
                         'opponent': [b.json() for b in opponent], 'pa': policy, 'pb': opponent_policy,
                         'seed': game_seed, 'tie': tie, 'cap': cap, 'ruleset_id': ruleset['ruleset_id'],
                         'shield_tree': tree_config, 'shield_error_rates': errors,
-                        'opponent_policy_weights': weights, 'opponent_moveset_pool': moveset_pool}
-            battle_kwargs = {}
+                        'opponent_policy_weights': weights, 'opponent_moveset_pool': pool_identity}
+            opposing = opposing_rules.get(moveset_pool['variants'][sid]['original_scenario_id'])
+            battle_kwargs = {'opponent_ruleset': opposing}
+            if opposing:
+                base_key['opponent_ruleset_id'] = opposing['ruleset_id']
             if phase_tuple is not None:
                 base_key['charge_phases'] = phase_json(phase_tuple)
                 battle_kwargs['charge_phases'] = phase_tuple

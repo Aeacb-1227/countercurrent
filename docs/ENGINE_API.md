@@ -186,3 +186,15 @@ moveset pool uses `enabled`, `meta_weight` (0.75), `niche_cutoff` (0.10) and
 [the full configuration and limitations](SHIELD_TREE_2026-11-16.md). Explicit
 policy lists must use current tree IDs; removed legacy names are rejected.
 Disable the opponent pool only for an explicitly supplied exact hypothesis battery.
+
+The default open-Great example uses `opponent_source: "weighted_evidence"`.
+`agent-open-verified.json` retains the exact-format verified battery. Weighted
+evidence keeps all 131 owner rows with their original cup labels and includes
+public complete-team aggregates. Only this pinned mode accepts more than 30
+scenarios and up to 2,000,000 planned cell visits. Own eligibility stays
+ordinary Great League and the default is `source_released`. The default
+weighted request samples three candidate teams given its larger battery.
+`owner_cup_weights` overrides the individual positive fractions `great`,
+`great_mega_no_mega`, `great_mega_with_mega`, and `rule_changed`.
+Report source metadata records sample weights and the declared opponent
+rulesets. See [the data provenance](../data/meta/README.md#weighted-great-league-evidence-november-17-2026).

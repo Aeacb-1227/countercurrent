@@ -129,7 +129,8 @@ def evaluate_frozen(catalog, discovery, request, *, cache=None, progress=None, c
     if shield_errors(request['shield_error_rates'])['own'] != frozen['shield_error_rates']['own']:
         raise ValueError('Holdout must freeze the own shield error rate')
     request.setdefault('opponent_moveset_pool', frozen['opponent_moveset_pool'])
-    training = parse_scenarios(catalog, frozen["training_scenarios"])
+    from .experiments import parse_request_scenarios
+    training = parse_request_scenarios(catalog, discovery['request'])
     testing = parse_scenarios(catalog, request["scenarios"])
     train_ids = {s["id"] for s in frozen["training_scenarios"]}
     if train_ids & {s["id"] for s in request["scenarios"]}:

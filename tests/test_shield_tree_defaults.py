@@ -40,13 +40,14 @@ class ShieldTreeDefaultTests(unittest.TestCase):
 
     def test_standard_example_battery_fits_without_axis_truncation(self):
         from countercurrent.run_search import budget_request
-        from countercurrent.experiments import parse_scenarios
+        from countercurrent.experiments import parse_request_scenarios
         from countercurrent.opponent_moveset_pool import expand_scenarios
         raw = json.loads((ROOT/'examples/agent-open.json').read_text())
         native = budget_request(raw, 'standard')['request']
         from countercurrent.verified_meta import resolve_opponents
         e, _ = resolve_opponents(Catalog.pinned(), native['experiment'])
-        scenarios, _ = expand_scenarios(Catalog.pinned(), parse_scenarios(Catalog.pinned(), e['scenarios']), e['opponent_moveset_pool'])
+        scenarios, _ = expand_scenarios(Catalog.pinned(), parse_request_scenarios(Catalog.pinned(), e),
+                                        e['opponent_moveset_pool'], preselected=True)
         rounds, limit = native['rounds'], e['max_candidates']
         targets = sorted({max(1, (limit*i + rounds-1)//rounds) for i in range(1,rounds+1)})
         cells = sum(targets)*len(scenarios)*len(e['own_policies'])*len(e['opponent_policies'])*len(e['seeds'])*2

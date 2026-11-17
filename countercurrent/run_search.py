@@ -99,6 +99,9 @@ def budget_request(request, profile):
     experiment = native.get("experiment", native)
     if type(experiment) is not dict or experiment.get("mode") != "search":
         raise ValueError("Search budget profiles apply to open/core discovery, not submitted-team review")
+    if experiment.get('opponent_source') == 'weighted_evidence':
+        # One candidate uses the entire 8k+ scenario-variant battery.
+        presets = {"quick": (1, 500_000), "standard": (3, 1_500_000), "broad": (5, 2_000_000)}
     experiment.update(max_candidates=presets[profile][0], max_battles=presets[profile][1], sampling="balanced")
     return effective
 
@@ -128,18 +131,34 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
             lines.append("Source-release flags and move pools do not certify live availability or current cup legality.")
         lines.append("")
     if report.get('shield_tree'):
-        lines.append(f"Shield tree search: depth={report['shield_tree']['max_depth']}, thrower={report['shield_tree']['thrower_model']}, epsilon={report['shield_tree']['epsilon']}; workers={report['workers']}.")
+        lines.append(f"Shield tree search: depth={report['shield_tree']['max_depth']}, thrower={report['shield_tree']['thrower_model']}, epsilon={report['shield_tree']['epsilon']}; charge horizon={report['shield_tree']['charge_lookahead_turns']} turns; workers={report['workers']}.")
     if report.get('opponent_moveset_pool'):
         pool = report['opponent_moveset_pool']
         lines.append(f"Opponent moveset pool: enabled={pool['enabled']}; PvPoke recommended weight={pool['meta_weight']}, niche cutoff={pool['niche_cutoff']}, max/member={pool['max_per_member']}; scenarios={pool['original_scenarios']} → {pool['expanded_scenarios']}.")
     if report.get('opponent_moveset_pool', {}).get('source'):
         source = report['opponent_moveset_pool']['source']
         lines.append(f"Moveset source: {source['path']}; sha256={source['sha256']}; downloaded {source['download_date']}.")
-    if report.get('verified_meta'):
-        lines.append(f"Verified opponent observations: {report['verified_meta']['observation_count']}; complete compositions: {report['verified_meta']['complete_team_count']}; exact format {report['verified_meta']['format_id']}.")
+    evidence = report.get('verified_meta')
+    weighted = evidence and evidence.get('mode') == 'weighted_evidence'
+    if weighted:
+        lines.append(f"Weighted evidence: {evidence['complete_team_count']} complete ordered team hypotheses.")
+        for scope, n in evidence['owner_observations'].items():
+            lines.append(f"- Owner {scope}: {n} complete observations.")
+        lines.append(f"Owner cup weights: {evidence['owner_cup_weights']}. "
+                     f"Mega estimate: {evidence['mega_weight_source']['faced_mega']}/{evidence['mega_weight_source']['sample_size']} faced teams.")
+        for source in evidence['sources']:
+            lines.append(f"- {source['id']} {source['path']}: n={source['sample_size']}, "
+                         f"window={source['window']}, weight={source['weight']:.3g}, "
+                         f"rows={source.get('admitted_rows', source['sample_size'])}, sha256={source['sha256']}.")
+        lines.append("Owner Mega and Halloween opponents use their own rules as transfer scenarios. "
+                     "Public season/term counts overlap. PvPoke contributes zero usage weight. "
+                     "Complete row citations, non-team signals, assumptions and exclusions are in report.json.")
+    elif evidence:
+        lines.append(f"Verified opponent observations: {evidence['observation_count']}; complete compositions: {evidence['complete_team_count']}; exact format {evidence['format_id']}.")
         lines.append('Moves and IVs are source assumptions, not observations. Counts describe the sample only.')
-    for sid, source in report.get('opponent_sources', {}).items():
-        lines.append(f"Opponent {sid}: {source.get('source_ref', source['basis'])}")
+    if not weighted:
+        for sid, source in report.get('opponent_sources', {}).items():
+            lines.append(f"Opponent {sid}: {source.get('source_ref', source['basis'])}")
     if report.get("opponent_generation"):
         lines += ["Opponents: pinned verified observations; sample counts do not establish a representative current meta.", ""]
     if report.get("opponent_evidence"):

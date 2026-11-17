@@ -107,9 +107,10 @@ class VerifiedMetaTests(unittest.TestCase):
         self.assertIn('sha256=',summary)
         self.assertIn('niche cutoff=0.1',summary)
 
-    def test_default_open_examples_request_only_verified_gl(self):
-        for filename in ['agent-open.json', 'agent-open-verified.json']:
+    def test_default_open_examples_request_pinned_gl_evidence(self):
+        for filename, source in [('agent-open.json', 'weighted_evidence'),
+                                 ('agent-open-verified.json', 'verified')]:
             request = json.loads((ROOT / 'examples' / filename).read_text())['request']['experiment']
             self.assertEqual(request['format_id'], 'great')
-            self.assertEqual(request['opponent_source'], 'verified')
+            self.assertEqual(request['opponent_source'], source)
             self.assertNotIn('scenarios', request)

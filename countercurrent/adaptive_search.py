@@ -13,7 +13,7 @@ from random import Random
 
 from .experiment_cache import dependencies, digest
 from .catalog import Catalog, load_reference_cpm
-from .experiments import (DEFAULT_OPPONENT_POLICIES, own_policy_names, check_cancelled, count, experiment_request, obj,
+from .experiments import (DEFAULT_OPPONENT_POLICIES, own_policy_names, battle_budget, check_cancelled, count, experiment_request, obj,
                           parse_team, policy_names, review_candidates, form_coverage, modeled_member,
                           search_candidates, source_pool, species_key, team_json)
 from research_engine.battle_state_core import SpecialMechanicRequired
@@ -106,7 +106,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     request, verified_meta = resolve_opponents(catalog, request)
     obj(request, {"mode", "format_id", "cp_cap", "team", "anchors", "locked_slots",
                   "candidate_species", "max_candidates", "search_seed", "scenarios",
-                  "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates", "opponent_moveset_pool", "opponent_source"},
+                  "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates", "opponent_moveset_pool", "opponent_source", "owner_cup_weights"},
         {"mode", "format_id", "scenarios"})
     ruleset = ruleset_preflight(request, catalog=catalog)
     preflight_own_forms(catalog, request)
@@ -124,12 +124,12 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     beam = count(payload.get("beam_width", 3), 1, 20, "beam_width")
     limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
     seed = count(request.get("search_seed", 0), 0, 2**31 - 1, "search_seed")
-    budget = count(request.get("max_battles", 5000), 1, 100000, "max_battles")
+    budget = battle_budget(request)
     count(request.get("max_turns", 900), 1, 1800, "max_turns")
     # Validate common battery fields before source enumeration. The experiment
     # evaluator still performs its complete validation at execution.
-    from .experiments import parse_scenarios
-    scenarios = parse_scenarios(catalog, request["scenarios"])
+    from .experiments import parse_request_scenarios
+    scenarios = parse_request_scenarios(catalog, request)
     require_released(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset["eligibility_mode"], context="Opponent scenarios")
     if mode == "review":
         require_released(catalog, [b.species_id for b in parse_team(catalog, request["team"])], ruleset["eligibility_mode"], context="Submitted team")
@@ -142,7 +142,8 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     for s in seeds:
         count(s, 0, 2**31 - 1, "chance seed")
     from .opponent_moveset_pool import expand_scenarios
-    expanded, _ = expand_scenarios(catalog, scenarios, request.get("opponent_moveset_pool"))
+    expanded, _ = expand_scenarios(catalog, scenarios, request.get("opponent_moveset_pool"),
+                                   preselected=request.get('opponent_source') == 'weighted_evidence')
     unit = len(expanded) * len(own) * len(opposing) * len(seeds) * 2
     # Cumulative reevaluations hit the cell cache but still count against the
     # workload budget. Never silently shrink the requested scenario/policy set.

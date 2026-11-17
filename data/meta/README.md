@@ -64,3 +64,35 @@ source/battle IDs when importing again; a repeated team in a different battle
 is still a separate observation. These are self-selected owner observations,
 not calibrated population frequencies. Wins, rating and owner team information
 are absent from every opponent CSV.
+
+## Weighted Great League evidence, November 17, 2026
+
+`2026-11-17-gl-provenance.json` identifies the pinned derived tables, their
+SHA-256 digests, source URLs, dates, and sample windows. GBL contributes
+`oppo_team` counts from public `league_history`. PokeSHIORI Japanese labels
+are mapped using each row's linked Pokémon ID. The party ranking combines
+normal and Shadow sightings. The loader simulates the published order and
+form as equipment and order hypotheses. Footer content was removed from the
+exports. Rows with Megas in the public open Great League tables are recorded
+as exclusions. BattleFlow contributes individual usage and two-member cores.
+holoholo corroborates the GBL usage and receives no additional team mass.
+
+The default owner row weights are 1 for open GL and Mega Edition without
+a Mega/Primal, 0.102 for Mega Edition containing a Mega/Primal, and 0.25
+for Halloween or another rule-changed cup. The Mega Edition estimate uses
+134 of 1,309 *opponent* teams. PokeSHIORI term 9 and BattleFlow week Nov 3–10
+are supporting readings. Cup labels and source rows stay attached. Owner
+Mega/Halloween rows are simulated as weighted transfer cases against an
+ordinary GL candidate. These rows contribute no open GL species frequencies.
+Unspecified Gourgeist size is modeled as Average. The Shadow Giratina label
+uses the catalog's Shadow Altered form. Both mappings are marked assumptions.
+
+Each public complete team contributes published count × quality × freshness.
+The GBL and PokeSHIORI term 10 per-count multipliers are 0.80. The
+season-wide PokeSHIORI multiplier is 0.28 because that sample is older and
+overlaps term 10. More published observations increase total mass. Evidence
+signals may overlap across publishers and the result is a weighted sample.
+The retained November 16 PvPoke pin contributes zero usage mass. Its
+legal exact-form recommendations and niche sets are opponent equipment
+hypotheses. A missing or incompatible recommendation uses declared source
+moves, with legal base-form recommendations preferred for Mega forms.

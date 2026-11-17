@@ -49,7 +49,7 @@ def _usage(catalog, format_id):
     return counts, sources, sorted(set(excluded))
 
 
-def annotate_search_evidence(catalog, rows, *, ruleset, scenarios):
+def annotate_search_evidence(catalog, rows, *, ruleset, scenarios, weighted_audit=None):
     """Attach every tested alternative for each finalist's exact member species."""
     alternatives = defaultdict(dict)
     for row in rows:
@@ -88,6 +88,12 @@ def annotate_search_evidence(catalog, rows, *, ruleset, scenarios):
         return section
     ranks = {sid: i for i, sid in enumerate(load_rankings(), 1)}
     counts, sources, excluded = _usage(catalog, 'great')
+    if weighted_audit:
+        for citation in weighted_audit['species_evidence']:
+            counts.update(citation['species_ids'])
+        sources.extend(weighted_audit['sources'])
+        definition['usage_scope'] = ('Exact open-GL owner observations and pinned public presence signals. '
+                                     'Duplicate source signals do not estimate a usage rate.')
     section.update(usage_sources=sources, unresolved_usage_tokens=excluded)
     opponents = {sid: team for sid, team, *_ in scenarios}
     for row in rows:
