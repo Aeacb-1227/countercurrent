@@ -33,7 +33,8 @@ class ShieldTreeDefaultTests(unittest.TestCase):
     def test_open_core_examples_use_defaults_and_enable_pool(self):
         for name in ('agent-open.json','agent-core.json'):
             raw=json.loads((ROOT/'examples'/name).read_text())['request']['experiment']
-            self.assertEqual(raw['own_policies'],OWN)
+            self.assertEqual(raw['own_policies'],
+                             ['shield_tree_lookahead'] if name == 'agent-open.json' else OWN)
             self.assertEqual(raw['opponent_policies'],STYLES)
             self.assertTrue(raw['opponent_moveset_pool']['enabled'])
 
@@ -61,6 +62,7 @@ class ShieldTreeDefaultTests(unittest.TestCase):
             self.assertEqual(first['results'],second['results'])
             hits=cache.hits
             for changes in ({'shield_tree':{'max_depth':2}},
+                            {'shield_tree':{'charge_lookahead_turns':4}},
                             {'opponent_policy_weights':{'shield_tree_cheap':9,'shield_tree_expensive':1}},
                             {'opponent_moveset_pool':{'enabled':False,'niche_cutoff':.2}},
                             {'shield_error_rates':{'own':.2}}):
@@ -73,11 +75,12 @@ class ShieldTreeDefaultTests(unittest.TestCase):
     def test_freeze_and_execution_preserve_config_weights_and_expansion(self):
         raw=request();raw.update(workers=1,max_candidates=1,max_turns=1,
             own_policies=OWN,opponent_policies=STYLES,
-            shield_tree={'max_depth':2,'epsilon':.2},shield_error_rates={'own':.2},
+            shield_tree={'max_depth':2,'epsilon':.2,'charge_lookahead_turns':4},shield_error_rates={'own':.2},
             opponent_moveset_pool={'enabled':True})
         catalog=Catalog.pinned(); report=experiment_request(catalog,raw)
         frozen=freeze_discovery(catalog,report)
         self.assertEqual(frozen['shield_tree']['max_depth'],2)
+        self.assertEqual(frozen['shield_tree']['charge_lookahead_turns'],4)
         execution=evaluate_execution(catalog,report,{'profiles':[{'id':'zero'}],'execution_seeds':[0]})
         row=execution['teams_in_frozen_discovery_order'][0]
         selected=report['results'][0]['best_tested_policy']

@@ -1,6 +1,6 @@
 """Versioned public request boundary around existing experimental engines."""
 from .experiment_cache import dependencies
-from .experiments import POLICIES, obj, DEFAULT_OWN_POLICIES, DEFAULT_OPPONENT_POLICIES, DEFAULT_STYLE_WEIGHTS, DEFAULT_SHIELD_ERRORS
+from .experiments import POLICIES, obj, DEFAULT_OWN_POLICIES, OPEN_GREAT_OWN_POLICIES, DEFAULT_OPPONENT_POLICIES, DEFAULT_STYLE_WEIGHTS, DEFAULT_SHIELD_ERRORS
 from .rulesets import ELIGIBILITY_MODES, RULESET_ID, RULESETS
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from .special_adapters import SUPPORTED_ENTRY_FORMS
@@ -49,6 +49,7 @@ def capabilities(catalog):
     """Cheap supported-interface disclosure; not live game/cup certification."""
     return {"schema_version": SCHEMA_VERSION, "request_schema_versions": [SCHEMA_VERSION],
             "default_own_policies": DEFAULT_OWN_POLICIES,
+            "default_open_great_own_policies": OPEN_GREAT_OWN_POLICIES,
             "default_opponent_policies": DEFAULT_OPPONENT_POLICIES,
             "opponent_policy_weights": DEFAULT_STYLE_WEIGHTS,
             "shield_error_rates": DEFAULT_SHIELD_ERRORS,

@@ -370,10 +370,10 @@ def _charged_choice(side: SideState, policy: Policy,
         target = max(charged, key=lambda m: (typed_power(member, m, view.opponent_types),
                                               -m.energy_cost, m.move_id))
         return target if target.energy_cost <= member.energy else None
-    if policy.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure"}:
+    if policy.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "charge_lookahead"}:
         if view is None:
             raise ValueError("typed-pressure charge requires an observable policy view")
-        chooser = (choose_banked_charge if policy.charge == 'bank_for_coverage' else
+        chooser = (choose_banked_charge if policy.charge in {'bank_for_coverage', 'charge_lookahead'} else
                    choose_disguise_pressure if policy.charge == 'disguise_pressure' else choose_charge)
         return chooser(view)
     return ready[0] if policy.charge == "cheap" else ready[-1]
@@ -462,7 +462,7 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
     if policy.switch == "catch" and _charged_choice(
             other, other_policy,
             _policy_view(other, side, charge_allowlists=other_charge_allowlists)
-            if other_policy.charge in {"strong_pressure", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} else None,
+            if other_policy.charge in _CHARGE_VIEW_POLICIES else None,
             other_charge_allowlists[other.active] if other_charge_allowlists is not None else None) is not None:
         return options[0]
     if policy.switch == "sacrifice" and side.shields == 0:
@@ -694,6 +694,11 @@ def _validate_charge_allowlists(side: SideState, value):
             raise ValueError("charge allowlist contains a move not equipped in its member slot")
 
 
+_CHARGE_VIEW_POLICIES = {"strong_pressure", "typed_pressure", "bank_for_coverage",
+                         "disguise_pressure", "catch_guard", "public_endgame", "survival",
+                         "counterplay", "charge_lookahead"}
+
+
 def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                *, max_turns: int = 900, max_events: int = 10000,
                chance_seed: int | None = None,
@@ -710,7 +715,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                elapsed_clock_model: ElapsedClockModel | None = None,
                animation_timing_model: AnimationTimingModel | None = None,
                shield_tree_config=None, _shield_tree_hook=None,
-               _shield_tree_resume=True, _resume_state=None, _checkpoint=None) -> BattleRecord:
+               _shield_tree_resume=True, _resume_state=None, _checkpoint=None,
+               _charge_tree=None, _first_charge_choices=None) -> BattleRecord:
     """Run one explicit policy pairing, returning incomplete on event/turn cap.
 
     The switch/charge timing here is a deliberately bounded ordinary trajectory. Dynamic
@@ -732,14 +738,27 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                            charge_phases_a=charge_phases_a, charge_phases_b=charge_phases_b,
                            public_moves=public_moves, public_combat=public_combat, fresh_battle=fresh_battle,
                            elapsed_clock_model=elapsed_clock_model, animation_timing_model=animation_timing_model)
-        tree = ShieldTree(lambda hook, state=None: run_battle(
-            a, b, policy_a, policy_b, **replay_args, _shield_tree_hook=hook,
-            _resume_state=state, _checkpoint=tree.checkpoint if _shield_tree_resume else None), config, chance_seed or 0)
+        adaptive = any(p.charge == "charge_lookahead" for p in (policy_a, policy_b))
+        if adaptive and not _shield_tree_resume:
+            raise ValueError("Charge lookahead requires native checkpoint replay")
+
+        def replay(hook, state=None, choices=None, horizon=None):
+            # A shield replay at the same turn reproduces the already chosen
+            # intentions. Subsequent turns use the documented rollout policies.
+            if adaptive and state is not None and choices is None:
+                choices = state[-1]
+            args = replay_args if horizon is None else {**replay_args, "max_turns": horizon}
+            return run_battle(a, b, policy_a, policy_b, **args, _shield_tree_hook=hook,
+                              _resume_state=state, _first_charge_choices=choices,
+                              _checkpoint=tree.checkpoint if _shield_tree_resume and horizon is None else None)
+
+        tree = ShieldTree(replay, config, chance_seed or 0)
         # Observers run only on the real battle, never on hypothetical replays.
         record = run_battle(a, b, policy_a, policy_b, **replay_args,
                             state_observer=state_observer, phase_observer=phase_observer,
                             public_observer=public_observer, _shield_tree_hook=tree.decide,
-                            _checkpoint=tree.checkpoint if _shield_tree_resume else None)
+                            _checkpoint=tree.checkpoint if _shield_tree_resume else None,
+                            _charge_tree=(tree, replay) if adaptive else None)
         report = tree.report()
         return replace(record, shield_tree=report, events=record.events + (
             "shield_tree:" + repr(report),))
@@ -956,7 +975,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
     if _resume_state is not None:
         (a, b, turns, elapsed_real_ms, animation_elapsed, saved_events,
          seen_by_a, seen_by_b, history_a, history_b, delayed_a, delayed_b,
-         rng_state, ea, eb, start_iteration) = _resume_state
+         rng_state, ea, eb, start_iteration, *_) = _resume_state
         events = list(saved_events)
         seen_by_a, seen_by_b = seen_by_a.copy(), seen_by_b.copy()
         history_a, history_b = clone_history(history_a), clone_history(history_b)
@@ -965,11 +984,13 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         if rng is not None:
             rng.setstate(rng_state)
     for iteration in range(start_iteration, max_events):
+        checkpoint = None
         if _checkpoint is not None:
-            _checkpoint((a, b, turns, elapsed_real_ms, animation_elapsed, tuple(events),
+            checkpoint = (a, b, turns, elapsed_real_ms, animation_elapsed, tuple(events),
                          seen_by_a.copy(), seen_by_b.copy(), clone_history(history_a), clone_history(history_b),
                          delayed_a.copy(), delayed_b.copy(), rng.getstate() if rng else None,
-                         deepcopy(ea), deepcopy(eb), iteration))
+                         deepcopy(ea), deepcopy(eb), iteration)
+            _checkpoint(checkpoint)
         if not a.remaining or not b.remaining:
             winner = "a" if a.remaining else "b" if b.remaining else None
             return record(winner, "faint")
@@ -990,8 +1011,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         phase("ready")
         if state_observer is not None:
             state_observer(a, b, turns)
-        va = view_a() if policy_a.charge in {"strong_pressure", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} or policy_a.switch in {"revealed_matchup", "counterplay"} else None
-        vb = view_b() if policy_b.charge in {"strong_pressure", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} or policy_b.switch in {"revealed_matchup", "counterplay"} else None
+        va = view_a() if policy_a.charge in _CHARGE_VIEW_POLICIES or policy_a.switch in {"revealed_matchup", "counterplay"} else None
+        vb = view_b() if policy_b.charge in _CHARGE_VIEW_POLICIES or policy_b.switch in {"revealed_matchup", "counterplay"} else None
         key_a = (a.active, va.public_opponent.active_entry) if policy_a.charge in {'catch_guard', 'public_endgame', 'survival'} else None
         key_b = (b.active, vb.public_opponent.active_entry) if policy_b.charge in {'catch_guard', 'public_endgame', 'survival'} else None
         decisions_a, decisions_b = [], []
@@ -1006,6 +1027,25 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                               catch_delayed=key_b in delayed_b,
                               decision_observer=decisions_b.append)
               if not b.pending_fast else None)
+        if _first_charge_choices is not None and iteration == start_iteration:
+            ca, cb = _first_charge_choices
+        if _charge_tree is not None:
+            tree, replay = _charge_tree
+            options = [tuple(m for m in side.current.charged
+                             if (allowed is None or m.move_id in allowed[side.active])
+                             and m.energy_cost <= side.current.combatant.energy)
+                       if policy.charge == "charge_lookahead" and not side.pending_fast else ()
+                       for side, policy, allowed in ((a, policy_a, allowed_a), (b, policy_b, allowed_b))]
+            if any(options):
+                horizon = min(max_turns, turns + tree.config.charge_lookahead_turns)
+                ca, cb = tree.choose_charges((ca, cb), options,
+                                            lambda hook, state, choices: replay(hook, state, choices, horizon))
+                for label, moves, choice in zip(("a", "b"), options, (ca, cb)):
+                    if moves:
+                        name = choice.move_id if choice else "hold"
+                        events.append(f"{label}:charge_lookahead:{name}:turn={turns}")
+        if checkpoint is not None and (_charge_tree is not None or _first_charge_choices is not None):
+            _checkpoint((*checkpoint, (ca, cb)))
         for decisions, memory, key, label in ((decisions_a, delayed_a, key_a, 'a'),
                                                (decisions_b, delayed_b, key_b, 'b')):
             for decision in decisions:

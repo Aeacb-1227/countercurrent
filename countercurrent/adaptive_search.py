@@ -13,7 +13,7 @@ from random import Random
 
 from .experiment_cache import dependencies, digest
 from .catalog import Catalog, load_reference_cpm
-from .experiments import (DEFAULT_OWN_POLICIES, DEFAULT_OPPONENT_POLICIES, check_cancelled, count, experiment_request, obj,
+from .experiments import (DEFAULT_OPPONENT_POLICIES, own_policy_names, check_cancelled, count, experiment_request, obj,
                           parse_team, policy_names, review_candidates, form_coverage, modeled_member,
                           search_candidates, source_pool, species_key, team_json)
 from research_engine.battle_state_core import SpecialMechanicRequired
@@ -133,7 +133,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     require_released(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset["eligibility_mode"], context="Opponent scenarios")
     if mode == "review":
         require_released(catalog, [b.species_id for b in parse_team(catalog, request["team"])], ruleset["eligibility_mode"], context="Submitted team")
-    own = policy_names(request.get("own_policies", DEFAULT_OWN_POLICIES))
+    own = own_policy_names(request)
     opposing = policy_names(request.get("opponent_policies", DEFAULT_OPPONENT_POLICIES))
     seeds = request.get("seeds", [0, 1])
     if (type(seeds) is not list or not 1 <= len(seeds) <= 20 or
@@ -272,7 +272,8 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         evaluation = {k: v for k, v in request.items() if k not in
                       {"anchors", "locked_slots", "candidate_species", "team", "max_candidates", "mode", "sampling", "prior_forms"}}
         evaluation.update(mode="review", team=team_json(original),
-                          alternatives=[team_json(t) for t in teams[1:]], max_candidates=len(teams))
+                          alternatives=[team_json(t) for t in teams[1:]], max_candidates=len(teams),
+                          own_policies=own)
         offset = visits
         report = experiment_request(catalog, evaluation, cache=cache,
             cancelled=cancelled, progress=(lambda done, total: progress(offset + done, planned)) if progress else None)

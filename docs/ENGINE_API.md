@@ -164,6 +164,17 @@ Every cached/fresh cell validates 0/0.5/1 utility, terminal reason/winner/HP con
 
 `shield_tree_endgame` and `shield_tree_endgame_overfarm` retain the affordability-only baseline. The completed bounded `shield_tree_survival` / `shield_tree_survival_pivot` path also compares whole-bank survival, fast-only finishes and ready KO damage bounds with public stat/energy/stage information, shields, Disguise and possible losing CMP. The version-1 request envelope is unchanged. Python, saved CLI, generic asynchronous API, joint commitments and frozen holdout/execution share the scorer. Every decision/unknown/computation-limit status remains in cell events. Forecasts assume the visible opponent stays and use conservative source envelopes, never hidden builds or chosen actions. See [completed scope and reproduction](SURVIVAL_CHOICES_2026-11-01.md). Adaptive team counterplay, optimal human strategies and independent game/human calibration remain separate gates.
 
+Exact open-Great search defaults to `shield_tree_lookahead`, and `experienced`
+also uses native charge lookahead. `shield_tree.charge_lookahead_turns` defaults
+to 8 (range 1–40). At a legal decision boundary each affordable intended button
+and hold get a native replay. The two sides compare independently against the
+other side’s baseline. Rollouts use coverage banking for later adaptive charge
+decisions and the shield tree’s depth-cap fallback with seeded shield errors.
+The live simulated trajectory still runs the configured outcome tree. A hold
+can continue into a native Fast Attack or the configured switch decision.
+The bounded planner can use simulated private state and seeded continuation
+information, and its scores do not guarantee equipment dominance in general.
+
 Shield-tree experiments default to own `shield_tree_bank`/`shield_tree_cheap`
 and opponent `experienced`/`bait_heavy`/`nuke_heavy` (0.70/0.15/0.15).
 `shield_tree` accepts `max_depth` (default 1, range 0–4), `thrower_model` and

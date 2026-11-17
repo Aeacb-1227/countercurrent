@@ -43,6 +43,10 @@ must not receive a second purification IV bonus.
 
 Use the runnable engine. Do not infer numeric team scores or a supposedly optimal team from this README, source ranks, popularity, or an earlier chat. The default conversational model should need this file, the capability output, and the saved summary; inspecting the whole source tree is unnecessary for routine runs.
 
+Exact open Great League search uses `shield_tree_lookahead` for own charges.
+`experienced` uses the same eight-turn planner against a fixed continuation.
+`bait_heavy` and `nuke_heavy` keep their distinct baseline charge policies.
+
 Team experiments use **only `outcome_tree` shielding**. Defaults are
 `shield_tree_bank` / `shield_tree_cheap` at depth 1, against
 `experienced` / `bait_heavy` / `nuke_heavy` weighted 0.70/0.15/0.15.

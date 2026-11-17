@@ -43,16 +43,18 @@ from research_engine.shield_tree import ShieldTreeConfig
 
 
 DEFAULT_OWN_POLICIES = ['shield_tree_bank', 'shield_tree_cheap']
+OPEN_GREAT_OWN_POLICIES = ['shield_tree_lookahead']
 DEFAULT_OPPONENT_POLICIES = ['experienced', 'bait_heavy', 'nuke_heavy']
 DEFAULT_STYLE_WEIGHTS = {'experienced': .70, 'bait_heavy': .15, 'nuke_heavy': .15}
 DEFAULT_SHIELD_ERRORS = {'own': .05, 'experienced': .05, 'bait_heavy': .15, 'nuke_heavy': .10}
 
-EXPERIMENT_CELL_VERSION = 3
+EXPERIMENT_CELL_VERSION = 4
 
 POLICIES = {
-    "experienced": Policy("outcome_tree", "strong_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "experienced": Policy("outcome_tree", "charge_lookahead", "throw_ready", "stay", False, "a", "typed_pressure"),
     "bait_heavy": Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a", "first"),
     "nuke_heavy": Policy("outcome_tree", "nuke_bank", "throw_ready", "stay", False, "a", "first"),
+    "shield_tree_lookahead": Policy("outcome_tree", "charge_lookahead", "throw_ready", "stay", False, "a", "typed_pressure"),
     "shield_tree_cheap": Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a", "first"),
     "shield_tree_expensive": Policy("outcome_tree", "expensive", "throw_ready", "stay", False, "a", "first"),
     "shield_tree_overfarm": Policy("outcome_tree", "expensive", "overfarm_one", "stay", False, "a", "first"),
@@ -751,6 +753,12 @@ def policy_names(value):
     return value
 
 
+def own_policy_names(request):
+    default = (OPEN_GREAT_OWN_POLICIES if request['format_id'] == 'great'
+               and request['mode'] == 'search' else DEFAULT_OWN_POLICIES)
+    return policy_names(request.get('own_policies', default))
+
+
 def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 execution_profile=None, execution_seed=0, charge_allowlists=None,
                 charge_phases=None, ruleset=None, elapsed_clock_model=None, animation_timing_model=None,
@@ -836,7 +844,7 @@ def win_bounds(cells):
 
 def parse_shield_tree(raw=None):
     raw = {} if raw is None else raw
-    obj(raw, {"max_depth", "thrower_model", "epsilon"})
+    obj(raw, {"max_depth", "thrower_model", "epsilon", "charge_lookahead_turns"})
     return asdict(ShieldTreeConfig(**{"max_depth": 1, **raw}))
 
 
@@ -914,7 +922,7 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     scenarios, moveset_pool = expand_scenarios(catalog, scenarios, request.get('opponent_moveset_pool'))
     if moveset_pool['enabled'] and (ruleset['cp_cap'] != 1500 or ruleset['mega_allowed']):
         raise ValueError('Pinned opponent moveset pool supports ordinary Great League only')
-    own_policies = policy_names(request.get("own_policies", DEFAULT_OWN_POLICIES))
+    own_policies = own_policy_names(request)
     opponent_policies = policy_names(request.get("opponent_policies", DEFAULT_OPPONENT_POLICIES))
     weights = opponent_weights(opponent_policies, request.get('opponent_policy_weights'))
     errors = shield_errors(request.get('shield_error_rates'))

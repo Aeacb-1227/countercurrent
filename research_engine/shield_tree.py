@@ -32,10 +32,13 @@ class ShieldTreeConfig:
     # Optional heuristic, disabled by default: save shields below this HP share.
     # It can discard a winning line, so every use is counted and reported.
     low_hp_prune_fraction: float = 0.0
+    charge_lookahead_turns: int = 8
 
     def __post_init__(self):
         if type(self.max_depth) is not int or not 0 <= self.max_depth <= 4:
             raise ValueError('max_depth must be an integer in 0..4')
+        if type(self.charge_lookahead_turns) is not int or not 1 <= self.charge_lookahead_turns <= 40:
+            raise ValueError('charge_lookahead_turns must be an integer in 1..40')
         if self.thrower_model not in {'experienced', 'bait_heavy', 'nuke_heavy'}:
             raise ValueError('unknown thrower_model')
         for name in ('thrower_model_a', 'thrower_model_b'):
@@ -176,6 +179,29 @@ class ShieldTree:
         history = self.history if self.replay_history is None else self.replay_history
         self.current_checkpoint = (state, tuple(history))
 
+    def choose_charges(self, baseline, choices, replay):
+        """Compare simultaneous intentions against the other side's baseline.
+
+        The continuation uses the native scheduler and depth-cap shield model.
+        Both choices see the same checkpoint, before either intent is resolved.
+        """
+        selected = list(baseline)
+        checkpoint = self.current_checkpoint
+        for i, options in enumerate(choices):
+            if not options:
+                continue
+            values = {}
+            for move in (None, *options):
+                intent = list(baseline)
+                intent[i] = move
+                values[move] = self.evaluate(self.history, self.config.max_depth, checkpoint,
+                                             replay=lambda hook, state: replay(hook, state, tuple(intent)),
+                                             charge_side=i)
+            selected[i] = max(values, key=values.get)
+            self.actual['charge_opportunities'] += 1
+            self.actual['charge_branches'] += len(values)
+        return tuple(selected)
+
     def _mistake(self, choice, defender, label, turn, index, counts):
         """Seeded wrong shield/call, independent of hidden queued move and RNG.
 
@@ -228,7 +254,7 @@ class ShieldTree:
         self.history.append((incoming, shield, catch))
         return incoming, shield, catch
 
-    def evaluate(self, prefix, depth, checkpoint=None):
+    def evaluate(self, prefix, depth, checkpoint=None, *, replay=None, charge_side=None):
         state, earlier = checkpoint if checkpoint is not None else (None, ())
         history = list(earlier)
         previous_history, previous_checkpoint = self.replay_history, self.current_checkpoint
@@ -254,13 +280,22 @@ class ShieldTree:
 
         self.rollout['replays'] += 1
         try:
-            record = self.replay(hook, state) if state is not None else self.replay(hook)
+            simulate = replay or self.replay
+            record = simulate(hook, state) if state is not None else simulate(hook)
         except _Prompt as prompt:
             return self.solve(prompt, depth)[1]
         finally:
             self.replay_history, self.current_checkpoint = previous_history, previous_checkpoint
         self.rollout['terminal_' + record.reason] += 1
-        return terminal_metric(record)
+        metric = terminal_metric(record)
+        if charge_side is None:
+            return metric
+        own, other = (record.a, record.b) if charge_side == 0 else (record.b, record.a)
+        sign = 1 if charge_side == 0 else -1
+        energy = lambda side: sum(m.combatant.energy for m in side.members if m.combatant.hp)
+        # On equal outcomes and HP prefer retaining shields and energy.
+        return (metric[0] * sign, metric[1] * sign,
+                own.shields - other.shields, energy(own) - energy(other))
 
     def solve(self, prompt, depth):
         key = repr((prompt.actor, prompt.defender, prompt.label, prompt.turn, prompt.prefix, prompt.catches, depth))
