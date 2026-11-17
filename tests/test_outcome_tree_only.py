@@ -30,6 +30,19 @@ class OutcomeTreeOnlyTests(unittest.TestCase):
         self.assertEqual(POLICIES['shield_tree_survival_pivot'].switch,'after_charge_first')
         self.assertNotIn('shield_tree_survival_overfarm',POLICIES)
 
+    def test_optional_fuzz_benchmark_names_a_distinct_current_policy(self):
+        import json
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from tests.test_shield_tree_integration import ShieldTreeIntegrationTests
+        output = StringIO()
+        environment = dict(COUNTERCURRENT_SHIELD_TREE_BENCHMARK='1',
+                           SHIELD_TREE_FUZZ_START='0', SHIELD_TREE_FUZZ_COUNT='1')
+        with patch.dict('os.environ', environment), redirect_stdout(output):
+            ShieldTreeIntegrationTests.test_catalog_crash_fuzz.__wrapped__(ShieldTreeIntegrationTests())
+        result = json.loads(next(line[5:] for line in output.getvalue().splitlines() if line.startswith('FUZZ ')))
+        self.assertEqual(result['benchmark'][0]['baseline_policy'], 'shield_tree_cheap')
+
     def test_disguise_compares_carried_form_and_damage_never_raw_nuke(self):
         fast = Move('fast','normal',1,energy_gain=1,turns=2)
         nuke = Move('nuke','normal',500,energy_cost=35)

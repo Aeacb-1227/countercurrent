@@ -91,3 +91,9 @@ its non-style opponent already has zero errors. This restores its intended
 symmetrical experiment without changing the production 5% own-error default
 or weakening the 0.5 mirror assertion. The guided summary assertion now checks
 verified historical observations instead of a synthetic-opponent label.
+
+[The existing-test register](SHIELD_TREE_TEST_MIGRATION_2026-11-17.md) lists each
+changed existing method and shared fixture. The optional fuzz timing control is
+now explicitly `shield_tree_cheap`, compared with tree-bank. It is a current
+charge-policy comparison, never the removed legacy shield baseline. A real
+one-sample benchmark regression verifies its recorded policy label.

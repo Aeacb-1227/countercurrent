@@ -60,7 +60,7 @@ class ThirdAdversarialBattery(unittest.TestCase):
             "scenarios":[{"id":"third_posthoc_"+str(i),"basis":"adversarial","team":team}
                          for i,team in enumerate(adversaries)],
             "own_policies":["shield_tree_cheap"],
-            "opponent_policies":["shield_tree_pivot","shield_tree_post_charge_pivot","sacrifice"],
+            "opponent_policies":["shield_tree_pivot","shield_tree_post_charge_pivot","shield_tree_sacrifice"],
             "seeds":[57,83],"max_turns":750,"max_battles":1000,
         }
         result = experiment_request(Catalog.pinned(), request)

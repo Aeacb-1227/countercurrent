@@ -60,10 +60,11 @@ class ShieldTreeIntegrationTests(unittest.TestCase):
                 tree_seconds = perf_counter() - began
                 if os.environ.get('COUNTERCURRENT_SHIELD_TREE_BENCHMARK') and index < 50:
                     began = perf_counter()
-                    baseline = run_battle(a, b, POLICIES['shield_tree_bank'],
-                                          POLICIES['shield_tree_bank'],
+                    baseline = run_battle(a, b, POLICIES['shield_tree_cheap'],
+                                          POLICIES['shield_tree_cheap'],
                                           max_turns=360, chance_seed=index, fresh_battle=True)
-                    benchmark.append({'index': index, 'tree_seconds': tree_seconds,
+                    benchmark.append({'index': index, 'baseline_policy': 'shield_tree_cheap',
+                                      'tree_seconds': tree_seconds,
                                       'baseline_seconds': perf_counter() - began,
                                       'tree_reason': result.reason, 'baseline_reason': baseline.reason})
                 self.assertLessEqual(result.turns, 360)
