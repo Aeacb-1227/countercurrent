@@ -120,7 +120,7 @@ def _evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=No
         phase_tuple = validate_phases(own, phases, equipped=equipped) if phases is not None else None
         ideal, disturbed = [], {identity: [] for identity, _ in profiles}
         deltas, examples = {identity: [] for identity, _ in profiles}, {identity: [] for identity, _ in profiles}
-        specs, pending, tasks, bundles = [], [], [], []
+        specs, pending, tasks, bundles, aliases = [], [], [], [], []
         # Construct the full frozen battery before execution. The parent alone
         # validates/writes cache records and reports each completed cell once.
         for (sid, opponent, weight, basis), opponent_policy, game_seed, tie in product(
@@ -158,6 +158,11 @@ def _evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=No
                     done += 1
                     if progress is not None:
                         progress(done, planned)
+                elif profile == ExecutionProfile():
+                    # A zero-error controller cannot alter the native trajectory;
+                    # its independent seed is inert. Keep each declared cell/key,
+                    # but reuse the exactly equivalent nominal simulation.
+                    aliases.append((index, identity, indexes[0]))
                 else:
                     pending.append((index, identity))
                     tasks.append(((own, opponent, policy, opponent_policy, game_seed, tie, cap),
@@ -169,6 +174,16 @@ def _evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=No
                      (battle_cell(catalog, *args, cpms, **kwargs) for args, kwargs in tasks))
         for (index, identity), value in zip(pending, evaluated):
             check_cancelled(cancelled)
+            validate_battle_result(value, max_turns=cap)
+            specs[index]['result'] = value
+            if cache is not None:
+                cache.put(identity, value)
+            done += 1
+            if progress is not None:
+                progress(done, planned)
+        for index, identity, nominal_index in aliases:
+            check_cancelled(cancelled)
+            value = deepcopy(specs[nominal_index]['result'])
             validate_battle_result(value, max_turns=cap)
             specs[index]['result'] = value
             if cache is not None:

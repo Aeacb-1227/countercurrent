@@ -1,5 +1,12 @@
 # Outcome-tree shield policy — Phase A, November 16
 
+**Current Phase F contract (November 17):** native shielding is tree-only;
+open GL defaults use pinned verified complete-team compositions and the
+recommended/viable-niche opponent pool. Own equipment remains a full source
+search. The Phase A–D sections below are implementation history; Phase F
+supersedes their selectable legacy-shield and caller-defined META statements.
+See [policy migration](SHIELD_TREE_POLICY_MIGRATION_2026-11-17.md).
+
 Authority: [owner-approved spec](SHIELD_TREE_SPEC_2026-11-16.md). This is an
 opt-in experimental policy, with perfect knowledge of both teams' equipment,
 exact HP, energy, stages and form state. It is not a public-information player,
@@ -513,3 +520,25 @@ whitespace change fails that pin check. Explicit injected rankings in Python
 test fixtures are not marked provenance-verified. Verified report weights are
 labelled `verified_observed_sample_counts_not_population_priors`, and the saved
 summary prints the row citations, rankings hash/download date and niche cutoff.
+
+Candidate evaluation now submits one ordered work queue across the complete
+candidate battery, rather than waiting after each candidate's two CMP cells.
+This keeps configured workers occupied for small per-team batteries. Parent-only
+cache integrity checks, every progress notification, the full candidate/policy/
+seed/mask/scenario space and deterministic scoring order are unchanged. Source
+and request inputs are detached before worker initialization, so callbacks cannot
+retarget future worker inputs. A regression saw two queues `[2,2]`; green uses
+one queue `[4]` with identical results and all four progress notifications. The
+existing ready-collection asynchronous replay passes its unchanged ten-second
+completion assertion.
+
+Zero-error execution profiles reuse the identical nominal trajectory, while
+retaining every profile/seed cell, original cache key, weight, result and progress
+notification. Results are copied so returned profiles do not share mutable
+payloads. The regression retains eight records and all six disturbed cells,
+with two simulations instead of eight. Nonzero-error profiles still simulate
+independently. Corrupt cached zero-profile rows remain subject to validation.
+Malformed source reference spreads are classified by the existing validator,
+including nested invalid values, rather than causing an unhashable cache key.
+The native mirror fixture now explicitly matches both sides' zero shield-error
+rate; its original 0.5 assertion is retained.

@@ -32,3 +32,18 @@ class ExecutionTreeParallelTests(unittest.TestCase):
             with patch('countercurrent.execution_sensitivity._execution_worker',side_effect=AssertionError('cache miss'),create=True):
                 again=evaluate_execution(catalog,discovery,profiles,cache=cache)
             self.assertEqual(first,again)
+
+    def test_zero_input_profiles_reuse_nominal_simulation_without_dropping_cells(self):
+        from countercurrent.execution_sensitivity import battle_cell
+        raw=request(); raw.update(max_candidates=1,max_turns=1,workers=1)
+        catalog=Catalog.pinned(); discovery=experiment_request(catalog,raw)
+        profiles={'profiles':[{'id':'zero'}],'execution_seeds':[0,1,2]}
+        with patch('countercurrent.execution_sensitivity.battle_cell', wraps=battle_cell) as run:
+            report=evaluate_execution(catalog,discovery,profiles)
+        self.assertEqual(run.call_count,2)
+        self.assertEqual(report['cell_visits_including_cache_reuse'],8)
+        row=report['teams_in_frozen_discovery_order'][0]
+        self.assertEqual(len(row['profiles'][0]['cells']),6)
+        for cell in row['profiles'][0]['cells']:
+            nominal=next(c for c in row['ideal_cells'] if c['cmp_tie']==cell['cmp_tie'])
+            self.assertEqual(cell['result'],nominal['result'])

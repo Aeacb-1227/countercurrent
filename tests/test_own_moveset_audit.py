@@ -10,19 +10,35 @@ from countercurrent.opponent_moveset_pool import load_rankings
 
 
 def fixture():
-    c=Catalog.pinned().snapshot()
-    c.species['quagsire']['fastMoves']=['MUD_SHOT','WATER_GUN']
-    c.species['quagsire']['chargedMoves']=['AQUA_TAIL','STONE_EDGE']
-    # Deliberately synthetic scalar fixture: make the ranked fast lose and the
-    # alternative win. Moves remain exact legal source IDs, no ranking is edited.
-    for mid in ('MUD_SHOT','AQUA_TAIL','STONE_EDGE'):
-     c.moves[mid]['power']=0
-    c.moves['MUD_SHOT']['energyGain']=1
-    c.moves['WATER_GUN']['power']=1000
-    partners=[dict(species_id='magikarp',fast_move='SPLASH',charged_moves=['STRUGGLE'],ivs=[0,0,0],level=1),dict(species_id='caterpie',fast_move='TACKLE',charged_moves=['STRUGGLE'],ivs=[0,0,0],level=1)]
-    opponent=[dict(species_id='charizard',fast_move='FIRE_SPIN',charged_moves=['DRAGON_CLAW']),dict(species_id='ninetales',fast_move='EMBER',charged_moves=['WEATHER_BALL_FIRE']),dict(species_id='talonflame',fast_move='INCINERATE',charged_moves=['FLY'])]
-    r=dict(mode='search',format_id='great-hypothesis',candidate_species=['quagsire','magikarp','caterpie'],anchors=[dict(species_id='quagsire',slot=0),*[dict(**b,slot=i+1,lock_moves=True) for i,b in enumerate(partners)]],max_candidates=12,workers=1,own_policies=['shield_tree_cheap'],opponent_policies=['shield_tree_cheap'],seeds=[0],shield_error_rates={'own':0},scenarios=[dict(id='synthetic-fire-fixture',basis='hypothesis',team=opponent)])
-    return c, r
+    catalog = Catalog.pinned().snapshot()
+    catalog.species['quagsire']['fastMoves'] = ['MUD_SHOT', 'WATER_GUN']
+    catalog.species['quagsire']['chargedMoves'] = ['AQUA_TAIL', 'STONE_EDGE']
+    # Synthetic scalars make the ranked fast lose and a legal alternative win.
+    # Exact species/move IDs remain source legal; no rankings file is edited.
+    for mid in ('MUD_SHOT', 'AQUA_TAIL', 'STONE_EDGE'):
+        catalog.moves[mid]['power'] = 0
+    catalog.moves['MUD_SHOT']['energyGain'] = 1
+    catalog.moves['WATER_GUN']['power'] = 1000
+    partners = [
+        dict(species_id='magikarp', fast_move='SPLASH', charged_moves=['STRUGGLE'],
+             ivs=[0, 0, 0], level=1),
+        dict(species_id='caterpie', fast_move='TACKLE', charged_moves=['STRUGGLE'],
+             ivs=[0, 0, 0], level=1),
+    ]
+    opponent = [
+        dict(species_id='charizard', fast_move='FIRE_SPIN', charged_moves=['DRAGON_CLAW']),
+        dict(species_id='ninetales', fast_move='EMBER', charged_moves=['WEATHER_BALL_FIRE']),
+        dict(species_id='talonflame', fast_move='INCINERATE', charged_moves=['FLY']),
+    ]
+    request = dict(
+        mode='search', format_id='great-hypothesis',
+        candidate_species=['quagsire', 'magikarp', 'caterpie'],
+        anchors=[dict(species_id='quagsire', slot=0),
+                 *[dict(**build, slot=i+1, lock_moves=True) for i, build in enumerate(partners)]],
+        max_candidates=12, workers=1, own_policies=['shield_tree_cheap'],
+        opponent_policies=['shield_tree_cheap'], seeds=[0], shield_error_rates={'own': 0},
+        scenarios=[dict(id='synthetic-fire-fixture', basis='hypothesis', team=opponent)])
+    return catalog, request
 
 
 class OwnMovesetAuditTests(unittest.TestCase):

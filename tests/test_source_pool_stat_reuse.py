@@ -22,3 +22,11 @@ class SourcePoolStatReuseTests(unittest.TestCase):
         with patch('countercurrent.experiments.representative_stats', wraps=representative_stats) as reference:
             source_pool(catalog,['quagsire'])
         self.assertEqual(reference.call_count,1)
+
+    def test_malformed_reference_is_classified_without_an_unhashable_cache_key(self):
+        catalog=Catalog.pinned()
+        catalog.species['quagsire']['defaultIVs']['cp1500']=[[20],0,0,0]
+        pool,census=source_pool(catalog,['quagsire'])
+        self.assertFalse(pool)
+        self.assertEqual(census[0]['modelable_loadouts'],0)
+        self.assertEqual(sum(census[0]['exceptions'].values()),census[0]['source_loadouts'])

@@ -185,7 +185,7 @@ def _reference_stats(pokemon, cpms, cap_key, cache):
     if not isinstance(reference, list) or len(reference) != 4:
         return representative_stats(pokemon, cpms, cap_key)
     key = (pokemon['speciesId'], tuple(sorted(pokemon['baseStats'].items())),
-           cap_key, tuple(reference))
+           cap_key, repr(reference))
     if key not in cache:
         cache[key] = representative_stats(pokemon, cpms, cap_key)
     return cache[key]
@@ -855,6 +855,8 @@ def _battle_worker(task):
 
 def experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None, prepared_pool=None):
     """Evaluate uncached cells in processes; parent alone owns cache and ordering."""
+    catalog = Catalog.snapshot(catalog)
+    request = deepcopy(request)
     workers = request.get('workers', os.environ.get('COUNTERCURRENT_WORKERS', os.cpu_count() or 1))
     if type(workers) is str and workers.isdecimal():
         workers = int(workers)
@@ -941,8 +943,9 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     done = 0
     record_labels = (charge_mode in ("all_subsets", "shield_phases") or
                      "charge_allowlists" in request or "charge_phases" in request)
+    batches, pending, tasks = [], [], []
     for team, masks, full_mask in zip(candidates, masks_by_team, full_masks):
-        cells, pending, tasks = [], [], []
+        cells = []
         for (sid, opponent, weight, basis), pa, pb, seed, tie, mask in product(
                 scenarios, own_policies, opponent_policies, seeds, ("a", "b"), masks):
             check_cancelled(cancelled)
@@ -963,7 +966,7 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                 if progress is not None:
                     progress(done, estimated)
             else:
-                pending.append((len(cells), key))
+                pending.append((cells, len(cells), key))
                 tasks.append(((team, opponent, pa, pb, seed, tie, cap),
                               dict(ruleset=ruleset, elapsed_clock_model=elapsed_clock_model,
                                    animation_timing_model=animation_timing_model,
@@ -973,18 +976,22 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                           "moveset_variant": moveset_pool["variants"][sid]["kind"],
                           "original_scenario_id": moveset_pool["variants"][sid]["original_scenario_id"],
                           "result": result, **(described["label"] if record_labels else {})})
-        evaluated = (executor.map(_battle_worker, tasks) if executor is not None else
-                     (battle_cell(catalog, *args, cpms, **kwargs) for args, kwargs in tasks))
-        for (index, key), result in zip(pending, evaluated):
-            check_cancelled(cancelled)
-            validate_battle_result(result, max_turns=cap)
-            cells[index]["result"] = result
-            if cache is not None:
-                cache.put(key, result)
-            # Report every evaluated cell exactly once; cached cells report above.
-            done += 1
-            if progress is not None:
-                progress(done, estimated)
+        batches.append((team, masks, full_mask, cells))
+    # One queue spans the entire candidate battery. A two-cell candidate no
+    # longer leaves six workers idle before the next candidate is submitted.
+    evaluated = (executor.map(_battle_worker, tasks) if executor is not None else
+                 (battle_cell(catalog, *args, cpms, **kwargs) for args, kwargs in tasks))
+    for (cells, index, key), result in zip(pending, evaluated):
+        check_cancelled(cancelled)
+        validate_battle_result(result, max_turns=cap)
+        cells[index]["result"] = result
+        if cache is not None:
+            cache.put(key, result)
+        # Report every evaluated cell exactly once; cached cells report above.
+        done += 1
+        if progress is not None:
+            progress(done, estimated)
+    for team, masks, full_mask, cells in batches:
         strategy_rows = []
         for pa, mask in product(own_policies, masks):
             described = describe_commitment(mask, full_mask)
