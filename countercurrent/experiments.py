@@ -14,7 +14,7 @@ from itertools import combinations, permutations, product
 import json
 import os
 from concurrent.futures import ProcessPoolExecutor
-from math import factorial, isfinite
+from math import factorial, fsum, inf, isfinite, nextafter
 from pathlib import Path
 from random import Random
 
@@ -43,16 +43,19 @@ from research_engine.shield_tree import ShieldTreeConfig
 
 
 DEFAULT_OWN_POLICIES = ['shield_tree_bank', 'shield_tree_cheap']
+OPEN_GREAT_OWN_POLICIES = ['shield_tree_lookahead']
 DEFAULT_OPPONENT_POLICIES = ['experienced', 'bait_heavy', 'nuke_heavy']
 DEFAULT_STYLE_WEIGHTS = {'experienced': .70, 'bait_heavy': .15, 'nuke_heavy': .15}
 DEFAULT_SHIELD_ERRORS = {'own': .05, 'experienced': .05, 'bait_heavy': .15, 'nuke_heavy': .10}
 
-EXPERIMENT_CELL_VERSION = 3
+EXPERIMENT_CELL_VERSION = 4
+FINALIST_PRUNE_MARGIN = .01
 
 POLICIES = {
-    "experienced": Policy("outcome_tree", "strong_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "experienced": Policy("outcome_tree", "charge_lookahead", "throw_ready", "stay", False, "a", "typed_pressure"),
     "bait_heavy": Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a", "first"),
     "nuke_heavy": Policy("outcome_tree", "nuke_bank", "throw_ready", "stay", False, "a", "first"),
+    "shield_tree_lookahead": Policy("outcome_tree", "charge_lookahead", "throw_ready", "stay", False, "a", "typed_pressure"),
     "shield_tree_cheap": Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a", "first"),
     "shield_tree_expensive": Policy("outcome_tree", "expensive", "throw_ready", "stay", False, "a", "first"),
     "shield_tree_overfarm": Policy("outcome_tree", "expensive", "overfarm_one", "stay", False, "a", "first"),
@@ -721,9 +724,9 @@ def review_candidates(catalog, request, *, cancelled=None, replacement_groups=No
                         "edits": edits}
 
 
-def parse_scenarios(catalog, raw):
-    if type(raw) is not list or not 1 <= len(raw) <= 30:
-        raise ValueError("Provide 1..30 complete explicit opponent scenarios")
+def parse_scenarios(catalog, raw, *, limit=30):
+    if type(raw) is not list or not 1 <= len(raw) <= limit:
+        raise ValueError(f"Provide 1..{limit} complete explicit opponent scenarios")
     scenarios, ids = [], set()
     for row in raw:
         obj(row, {"id", "team", "weight", "basis", "source_ref", "source", "evidence"}, {"id", "team", "basis"})
@@ -744,6 +747,17 @@ def parse_scenarios(catalog, raw):
     return scenarios
 
 
+def parse_request_scenarios(catalog, request):
+    from .verified_meta import WEIGHTED_MAX_SCENARIOS
+    limit = WEIGHTED_MAX_SCENARIOS if request.get('opponent_source') == 'weighted_evidence' else 30
+    return parse_scenarios(catalog, request['scenarios'], limit=limit)
+
+
+def battle_budget(request):
+    ceiling = 2_000_000 if request.get('opponent_source') == 'weighted_evidence' else 100_000
+    return count(request.get("max_battles", 5000), 1, ceiling, "max_battles")
+
+
 def policy_names(value):
     if (type(value) is not list or not 1 <= len(value) <= len(POLICIES) or
             any(type(x) is not str or x not in POLICIES for x in value) or len(set(value)) != len(value)):
@@ -751,15 +765,22 @@ def policy_names(value):
     return value
 
 
+def own_policy_names(request):
+    default = (OPEN_GREAT_OWN_POLICIES if request['format_id'] == 'great'
+               and request['mode'] == 'search' else DEFAULT_OWN_POLICIES)
+    return policy_names(request.get('own_policies', default))
+
+
 def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 execution_profile=None, execution_seed=0, charge_allowlists=None,
                 charge_phases=None, ruleset=None, elapsed_clock_model=None, animation_timing_model=None,
-                shield_tree=None, shield_error_rates=None):
+                shield_tree=None, shield_error_rates=None, opponent_ruleset=None):
     from dataclasses import replace
     if charge_allowlists is not None and charge_phases is not None:
         raise ValueError('charge allowlists and shield-phase commitments cannot be combined')
     try:
-        a, b = make_side(catalog, own, cpms, ruleset=ruleset), make_side(catalog, opponent, cpms, ruleset=ruleset)
+        a = make_side(catalog, own, cpms, ruleset=ruleset)
+        b = make_side(catalog, opponent, cpms, ruleset=opponent_ruleset or ruleset)
         knowledge = None
         if any(POLICIES[p].charge in {'public_endgame', 'survival'} for p in (pa, pb)):
             knowledge = {}
@@ -836,7 +857,7 @@ def win_bounds(cells):
 
 def parse_shield_tree(raw=None):
     raw = {} if raw is None else raw
-    obj(raw, {"max_depth", "thrower_model", "epsilon"})
+    obj(raw, {"max_depth", "thrower_model", "epsilon", "charge_lookahead_turns"})
     return asdict(ShieldTreeConfig(**{"max_depth": 1, **raw}))
 
 
@@ -853,7 +874,8 @@ def _battle_worker(task):
     return battle_cell(_WORKER_CATALOG, *args, _WORKER_CPMS, **kwargs)
 
 
-def experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None, prepared_pool=None):
+def experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None, prepared_pool=None,
+                       screening=None):
     """Evaluate uncached cells in processes; parent alone owns cache and ordering."""
     catalog = Catalog.snapshot(catalog)
     request = deepcopy(request)
@@ -866,20 +888,22 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                              initargs=(catalog, load_reference_cpm())) as executor:
         return _experiment_request(catalog, request, cache=cache, progress=progress,
                                    cancelled=cancelled, prepared_pool=prepared_pool,
-                                   executor=executor if workers > 1 else None, workers=workers)
+                                   executor=executor if workers > 1 else None, workers=workers,
+                                   screening=screening)
 
 
-def _experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None, prepared_pool=None, executor=None, workers=1):
+def _experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None,
+                        prepared_pool=None, executor=None, workers=1, screening=None):
     """Run an auditable finite experimental comparison. No roster or human prior."""
     if engine_fingerprint() != _LOADED_ENGINE_SHA256:
         raise ValueError("Engine files changed after import; restart Python before running experiments")
     catalog = Catalog.snapshot(catalog)
     request = deepcopy(request)
-    from .verified_meta import resolve_opponents
+    from .verified_meta import resolve_opponents, scenario_rulesets
     request, verified_meta = resolve_opponents(catalog, request)
     obj(request, {"mode", "format_id", "cp_cap", "team", "alternatives", "anchors", "locked_slots",
                   "candidate_species", "candidate_builds", "max_candidates", "search_seed", "scenarios", "own_policies",
-                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model", "animation_timing_model", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates", "opponent_moveset_pool", "opponent_source"},
+                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model", "animation_timing_model", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates", "opponent_moveset_pool", "opponent_source", "owner_cup_weights"},
         {"mode", "format_id", "scenarios"})
     shield_tree = parse_shield_tree(request.get("shield_tree"))
     ruleset = ruleset_preflight(request, catalog=catalog)
@@ -908,13 +932,25 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         raise ValueError("sampling and prior_forms apply only to open/anchored search")
     if request["mode"] != "search" and "candidate_builds" in request:
         raise ValueError("candidate_builds applies only to single-pass experiment search mode")
-    scenarios = parse_scenarios(catalog, request["scenarios"])
-    require_format_forms(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset, context='Opponent scenarios')
+    scenarios = parse_request_scenarios(catalog, request)
+    opponent_rules = scenario_rulesets(catalog, verified_meta, ruleset)
+    if opponent_rules:
+        if ruleset['ruleset_id'] != 'ordinary_great_1500_v1':
+            raise ValueError('Weighted evidence requires ordinary Great League for the candidate')
+        for sid, team, *_ in scenarios:
+            require_format_forms(catalog, [b.species_id for b in team], opponent_rules[sid],
+                                 context=f'Weighted opponent {sid}')
+    else:
+        require_format_forms(catalog, [b.species_id for _, t, *_ in scenarios for b in t],
+                             ruleset, context='Opponent scenarios')
     require_released(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset["eligibility_mode"], context="Opponent scenarios")
-    scenarios, moveset_pool = expand_scenarios(catalog, scenarios, request.get('opponent_moveset_pool'))
+    scenarios, moveset_pool = expand_scenarios(catalog, scenarios, request.get('opponent_moveset_pool'),
+                                              preselected=bool(opponent_rules))
+    pool_identity = ({k: v for k, v in moveset_pool.items() if k != 'variants'}
+                     if opponent_rules else moveset_pool)
     if moveset_pool['enabled'] and (ruleset['cp_cap'] != 1500 or ruleset['mega_allowed']):
         raise ValueError('Pinned opponent moveset pool supports ordinary Great League only')
-    own_policies = policy_names(request.get("own_policies", DEFAULT_OWN_POLICIES))
+    own_policies = own_policy_names(request)
     opponent_policies = policy_names(request.get("opponent_policies", DEFAULT_OPPONENT_POLICIES))
     weights = opponent_weights(opponent_policies, request.get('opponent_policy_weights'))
     errors = shield_errors(request.get('shield_error_rates'))
@@ -925,7 +961,7 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     for seed in seeds:
         count(seed, 0, 2**31 - 1, "chance seed")
     cap = count(request.get("max_turns", 900), 1, 1800, "max_turns")
-    budget = count(request.get("max_battles", 5000), 1, 100000, "max_battles")
+    budget = battle_budget(request)
     candidates, coverage = (search_candidates(catalog, request, cancelled=cancelled, prepared_pool=prepared_pool) if request["mode"] == "search"
                             else review_candidates(catalog, request, cancelled=cancelled))
     full_masks = [battle_charge_moves(catalog, team, ruleset=ruleset) for team in candidates]
@@ -943,17 +979,24 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     done = 0
     record_labels = (charge_mode in ("all_subsets", "shield_phases") or
                      "charge_allowlists" in request or "charge_phases" in request)
-    batches, pending, tasks = [], [], []
+    batches, pending, stage_a = [], [], []
+    screen_candidates = []
     for team, masks, full_mask in zip(candidates, masks_by_team, full_masks):
         cells = []
+        team_key = digest(team_json(team))
+        cutoff = (screening or {}).get(team_key)
+        strategy_indexes = defaultdict(list)
+        jobs = []
         for (sid, opponent, weight, basis), pa, pb, seed, tie, mask in product(
                 scenarios, own_policies, opponent_policies, seeds, ("a", "b"), masks):
             check_cancelled(cancelled)
             described = describe_commitment(mask, full_mask)
+            opposing_rules = opponent_rules.get(moveset_pool['variants'][sid]['original_scenario_id'])
             key_data = {"cell_version": EXPERIMENT_CELL_VERSION, "dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
                         "pa": pa, "pb": pb, "seed": seed, "tie": tie, "cap": cap,
-                        "shield_tree": shield_tree, "opponent_policy_weights": weights, "shield_error_rates": errors, "opponent_moveset_pool": moveset_pool,
+                        "shield_tree": shield_tree, "opponent_policy_weights": weights, "shield_error_rates": errors, "opponent_moveset_pool": pool_identity,
                         'ruleset_id': ruleset['ruleset_id'],
+                        **({'opponent_ruleset_id': opposing_rules['ruleset_id']} if opposing_rules else {}),
                         **({'elapsed_clock_model': asdict(elapsed_clock_model)}
                            if elapsed_clock_model is not None else {}),
                         **({'animation_timing_model': asdict(animation_timing_model)}
@@ -966,32 +1009,78 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                 if progress is not None:
                     progress(done, estimated)
             else:
-                pending.append((cells, len(cells), key))
-                tasks.append(((team, opponent, pa, pb, seed, tie, cap),
-                              dict(ruleset=ruleset, elapsed_clock_model=elapsed_clock_model,
-                                   animation_timing_model=animation_timing_model,
-                                   shield_tree=shield_tree, shield_error_rates=errors, **described["kwargs"])))
+                jobs.append((cells, len(cells), key, (
+                    (team, opponent, pa, pb, seed, tie, cap),
+                    dict(ruleset=ruleset, opponent_ruleset=opposing_rules, elapsed_clock_model=elapsed_clock_model,
+                         animation_timing_model=animation_timing_model,
+                         shield_tree=shield_tree, shield_error_rates=errors, **described["kwargs"]))))
+            if cutoff is not None:
+                strategy_indexes[pa, mask].append(len(cells))
             cells.append({"scenario_id": sid, "own_policy": pa, "opponent_policy": pb,
                           "seed": seed, "cmp_tie": tie, "weight": weight / scenario_total / cells_per_scenario * len(opponent_policies) * weights[pb],
                           "moveset_variant": moveset_pool["variants"][sid]["kind"],
                           "original_scenario_id": moveset_pool["variants"][sid]["original_scenario_id"],
                           "result": result, **(described["label"] if record_labels else {})})
         batches.append((team, masks, full_mask, cells))
-    # One queue spans the entire candidate battery. A two-cell candidate no
-    # longer leaves six workers idle before the next candidate is submitted.
-    evaluated = (executor.map(_battle_worker, tasks) if executor is not None else
-                 (battle_cell(catalog, *args, cpms, **kwargs) for args, kwargs in tasks))
-    for (cells, index, key), result in zip(pending, evaluated):
-        check_cancelled(cancelled)
-        validate_battle_result(result, max_turns=cap)
-        cells[index]["result"] = result
-        if cache is not None:
-            cache.put(key, result)
-        # Report every evaluated cell exactly once; cached cells report above.
-        done += 1
-        if progress is not None:
-            progress(done, estimated)
+        pilot = set()
+        if cutoff is not None:
+            for indexes in strategy_indexes.values():
+                order = sorted(indexes, key=lambda i: -cells[i]['weight'])
+                pilot.update(order[:len(order) // 2])
+            screen_candidates.append((team, team_key, cutoff, cells, strategy_indexes))
+        for job in jobs:
+            (stage_a if job[1] in pilot else pending).append(job)
+
+    completed = {}
+
+    def resolve(jobs):
+        nonlocal done
+        # The queue spans teams and uses bounded worker submissions. Equivalent
+        # cells can share a native trajectory even without a persistent cache.
+        batch_size = workers * 16
+        for start in range(0, len(jobs), batch_size):
+            chunk = jobs[start:start+batch_size]
+            distinct = {key: task for _, _, key, task in chunk if key not in completed}
+            tasks = distinct.values()
+            evaluated = (executor.map(_battle_worker, tasks) if executor is not None else
+                         (battle_cell(catalog, *args, cpms, **kwargs) for args, kwargs in tasks))
+            fresh = dict(zip(distinct, evaluated))
+            for cells, index, key, _ in chunk:
+                check_cancelled(cancelled)
+                if key not in completed:
+                    result = fresh[key]
+                    validate_battle_result(result, max_turns=cap)
+                    if cache is not None:
+                        cache.put(key, result)
+                    completed[key] = result
+                cells[index]["result"] = completed[key]
+                done += 1
+                if progress is not None:
+                    progress(done, estimated)
+
+    resolve(stage_a)
+    dropped, dropped_cells = [], set()
+    for team, team_key, cutoff, cells, strategy_indexes in screen_candidates:
+        optimistic = []
+        for indexes in strategy_indexes.values():
+            # An unrun or unresolved cell may still be a win. The bound applies
+            # to the full configuration, including the best remaining policy/mask.
+            weights = [cells[i]['weight'] for i in indexes]
+            optimistic.append(fsum(weight * (1 if cells[i]['result'] is None or
+                                             cells[i]['result']['utility'] is None
+                                             else cells[i]['result']['utility'])
+                                   for i, weight in zip(indexes, weights)) / fsum(weights))
+        upper = min(1., nextafter(max(optimistic), inf))
+        scored = sum(c['result'] is not None for c in cells)
+        if scored < len(cells) and upper < cutoff - FINALIST_PRUNE_MARGIN:
+            dropped_cells.add(id(cells))
+            dropped.append(dict(team_id=team_key, team=team_json(team), optimistic_bound=upper,
+                                cutoff_lower_bound=cutoff, full_accuracy_cells=scored,
+                                remaining_cells=len(cells) - scored))
+    resolve([job for job in pending if id(job[0]) not in dropped_cells])
     for team, masks, full_mask, cells in batches:
+        if id(cells) in dropped_cells:
+            continue
         strategy_rows = []
         for pa, mask in product(own_policies, masks):
             described = describe_commitment(mask, full_mask)
@@ -1037,6 +1126,9 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                 fixed_policies[pa] = {k: full_row[k] for k in fields}
         best = selected["policy"]
         best_cells = [cells[i] for i in selected["cell_indexes"]]
+        by_scenario = defaultdict(list)
+        for cell in best_cells:
+            by_scenario[cell["scenario_id"]].append(cell)
         bounds = _bounds(best_cells)
         failures = [c for c in best_cells if c["result"]["utility"] == 0]
         identifier = digest(team_json(team))
@@ -1057,8 +1149,7 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                      "total_cells": len(cells),
                      "unresolved_reasons": dict(Counter(c["result"]["reason"] for c in cells
                                                         if c["result"]["status"] != "resolved")),
-                     "scenario_bounds": {sid: _bounds([c for c in best_cells if c["scenario_id"] == sid])
-                                         for sid, *_ in scenarios},
+                     "scenario_bounds": {sid: _bounds(by_scenario[sid]) for sid, *_ in scenarios},
                      "playbook": {"policy": asdict(POLICIES[best]), "status": "research_policy_description",
                                   "human_execution_quality_verified": False},
                      "failure_examples": failures[:2],
@@ -1089,7 +1180,7 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         else:
             full_cells = cells
         all_cells.append(full_cells)
-    if request["mode"] == "review":
+    if request["mode"] == "review" and id(batches[0][3]) not in dropped_cells:
         baseline = all_cells[0]
         for row, cells in zip(rows, all_cells):
             total = sum(c["weight"] for c in cells)
@@ -1107,7 +1198,8 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         original_id = None
     rows.sort(key=lambda r: (-r["battery_utility_bounds"][0], -r["battery_utility_bounds"][1], r["team_id"]))
     from .own_search_evidence import annotate_search_evidence
-    off_meta_teams = annotate_search_evidence(catalog, rows, ruleset=ruleset, scenarios=scenarios)
+    off_meta_teams = annotate_search_evidence(catalog, rows, ruleset=ruleset, scenarios=scenarios,
+                                              weighted_audit=verified_meta if opponent_rules else None)
     if dependencies(catalog) != deps:
         raise ValueError("Dependencies changed during the experiment; refusing a mixed-version report")
     return {
@@ -1118,6 +1210,8 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         "own_moveset_evidence_basis": "all_evaluated_complete_team_contexts_not_individual_move_scores",
         "off_meta_viable_teams": off_meta_teams,
         "battery_cells": done, "workers": workers, "shield_tree": shield_tree, "cache": {"hits": cache.hits, "misses": cache.misses} if cache else None,
+        **({"pruning": {"safe_margin": FINALIST_PRUNE_MARGIN, "screened_candidates": len(screen_candidates),
+                        "dropped": dropped}} if screening is not None else {}),
         "opponent_policy_weights": weights, "shield_error_rates": errors,
         "opponent_moveset_pool": moveset_pool,
         "verified_meta": verified_meta,
@@ -1126,7 +1220,8 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         "selection_objective": "weighted_battery_utility_bounds_then_deterministic_ties",
         "charge_strategy_mode": charge_mode,
         "contingent_strategy_space_exhausted": False,
-        "scenario_weight_basis": ("verified_observed_sample_counts_not_population_priors" if verified_meta else
+        "scenario_weight_basis": ("weighted_evidence_transfer_and_public_sample_counts" if opponent_rules else
+                                  "verified_observed_sample_counts_not_population_priors" if verified_meta else
                                   "caller_declared_sensitivity_weights_not_GBL_population_probabilities"),
         "human_behavior_model_used": False,
         "elapsed_clock_model": asdict(elapsed_clock_model) if elapsed_clock_model else None,

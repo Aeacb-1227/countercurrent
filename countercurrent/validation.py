@@ -14,7 +14,7 @@ from pathlib import Path
 
 from .catalog import Catalog
 from .experiment_cache import ExperimentCache, dependencies, digest
-from .experiments import DEFAULT_OWN_POLICIES, DEFAULT_OPPONENT_POLICIES, parse_shield_tree, shield_errors, count, experiment_request, obj, parse_scenarios, parse_team, policy_names, team_json, text_id
+from .experiments import own_policy_names, DEFAULT_OPPONENT_POLICIES, parse_shield_tree, shield_errors, count, experiment_request, obj, parse_scenarios, parse_team, policy_names, team_json, text_id
 from .rulesets import ruleset_preflight
 from .strategy_space import battle_charge_moves, mask_json, phase_json, validate_allowlists, validate_phases
 
@@ -37,7 +37,7 @@ def freeze_discovery(catalog, discovery):
         identity = digest([b.json() for b in team])
         if identity != row["team_id"] or identity in seen:
             raise ValueError("Duplicate or inconsistent frozen team identity")
-        if row["best_tested_policy"] not in request.get("own_policies", DEFAULT_OWN_POLICIES):
+        if row["best_tested_policy"] not in own_policy_names(request):
             raise ValueError("Frozen policy was not in the discovery battery")
         seen.add(identity)
         saved = {"team_id": identity, "team": row["team"], "policy": row["best_tested_policy"]}
@@ -65,7 +65,7 @@ def freeze_discovery(catalog, discovery):
         frozen.append(saved)
     return {"discovery_run_id": discovery["run_id"], "dependencies": discovery["dependencies"],
             "teams": frozen, "original_team_id": discovery.get("original_team_id"),
-            "shield_tree": {k: discovery['shield_tree'][k] for k in ('max_depth', 'thrower_model', 'epsilon')},
+            "shield_tree": {k: discovery['shield_tree'][k] for k in ('max_depth', 'thrower_model', 'epsilon', 'charge_lookahead_turns')},
             "shield_error_rates": discovery['shield_error_rates'],
             "opponent_policy_weights": discovery['opponent_policy_weights'],
             "opponent_moveset_pool": {k: discovery['opponent_moveset_pool'][k]
@@ -129,7 +129,8 @@ def evaluate_frozen(catalog, discovery, request, *, cache=None, progress=None, c
     if shield_errors(request['shield_error_rates'])['own'] != frozen['shield_error_rates']['own']:
         raise ValueError('Holdout must freeze the own shield error rate')
     request.setdefault('opponent_moveset_pool', frozen['opponent_moveset_pool'])
-    training = parse_scenarios(catalog, frozen["training_scenarios"])
+    from .experiments import parse_request_scenarios
+    training = parse_request_scenarios(catalog, discovery['request'])
     testing = parse_scenarios(catalog, request["scenarios"])
     train_ids = {s["id"] for s in frozen["training_scenarios"]}
     if train_ids & {s["id"] for s in request["scenarios"]}:

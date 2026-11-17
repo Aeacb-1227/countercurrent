@@ -8,7 +8,7 @@ from countercurrent.experiments import experiment_request, POLICIES
 from countercurrent.engine_contract import capabilities
 from countercurrent.run_search import summarize
 from research_engine.shield_tree import ShieldTreeConfig
-from research_engine.ordinary_team_battle import run_battle, _charged_choice, _policy_view
+from research_engine.ordinary_team_battle import run_battle, _charged_choice
 from research_engine.test_shield_tree import side, CHIP, NUKE, STAY
 from tests.test_experiments import request
 
@@ -52,14 +52,17 @@ class OpponentStyleTests(unittest.TestCase):
             with self.subTest(weights=weights), self.assertRaises(ValueError):
                 experiment_request(Catalog.pinned(), raw)
 
-    def test_styles_and_strong_throw(self):
+    def test_experienced_looks_ahead_and_off_styles_keep_distinct_throws(self):
         for name in ('experienced', 'bait_heavy', 'nuke_heavy'):
             self.assertEqual(POLICIES[name].shield, 'outcome_tree')
             self.assertIn(name, capabilities(Catalog.pinned())['policy_ids'])
-        a, b = side('a'), side('b')
-        self.assertEqual(_charged_choice(a, POLICIES['experienced'], _policy_view(a,b)), NUKE)
-        self.assertEqual(_charged_choice(a, POLICIES['bait_heavy']), CHIP)
-        self.assertEqual(_charged_choice(a, POLICIES['nuke_heavy']), NUKE)
+        a = side('a', (3, 0, 0), energy=0, shields=0)
+        a = a.replace_member(replace(a.current, fast=replace(a.current.fast, turns=3)))
+        b = side('b', (80, 0, 0), energy=60, shields=0)
+        record = run_battle(a, b, STAY, POLICIES['experienced'], max_turns=8, chance_seed=0)
+        self.assertIn('b:charge_lookahead:hold:turn=0', record.events)
+        self.assertEqual(_charged_choice(b, POLICIES['bait_heavy']), CHIP)
+        self.assertEqual(_charged_choice(b, POLICIES['nuke_heavy']), NUKE)
 
     def test_seeded_shield_errors_both_sides_and_replay_equivalence(self):
         policy = replace(STAY, shield='outcome_tree')

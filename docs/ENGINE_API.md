@@ -164,6 +164,17 @@ Every cached/fresh cell validates 0/0.5/1 utility, terminal reason/winner/HP con
 
 `shield_tree_endgame` and `shield_tree_endgame_overfarm` retain the affordability-only baseline. The completed bounded `shield_tree_survival` / `shield_tree_survival_pivot` path also compares whole-bank survival, fast-only finishes and ready KO damage bounds with public stat/energy/stage information, shields, Disguise and possible losing CMP. The version-1 request envelope is unchanged. Python, saved CLI, generic asynchronous API, joint commitments and frozen holdout/execution share the scorer. Every decision/unknown/computation-limit status remains in cell events. Forecasts assume the visible opponent stays and use conservative source envelopes, never hidden builds or chosen actions. See [completed scope and reproduction](SURVIVAL_CHOICES_2026-11-01.md). Adaptive team counterplay, optimal human strategies and independent game/human calibration remain separate gates.
 
+Exact open-Great search defaults to `shield_tree_lookahead`, and `experienced`
+also uses native charge lookahead. `shield_tree.charge_lookahead_turns` defaults
+to 8 (range 1–40). At a legal decision boundary each affordable intended button
+and hold get a native replay. The two sides compare independently against the
+other side’s baseline. Rollouts use coverage banking for later adaptive charge
+decisions and the shield tree’s depth-cap fallback with seeded shield errors.
+The live simulated trajectory still runs the configured outcome tree. A hold
+can continue into a native Fast Attack or the configured switch decision.
+The bounded planner can use simulated private state and seeded continuation
+information, and its scores do not guarantee equipment dominance in general.
+
 Shield-tree experiments default to own `shield_tree_bank`/`shield_tree_cheap`
 and opponent `experienced`/`bait_heavy`/`nuke_heavy` (0.70/0.15/0.15).
 `shield_tree` accepts `max_depth` (default 1, range 0–4), `thrower_model` and
@@ -175,3 +186,39 @@ moveset pool uses `enabled`, `meta_weight` (0.75), `niche_cutoff` (0.10) and
 [the full configuration and limitations](SHIELD_TREE_2026-11-16.md). Explicit
 policy lists must use current tree IDs; removed legacy names are rejected.
 Disable the opponent pool only for an explicitly supplied exact hypothesis battery.
+
+The default open-Great example uses `opponent_source: "weighted_evidence"`.
+`agent-open-verified.json` retains the exact-format verified battery. Weighted
+evidence keeps all 131 owner rows with their original cup labels and includes
+public complete-team aggregates. Only this pinned mode accepts more than 30
+scenarios and up to 2,000,000 planned cell visits. Own eligibility stays
+ordinary Great League and the default is `source_released`. The default
+weighted request samples three candidate teams given its larger battery.
+`owner_cup_weights` overrides the individual positive fractions `great`,
+`great_mega_no_mega`, `great_mega_with_mega`, and `rule_changed`.
+Report source metadata records sample weights and the declared opponent
+rulesets. See [the data provenance](../data/meta/README.md#weighted-great-league-evidence-november-17-2026).
+
+Weighted open-Great optimization adds a final equipment pass by default.
+`finalist_movesets_per_member` on the optimizer wrapper sets the number of
+source-legal alternates proposed per member (0–10, default 1 in weighted
+search). Each proposal keeps the ordered teammates and stat profiles fixed
+and honors anchors. Selection uses the regular weighted utility bounds on
+the entire unchanged battery. The report keeps the discovery line, the
+selected complete team, and the scores and traces of the other fully
+evaluated lines in `finalist_moveset_comparison`. This is bounded equipment
+search. An untested combination of changes can have a different score.
+
+The finalist equipment pass screens new complete teams with the same full
+battle settings used for ranking. By default it first evaluates the
+highest-weight half of the cells in each own policy and charge commitment.
+The optimistic full-battery utility gives every unrun or unresolved cell a
+win and takes the maximum across the available policies and commitments.
+It skips the remaining cells only if that bound is strictly more than
+0.01 below the already fully scored parent team's lower bound. A proposal
+shared by several parents uses their lowest cutoff. A tie or a near-cutoff
+proposal gets every remaining cell. The report records each rejected team,
+its cutoff and bound, and the number of exact cells visited and omitted.
+Final scores use the complete battery. Set `finalist_pruning: false` on the
+optimizer wrapper for paired verification. Discovery candidates are fully
+evaluated before this pass.

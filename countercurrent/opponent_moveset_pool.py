@@ -79,7 +79,7 @@ def niche_builds(catalog, build, ranking, config):
             for _, f, charges in candidates[:config['max_per_member']]]
 
 
-def expand_scenarios(catalog, scenarios, raw=None, *, rankings=None):
+def expand_scenarios(catalog, scenarios, raw=None, *, rankings=None, preselected=False):
     """Preserve total weight; change only one member in each minority variant.
 
     No viable alternative means the original receives all of its original mass.
@@ -102,7 +102,7 @@ def expand_scenarios(catalog, scenarios, raw=None, *, rankings=None):
     for sid, team, weight, basis in scenarios:
         variants = []
         missing = []
-        if config['enabled']:
+        if config['enabled'] and not preselected:
             team = tuple(recommended_build(catalog, b, rankings.get(b.species_id)) for b in team)
         if config['enabled']:
             for slot, build in enumerate(team):

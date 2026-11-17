@@ -1,6 +1,6 @@
 """Versioned public request boundary around existing experimental engines."""
 from .experiment_cache import dependencies
-from .experiments import POLICIES, obj, DEFAULT_OWN_POLICIES, DEFAULT_OPPONENT_POLICIES, DEFAULT_STYLE_WEIGHTS, DEFAULT_SHIELD_ERRORS
+from .experiments import POLICIES, obj, DEFAULT_OWN_POLICIES, OPEN_GREAT_OWN_POLICIES, DEFAULT_OPPONENT_POLICIES, DEFAULT_STYLE_WEIGHTS, DEFAULT_SHIELD_ERRORS
 from .rulesets import ELIGIBILITY_MODES, RULESET_ID, RULESETS
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from .special_adapters import SUPPORTED_ENTRY_FORMS
@@ -34,11 +34,12 @@ def normalize_request(value, *, kind=None):
         return kind, value, version
     if "experiment" not in value:
         return "experiment", value, version
-    obj(value, {"experiment", "rounds", "beam_width", "scenario_count", "scenario_seed", "proposal_strategy", "initial_teams"}, {"experiment"})
+    obj(value, {"experiment", "rounds", "beam_width", "scenario_count", "scenario_seed", "proposal_strategy",
+                "initial_teams", "finalist_movesets_per_member", "finalist_pruning"}, {"experiment"})
     experiment = value["experiment"]
     if type(experiment) is not dict:
         raise ValueError("experiment must be an object")
-    if "scenarios" not in experiment and experiment.get("opponent_source") != "verified":
+    if "scenarios" not in experiment and experiment.get("opponent_source") not in {"verified", "weighted_evidence"}:
         return "guided", value, version
     if "scenario_count" in value or "scenario_seed" in value:
         raise ValueError("Automatic opponent settings cannot accompany explicit scenarios")
@@ -49,6 +50,7 @@ def capabilities(catalog):
     """Cheap supported-interface disclosure; not live game/cup certification."""
     return {"schema_version": SCHEMA_VERSION, "request_schema_versions": [SCHEMA_VERSION],
             "default_own_policies": DEFAULT_OWN_POLICIES,
+            "default_open_great_own_policies": OPEN_GREAT_OWN_POLICIES,
             "default_opponent_policies": DEFAULT_OPPONENT_POLICIES,
             "opponent_policy_weights": DEFAULT_STYLE_WEIGHTS,
             "shield_error_rates": DEFAULT_SHIELD_ERRORS,
@@ -56,6 +58,7 @@ def capabilities(catalog):
             "legacy_duel_shielding": "public-affordable-lethal R6; LAIC/exhaustive paths; not outcome_tree",
             "shield_tree": {"search_max_depth": 1, "native_max_depth": 4,
                             "max_depth_range": [0, 4], "thrower_model": "experienced", "epsilon": 0,
+                            "charge_lookahead_turns": 8, "charge_lookahead_turns_range": [1, 40],
                             "resume_native_state": True, "perfect_information_equipment": True,
                             "queued_throw_hidden": True, "independent_game_parity": False},
             "opponent_moveset_pool": {"enabled_by_default": False, "enabled_in_agent_examples": True,

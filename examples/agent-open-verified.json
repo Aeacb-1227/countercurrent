@@ -6,13 +6,12 @@
       "mode": "search",
       "format_id": "great",
       "ruleset_id": "ordinary_great_1500_v1",
-      "eligibility_mode": "source_all",
+      "eligibility_mode": "source_released",
       "cp_cap": 1500,
       "max_candidates": 64,
       "search_seed": 0,
       "own_policies": [
-        "shield_tree_bank",
-        "shield_tree_cheap"
+        "shield_tree_lookahead"
       ],
       "opponent_policies": [
         "experienced",

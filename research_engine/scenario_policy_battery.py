@@ -34,7 +34,7 @@ class Policy:
     def __post_init__(self):
         allowed = {
             "shield": {"outcome_tree"},
-            "charge": {"nuke_bank", "strong_pressure", "cheap", "expensive", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"},
+            "charge": {"charge_lookahead", "nuke_bank", "strong_pressure", "cheap", "expensive", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"},
             "farm": {"throw_ready", "overfarm_one"},
             "switch": {"stay", "swap_first", "catch", "sacrifice",
                        "after_charge_first", "revealed_matchup", "counterplay"},
