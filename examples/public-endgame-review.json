@@ -62,15 +62,15 @@
     }
   ],
   "own_policies": [
-    "typed_pressure_protect",
-    "bank_for_coverage_protect",
-    "catch_guard_protect",
-    "public_endgame_protect"
+    "shield_tree_pressure",
+    "shield_tree_bank",
+    "shield_tree_catch_guard",
+    "shield_tree_endgame"
   ],
   "opponent_policies": [
-    "protect_cheap",
-    "preserve_expensive",
-    "public_endgame_preserve"
+    "shield_tree_cheap",
+    "shield_tree_expensive",
+    "shield_tree_endgame_overfarm"
   ],
   "seeds": [
     0,

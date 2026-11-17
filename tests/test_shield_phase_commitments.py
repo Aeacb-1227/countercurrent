@@ -35,8 +35,8 @@ def base_request():
     raw.pop('schema_version')
     raw.pop('restricted_charged_moves')
     raw.pop('max_cells', None)
-    raw.update(mode='review', alternatives=[], max_candidates=1, own_policies=['protect_cheap'],
-               opponent_policies=['protect_cheap'], seeds=[0], max_battles=1000)
+    raw.update(mode='review', alternatives=[], max_candidates=1, own_policies=['shield_tree_cheap'],
+               opponent_policies=['shield_tree_cheap'], seeds=[0], max_battles=1000)
     return raw
 
 
@@ -87,7 +87,7 @@ class ShieldPhaseCommitmentTests(unittest.TestCase):
                          strategy['battery_utility_bounds'][0] == row['battery_utility_bounds'][0]
                          for strategy in row['strategy_results'])
         self.assertTrue(tied_phase)
-        self.assertLess(row['full_equipment_policy_results']['protect_cheap']['battery_utility_bounds'][0],
+        self.assertLess(row['full_equipment_policy_results']['shield_tree_cheap']['battery_utility_bounds'][0],
                         row['battery_utility_bounds'][0])
         self.assertFalse(phased['contingent_strategy_space_exhausted'])
         self.assertEqual((len(row['strategy_results']), row['total_cells']), (9, 18))
@@ -109,7 +109,7 @@ class ShieldPhaseCommitmentTests(unittest.TestCase):
         self.assertEqual(row['best_tested_charge_phases'], raw['charge_phases'])
         self.assertNotIn('best_tested_charge_allowlists', row)
         later = {'format_id': raw['format_id'], 'scenarios': deepcopy(raw['scenarios']),
-                 'opponent_policies': ['protect_cheap'], 'seeds': [0]}
+                 'opponent_policies': ['shield_tree_cheap'], 'seeds': [0]}
         later['scenarios'][0]['id'] = 'later'
         later['scenarios'][0]['team'].reverse()
         held = evaluate_frozen(self.catalog, parent, later)
@@ -145,8 +145,8 @@ class ShieldPhaseCommitmentTests(unittest.TestCase):
 
     def test_comparator_keeps_the_fixed_policy_loss_inside_the_phase_space(self):
         raw = json.loads((ROOT / 'examples/charge-strategy-hypothesis.json').read_text())
-        raw.update(charge_strategy_mode='shield_phases', own_policies=['protect_cheap'],
-                   opponent_policies=['protect_cheap'], seeds=[0])
+        raw.update(charge_strategy_mode='shield_phases', own_policies=['shield_tree_cheap'],
+                   opponent_policies=['shield_tree_cheap'], seeds=[0])
         report = compare_charge_strategies(self.catalog, raw)
         self.assertEqual(report['equipped_move_subsets'], 9)
         self.assertTrue(report['shield_phase_commitments_exhausted'])

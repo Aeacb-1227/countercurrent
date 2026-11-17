@@ -12,8 +12,8 @@ from countercurrent.validation import evaluate_frozen
 
 def request():
     raw = json.loads((Path(__file__).resolve().parents[1] / "examples/review.json").read_text())
-    raw.update(max_candidates=9, own_policies=["typed_pressure_protect"],
-               opponent_policies=["protect_cheap"], seeds=[0])
+    raw.update(max_candidates=9, own_policies=["shield_tree_pressure"],
+               opponent_policies=["shield_tree_cheap"], seeds=[0])
     return {"experiment": raw, "rounds": 3, "beam_width": 2}
 
 
@@ -75,7 +75,7 @@ class AdaptiveSearchTests(unittest.TestCase):
                    ruleset_id='ordinary_little_500_v1',max_candidates=12,
                    candidate_species=['torchic_shadow','bronzor','wynaut'],
                    anchors=[dict(species_id='torchic_shadow',ivs=[15,15,15])],
-                   own_policies=['protect_cheap'],opponent_policies=['protect_cheap'],seeds=[0],
+                   own_policies=['shield_tree_cheap'],opponent_policies=['shield_tree_cheap'],seeds=[0],
                    scenarios=[dict(id='hypothetical',basis='hypothesis',team=[
                        dict(species_id='bronzor',fast_move='TACKLE',charged_moves=['PAYBACK']),
                        dict(species_id='wynaut',fast_move='COUNTER',charged_moves=['MIRROR_COAT']),

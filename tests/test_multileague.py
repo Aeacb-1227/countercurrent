@@ -39,7 +39,7 @@ def request(league):
     return dict(mode='review',format_id=league+'-hypothesis',ruleset_id=RULES[league],
         team=deepcopy(team),alternatives=[],max_candidates=1,
         scenarios=[dict(id='declared_'+league,basis='hypothesis',team=deepcopy(team))],
-        own_policies=['protect_cheap'],opponent_policies=['protect_cheap'],seeds=[0],max_battles=100)
+        own_policies=['shield_tree_cheap'],opponent_policies=['shield_tree_cheap'],seeds=[0],max_battles=100)
 
 
 class MultiLeagueTests(unittest.TestCase):

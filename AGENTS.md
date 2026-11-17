@@ -43,16 +43,23 @@ must not receive a second purification IV bonus.
 
 Use the runnable engine. Do not infer numeric team scores or a supposedly optimal team from this README, source ranks, popularity, or an earlier chat. The default conversational model should need this file, the capability output, and the saved summary; inspecting the whole source tree is unnecessary for routine runs.
 
-Team experiments now default to `shield_tree_bank` / `shield_tree_cheap` at
-search depth 1, against `experienced` / `bait_heavy` / `nuke_heavy` weighted
-0.70/0.15/0.15. These are hypothetical full-team styles with configurable shield
-errors, not calibrated human probabilities; use `shield_tree.max_depth: 4` for
-slower finalist checks. Agent open/core examples enable a 75% declared / 25%
-viable-niche moveset pool from pinned PvPoke simulation uses. Set explicit
-`own_policies` and `opponent_policies` (for example `protect_cheap`,
-`bank_then_throw`, `preserve_expensive`) to select the old policies, and
-`opponent_moveset_pool.enabled: false` for the unexpanded battery. See
-[configuration and limitations](docs/SHIELD_TREE_2026-11-16.md).
+Team experiments use **only `outcome_tree` shielding**. Defaults are
+`shield_tree_bank` / `shield_tree_cheap` at depth 1, against
+`experienced` / `bait_heavy` / `nuke_heavy` weighted 0.70/0.15/0.15.
+Style/error weights remain adjustable, uncalibrated hypotheses. Depth 4 is
+available for slower finalist checks. Charge, farm and switch variants retain
+clear `shield_tree_*` names; old shield modes and their named policies are
+rejected. See [current policy migration](docs/SHIELD_TREE_POLICY_MIGRATION_2026-11-17.md).
+
+`examples/agent-open.json` and `agent-open-verified.json` request exact open GL
+(`great`) verified complete-team observations, without invented padding or
+Mega observations. Their opponent-only equipment pool weights the exact-form
+pinned PvPoke recommended `moveset` 75%, with 25% viable niches (every move at
+least 10% of that slot's top legal simulation uses). Source rows, hashes, dates
+and cutoff are saved. Own teams enumerate legal source equipment independently
+and choose complete candidates by simulation. Sparse verified data is reported
+honestly; missing format data fails. Explicit supplied hypothesis batteries
+remain allowed. See [scope and limitations](docs/SHIELD_TREE_2026-11-16.md).
 
 **Joint equipment contract:** species, all three exact movesets, order and policy
 are selected as complete-team candidates. Do not select species and then attach
@@ -80,85 +87,18 @@ two-sided CMP, cancellation, one-turn quick swaps, and cache isolation.
 Issue #119 remains open until independently measured 2026 footage, interval
 reasoning, and public-history tactical planning pass.
 
-### Public credible-lethal shielding (first counterplay increment)
+### Public counterplay inside the tree
 
-The [November 6 conditional shield checkpoint](docs/PUBLIC_NUKE_SHIELD_2026-11-06.md)
-adds two explicitly hypothetical full-team policies,
-`public_threat_pressure` and `public_threat_bank`. These shield only for
-a **publicly affordable source-possible lethal hit**, not because the hidden
-queued attack is a nuke. When energy counting shows that no source-consistent
-move could KO, the policy calls the throw. Source conflicts/unknown options
-conservatively shield; this is **not** an expert-human shield probability,
-teamwide must-shield planner or unconditional competitive advantage. Compare
-both against protect/preserve and other policies under identical complete-team
-batteries, preserve negative outcomes and freeze holdout. The future
-best-response search must incorporate non-KO debuffs, partner energy/HP,
-switch-clock availability and opponent bait choices.
-
-### Conditional teamwide reserve calls, including BOTH shields
-
-[The November 6 reserve-shield checkpoint](docs/TEAMWIDE_SHIELD_RESERVE_2026-11-06.md)
-introduces `team_reserve_pressure` and `team_reserve_bank`. Unlike a last-shield
-heuristic, these can **call a credible possible KO with two shields still
-available** if a strictly healthier reserve has demonstrably better currently
-visible matchup pressure/resistance and survives the public source's upper
-charge-plus-fast bound. The active must have no ready charge, the opposing
-Fast Attack must have been observed, and possible charged stage effects keep
-the conservative shield. Both options are hypothesis-only complete-team policy
-alternatives. A saved two-shield call is not a proven optimal endgame;
-the unseen backline, counter-switch, continuation and human behavior remain
-unmodeled. Do not silently replace the original `public_threat` baseline or
-report synthetic results as ladder percentages.
-
-### Two-decision public counterplay experiment (November 6)
-
-[The two-window counterplay checkpoint](docs/PUBLIC_COUNTERPLAY_2026-11-06.md)
-introduces the `public_counterplay` policy across charge, shield, and
-voluntary-switch decisions in the native full three-member evaluator.
-It compares fast/charged/own-switch candidates against publicly affordable
-opposing charges, shield/call, completed Fast Attack and uncertain stat
-effects, including a conservative charge-before-fast-completion branch.
-All three **own** members, energy and shields enter the bounded synthetic
-resource utility; the opponent's unrevealed bench and actual queued move
-never do. Unknown counter-switches **are not scored**; the policy abstains
-from selecting a proactive voluntary swap while an unknown counter-switch
-could legally occur. Two abstract decision windows are not true full-tree
-2026 CMP/switch-timing parity; no calibrated human probabilities or strategic
-ranking eligibility have been conferred. Compare against existing policies
-under matched complete-team adversarial batteries and preserve losses.
-
-### Public CMP and earned-energy source correction (November 6)
-
-[The CMP and charge-energy checkpoint](docs/PUBLIC_CMP_COUNTERPLAY_2026-11-06.md)
-corrects the two-window `public_counterplay` lookahead: when **both sides
-charge on one turn**, consider both source-possible CMP orders unless our
-actual unmodified Attack is strictly outside the opposing public Attack
-envelope. First-throw KOs cancel the slower throw **without spending its
-energy**; stage effects resolve in order; one shield/call commitment must be
-used across unknown opposing moves. Preserve *all* source Charged Attacks
-for **future** decision windows, even when they are unaffordable now; check
-affordability at each projected energy state. Non-charging opponents may
-have a source-possible Fast Attack complete **after** our Charged Attack,
-but never after their faint. These bounds are tested against native
-ordinary battle resolution, not proven independent 2026 live timing parity.
-Do not silently award Fast energy or read hidden queued actions.
-
-### Publicly seen enemy counter-switch research (November 6)
-
-[The revealed counter-switch checkpoint](docs/REVEALED_COUNTER_SWITCH_2026-11-06.md)
-adds adversarial two-window responses to our own voluntary switch from
-**previously observed living enemy members only**. Their identity, typing,
-last public HP and energy envelope, possible source moves and observed
-moves are first-sighting-indexed in the immutable public snapshot; the
-actual hidden third species and private slot/build do not enter the view.
-Continue to *decline optimistic new pivots* if an unseen living enemy
-or an unavailable previously seen source could be a counter-switch.
-Preserve **all known opponent team** HP and banked energy while swapping
-active identities, including resources altered in an earlier hypothetical
-window. The model branches switch-stays and known counter-switches;
-it does not invent real 2026 reaction latency or prove timing parity.
-Compare with original fixed policies and independent real observations
-before describing it as a skillful GBL strategic advantage.
+Historical public-lethal, team-reserve and two-window shield policies have
+been replaced as selectable shield modes. Their public-information helpers
+remain internal dependencies of the tree's depth-cap fallback. Counterplay
+charge/switch decisions, source-possible CMP bounds, observed counter-switch
+resources and contextual banking remain available through
+`shield_tree_counterplay`. Dated November 6 checkpoints describe historical
+increments, not selectable shield strategies. The tree carries special-form
+state (including intact Mimikyu Disguise) through complete-team comparisons.
+The native catch boundary and perfect-information rollout limitations remain
+explicit; this is not calibrated expert-human play.
 
 ### Permanent competitive strategy contract
 
@@ -186,7 +126,7 @@ When building a recommendation, supply an actual plan for early shield/energy th
 
 1. From the checkout root, run `python -m countercurrent.run_search --capabilities`. This is a cheap query with no battles. Supported battle scopes are Little Cup (500 CP with evolution checks), ordinary Great League (1500 CP), Ultra League (2500 CP), uncapped Master League, and explicit Mega Great/Ultra/Master/Mega Halloween rulesets. Select an explicit ruleset; contradictory league/Mega/cup labels fail preflight. Mega Halloween permits one Mega per team and only Bug/Poison/Ghost/Dark/Fairy types. Source-declared Mega extra attacks and Mega Levels 1–4 use the experimental battle adapter and complete move-use commitments; independent game parity remains unverified. Master discovery includes level-50 and level-51 profiles with at most one boosted buddy per team, separately from the modeled Super Max bonus. Source-wide agent examples explicitly use `eligibility_mode: source_all`; other scored requests default to source-released forms. Neither mode certifies live legality. If execution tools are unavailable, say that no engine run was performed and provide the exact runnable request/command. Never invent a run.
 2. Establish the requested format/date, supplied anchor/core/team, and any exact move/IV constraints. Verify time-sensitive live rules and source assumptions when relevant. Use exact source form/move IDs. Treat unknown equipment, IVs and ownership as unknown; do not silently reuse historical personal details.
-3. For open discovery, start from `examples/agent-open.json`; for a core example, see `examples/agent-core.json`. These reuse six explicitly hypothetical/adversarial opponent teams from a dated research example. Review or replace the battery for the actual question; these files are not today's observed meta. Never infer exact opponent moves from species-only sightings.
+3. For open discovery, start from `examples/agent-open.json`; for a core example, see `examples/agent-core.json`. The open request uses the six verified format-matched owner observations; the core request supplies explicit hypotheses. Review the dated evidence for the actual question; neither is a representative current-meta sample. Never infer exact opponent moves from species-only sightings.
 4. For a substantive discovery request, use the broad preset rather than a tiny demonstration budget:
 
 ```bash
@@ -241,8 +181,8 @@ do not infer personal skill or measured difficulty. Every parent candidate
 remains saved, and no policy is reselected on disturbed results. Read
 [docs/EXECUTION_SENSITIVITY.md](docs/EXECUTION_SENSITIVITY.md).
 
-For move/energy comparisons, include `bank_for_coverage_protect` or
-`bank_for_coverage_preserve` alongside existing policies in the declared battery.
+For move/energy comparisons, include `shield_tree_bank` or
+`shield_tree_bank_overfarm` alongside existing policies in the declared battery.
 [docs/COVERAGE_BANKING.md](docs/COVERAGE_BANKING.md) explains reachable-target
 waiting using own energy/equipment and public typing/shields. Retain all policy
 results and compare the same complete battery; this proxy does not forecast
@@ -293,9 +233,9 @@ Only load a supplied/explicitly requested collection. Saved selections remain
 historical and require current reevaluation; storage is not proof of ownership
 or live legality beyond the supplied facts.
 
-For catch/endgame work, read [the public-history guard scope](docs/CATCH_GUARD_2026-10-30.md). Optional `catch_guard_protect` / `catch_guard_preserve` can be compared alongside prior policies; current agent examples retain the baselines and include the guard. Keep the whole declared battery and selected policy frozen downstream. The guard uses public observation history and inferred ranges, not hidden throw intentions or a calibrated human likelihood. A changed example policy battery requires a new search history.
+For catch/endgame work, read [the public-history guard scope](docs/CATCH_GUARD_2026-10-30.md). Optional `shield_tree_catch_guard` / `shield_tree_catch_guard_overfarm` can be compared alongside prior policies; current agent examples retain the baselines and include the guard. Keep the whole declared battery and selected policy frozen downstream. The guard uses public observation history and inferred ranges, not hidden throw intentions or a calibrated human likelihood. A changed example policy battery requires a new search history.
 
-Optional `public_endgame_protect` / `public_endgame_preserve` retain source-wide charge-feasibility comparisons. The completed bounded survival path adds `survival_protect` / `survival_preserve`; read [its scope and acceptance](docs/SURVIVAL_CHOICES_2026-11-01.md) and reproduce `examples/survival-review.json`. Source-wide IV/level/damage bounds, energy, shields, stages, Disguise and possible losing CMP govern whole-bank waits and fast finishes. No hidden opposing build or intent enters the chooser. Forecasts assume the visible opponent stays; missing facts or state/horizon limits remain unknown. Use `examples/agent-survival-open.json` for a single-pass open search adding both alongside every earlier policy and opponent; quick/standard/broad budgets fit without dropping cells. Established three-round agent examples retain their original batteries. Changed batteries need a new search history. Preserve frozen commitments and negative controls; no human probabilities or full-team optimality claim.
+Optional `shield_tree_endgame` / `shield_tree_endgame_overfarm` retain source-wide charge-feasibility comparisons. The completed bounded survival path adds `shield_tree_survival` / `shield_tree_survival_overfarm`; read [its scope and acceptance](docs/SURVIVAL_CHOICES_2026-11-01.md) and reproduce `examples/survival-review.json`. Source-wide IV/level/damage bounds, energy, shields, stages, Disguise and possible losing CMP govern whole-bank waits and fast finishes. No hidden opposing build or intent enters the chooser. Forecasts assume the visible opponent stays; missing facts or state/horizon limits remain unknown. Use `examples/agent-survival-open.json` for a single-pass open search adding both alongside every earlier policy and opponent; quick/standard/broad budgets fit without dropping cells. Established three-round agent examples retain their original batteries. Changed batteries need a new search history. Preserve frozen commitments and negative controls; no human probabilities or full-team optimality claim.
 
 The full all-cup R6 pool acceptance test is opt-in (no battles):
 `COUNTERCURRENT_SLOW_TESTS=1 python -m unittest tests.test_review_r6_all_cup_pools`.

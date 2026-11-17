@@ -394,13 +394,13 @@
         }
       ],
       "own_policies": [
-        "protect_cheap",
-        "revealed_matchup_protect",
-        "bank_for_coverage_protect"
+        "shield_tree_cheap",
+        "shield_tree_matchup",
+        "shield_tree_bank"
       ],
       "opponent_policies": [
-        "protect_cheap",
-        "preserve_expensive"
+        "shield_tree_cheap",
+        "shield_tree_expensive"
       ],
       "seeds": [
         0,

@@ -28,8 +28,8 @@ def row(name, back=("b", "c"), weight=.2, resolved=True):
 
 class BatteryTests(unittest.TestCase):
     def setUp(self):
-        self.ps = (Policy("preserve", "cheap", "throw_ready", "stay", False, "a"),
-                   Policy("protect", "expensive", "overfarm_one", "catch", True, "b"))
+        self.ps = (Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a"),
+                   Policy("outcome_tree", "expensive", "overfarm_one", "catch", True, "b"))
 
     def test_backline_orders_and_weights_preserved(self):
         cases, audit = build_team_battery(FakeModel((row("one"),)), gamemaster={}, policy_set=self.ps)

@@ -24,7 +24,7 @@ def evidence():
 def team_request():
     r = json.loads((ROOT / 'examples/review.json').read_text())
     r.update(format_id='great-hypothesis', max_candidates=1, alternatives=[],
-             own_policies=['protect_cheap'], opponent_policies=['protect_cheap'], seeds=[0])
+             own_policies=['shield_tree_cheap'], opponent_policies=['shield_tree_cheap'], seeds=[0])
     return r
 
 

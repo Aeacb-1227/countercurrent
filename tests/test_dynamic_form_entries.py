@@ -47,8 +47,8 @@ class DynamicFormEntryTests(unittest.TestCase):
         self.assertEqual(a.current.aegislash_stats.blade_attack, blade.attack)
         self.assertEqual(_fast(a).energy_gain, 6)
         a = a.replace_current(replace(a.current.combatant, energy=100))
-        a2, b2, _ = _charge(a, b, a.current.charged[0], POLICIES['protect_cheap'],
-                             POLICIES['preserve_expensive'], None)
+        a2, b2, _ = _charge(a, b, a.current.charged[0], POLICIES['shield_tree_cheap'],
+                             POLICIES['shield_tree_expensive'], None, forced_shield=False)
         self.assertEqual(a2.current.special_state.form, 'blade')
         self.assertEqual(a2.current.combatant.attack, blade.attack)
         self.assertEqual(a2.current.combatant.defense, blade.defense)
@@ -61,11 +61,11 @@ class DynamicFormEntryTests(unittest.TestCase):
     def test_aegislash_actual_shield_and_switch_restore_shield_stats_but_keep_energy(self):
         a, b = self.side(AEGIS), self.side(MINIOR)
         a = a.replace_current(replace(a.current.combatant, energy=100))
-        a, b, _ = _charge(a, b, a.current.charged[0], POLICIES['protect_cheap'],
-                          POLICIES['preserve_expensive'], None)
+        a, b, _ = _charge(a, b, a.current.charged[0], POLICIES['shield_tree_cheap'],
+                          POLICIES['shield_tree_expensive'], None, forced_shield=False)
         b = b.replace_current(replace(b.current.combatant, energy=100))
-        b, protected, event = _charge(b, a, b.current.charged[0], POLICIES['protect_cheap'],
-                                      POLICIES['protect_cheap'], None)
+        b, protected, event = _charge(b, a, b.current.charged[0], POLICIES['shield_tree_cheap'],
+                                      POLICIES['shield_tree_cheap'], None, forced_shield=True)
         self.assertIn('shield=1', event)
         self.assertEqual(protected.current.special_state.form, 'shield')
         self.assertEqual(protected.current.combatant.attack, a.current.aegislash_stats.shield_attack)
@@ -105,8 +105,8 @@ class DynamicFormEntryTests(unittest.TestCase):
         self.assertGreater(after_fast.current.combatant.hp, 0)
         self.assertEqual(after_fast.current.special_state.form, 'core')
         a = a.replace_current(replace(a.current.combatant, energy=100))
-        _, after_charge, _ = _charge(a, b, a.current.charged[0], POLICIES['protect_cheap'],
-                                     POLICIES['protect_cheap'], None)
+        _, after_charge, _ = _charge(a, b, a.current.charged[0], POLICIES['shield_tree_cheap'],
+                                     POLICIES['shield_tree_cheap'], None, forced_shield=True)
         self.assertEqual(after_charge.current.combatant.hp, 59)
         self.assertEqual(after_charge.current.special_state.form, 'core')
 
@@ -121,8 +121,8 @@ class DynamicFormEntryTests(unittest.TestCase):
         raw = dict(mode='review', format_id='great-hypothesis', team=[AEGIS, MINIOR, CLOD],
                    alternatives=[], max_candidates=1,
                    scenarios=[dict(id='hypothetical-specials', basis='hypothesis', team=[MEL, MINIOR, CLOD])],
-                   own_policies=['protect_cheap', 'typed_pressure_protect', 'survival_protect'],
-                   opponent_policies=['protect_cheap'], seeds=[0], max_battles=30)
+                   own_policies=['shield_tree_cheap', 'shield_tree_pressure', 'shield_tree_survival'],
+                   opponent_policies=['shield_tree_cheap'], seeds=[0], max_battles=30)
         report = experiment_request(self.catalog, raw)
         self.assertEqual(report['results'][0]['resolved_cells'], report['results'][0]['total_cells'])
         self.assertFalse(report['eligible_for_strategic_ranking'])
@@ -132,7 +132,7 @@ class DynamicFormEntryTests(unittest.TestCase):
         raw = dict(mode='review', format_id='great-hypothesis', team=[AEGIS, MINIOR, CLOD],
                    alternatives=[], max_candidates=1, charge_strategy_mode='all_subsets',
                    scenarios=[dict(id='synthetic-dynamic-masks', basis='hypothesis', team=[MEL, MINIOR, CLOD])],
-                   own_policies=['typed_pressure_protect'], opponent_policies=['protect_cheap'],
+                   own_policies=['shield_tree_pressure'], opponent_policies=['shield_tree_cheap'],
                    seeds=[0], max_battles=100)
         parent = experiment_request(self.catalog, raw)
         self.assertEqual(len(parent['results'][0]['strategy_results']), 27)

@@ -13,6 +13,7 @@ from public_energy import PublicMoveOptions
 from public_endgame import analyze_public_endgame
 from public_survival import analyze_survival, incoming_forecast, outgoing_bounds, MAX_HORIZON
 from scenario_policy_battery import Policy
+from test_shield_tree import scripted_battle
 from special_mechanics_state import MimikyuState, MorpekoState
 
 FAST = Move('OWN_FAST', 'normal', 1, energy_gain=10, turns=1)
@@ -20,7 +21,7 @@ ENEMY_FAST = Move('ENEMY_FAST', 'normal', 1, energy_gain=1, turns=2)
 CHEAP = Move('CHEAP', 'normal', 1, energy_cost=30)
 NUKE = Move('NUKE', 'normal', 200, energy_cost=60)
 ENEMY_CHARGE = Move('ENEMY_CHARGE', 'normal', 1, energy_cost=100)
-BASE = Policy('preserve', 'cheap', 'throw_ready', 'stay', False, 'a')
+BASE = Policy('outcome_tree', 'cheap', 'throw_ready', 'stay', False, 'a')
 BANK = replace(BASE, charge='bank_for_coverage')
 SURVIVAL = replace(BASE, charge='survival')
 
@@ -241,9 +242,9 @@ class SurvivalBattleTests(unittest.TestCase):
                         b = SideState(tuple(Member(Combatant('b'+str(i), ('normal',), 100, 100,
                             5000, 5000, energy=energy), fast, (charge,)) for i in range(3)),
                             pending_fast=pending)
-                        policy = replace(BASE, shield='protect' if protect else 'preserve')
+                        policy = BASE
                         bound = incoming_forecast(view, 4, protect=protect, returning_charge=False)
-                        actual = run_battle(a, b, policy, BASE, max_turns=4, chance_seed=3)
+                        actual = scripted_battle(a, b, policy, BASE, max_turns=4, chance_seed=3, shield_a=protect)
                         with self.subTest(duration=duration, energy=energy, pending=pending, protect=protect):
                             self.assertGreaterEqual(bound.hp_loss_upper, 5000 - actual.a.members[0].combatant.hp)
 

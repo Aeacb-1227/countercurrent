@@ -10,8 +10,8 @@ from special_mechanics_state import AegislashFormStats, AegislashState, Cramoran
 FAST = Move("F", "normal", 5, energy_gain=10, turns=2)
 CHEAP = Move("C", "normal", 30, energy_cost=30)
 NUKE = Move("N", "normal", 100, energy_cost=60)
-STAY = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
-PROTECT = replace(STAY, shield="protect")
+STAY = Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a")
+PROTECT = replace(STAY, shield="outcome_tree")
 
 
 def side(prefix, *, hp=50, attack=100, energy=0, shields=2, charged=(CHEAP, NUKE)):
@@ -139,9 +139,11 @@ class TeamBattleTests(unittest.TestCase):
     def test_oracle_policies_require_explicit_opt_in_and_are_labeled(self):
         # A shield chooser cannot know which incoming charged attack will be
         # fired. Nor can a catcher see the opposing player's future intent.
-        lethal = replace(STAY, shield="lethal")
+        with self.assertRaisesRegex(ValueError, 'shield'):
+            replace(STAY, shield="lethal")
+        lethal = STAY
         catch = replace(STAY, switch="catch")
-        for a_policy,b_policy in ((lethal,STAY),(STAY,catch),(lethal,catch)):
+        for a_policy,b_policy in ((STAY,catch),(catch,STAY),(catch,catch)):
             with self.subTest(a=a_policy,b=b_policy):
                 with self.assertRaisesRegex(ValueError,"Oracle policy"):
                     run_battle(side("a"),side("b"),a_policy,b_policy,max_turns=0)
@@ -149,8 +151,7 @@ class TeamBattleTests(unittest.TestCase):
                             lethal, catch, max_turns=0,
                             allow_oracle_policies=True)
         self.assertEqual(record.oracle_assumptions,
-                         ("a:shield_knows_unrevealed_incoming_move",
-                          "b:catch_knows_opponent_throw_intent"))
+                         ("b:catch_knows_opponent_throw_intent",))
         ordinary = run_battle(side("a"),side("b"),STAY,PROTECT,max_turns=0)
         self.assertEqual(ordinary.oracle_assumptions, ())
         with self.assertRaisesRegex(ValueError,"explicit boolean"):
@@ -285,7 +286,7 @@ class TeamBattleTests(unittest.TestCase):
         s = side("m", hp=80, shields=0)
         s = s.replace_member(replace(s.current, special_state=MimikyuState()))
         attacker = side("a", hp=80, energy=60)
-        attacker, s, event = _charge(attacker, s, NUKE, STAY, STAY, None)
+        attacker, s, event = _charge(attacker, s, NUKE, STAY, STAY, None, forced_shield=False)
         self.assertEqual(s.current.combatant.hp, 79)
         self.assertTrue(s.current.special_state.busted)
         self.assertEqual(s.current.combatant.defense_stage, -1)
@@ -300,11 +301,11 @@ class TeamBattleTests(unittest.TestCase):
         s = side("p", hp=150, energy=100, charged=(electric,))
         s = s.replace_member(replace(s.current, special_state=MorpekoState(), aura_wheel_dark=dark))
         defender = side("d", hp=150)
-        s, defender, first = _charge(s, defender, electric, STAY, STAY, None)
+        s, defender, first = _charge(s, defender, electric, STAY, STAY, None, forced_shield=False)
         self.assertEqual(s.current.special_state.form, "hangry")
         switched = s.swap(1)
         self.assertEqual(switched.members[0].special_state.form, "full_belly")
-        s, defender, second = _charge(s, defender, electric, STAY, STAY, None)
+        s, defender, second = _charge(s, defender, electric, STAY, STAY, None, forced_shield=False)
         self.assertIn("AURA_WHEEL_ELECTRIC", first)
         self.assertIn("AURA_WHEEL_DARK", second)
         self.assertEqual(s.current.special_state.form, "full_belly")
@@ -317,10 +318,10 @@ class TeamBattleTests(unittest.TestCase):
         cr = side("cr", hp=100, energy=40, charged=(surf,))
         cr = cr.replace_member(replace(cr.current, special_state=CramorantState()))
         opp = side("o", hp=100, energy=60)
-        cr, opp, _ = _charge(cr, opp, surf, STAY, STAY, None)
+        cr, opp, _ = _charge(cr, opp, surf, STAY, STAY, None, forced_shield=False)
         self.assertIn(cr.current.special_state.form, ("gulping", "gorging"))
         hp = opp.current.combatant.hp
-        opp, cr, event = _charge(opp, cr, NUKE, STAY, STAY, None)
+        opp, cr, event = _charge(opp, cr, NUKE, STAY, STAY, None, forced_shield=False)
         self.assertEqual(cr.current.special_state.form, "base")
         self.assertLess(opp.current.combatant.hp, hp)
         self.assertIn("missile=", event)
@@ -335,7 +336,7 @@ class TeamBattleTests(unittest.TestCase):
                              special_state=AegislashState(), blade_fast=blade_fast,
                              aegislash_stats=stats))
         opp = side("o", hp=100)
-        aegis, opp, _ = _charge(aegis, opp, NUKE, STAY, STAY, None)
+        aegis, opp, _ = _charge(aegis, opp, NUKE, STAY, STAY, None, forced_shield=False)
         self.assertEqual(aegis.current.special_state.form, "blade")
         self.assertEqual(aegis.current.combatant.attack, 190)
         self.assertEqual(_fast(aegis).move_id, "PSYCHO_CUT")

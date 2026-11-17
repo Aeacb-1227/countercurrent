@@ -433,3 +433,14 @@ never fabricate source-sampled compositions. Explicit caller-provided
 hypothesis scenarios remain available and labelled. Own-team generation is
 independent of opponent recommendations and continues to enumerate source
 moves and complete-team candidates.
+
+## Phase F tree-only native policies
+
+Phase D's promise of selectable legacy shield policies is superseded:
+`outcome_tree` is now the only native shield mode. Charge, farm and switch
+variety is retained under clear names, with the exact migration and test
+rationale in [the policy migration](SHIELD_TREE_POLICY_MIGRATION_2026-11-17.md).
+Public counterplay and its dependencies remain the bounded tree fallback.
+The older 1v1 LAIC/exhaustive duel remains explicitly legacy and unchanged,
+required by the owner's hard prohibition on changing its R6 behavior. Its
+scores must not be described as new 3v3 tree results.

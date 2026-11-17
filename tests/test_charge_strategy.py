@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def request():
     r = json.loads((ROOT / 'examples/charge-strategy-hypothesis.json').read_text())
-    r.update(own_policies=['protect_cheap', 'bank_then_throw'], opponent_policies=['protect_cheap'], seeds=[0])
+    r.update(own_policies=['shield_tree_cheap', 'shield_tree_overfarm'], opponent_policies=['shield_tree_cheap'], seeds=[0])
     return r
 
 
@@ -46,7 +46,7 @@ class ChargeStrategyTests(unittest.TestCase):
 
     def test_source_backed_fixed_policy_regression_is_preserved_and_ignore_move_remains_feasible(self):
         r = self.result
-        fixed = next(row for row in r['fixed_policy_comparisons'] if row['policy'] == 'protect_cheap')
+        fixed = next(row for row in r['fixed_policy_comparisons'] if row['policy'] == 'shield_tree_cheap')
         self.assertLess(fixed['paired_delta_bounds_same_policy'][0], 0)
         rows = {row['strategy_id']: row for row in r['strategy_results']}
         old = rows[fixed['restricted_strategy_id']]

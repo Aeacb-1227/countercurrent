@@ -20,7 +20,7 @@ ROOT=Path(__file__).resolve().parents[1]
 def request():
     raw=json.loads((ROOT/'examples/charge-strategy-hypothesis.json').read_text())
     raw.pop('schema_version');raw.pop('restricted_charged_moves');raw.pop('max_cells',None)
-    raw.update(mode='review',alternatives=[],max_candidates=1,charge_strategy_mode='all_subsets',own_policies=['protect_cheap'],opponent_policies=['protect_cheap'],seeds=[0])
+    raw.update(mode='review',alternatives=[],max_candidates=1,charge_strategy_mode='all_subsets',own_policies=['shield_tree_cheap'],opponent_policies=['shield_tree_cheap'],seeds=[0])
     return raw
 
 class JointChargeSearchTests(unittest.TestCase):
@@ -35,7 +35,7 @@ class JointChargeSearchTests(unittest.TestCase):
         objective=lambda row:(row['robust_tested_policy_lower_bound'],row['battery_utility_bounds'][0])
         self.assertGreaterEqual(objective(new),objective(old))
         self.assertEqual(new['best_tested_charge_allowlists'][0],['EARTHQUAKE'])
-        self.assertLess(new['full_equipment_policy_results']['protect_cheap']['battery_utility_bounds'][0],new['battery_utility_bounds'][0])
+        self.assertLess(new['full_equipment_policy_results']['shield_tree_cheap']['battery_utility_bounds'][0],new['battery_utility_bounds'][0])
         self.assertEqual(new['team'][0]['charged_moves'],['ACID_SPRAY','EARTHQUAKE'])
         self.assertEqual((len(new['strategy_results']),len(new['cells'])),(3,6))
 
@@ -67,7 +67,7 @@ class JointChargeSearchTests(unittest.TestCase):
 
     def test_holdout_and_zero_execution_keep_selected_mask_and_policy(self):
         raw=request();parent=experiment_request(self.catalog,raw)
-        later={'format_id':raw['format_id'],'scenarios':deepcopy(raw['scenarios']),'opponent_policies':['protect_cheap'],'seeds':[0]}
+        later={'format_id':raw['format_id'],'scenarios':deepcopy(raw['scenarios']),'opponent_policies':['shield_tree_cheap'],'seeds':[0]}
         later['scenarios'][0]['id']='later';later['scenarios'][0]['team'].reverse()
         held=evaluate_frozen(self.catalog,parent,later)
         original=parent['results'][0];row=held['results_in_frozen_discovery_order_not_test_ranked'][0]

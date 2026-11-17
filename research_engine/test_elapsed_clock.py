@@ -12,12 +12,13 @@ from elapsed_clock import (ElapsedClockModel, PVP_TURN_MS,
                            advance_switch_clock)
 from ordinary_team_battle import Member, SideState, run_battle
 from scenario_policy_battery import Policy
+from test_shield_tree import scripted_battle
 
 
 FAST = Move("TEST_FAST", "normal", 5, energy_gain=10, turns=2)
 CHARGED = Move("TEST_CHARGE", "normal", 30, energy_cost=30)
 LETHAL = Move("TEST_LETHAL", "normal", 10000, energy_cost=30)
-STAY = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
+STAY = Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a")
 AFTER = replace(STAY, switch="after_charge_first")
 QUICK = replace(STAY, switch="swap_first")
 
@@ -98,7 +99,7 @@ class ElapsedClockTests(unittest.TestCase):
     def test_cmp_second_charge_cancelled_does_not_advance_time(self):
         a = team("a", energy=30, cooldown_turns=17, charged=(LETHAL,), attack=200)
         b = team("b", energy=30, cooldown_turns=17, hp=20, attack=100)
-        r = run_battle(a, b, AFTER, AFTER, max_turns=1,
+        r = scripted_battle(a, b, AFTER, AFTER, max_turns=1,
                        elapsed_clock_model=ElapsedClockModel(4000))
         self.assertEqual(r.elapsed_real_ms, 4_500)
         self.assertEqual(sum(":charge:" in x for x in r.events), 1)

@@ -20,18 +20,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def request():
     r = json.loads((ROOT / 'examples/review.json').read_text())
-    r.update(alternatives=[], max_candidates=1, own_policies=['protect_cheap'], opponent_policies=['protect_cheap'], seeds=[0])
+    r.update(alternatives=[], max_candidates=1, own_policies=['shield_tree_cheap'], opponent_policies=['shield_tree_cheap'], seeds=[0])
     return r
 
 
-def key(catalog, own, opponent, *, pa='protect_cheap', pb='protect_cheap', allowlists=None, experiment=False):
+def key(catalog, own, opponent, *, pa='shield_tree_cheap', pb='shield_tree_cheap', allowlists=None, experiment=False):
     raw = {'dependencies': dependencies(catalog), 'own': team_json(own), 'opponent': team_json(opponent),
            'pa': pa, 'pb': pb, 'seed': 0, 'tie': 'a', 'cap': 900, 'ruleset_id': 'ordinary_great_1500_v1'}
     if experiment:
         from countercurrent.experiments import parse_shield_tree, shield_errors, opponent_weights, parse_scenarios
         from countercurrent.opponent_moveset_pool import expand_scenarios
         _, pool = expand_scenarios(catalog, parse_scenarios(catalog, request()['scenarios']))
-        raw.update(shield_tree=parse_shield_tree(), shield_error_rates=shield_errors(),
+        from countercurrent.experiments import EXPERIMENT_CELL_VERSION
+        raw.update(cell_version=EXPERIMENT_CELL_VERSION, shield_tree=parse_shield_tree(), shield_error_rates=shield_errors(),
                    opponent_policy_weights=opponent_weights([pb]), opponent_moveset_pool=pool)
     if allowlists is not None:
         raw['charge_allowlists'] = allowlists
@@ -44,7 +45,7 @@ class BattleResultIntegrityTests(unittest.TestCase):
         cls.catalog = Catalog.pinned()
         cls.own = parse_team(cls.catalog, request()['team'])
         cls.opponent = parse_team(cls.catalog, request()['scenarios'][0]['team'])
-        cls.valid = battle_cell(cls.catalog, cls.own, cls.opponent, 'protect_cheap', 'protect_cheap', 0, 'a', 900, load_reference_cpm())
+        cls.valid = battle_cell(cls.catalog, cls.own, cls.opponent, 'shield_tree_cheap', 'shield_tree_cheap', 0, 'a', 900, load_reference_cpm())
 
     def test_matching_checksum_cannot_turn_invalid_utility_into_a_ranked_win(self):
         with tempfile.TemporaryDirectory() as directory, ExperimentCache(Path(directory) / 'cache.sqlite3') as cache:

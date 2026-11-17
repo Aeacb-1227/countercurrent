@@ -53,7 +53,7 @@ def audit_battle_coverage(catalog, *, ruleset_id='ordinary_great_1500_v1', exerc
             lead = a.current
             a = a.replace_member(replace(lead, combatant=replace(lead.combatant, energy=100)))
             b = make_side(catalog, tuple(partners[:3]), cpms, ruleset=rules)
-            trace = run_battle(a, b, POLICIES['protect_cheap'], POLICIES['protect_cheap'],
+            trace = run_battle(a, b, POLICIES['shield_tree_cheap'], POLICIES['shield_tree_cheap'],
                                max_turns=12, chance_seed=0)
             entered.append(dict(species_id=sid, turns=trace.turns, reason=trace.reason,
                                 events=len(trace.events), equipment=build.json()))

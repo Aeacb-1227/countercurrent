@@ -20,8 +20,8 @@ class DamageOnlyProtectionTests(unittest.TestCase):
         actor, target = side('a'), side('b')
         if disguise:
             target = target.replace_member(replace(target.current, special_state=MimikyuState()))
-        policy = Policy('protect' if shield else 'preserve', 'cheap', 'throw_ready', 'stay', False, 'a')
-        _, result, _ = _charge(actor, target, move, policy, policy, None)
+        policy = Policy('outcome_tree', 'cheap', 'throw_ready', 'stay', False, 'a')
+        _, result, _ = _charge(actor, target, move, policy, policy, None, forced_shield=shield)
         self.assertEqual(500 - result.current.combatant.hp, 1)
         self.assertEqual(result.shields, 0)
         if disguise:

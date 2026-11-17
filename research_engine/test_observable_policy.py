@@ -11,7 +11,7 @@ from special_mechanics_state import MorpekoState, AegislashState
 FAST = Move("FAST", "normal", 5, energy_gain=10, turns=2)
 FIRE = Move("FIRE", "fire", 80, energy_cost=40)
 WATER = Move("WATER", "water", 90, energy_cost=50)
-BASE = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
+BASE = Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a")
 ADAPT = replace(BASE, charge="typed_pressure", replacement="typed_pressure")
 
 

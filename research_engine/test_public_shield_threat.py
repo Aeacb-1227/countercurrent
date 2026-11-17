@@ -15,8 +15,8 @@ FAST = Move("VISIBLE_FAST", "normal", 1, energy_gain=20, turns=1)
 DEF_FAST = Move("DEF_FAST", "normal", 1, energy_gain=1, turns=5)
 CHEAP = Move("CHEAP", "normal", 1, energy_cost=35)
 NUKE = Move("NUKE", "normal", 500, energy_cost=60)
-BASE = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
-DEFEND = replace(BASE, shield="public_threat")
+BASE = Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a")
+DEFEND = replace(BASE, shield="outcome_tree")
 PUBLIC_SOURCE = PublicCombatOptions(
     "enemy", (100., 160.), (100., 100.), (100, 100),
     (FAST,), (CHEAP, NUKE),
@@ -97,7 +97,7 @@ class PublicShieldThreatTests(unittest.TestCase):
         throws = [x for x in r.events if x.startswith("a:charge:CHEAP:")]
         self.assertEqual(len(throws), 1)
         self.assertIn("shield=0", throws[0])
-        self.assertIn("reason=no_affordable_source_charge_can_ko", throws[0])
+        self.assertIn('shield_tree:', r.events[-1])
         self.assertEqual(r.b.shields, 2)
         self.assertEqual(r.oracle_assumptions, ())
         self.assertFalse(r.eligible_for_strategic_ranking)
@@ -111,7 +111,7 @@ class PublicShieldThreatTests(unittest.TestCase):
         throws = [x for x in r.events if x.startswith("a:charge:NUKE:")]
         self.assertEqual(len(throws), 1)
         self.assertIn("shield=1", throws[0])
-        self.assertIn("reason=credible_lethal_charge_possible", throws[0])
+        self.assertGreater(r.shield_tree['actual']['tree'], 0)
         self.assertEqual(r.b.shields, 1)
         self.assertEqual(r.oracle_assumptions, ())
 

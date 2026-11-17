@@ -65,7 +65,7 @@ class SpeciesCoverageTests(unittest.TestCase):
     def test_multiround_ledger_matches_teams_actually_evaluated(self):
         raw=json.loads((ROOT/'examples/core-search.json').read_text())
         raw.update(max_candidates=9,candidate_species=FORMS,sampling='balanced',
-                   own_policies=['protect_cheap'],opponent_policies=['protect_cheap'],seeds=[0])
+                   own_policies=['shield_tree_cheap'],opponent_policies=['shield_tree_cheap'],seeds=[0])
         report=optimize_request(self.catalog,{'experiment':raw,'rounds':3,'beam_width':2})
         actual={m['species_id'] for row in report['results'] for m in row['team']}
         ledger=report['coverage']['form_coverage']

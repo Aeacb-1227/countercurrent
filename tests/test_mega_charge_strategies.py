@@ -26,7 +26,7 @@ def request():
     return {'format_id': 'Mega Halloween Cup', 'ruleset_id': 'mega_halloween_1500_v1',
             'mode': 'review', 'team': team, 'max_candidates': 1,
             'scenarios': [{'id': 'mirror', 'basis': 'hypothesis', 'team': deepcopy(team)}],
-            'own_policies': ['protect_cheap'], 'opponent_policies': ['protect_cheap'],
+            'own_policies': ['shield_tree_cheap'], 'opponent_policies': ['shield_tree_cheap'],
             'seeds': [0], 'max_battles': 1000}
 
 

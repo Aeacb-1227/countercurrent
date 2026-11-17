@@ -9,7 +9,7 @@ from scenario_policy_battery import Policy
 FAST = Move('F', 'normal', 5, energy_gain=10, turns=2)
 FIRE = Move('FIRE', 'fire', 80, energy_cost=40)
 WATER = Move('WATER', 'water', 90, energy_cost=50)
-BASE = Policy('preserve', 'cheap', 'throw_ready', 'stay', False, 'a')
+BASE = Policy('outcome_tree', 'cheap', 'throw_ready', 'stay', False, 'a')
 BANK = replace(BASE, charge='bank_for_coverage')
 
 

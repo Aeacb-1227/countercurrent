@@ -58,13 +58,13 @@
       }
     ],
     "own_policies": [
-      "protect_cheap",
-      "bank_then_throw",
-      "typed_pressure_protect"
+      "shield_tree_cheap",
+      "shield_tree_overfarm",
+      "shield_tree_pressure"
     ],
     "opponent_policies": [
-      "protect_cheap",
-      "preserve_expensive"
+      "shield_tree_cheap",
+      "shield_tree_expensive"
     ],
     "seeds": [
       0,

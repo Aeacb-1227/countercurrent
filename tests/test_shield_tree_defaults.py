@@ -28,7 +28,7 @@ class ShieldTreeDefaultTests(unittest.TestCase):
         self.assertEqual(caps['default_own_policies'],OWN)
         self.assertEqual(caps['default_opponent_policies'],STYLES)
         self.assertEqual(caps['shield_tree']['search_max_depth'],1)
-        self.assertTrue(set(OWN+STYLES+['protect_cheap','preserve_expensive']) <= set(caps['policy_ids']))
+        self.assertTrue(set(OWN+STYLES+['shield_tree_cheap','shield_tree_expensive']) <= set(caps['policy_ids']))
 
     def test_open_core_examples_use_defaults_and_enable_pool(self):
         for name in ('agent-open.json','agent-core.json'):
@@ -53,7 +53,7 @@ class ShieldTreeDefaultTests(unittest.TestCase):
 
     def test_each_configuration_axis_misses_cache(self):
         raw=request();raw.update(workers=1,max_candidates=1,max_turns=1,
-            opponent_policies=['protect_cheap','preserve_expensive'])
+            opponent_policies=['shield_tree_cheap','shield_tree_expensive'])
         catalog=Catalog.pinned()
         with tempfile.TemporaryDirectory() as d, ExperimentCache(Path(d)/'cells.sqlite') as cache:
             first=experiment_request(catalog,raw,cache=cache)
@@ -61,7 +61,7 @@ class ShieldTreeDefaultTests(unittest.TestCase):
             self.assertEqual(first['results'],second['results'])
             hits=cache.hits
             for changes in ({'shield_tree':{'max_depth':2}},
-                            {'opponent_policy_weights':{'protect_cheap':9,'preserve_expensive':1}},
+                            {'opponent_policy_weights':{'shield_tree_cheap':9,'shield_tree_expensive':1}},
                             {'opponent_moveset_pool':{'enabled':False,'niche_cutoff':.2}},
                             {'shield_error_rates':{'own':.2}}):
                 changed={**raw,**changes}

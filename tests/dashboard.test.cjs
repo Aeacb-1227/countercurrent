@@ -165,7 +165,7 @@ test('loading a reference example clears prior explicit IV inputs', () => {
 
 test('ownership projection sends only team identity after discovery, without scores or policy edits', () => {
   const h = harness(async () => {});
-  h.run('currentReport={request:{format_id:"great-hypothesis"},results:[{team_id:"a",team:[{species_id:"talonflame"}],score:999,best_tested_policy:"protect_cheap"}]};ownedRoster={flags:[{species_id:"talonflame",ownership_state:"owned_confirmed"}],specimens:[]}');
+  h.run('currentReport={request:{format_id:"great-hypothesis"},results:[{team_id:"a",team:[{species_id:"talonflame"}],score:999,best_tested_policy:"shield_tree_cheap"}]};ownedRoster={flags:[{species_id:"talonflame",ownership_state:"owned_confirmed"}],specimens:[]}');
   const payload=JSON.parse(h.run('JSON.stringify(rosterOverlayPayload())'));
   assert.deepEqual(payload.teams,[{team_id:'a',team:[{species_id:'talonflame'}]}]);
   assert.equal(payload.roster.flags[0].species_id,'talonflame');

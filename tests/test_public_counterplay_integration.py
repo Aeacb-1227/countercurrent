@@ -38,9 +38,9 @@ def request():
         "max_candidates": 1,
         "scenarios": [{"id": "public-adversarial-hypothesis",
                        "basis": "hypothesis", "team": OPPONENT}],
-        "own_policies": ["public_counterplay", "team_reserve_pressure",
-                         "public_threat_bank", "preserve_expensive"],
-        "opponent_policies": ["public_counterplay", "protect_cheap"],
+        "own_policies": ["shield_tree_counterplay", "shield_tree_matchup",
+                         "shield_tree_bank", "shield_tree_expensive"],
+        "opponent_policies": ["shield_tree_counterplay", "shield_tree_cheap"],
         "seeds": [0],
         "max_turns": 900,
     }
@@ -59,7 +59,7 @@ class CounterplayExperimentTests(unittest.TestCase):
                 self.assertEqual(first["battery_cells"], 16)
                 row = first["results"][0]
                 self.assertEqual(row["total_cells"], 16)
-                self.assertIn("public_counterplay", row["policy_results"])
+                self.assertIn("shield_tree_counterplay", row["policy_results"])
                 self.assertFalse(first["eligible_for_strategic_ranking"])
                 self.assertFalse(first["human_behavior_model_used"])
                 with patch("countercurrent.experiments.battle_cell",
@@ -70,8 +70,8 @@ class CounterplayExperimentTests(unittest.TestCase):
 
     def test_frozen_counterplay_does_not_select_a_new_policy_on_holdout(self):
         raw = request()
-        raw["own_policies"] = ["public_counterplay"]
-        raw["opponent_policies"] = ["protect_cheap"]
+        raw["own_policies"] = ["shield_tree_counterplay"]
+        raw["opponent_policies"] = ["shield_tree_cheap"]
         discovery = experiment_request(self.catalog, raw)
         holdout = deepcopy(raw["scenarios"])
         holdout[0]["id"] = "heldout_reverse_order_hypothesis"
@@ -80,13 +80,13 @@ class CounterplayExperimentTests(unittest.TestCase):
             self.catalog, discovery,
             {"format_id": raw["format_id"],
              "scenarios": holdout,
-             "opponent_policies": ["protect_cheap"],
+             "opponent_policies": ["shield_tree_cheap"],
              "seeds": [0]},
         )
         self.assertFalse(eval_result["policy_reselected_on_holdout"])
         self.assertEqual(
             eval_result["results_in_frozen_discovery_order_not_test_ranked"][0]["best_tested_policy"],
-            "public_counterplay",
+            "shield_tree_counterplay",
         )
 
 

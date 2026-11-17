@@ -59,11 +59,11 @@
     "max_candidates": 60,
     "search_seed": 0,
     "own_policies": [
-      "protect_cheap"
+      "shield_tree_cheap"
     ],
     "opponent_policies": [
-      "protect_cheap",
-      "preserve_expensive"
+      "shield_tree_cheap",
+      "shield_tree_expensive"
     ],
     "seeds": [
       0

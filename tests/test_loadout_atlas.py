@@ -139,7 +139,7 @@ class LoadoutAtlasTests(unittest.TestCase):
         request = dict(mode='search', format_id='great-hypothesis', candidate_species=ids,
             anchors=[dict(species_id='cradily', slot=0),
                      *[{**b, 'slot': i+1, 'lock_moves': True} for i,b in enumerate(partners)]],
-            max_candidates=100, own_policies=['protect_cheap'], opponent_policies=['protect_cheap'],
+            max_candidates=100, own_policies=['shield_tree_cheap'], opponent_policies=['shield_tree_cheap'],
             seeds=[0], max_battles=1000,
             scenarios=[dict(id='declared-hypothetical', basis='hypothesis', team=opponent)])
         native = run_request(self.catalog, request)
@@ -203,7 +203,7 @@ class LoadoutAtlasTests(unittest.TestCase):
         self.atlas.build(c,species_ids=ids)
         opposing=[dict(species_id=sid,fast_move=kits[sid][0],charged_moves=kits[sid][1]) for sid in ids[:3]]
         raw=dict(mode='search',format_id='great-hypothesis',candidate_species=ids,max_candidates=200,
-                 own_policies=['protect_cheap'],opponent_policies=['protect_cheap'],seeds=[0],max_battles=1000,
+                 own_policies=['shield_tree_cheap'],opponent_policies=['shield_tree_cheap'],seeds=[0],max_battles=1000,
                  scenarios=[dict(id='hypothetical-joint-benchmark',basis='hypothesis',team=opposing)])
         report=run_request(c,raw,loadout_atlas=self.atlas)
         self.assertEqual(len(report['results']),144)

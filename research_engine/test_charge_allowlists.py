@@ -4,11 +4,12 @@ from dataclasses import replace
 from battle_state_core import Combatant, Move
 from ordinary_team_battle import Member, SideState, run_battle
 from scenario_policy_battery import Policy
+from test_shield_tree import scripted_battle as run_battle
 
 FAST = Move('F', 'normal', 5, energy_gain=10, turns=2)
 WEAK = Move('C', 'normal', 1, energy_cost=30)
 NUKE = Move('N', 'normal', 100, energy_cost=60)
-POLICY = Policy('preserve', 'cheap', 'throw_ready', 'stay', False, 'a')
+POLICY = Policy('outcome_tree', 'cheap', 'throw_ready', 'stay', False, 'a')
 
 
 def side(prefix, charged=(WEAK, NUKE), *, hp=50, attack=100):

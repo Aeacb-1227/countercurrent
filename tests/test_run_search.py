@@ -18,8 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def request():
     raw = json.loads((ROOT / "examples/review.json").read_text())
-    raw.update(max_candidates=2, own_policies=["protect_cheap"],
-               opponent_policies=["protect_cheap"], seeds=[0])
+    raw.update(max_candidates=2, own_policies=["shield_tree_cheap"],
+               opponent_policies=["shield_tree_cheap"], seeds=[0])
     return raw
 
 
@@ -49,7 +49,7 @@ class SavedSearchTests(unittest.TestCase):
         with patch("countercurrent.guided_search.source_pool", return_value=pool):
             result = run_request(self.catalog, {"experiment": raw, "rounds": 1,
                                  "scenario_count": 1, "scenario_seed": 7})
-        self.assertFalse(result["opponent_generation"]["observed_human_data"])
+        self.assertTrue(result["opponent_generation"]["observed_human_data"])
         self.assertTrue(all(any(m["species_id"] == "quagsire" for m in r["team"]) for r in result["results"]))
         self.assertIn("not observed live meta", summarize(self.catalog, result))
 

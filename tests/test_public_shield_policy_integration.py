@@ -37,8 +37,8 @@ def request():
         "max_candidates": 1,
         "scenarios": [{"id": "hypothetical-test-only", "basis": "hypothesis",
                        "team": OPPONENT}],
-        "own_policies": ["public_threat_pressure", "public_threat_bank", "typed_pressure_protect"],
-        "opponent_policies": ["public_threat_pressure", "protect_cheap"],
+        "own_policies": ["shield_tree_matchup", "shield_tree_bank", "shield_tree_pressure"],
+        "opponent_policies": ["shield_tree_matchup", "shield_tree_cheap"],
         "seeds": [0],
         "max_turns": 900,
     }
@@ -69,7 +69,7 @@ class PublicShieldWorkflowTests(unittest.TestCase):
     def test_two_shield_reserve_variants_survive_complete_team_battery(self):
         raw = request()
         raw["own_policies"] = [
-            "team_reserve_pressure", "team_reserve_bank", "public_threat_bank"
+            "shield_tree_matchup", "shield_tree_bank", "shield_tree_bank_overfarm"
         ]
         with tempfile.TemporaryDirectory() as directory:
             with ExperimentCache(Path(directory) / "reserve.sqlite") as cache:
@@ -87,8 +87,8 @@ class PublicShieldWorkflowTests(unittest.TestCase):
 
     def test_frozen_public_threat_policy_is_not_reselected_on_holdout(self):
         raw = request()
-        raw["own_policies"] = ["public_threat_bank"]
-        raw["opponent_policies"] = ["protect_cheap"]
+        raw["own_policies"] = ["shield_tree_bank"]
+        raw["opponent_policies"] = ["shield_tree_cheap"]
         discovery = experiment_request(self.catalog, raw)
         later = deepcopy(raw["scenarios"])
         later[0]["id"] = "new-heldout-hypothesis"
@@ -96,11 +96,11 @@ class PublicShieldWorkflowTests(unittest.TestCase):
         held = evaluate_frozen(
             self.catalog, discovery,
             {"format_id": raw["format_id"], "scenarios": later,
-             "opponent_policies": ["protect_cheap"], "seeds": [0]}
+             "opponent_policies": ["shield_tree_cheap"], "seeds": [0]}
         )
         self.assertFalse(held["policy_reselected_on_holdout"])
         self.assertEqual(held["results_in_frozen_discovery_order_not_test_ranked"][0]["best_tested_policy"],
-                         "public_threat_bank")
+                         "shield_tree_bank")
 
 
 if __name__ == "__main__":

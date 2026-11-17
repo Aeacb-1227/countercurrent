@@ -11,7 +11,7 @@ from pathlib import Path
 from .catalog import Catalog, load_reference_cpm
 from .experiment_cache import (ExperimentCache, cached_battle_result, dependencies, digest, engine_fingerprint,
                                validate_battle_result)
-from .experiments import (DEFAULT_OPPONENT_POLICIES, opponent_weights, _LOADED_ENGINE_SHA256, _bounds, battle_cell, check_cancelled, count, obj,
+from .experiments import (EXPERIMENT_CELL_VERSION, DEFAULT_OPPONENT_POLICIES, opponent_weights, _LOADED_ENGINE_SHA256, _bounds, battle_cell, check_cancelled, count, obj,
                           parse_scenarios, parse_team, policy_names, text_id)
 from .validation import freeze_discovery
 from .rulesets import ruleset_preflight
@@ -96,7 +96,7 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
         for (sid, opponent, weight, basis), opponent_policy, game_seed, tie in product(
                 scenarios, opponent_policies, game_seeds, ('a', 'b')):
             check_cancelled(cancelled)
-            base_key = {'dependencies': deps, 'own': frozen_row['team'],
+            base_key = {'cell_version': EXPERIMENT_CELL_VERSION, 'dependencies': deps, 'own': frozen_row['team'],
                         'opponent': [b.json() for b in opponent], 'pa': policy, 'pb': opponent_policy,
                         'seed': game_seed, 'tie': tie, 'cap': cap, 'ruleset_id': ruleset['ruleset_id'],
                         'shield_tree': tree_config, 'shield_error_rates': errors,

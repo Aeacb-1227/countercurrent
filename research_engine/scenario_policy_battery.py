@@ -33,7 +33,7 @@ class Policy:
 
     def __post_init__(self):
         allowed = {
-            "shield": {"preserve", "lethal", "protect", "disguise_first", "public_threat", "team_reserve", "counterplay", "outcome_tree"},
+            "shield": {"outcome_tree"},
             "charge": {"nuke_bank", "strong_pressure", "cheap", "expensive", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"},
             "farm": {"throw_ready", "overfarm_one"},
             "switch": {"stay", "swap_first", "catch", "sacrifice",
@@ -86,7 +86,7 @@ def policies(*, undercharge: bool = True) -> tuple[Policy, ...]:
         raise ValueError("undercharge branch selection must be a boolean")
     result = []
     for shield, charge, farm, switch, low, tie in product(
-        ("preserve", "lethal", "protect"), ("cheap", "expensive"),
+        ("outcome_tree",), ("cheap", "expensive"),
         ("throw_ready", "overfarm_one"),
         ("stay", "swap_first", "catch", "sacrifice",
          "after_charge_first"),

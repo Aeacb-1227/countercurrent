@@ -47,37 +47,32 @@ DEFAULT_OPPONENT_POLICIES = ['experienced', 'bait_heavy', 'nuke_heavy']
 DEFAULT_STYLE_WEIGHTS = {'experienced': .70, 'bait_heavy': .15, 'nuke_heavy': .15}
 DEFAULT_SHIELD_ERRORS = {'own': .05, 'experienced': .05, 'bait_heavy': .15, 'nuke_heavy': .10}
 
+EXPERIMENT_CELL_VERSION = 2
+
 POLICIES = {
     "experienced": Policy("outcome_tree", "strong_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "bait_heavy": Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a"),
-    "nuke_heavy": Policy("outcome_tree", "nuke_bank", "throw_ready", "stay", False, "a"),
+    "bait_heavy": Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a", "first"),
+    "nuke_heavy": Policy("outcome_tree", "nuke_bank", "throw_ready", "stay", False, "a", "first"),
+    "shield_tree_cheap": Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a", "first"),
+    "shield_tree_expensive": Policy("outcome_tree", "expensive", "throw_ready", "stay", False, "a", "first"),
+    "shield_tree_overfarm": Policy("outcome_tree", "expensive", "overfarm_one", "stay", False, "a", "first"),
     "shield_tree_bank": Policy("outcome_tree", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "shield_tree_cheap": Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a"),
-    "public_counterplay": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, "a", "revealed_matchup"),
-    "team_reserve_pressure": Policy("team_reserve", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "team_reserve_bank": Policy("team_reserve", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "public_threat_pressure": Policy("public_threat", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "public_threat_bank": Policy("public_threat", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "survival_protect": Policy("protect", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "survival_preserve": Policy("preserve", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "protect_cheap": Policy("protect", "cheap", "throw_ready", "stay", False, "a"),
-    "preserve_expensive": Policy("preserve", "expensive", "throw_ready", "stay", False, "a"),
-    "bank_then_throw": Policy("protect", "expensive", "overfarm_one", "stay", False, "a"),
-    "pivot_first": Policy("protect", "cheap", "throw_ready", "swap_first", False, "a"),
-    "post_charge_pivot": Policy("protect", "cheap", "throw_ready", "after_charge_first", False, "a"),
-    "sacrifice": Policy("preserve", "cheap", "throw_ready", "sacrifice", False, "a"),
-    "revealed_matchup_protect": Policy("protect", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "revealed_matchup_preserve": Policy("preserve", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "disguise_first_protect": Policy("disguise_first", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "disguise_fast_pressure": Policy("disguise_first", "disguise_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "typed_pressure_protect": Policy("protect", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "typed_pressure_preserve": Policy("preserve", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "bank_for_coverage_protect": Policy("protect", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "bank_for_coverage_preserve": Policy("preserve", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "catch_guard_protect": Policy("protect", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "catch_guard_preserve": Policy("preserve", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "public_endgame_protect": Policy("protect", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "public_endgame_preserve": Policy("preserve", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "shield_tree_bank_overfarm": Policy("outcome_tree", "bank_for_coverage", "overfarm_one", "stay", False, "a", "typed_pressure"),
+    "shield_tree_pressure": Policy("outcome_tree", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "shield_tree_pressure_overfarm": Policy("outcome_tree", "typed_pressure", "overfarm_one", "stay", False, "a", "typed_pressure"),
+    "shield_tree_matchup": Policy("outcome_tree", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
+    "shield_tree_matchup_overfarm": Policy("outcome_tree", "typed_pressure", "overfarm_one", "revealed_matchup", False, "a", "revealed_matchup"),
+    "shield_tree_disguise_pressure": Policy("outcome_tree", "disguise_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
+    "shield_tree_counterplay": Policy("outcome_tree", "counterplay", "throw_ready", "counterplay", False, "a", "revealed_matchup"),
+    "shield_tree_pivot": Policy("outcome_tree", "cheap", "throw_ready", "swap_first", False, "a", "first"),
+    "shield_tree_post_charge_pivot": Policy("outcome_tree", "cheap", "throw_ready", "after_charge_first", False, "a", "first"),
+    "shield_tree_sacrifice": Policy("outcome_tree", "cheap", "throw_ready", "sacrifice", False, "a", "first"),
+    "shield_tree_survival": Policy("outcome_tree", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "shield_tree_survival_overfarm": Policy("outcome_tree", "survival", "overfarm_one", "stay", False, "a", "typed_pressure"),
+    "shield_tree_catch_guard": Policy("outcome_tree", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "shield_tree_catch_guard_overfarm": Policy("outcome_tree", "catch_guard", "overfarm_one", "stay", False, "a", "typed_pressure"),
+    "shield_tree_endgame": Policy("outcome_tree", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "shield_tree_endgame_overfarm": Policy("outcome_tree", "public_endgame", "overfarm_one", "stay", False, "a", "typed_pressure"),
 }
 _LOADED_ENGINE_SHA256 = engine_fingerprint()
 
@@ -757,7 +752,7 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 if options is not None:
                     knowledge[species_id] = options
         combat_knowledge = None
-        if any(POLICIES[p].charge == 'survival' or POLICIES[p].shield in {'public_threat', 'team_reserve', 'counterplay', 'outcome_tree'} for p in (pa, pb)):
+        if any(POLICIES[p].charge == 'survival' or POLICIES[p].shield == 'outcome_tree' for p in (pa, pb)):
             effective_rules = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
             combat_knowledge = {}
             for species_id in {build.species_id for build in (*own, *opponent)}:
@@ -936,7 +931,7 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                 scenarios, own_policies, opponent_policies, seeds, ("a", "b"), masks):
             check_cancelled(cancelled)
             described = describe_commitment(mask, full_mask)
-            key_data = {"dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
+            key_data = {"cell_version": EXPERIMENT_CELL_VERSION, "dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
                         "pa": pa, "pb": pb, "seed": seed, "tie": tie, "cap": cap,
                         "shield_tree": shield_tree, "opponent_policy_weights": weights, "shield_error_rates": errors, "opponent_moveset_pool": moveset_pool,
                         'ruleset_id': ruleset['ruleset_id'],

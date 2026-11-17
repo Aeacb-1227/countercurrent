@@ -22,7 +22,7 @@ class EngineAdapterTests(unittest.TestCase):
     def test_three_entry_points_agree_on_all_existing_search_kinds(self):
         catalog=Catalog.pinned()
         raw=json.loads((ROOT/'examples/review.json').read_text())
-        raw.update(max_candidates=2,own_policies=['protect_cheap'],opponent_policies=['protect_cheap'],seeds=[0])
+        raw.update(max_candidates=2,own_policies=['shield_tree_cheap'],opponent_policies=['shield_tree_cheap'],seeds=[0])
         guided={k:v for k,v in raw.items() if k not in {'team','scenarios'}}
         guided.update(mode='search',candidate_species=['quagsire','melmetal','altaria'])
         cases=[('experiment',raw),('optimize',{'experiment':raw,'rounds':2,'beam_width':1,'proposal_strategy':'mixed'}),

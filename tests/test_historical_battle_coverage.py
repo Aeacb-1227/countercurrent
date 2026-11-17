@@ -115,7 +115,7 @@ class HistoricalBattleCoverageTests(unittest.TestCase):
             a=make_side(c,(lead,*partners),self.cpms)
             a=a.replace_current(replace(a.current.combatant,energy=100))
             b=make_side(c,(Build('cradily','BULLET_SEED',('GRASS_KNOT',)),*partners),self.cpms)
-            trace=run_battle(a,b,POLICIES['protect_cheap'],POLICIES['protect_cheap'],max_turns=30,chance_seed=0)
+            trace=run_battle(a,b,POLICIES['shield_tree_cheap'],POLICIES['shield_tree_cheap'],max_turns=30,chance_seed=0)
             self.assertTrue(any(lead.charged_moves[0] in e for e in trace.events),trace.events)
             self.assertGreater(trace.turns,0)
         with tempfile.TemporaryDirectory() as tmp:

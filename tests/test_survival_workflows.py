@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def request():
     raw = json.loads((ROOT / 'examples/survival-review.json').read_text())
-    raw.update(own_policies=['survival_preserve'], opponent_policies=['protect_cheap'], seeds=[0])
+    raw.update(own_policies=['shield_tree_survival_overfarm'], opponent_policies=['shield_tree_cheap'], seeds=[0])
     return raw
 
 
@@ -33,7 +33,7 @@ class SurvivalWorkflowTests(unittest.TestCase):
 
     def test_same_complete_results_through_python_saved_cli_and_cache(self):
         raw = request()
-        raw['own_policies'] += ['bank_for_coverage_protect', 'public_endgame_protect']
+        raw['own_policies'] += ['shield_tree_bank', 'shield_tree_endgame']
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             with ExperimentCache(root / 'cache.sqlite3') as cache:
@@ -63,7 +63,7 @@ class SurvivalWorkflowTests(unittest.TestCase):
         self.assertEqual(a['opponent_policies'], b['opponent_policies'])
         self.assertEqual(a['seeds'], b['seeds'])
         self.assertTrue(set(b['own_policies']) <= set(a['own_policies']))
-        self.assertTrue({'survival_protect', 'survival_preserve'} <= set(a['own_policies']))
+        self.assertTrue({'shield_tree_survival', 'shield_tree_survival_overfarm'} <= set(a['own_policies']))
         for profile, expected in (('quick', 3456), ('standard', 18432), ('broad', 57600)):
             effective = budget_request(preset, profile)
             e = effective['request']['experiment']
@@ -82,7 +82,7 @@ class SurvivalWorkflowTests(unittest.TestCase):
                 execution = evaluate_execution(self.catalog, parent,
                     {'profiles': [{'id': 'zero'}], 'execution_seeds': [0]})
                 row = execution['teams_in_frozen_discovery_order'][0]
-                self.assertEqual(row['frozen_policy'], 'survival_preserve')
+                self.assertEqual(row['frozen_policy'], 'shield_tree_survival_overfarm')
                 self.assertEqual([c['result'] for c in row['ideal_cells']],
                                   [c['result'] for c in row['profiles'][0]['cells']])
                 if 'best_tested_charge_phases' in selected:
@@ -90,7 +90,7 @@ class SurvivalWorkflowTests(unittest.TestCase):
                 else:
                     self.assertEqual(row['frozen_charge_allowlists'], selected['best_tested_charge_allowlists'])
                 later = json.loads((ROOT / 'examples/holdout.json').read_text())
-                later.update(format_id=raw['format_id'], opponent_policies=['survival_protect'], seeds=[1])
+                later.update(format_id=raw['format_id'], opponent_policies=['shield_tree_survival'], seeds=[1])
                 holdout = evaluate_frozen(self.catalog, parent, later)
                 actual = holdout['results_in_frozen_discovery_order_not_test_ranked'][0]
                 self.assertEqual(actual['best_tested_policy'], selected['best_tested_policy'])
@@ -134,7 +134,7 @@ class SurvivalWorkflowTests(unittest.TestCase):
                     team.append(build)
                 raw = dict(mode='review', format_id=label, ruleset_id=rules, eligibility_mode='source_all',
                     team=team, alternatives=[], max_candidates=1, max_turns=4,
-                    own_policies=['survival_preserve'], opponent_policies=['protect_cheap'], seeds=[0],
+                    own_policies=['shield_tree_survival_overfarm'], opponent_policies=['shield_tree_cheap'], seeds=[0],
                     scenarios=[dict(id='fictional-scope', basis='hypothesis', team=deepcopy(team))])
                 result = run_request(self.catalog, raw)
                 cells = result['results'][0]['cells']

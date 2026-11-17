@@ -14,7 +14,7 @@ except ImportError:
 
 FAST = Move('FAST', 'normal', 0, energy_gain=10, turns=2)
 CHARGE = Move('CHARGE', 'normal', 90, energy_cost=35)
-STAY = Policy('preserve', 'cheap', 'throw_ready', 'stay', False, 'a')
+STAY = Policy('outcome_tree', 'cheap', 'throw_ready', 'stay', False, 'a')
 
 
 def side(prefix, attack=100, energy=35, hp=50):
@@ -40,8 +40,12 @@ class ExecutionInputTests(unittest.TestCase):
         self.assertFalse(any(e.startswith('a:charge:') for e in missed.events))
 
     def test_shield_miss_changes_only_intended_own_shield_input(self):
-        policy = replace(STAY, shield='protect')
-        a, b = side('a', energy=0, hp=500), side('b', hp=500)
+        policy = replace(STAY, shield='outcome_tree')
+        a, b = side('a', energy=0, hp=50), side('b', hp=500)
+        # Last-member lethal guarantees an intended tree shield; the input
+        # controller alone determines whether that known button is missed.
+        a = replace(a, members=(a.current, *(replace(m, combatant=replace(m.combatant, hp=0))
+                                           for m in a.members[1:])))
         ideal = run_battle(a, b, policy, STAY, max_turns=1)
         missed = run_battle(a, b, policy, STAY, max_turns=1,
                             execution_a=ExecutionProfile(miss_shield_probability=1))

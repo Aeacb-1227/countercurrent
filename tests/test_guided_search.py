@@ -16,7 +16,7 @@ class GuidedSearchTests(unittest.TestCase):
     def payload(self, sid='talonflame'):
         return {'experiment': {'mode':'search', 'format_id':'great-hypothesis',
             'anchors':[{'species_id':sid}], 'max_candidates':2,
-            'own_policies':['typed_pressure_protect'], 'opponent_policies':['protect_cheap'],
+            'own_policies':['shield_tree_pressure'], 'opponent_policies':['shield_tree_cheap'],
             'seeds':[0], 'max_turns':1}, 'scenario_count':2, 'scenario_seed':1701, 'rounds':2}
 
     def run_guided(self, payload):
@@ -68,7 +68,7 @@ class GuidedSearchTests(unittest.TestCase):
     def test_generated_holdout_preserves_policy_order_and_rejects_discovery_reuse(self):
         discovery = self.run_guided(self.payload())
         request = {'format_id':'great-hypothesis', 'scenario_count':2, 'scenario_seed':1702,
-                   'seeds':[7], 'opponent_policies':['protect_cheap']}
+                   'seeds':[7], 'opponent_policies':['shield_tree_cheap']}
         with patch('countercurrent.guided_search.source_pool', return_value=self.pool):
             report = guided_evaluation(self.catalog, discovery, request)
             rows = report['results_in_frozen_discovery_order_not_test_ranked']

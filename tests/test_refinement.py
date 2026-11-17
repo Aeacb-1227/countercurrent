@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def payload():
     request = json.loads((ROOT / "examples/search-quality-core.json").read_text())
     request["request"]["experiment"].update(max_candidates=12, max_battles=5000,
-        own_policies=["protect_cheap"], opponent_policies=["protect_cheap"], seeds=[0])
+        own_policies=["shield_tree_cheap"], opponent_policies=["shield_tree_cheap"], seeds=[0])
     return request
 
 

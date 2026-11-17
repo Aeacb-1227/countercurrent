@@ -11,14 +11,14 @@
       "max_candidates": 64,
       "search_seed": 0,
       "own_policies": [
-        "protect_cheap",
-        "bank_then_throw",
-        "bank_for_coverage_protect",
-        "catch_guard_protect"
+        "shield_tree_cheap",
+        "shield_tree_overfarm",
+        "shield_tree_bank",
+        "shield_tree_catch_guard"
       ],
       "opponent_policies": [
-        "protect_cheap",
-        "preserve_expensive"
+        "shield_tree_cheap",
+        "shield_tree_expensive"
       ],
       "seeds": [
         0,

@@ -30,7 +30,7 @@ if __package__:
 else:
     from scenario_policy_battery import Policy
 
-_BASE = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
+_BASE = Policy("outcome_tree", "cheap", "throw_ready", "stay", False, "a")
 MODES = frozenset({"fast", "charge", "swap", "continue", "wait"})
 
 
@@ -135,7 +135,7 @@ def _response_policy(defender: SideState, act: TurnAction,
             raise ValueError("Unknown shield response; cannot invent choice")
         if defender.shields == 0 and act.shield is True:
             raise ValueError("Cannot shield at zero shields")
-        return replace(_BASE, shield="protect" if act.shield is True else "preserve")
+        return _BASE
     if act.shield is not None:
         raise ValueError("Spurious shield answer without an incoming charge")
     return _BASE
@@ -227,12 +227,12 @@ def run_recorded_actions(
             for who in order:
                 if who == "a" and ca and a.current.combatant.hp and b.current.combatant.hp:
                     p_actor = replace(_BASE, undercharge=frame.a.undercharge)
-                    a, b, event = _charge(a, b, ca, p_actor, pb, rng)
+                    a, b, event = _charge(a, b, ca, p_actor, pb, rng, forced_shield=frame.b.shield is True)
                     events.append("a:recorded_" + event + f":turn={elapsed + 1}")
                     actual_casts.append(("a", event.split(":", 2)[1]))
                 elif who == "b" and cb and a.current.combatant.hp and b.current.combatant.hp:
                     p_actor = replace(_BASE, undercharge=frame.b.undercharge)
-                    b, a, event = _charge(b, a, cb, p_actor, pa, rng)
+                    b, a, event = _charge(b, a, cb, p_actor, pa, rng, forced_shield=frame.a.shield is True)
                     events.append("b:recorded_" + event + f":turn={elapsed + 1}")
                     actual_casts.append(("b", event.split(":", 2)[1]))
             emit("after_charged")

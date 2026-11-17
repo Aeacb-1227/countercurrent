@@ -712,12 +712,12 @@
     ],
     "max_candidates": 27,
     "own_policies": [
-      "revealed_matchup_protect",
-      "bank_for_coverage_protect"
+      "shield_tree_matchup",
+      "shield_tree_bank"
     ],
     "opponent_policies": [
-      "protect_cheap",
-      "revealed_matchup_preserve"
+      "shield_tree_cheap",
+      "shield_tree_matchup_overfarm"
     ],
     "seeds": [
       0

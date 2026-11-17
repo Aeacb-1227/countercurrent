@@ -13,7 +13,7 @@ from scenario_policy_battery import Policy
 
 FAST = Move('FAST', 'normal', 1, energy_gain=1, turns=1)
 NUKE = Move('NUKE', 'normal', 1000, energy_cost=90)
-BASE = Policy('preserve', 'cheap', 'throw_ready', 'stay', False, 'a')
+BASE = Policy('outcome_tree', 'cheap', 'throw_ready', 'stay', False, 'a')
 ENDGAME = replace(BASE, charge='public_endgame')
 
 
@@ -187,7 +187,7 @@ class PublicEndgameTests(unittest.TestCase):
 
     def test_revealed_expensive_spend_allows_catch_avoidance_in_full_battle(self):
         a, b, source = battle_fixture(20, 90, 1)
-        baseline = replace(BASE, shield='protect')
+        baseline = replace(BASE, shield='outcome_tree')
         opponent = replace(BASE, switch='sacrifice')
         # Measured animation time now also lets the baseline win this fixture.
         measured_old = run_battle(a, b, baseline, opponent, max_turns=300)
@@ -229,7 +229,7 @@ class PublicEndgameTests(unittest.TestCase):
 
     def test_caller_source_mutation_cannot_change_an_inflight_decision(self):
         a, b, source = battle_fixture(20, 90, 1)
-        policy = replace(ENDGAME, shield='protect')
+        policy = replace(ENDGAME, shield='outcome_tree')
         opponent = replace(BASE, switch='sacrifice')
         expected = run_battle(a, b, policy, opponent, max_turns=300, public_moves=source)
         observed = run_battle(a, b, policy, opponent, max_turns=300, public_moves=source,
