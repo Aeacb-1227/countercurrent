@@ -79,6 +79,33 @@ class VerifiedMetaTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'No pinned recommended moveset.*melmetal'):
             expand_scenarios(self.catalog, scenarios, {'enabled': True}, rankings={})
 
+    def test_rankings_bytes_must_match_pinned_provenance(self):
+        import tempfile
+        from unittest.mock import patch
+        from countercurrent.opponent_moveset_pool import RANKINGS_PATH
+        with tempfile.TemporaryDirectory() as directory:
+            changed = Path(directory)/'rankings.json'
+            changed.write_bytes(RANKINGS_PATH.read_bytes()+b'\n')
+            with patch('countercurrent.opponent_moveset_pool.RANKINGS_PATH', changed):
+                with self.assertRaisesRegex(ValueError, 'rankings.*provenance'):
+                    load_rankings()
+
+    def test_saved_verified_report_retains_counts_citations_and_equipment_assumptions(self):
+        from countercurrent.run_search import run_request, summarize
+        scenarios, _ = verified_scenarios(self.catalog, 'great')
+        report = run_request(self.catalog, dict(mode='review',format_id='great',
+            opponent_source='verified',team=scenarios[0]['team'],max_candidates=1,
+            own_policies=['shield_tree_cheap'],opponent_policies=['experienced'],
+            seeds=[0],workers=1,max_turns=1,opponent_moveset_pool={'enabled':True}))
+        self.assertEqual(report['verified_meta']['observation_count'],6)
+        self.assertEqual(len(report['opponent_sources']),6)
+        self.assertEqual(report['scenario_weight_basis'],'verified_observed_sample_counts_not_population_priors')
+        self.assertTrue(all(row['source'] for row in report['opponent_sources'].values()))
+        summary = summarize(self.catalog,report)
+        self.assertIn('2026-10-13-reported-opponents.csv',summary)
+        self.assertIn('sha256=',summary)
+        self.assertIn('niche cutoff=0.1',summary)
+
     def test_default_open_examples_request_only_verified_gl(self):
         for filename in ['agent-open.json', 'agent-open-verified.json']:
             request = json.loads((ROOT / 'examples' / filename).read_text())['request']['experiment']

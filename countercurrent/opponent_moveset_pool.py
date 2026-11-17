@@ -12,6 +12,7 @@ from math import isfinite, prod
 from pathlib import Path
 
 RANKINGS_PATH = Path(__file__).resolve().parent.parent / 'data/pvpoke/rankings-great-overall-2026-11-16.json'
+PROVENANCE_PATH = RANKINGS_PATH.with_suffix('.provenance.json')
 RANKINGS_URL = 'https://pvpoke.com/data/rankings/all/overall/rankings-1500.json'
 DEFAULTS = dict(enabled=False, meta_weight=.75, niche_cutoff=.10, max_per_member=1)
 
@@ -35,7 +36,11 @@ def pool_config(raw=None):
 
 
 def load_rankings():
-    rows = json.loads(RANKINGS_PATH.read_text())
+    payload = RANKINGS_PATH.read_bytes()
+    provenance = json.loads(PROVENANCE_PATH.read_text())
+    if sha256(payload).hexdigest() != provenance.get('sha256'):
+        raise ValueError('Pinned rankings bytes do not match provenance SHA-256')
+    rows = json.loads(payload)
     return {row['speciesId']: row for row in rows}
 
 
@@ -84,12 +89,15 @@ def expand_scenarios(catalog, scenarios, raw=None, *, rankings=None):
     info = {**config, 'variants': {}, 'original_scenarios': len(scenarios),
             'meta_basis': 'pinned_exact_form_rankings_moveset_not_caller_equipment',
             'viability_basis': 'relative_pvpoke_rankings_simulation_uses_not_ladder_usage'}
+    pinned_rankings = rankings is None
     if config['enabled']:
         rankings = load_rankings() if rankings is None else rankings
         info['source'] = {'path': str(RANKINGS_PATH.relative_to(RANKINGS_PATH.parents[2])),
                           'url': RANKINGS_URL, 'download_date': '2026-11-16',
                           'sha256': sha256(RANKINGS_PATH.read_bytes()).hexdigest(),
-                          'license': 'third_party/PVPOKE_LICENSE.txt'}
+                          'license': 'third_party/PVPOKE_LICENSE.txt',
+                          'provenance_path': 'data/pvpoke/rankings-great-overall-2026-11-16.provenance.json',
+                          'provenance_sha256_verified': pinned_rankings}
     expanded = []
     for sid, team, weight, basis in scenarios:
         variants = []

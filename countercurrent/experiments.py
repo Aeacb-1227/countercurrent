@@ -1119,7 +1119,8 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         "selection_objective": "weighted_battery_utility_bounds_then_deterministic_ties",
         "charge_strategy_mode": charge_mode,
         "contingent_strategy_space_exhausted": False,
-        "scenario_weight_basis": "caller_declared_sensitivity_weights_not_GBL_population_probabilities",
+        "scenario_weight_basis": ("verified_observed_sample_counts_not_population_priors" if verified_meta else
+                                  "caller_declared_sensitivity_weights_not_GBL_population_probabilities"),
         "human_behavior_model_used": False,
         "elapsed_clock_model": asdict(elapsed_clock_model) if elapsed_clock_model else None,
         "elapsed_clock_calibrated_to_live_play": False,

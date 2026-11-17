@@ -506,3 +506,10 @@ seeds or battery axes change. Serial/parallel complete result arrays match;
 the existing asynchronous API comparison retains its ten-second deadline.
 The earlier serial path exceeded that deadline after old shield policies were
 replaced with tree decisions. Hypothetical profile rates remain uncalibrated.
+
+Rankings loading verifies the actual bytes against the adjacent pinned
+provenance SHA-256, not merely a hash computed for the report. Even a valid JSON
+whitespace change fails that pin check. Explicit injected rankings in Python
+test fixtures are not marked provenance-verified. Verified report weights are
+labelled `verified_observed_sample_counts_not_population_priors`, and the saved
+summary prints the row citations, rankings hash/download date and niche cutoff.
