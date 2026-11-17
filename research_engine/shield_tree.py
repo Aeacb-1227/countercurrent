@@ -278,15 +278,18 @@ class ShieldTree:
             choices = [choice for choice in choices if not choice[0]]
             self.rollout['low_hp_heuristic_prunes'] += 1
         values = {}
+        # The thrower is the opponent of the prompted defender; resolve its
+        # side-specific model once and use it for every candidate commitment.
+        weights = throw_weights(prompt.actor, prompt.defender, replace(
+            self.config, thrower_model=(self.config.thrower_model_b if prompt.label == 'a'
+                                       else self.config.thrower_model_a) or self.config.thrower_model))
         for choice in choices:
             shield, catch = choice
             values[choice] = _average([
                 (weight, (self.evaluate(prompt.prefix + ((move, shield, catch),), depth + 1, prompt.checkpoint)
                           if prompt.checkpoint is not None else
                           self.evaluate(prompt.prefix + ((move, shield, catch),), depth + 1)))
-                for move, weight in throw_weights(prompt.actor, prompt.defender, replace(
-                    self.config, thrower_model=(self.config.thrower_model_b if prompt.label == 'a'
-                                               else self.config.thrower_model_a) or self.config.thrower_model))])
+                for move, weight in weights])
         # Terminal-identical expected metrics need no duplicate candidate in
         # selection. This is post-evaluation pruning, not unproved dominance.
         unique = {}
@@ -307,7 +310,7 @@ class ShieldTree:
         if best not in values:
             values[best] = _average([(weight, self.evaluate(
                 prompt.prefix + ((move, *best),), depth + 1, prompt.checkpoint))
-                for move, weight in throw_weights(prompt.actor, prompt.defender, self.config)])
+                for move, weight in weights])
         others = [v for s, v in values.items() if s != best]
         value = (_average([(1 - self.config.epsilon, values[best]),
                            (self.config.epsilon, _average([(1 / len(others), v) for v in others]))]) if others else values[best])
