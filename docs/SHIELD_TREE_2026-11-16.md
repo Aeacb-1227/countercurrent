@@ -383,3 +383,14 @@ validation. A regression initially observed only `(2,2)` instead of `(1,2),
 (2,2)`; notifications now retain the established ordered contract. Dashboard
 policy labels include both new own policies and the three styles. Existing
 dashboard assertions remain intact; one label regression was added.
+
+## Phase F dependency integration
+
+The Phase C durable-job regression was a schema mismatch: adding
+`opponent_rankings_sha256` and `battle_cell_protocol` as top-level dependencies
+violated the saved-job contract of exactly catalog/CPM/engine hashes. The
+rankings bytes now contribute to `engine_sha256`, preserving that schema while
+invalidating results and preventing resume after a pin changes. The dependency
+regression tests fail on `4176fac` (one assertion, one saved-job error) and pass
+on the integrated branch. Experiment and paired-execution integrity fixtures
+include the moveset-pool identity; charge-strategy keeps its separate identity.
