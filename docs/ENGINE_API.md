@@ -198,3 +198,13 @@ weighted request samples three candidate teams given its larger battery.
 `great_mega_no_mega`, `great_mega_with_mega`, and `rule_changed`.
 Report source metadata records sample weights and the declared opponent
 rulesets. See [the data provenance](../data/meta/README.md#weighted-great-league-evidence-november-17-2026).
+
+Weighted open-Great optimization adds a final equipment pass by default.
+`finalist_movesets_per_member` on the optimizer wrapper sets the number of
+source-legal alternates proposed per member (0–10, default 1 in weighted
+search). Each proposal keeps the ordered teammates and stat profiles fixed
+and honors anchors. Selection uses the regular weighted utility bounds on
+the entire unchanged battery. The report keeps the discovery line, the
+selected complete team, and the scores and traces of the other fully
+evaluated lines in `finalist_moveset_comparison`. This is bounded equipment
+search. An untested combination of changes can have a different score.

@@ -184,7 +184,15 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
     if report.get('opponent_policy_weights'):
         lines += [f"Opponent policy weights: {report['opponent_policy_weights']}",
                   f"Shield error rates (hypothetical): {report['shield_error_rates']}"]
+    comparison = report.get('finalist_moveset_comparison')
+    if comparison:
+        lines.append(f"Finalist equipment comparison: {len(comparison['comparisons'])} discovery teams, "
+                     f"up to {comparison['alternatives_per_member']} legal alternatives per member.")
     selected = list(report["results"][:top])
+    if comparison:
+        off_meta_ids = {t['team_id'] for t in report['off_meta_viable_teams']['teams'][:top]}
+        selected_ids = {r['team_id'] for r in selected}
+        selected.extend(r for r in report['results'] if r['team_id'] in off_meta_ids - selected_ids)
     original = next((r for r in report["results"] if r["team_id"] == report.get("original_team_id")), None)
     if original is not None and original not in selected:
         selected.append(original)
@@ -247,7 +255,7 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
     if section is not None:
         lines += ['', '## Off-meta viable teams', '']
         definition = section['definition']
-        lines.append(f"Definition: absent from pinned rankings top {definition['rankings_top_n']} and absent from format-matched owner/GO Battle Log verified usage; tested-battery utility lower bound at least {definition['minimum_battery_utility_lower_bound']}. Absence in these samples does not establish population rarity.")
+        lines.append(f"Definition: absent from pinned rankings top {definition['rankings_top_n']} and from format-matched usage evidence; tested-battery utility lower bound at least {definition['minimum_battery_utility_lower_bound']}. Usage scope: {definition['usage_scope']}")
         if not section['available']:
             lines.append(section['reason'])
         elif not section['teams']:
@@ -381,7 +389,8 @@ def main(argv=None):
                 _save(output, "manifest.json", render(manifest))
                 report = combine_discovery(catalog, report, previous, request, cache=cache)
             if refinement is not None:
-                if not set(refinement["seed_team_ids"]) <= {row["team_id"] for row in report["results"]}:
+                other_results = report.get('finalist_moveset_comparison', {}).get('other_tested_results', [])
+                if not set(refinement["seed_team_ids"]) <= {row["team_id"] for row in report["results"] + other_results}:
                     raise ValueError("Refinement failed to retain its explicit parent finalists")
                 best = report["results"][0]
                 if tuple(best["battery_utility_bounds"]) < tuple(refinement["parent_best_lower_bound_objective"]):

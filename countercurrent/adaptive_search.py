@@ -14,7 +14,7 @@ from random import Random
 from .experiment_cache import dependencies, digest
 from .catalog import Catalog, load_reference_cpm
 from .experiments import (DEFAULT_OPPONENT_POLICIES, own_policy_names, battle_budget, check_cancelled, count, experiment_request, obj,
-                          parse_team, policy_names, review_candidates, form_coverage, modeled_member,
+                          parse_team, policy_names, review_candidates, form_coverage, modeled_member, parse_request_scenarios,
                           search_candidates, source_pool, species_key, team_json)
 from research_engine.battle_state_core import SpecialMechanicRequired
 from .search_proposals import neighborhoods, proposal_strategy, recombine, select_parents
@@ -97,7 +97,8 @@ def mutate(catalog, parent, groups, rng):
 def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=None, prepared_pool=None):
     catalog = Catalog.snapshot(catalog)
     payload = deepcopy(payload)
-    obj(payload, {"experiment", "rounds", "beam_width", "proposal_strategy", "initial_teams"}, {"experiment"})
+    obj(payload, {"experiment", "rounds", "beam_width", "proposal_strategy", "initial_teams",
+                  "finalist_movesets_per_member"}, {"experiment"})
     strategy = proposal_strategy(payload.get("proposal_strategy", "random"))
     request = deepcopy(payload["experiment"])
     if type(request) is not dict:
@@ -121,6 +122,11 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     if mode == "review" and any(field in request for field in ("sampling", "prior_forms")):
         raise ValueError("sampling and prior_forms apply only to open/anchored search")
     rounds = count(payload.get("rounds", 3), 1, 10, "rounds")
+    per_member = count(payload.get("finalist_movesets_per_member",
+                                   1 if request.get('opponent_source') == 'weighted_evidence' and mode == 'search' else 0),
+                       0, 10, "finalist_movesets_per_member")
+    if per_member and mode != 'search':
+        raise ValueError('Finalist equipment comparison requires optimize search mode')
     beam = count(payload.get("beam_width", 3), 1, 20, "beam_width")
     limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
     seed = count(request.get("search_seed", 0), 0, 2**31 - 1, "search_seed")
@@ -128,7 +134,6 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     count(request.get("max_turns", 900), 1, 1800, "max_turns")
     # Validate common battery fields before source enumeration. The experiment
     # evaluator still performs its complete validation at execution.
-    from .experiments import parse_request_scenarios
     scenarios = parse_request_scenarios(catalog, request)
     require_released(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset["eligibility_mode"], context="Opponent scenarios")
     if mode == "review":
@@ -204,6 +209,8 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
                             equipped=battle_charge_moves(catalog, team, ruleset=ruleset))
     planned = (sum(len(team_masks(t)) for t in teams) * unit
                if initial_coverage.get("exhaustive_in_declared_modelable_pool") else sum(targets) * unit * mask_bound)
+    if per_member and not initial_coverage.get('exhaustive_in_declared_modelable_pool'):
+        planned += targets[-1] * 3 * per_member * unit * mask_bound
     if planned > budget:
         raise ValueError(f"Optimization plans at most {planned} cell visits, exceeding max_battles={budget}")
     original = teams[0]
@@ -285,17 +292,58 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
                         "best_team_id": best["team_id"], "selected_policy": best["best_tested_policy"],
                         "robust_lower_bound": best["robust_tested_policy_lower_bound"],
                         "utility_bounds": best["battery_utility_bounds"]})
+    if per_member:
+        from .finalist_equipment import compare_equipment
+        from .own_search_evidence import annotate_search_evidence
+
+        def admissible(team):
+            return satisfies(team, original, anchors, locks, catalog)
+
+        def evaluate_variants(variants):
+            nonlocal visits
+            evaluated = []
+            for start in range(0, len(variants), 200):
+                batch = variants[start:start+200]
+                variant_request = {**evaluation, 'team': team_json(batch[0]),
+                                   'alternatives': [team_json(team) for team in batch[1:]],
+                                   'max_candidates': len(batch)}
+                offset = visits
+                scored = experiment_request(
+                    catalog, variant_request, cache=cache, cancelled=cancelled,
+                    progress=(lambda done, total: progress(offset + done, planned)) if progress else None)
+                visits += scored['battery_cells']
+                evaluated.extend(scored['results'])
+                for team in batch:
+                    team_id = digest(team_json(team))
+                    lineage[team_id] = {'round': len(history) + 1, 'kind': 'finalist_equipment', 'parent': None}
+                    seen.add(team)
+            return evaluated
+
+        leaders, comparison = compare_equipment(
+            catalog, report['results'], pool[0], per_member=per_member, seed=seed,
+            admissible=admissible, evaluate=evaluate_variants)
+        report['results'] = leaders
+        report['finalist_moveset_comparison'] = comparison
+        all_rows = leaders + comparison['other_tested_results']
+        off_meta = annotate_search_evidence(catalog, all_rows, ruleset=ruleset, scenarios=expanded,
+                                            weighted_audit=verified_meta if request.get('opponent_source') == 'weighted_evidence' else None)
+        leader_ids = {row['team_id'] for row in leaders}
+        off_meta['teams'] = [row for row in off_meta['teams'] if row['team_id'] in leader_ids]
+        report['off_meta_viable_teams'] = off_meta
+        report['battery_cells'] = sum(row['total_cells'] for row in all_rows)
+    else:
+        all_rows = report['results']
     if dependencies(catalog) != deps:
         raise ValueError("Dependencies changed during optimization")
     if mode == "search":
         report["original_team_id"] = None
-        for row in report["results"]:
+        for row in all_rows:
             row.pop("paired_delta_bounds_vs_original_same_policy", None)
-    for row in report["results"]:
+    for row in all_rows:
         row["search_lineage"] = lineage[row["team_id"]]
         row["edit"] = {"kind": "original" if mode == "review" and row["team_id"] == report["original_team_id"]
                        else "adaptive_search_hypothesis"}
-    report["coverage"] = {"method": "bounded_multiround_full_team_search", "evaluated_candidate_teams": len(teams),
+    report["coverage"] = {"method": "bounded_multiround_full_team_search", "evaluated_candidate_teams": len(all_rows),
         "exhaustive_in_declared_modelable_pool": initial_coverage.get("exhaustive_in_declared_modelable_pool", False),
         "initial_coverage": initial_coverage, "all_IVs_searched": False,
         "replacement_pool_census": pool[1] if mode == "review" else []}
@@ -306,10 +354,10 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         "proposal_strategy": strategy, "proposal_attempt_bound_per_round": limit * 100,
         "initial_team_ids": [digest(team_json(team)) for team in seeds_teams],
         "score_based_species_or_combination_exclusions": False,
-        "all_evaluated_candidates_retained": len(report["results"]) == len(seen),
+        "all_evaluated_candidates_retained": len(all_rows) == len(seen),
         "neighborhood_bound_per_parent_per_round": limit * 4 if strategy == "mixed" else None,
         "rounds_completed": len(history), "stop_reason": stop, "cell_visits_including_cache_reuse": visits,
-        "planned_cell_visit_bound": planned, "unique_declared_cells": sum(len(team_masks(t)) for t in teams) * unit,
+        "planned_cell_visit_bound": planned, "unique_declared_cells": sum(len(team_masks(t)) for t in seen) * unit,
         "charge_strategy_mode": charge_mode, "mask_bound_per_team_for_unexhausted_rounds": mask_bound,
         "holdout_used_for_selection": False, "global_optimality_verified": False}
     report["limits"].append("Teams and policies were selected repeatedly on discovery data; frozen later evaluation is still required.")
