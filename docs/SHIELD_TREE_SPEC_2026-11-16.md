@@ -84,4 +84,4 @@ At every shield prompt, branch `{shield, no_shield}` and, when legal, **`swap` /
 - Exact numeric weights for the opponent-style mix, and for meta vs viable off-meta movesets, are not specified. **(Open,** needs David only if a default must be locked before a first search; otherwise start adjustable.)
 - Which specific off-meta movesets count as "not just plain dumb and have some good use even if niche" is not enumerated. **(Open / Inference** to use a viability cutoff; confirm the cutoff if a first search needs a locked list.)
 - How strongly to model user error vs opponent error is not specified. **(Open)**
-- Minior Meteor-to-Core animation length (game data 5.0 s vs a 3.5 s measurement) and whether Keldeo's Sacred Sword becomes Secret Sword in Resolute form are separate open mechanics questions, not shield-policy questions.
+- RESOLVED 2026-11-16: Minior form change locked at 3.5 s (see docs/R5_MEASURED_ANIMATION_TIMING.md); Keldeo never changes form in battle and Resolute has Secret Sword (R44 in docs/TODO_FOR_AGENTS.md).

@@ -23,6 +23,23 @@ ANIMATION_MEASUREMENT_SOURCES = (
     "https://youtube.com/watch?v=HwKoCakHPrk",
     "https://youtube.com/watch?v=IN9bGLpgph4",
 )
+# Owner decision 2026-11-16 ("look it up ... find the average of the timing
+# and lock it in"): every in-battle form change, INCLUDING Minior Meteor->Core,
+# uses FORM_CHANGE_ANIMATION_DURATION. No Minior-specific footage measurement
+# was found. Locked estimate = mean of the four available estimates
+# (5.0 + 3.5 + 3.0 + 3.0) / 4 = 3.625 s, rounded to the 0.5 s PvP turn grid
+# -> 3.5 s, which also equals the only footage-measured mean (Morpeko).
+FORM_CHANGE_ESTIMATE_INPUTS = (
+    {"seconds": 5.0, "kind": "source_model_value",
+     "source": "PvPoke gamemaster minior_meteor formChange.animationTime=5000 (data/pvpoke/gamemaster.json)"},
+    {"seconds": 3.5, "kind": "owner_footage_measurement_mean_morpeko_3.1_to_3.9",
+     "source": "https://youtube.com/watch?v=HwKoCakHPrk ; https://youtube.com/watch?v=IN9bGLpgph4"},
+    {"seconds": 3.0, "kind": "community_anecdote_morpeko",
+     "source": "https://www.reddit.com/r/PokemonGOBattleLeague/comments/1ny73eh/"},
+    {"seconds": 3.0, "kind": "owner_estimate_minior",
+     "source": "David, 2026-11-16 chat: 'likely done by three seconds'"},
+)
+FORM_CHANGE_ESTIMATE_METHOD = "mean_of_inputs_rounded_to_0.5s_turn_grid"
 CHARGED_ANIMATION_RANGE_MS = (9600, 10600)
 FORM_CHANGE_ANIMATION_RANGE_MS = (3100, 3900)
 
@@ -133,6 +150,11 @@ def animation_timing_report(elapsed: AnimationTime | None = None,
         "form_change_animation_duration_ms": model.form_change_duration_ms,
         "form_change_animation_range_ms": list(FORM_CHANGE_ANIMATION_RANGE_MS),
         "form_measurement_sequences": 2,
+        "form_change_applies_to": "every_actual_in_battle_form_change_including_minior",
+        "form_change_estimate": {"locked_ms": int(FORM_CHANGE_ANIMATION_DURATION * 1000),
+                                 "method": FORM_CHANGE_ESTIMATE_METHOD,
+                                 "inputs": [dict(x) for x in FORM_CHANGE_ESTIMATE_INPUTS],
+                                 "minior_specific_measurement_found": False},
         "measurement_provenance": "owner_provided_footage_measurements_not_independently_remeasured",
         "live_timing_verified": False,
         "depends_on_measured_durations": not counts_known or bool(elapsed.charged_animations or elapsed.form_changes),

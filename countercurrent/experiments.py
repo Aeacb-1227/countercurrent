@@ -945,7 +945,11 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                         **described["cache"]}
             key = digest(key_data)
             result = cached_battle_result(cache, key, max_turns=cap)
-            if result is None:
+            if result is not None:
+                done += 1
+                if progress is not None:
+                    progress(done, estimated)
+            else:
                 pending.append((len(cells), key))
                 tasks.append(((team, opponent, pa, pb, seed, tie, cap),
                               dict(ruleset=ruleset, elapsed_clock_model=elapsed_clock_model,
@@ -964,10 +968,7 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
             cells[index]["result"] = result
             if cache is not None:
                 cache.put(key, result)
-        # Preserve the existing per-cell notification contract even though
-        # execution is concurrent and results are merged in declared order.
-        for _ in cells:
-            check_cancelled(cancelled)
+            # Report every evaluated cell exactly once; cached cells report above.
             done += 1
             if progress is not None:
                 progress(done, estimated)

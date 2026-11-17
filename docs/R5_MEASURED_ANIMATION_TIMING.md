@@ -21,6 +21,27 @@ decision and 2.4–3.2 seconds of “used” text/effects. These components are
 descriptive measurements, not additional increments above the 10.0-second total.
 The observed ranges are sensitivity bounds, not statistical confidence intervals.
 
+## Minior form-change time (owner decision 2026-11-16, locked)
+
+David asked to research it, then average and lock it in. No Minior-specific
+measurement was found (GO Hub Minior PvP analysis, Bulbapedia Battle-Only Form
+(GO), PoGoMate PvP gimmicks guide and Serebii give the HP trigger only). Inputs:
+
+| Input | Seconds | Kind |
+| --- | --- | --- |
+| PvPoke gamemaster `minior_meteor.formChange.animationTime` | 5.0 | source model value |
+| Owner footage, two Morpeko form changes (3.1–3.9) | 3.5 | measured mean |
+| r/PokemonGOBattleLeague 1ny73eh (Morpeko "about 3 full seconds") | 3.0 | community anecdote |
+| David's estimate for Minior | 3.0 | owner estimate |
+
+Mean 3.625 s, rounded to the 0.5 s PvP turn grid = **3.5 s**, identical to the
+measured Morpeko mean. `FORM_CHANGE_ANIMATION_DURATION` (3.5 s) therefore
+applies to every actual in-battle form change, Minior included. The 3.1–3.9 s
+sensitivity range is unchanged. Provenance is exported as
+`form_change_estimate` in every timing report (`research_engine/elapsed_clock.py`).
+This closes the open Minior owner question; it is an estimate, not an
+official or Minior-measured value.
+
 ## Implemented mechanics
 
 Both switch clocks advance by the same shared charge duration for every
