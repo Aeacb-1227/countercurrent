@@ -17,6 +17,7 @@ from concurrent.futures import ProcessPoolExecutor
 from math import factorial, fsum, inf, isfinite, nextafter
 from pathlib import Path
 from random import Random
+from tempfile import TemporaryFile
 
 from .catalog import (Catalog, battle_stats, best_legal_level, load_reference_cpm,
                       representative_stats, charged_slot_combinations, slot_count)
@@ -34,6 +35,7 @@ from .special_adapters import SUPPORTED_ENTRY_FORMS, form_configuration, special
 from .team_characteristics import describe_team
 from .public_knowledge import public_move_options, public_combat_options
 from .opponent_moveset_pool import expand_scenarios
+from . import best_combo
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
 from research_engine.elapsed_clock import ElapsedClockModel, AnimationTimingModel, animation_timing_report
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
@@ -394,11 +396,13 @@ def _elementary(weights, degree):
 def form_coverage(catalog, teams, census, *, anchors=(), previous_forms=()):
     """Report represented forms separately from source inventory and team-space coverage."""
     modeled = {row["species_id"] for row in census if row["modelable_loadouts"]}
+    viable = {row["species_id"] for row in census
+              if row.get("viable_modelable_loadouts", row["modelable_loadouts"])}
     anchored = {row["species_id"] for row in anchors}
     anchor_dexes = {catalog.species[sid].get("dex", sid) for sid in anchored}
     excluded = {sid for sid in modeled if sid not in anchored and
                 catalog.species[sid].get("dex", sid) in anchor_dexes}
-    eligible = (modeled - excluded) | anchored
+    eligible = (viable - excluded) | anchored
     excluded_by_full_core = modeled - anchored if len(anchored) == 3 else set()
     if len(anchored) == 3:
         eligible = anchored
@@ -418,7 +422,8 @@ def form_coverage(catalog, teams, census, *, anchors=(), previous_forms=()):
             "note": "Representation means a form appears in candidate teams, not that all its partners, moves, orders, IVs or strategies were searched. Model/source eligibility is not live cup legality."}
 
 
-def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, previous_forms=()):
+def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, previous_forms=(),
+                      trio_options=None, initial_teams=None):
     """Exhaust small spaces; reproducibly explore larger ones without rank pruning."""
     limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
     seed = count(request.get("search_seed", 0), 0, 2**31 - 1, "search_seed")
@@ -432,6 +437,9 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
     previous_forms = (*prior, *previous_forms)
     release_mode = eligibility_mode(request)
     ruleset = ruleset_preflight({'format_id': 'great-hypothesis', **request}, catalog=catalog)
+    joint = best_combo.enabled({"mode": "search", **request})
+    if joint and ruleset["ruleset_id"] != "ordinary_great_1500_v1":
+        raise ValueError("best_combo uses the ordinary Great League equipment pin")
     anchors = request.get("anchors", [])
     if type(anchors) is not list or len(anchors) > 3:
         raise ValueError("anchors must be an array with at most three members")
@@ -507,6 +515,37 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
                 raise ValueError("Duplicate fixed anchor position")
             fixed[slot] = index
     others = {k: v for k, v in groups.items() if k not in anchor_dex}
+    kits = {}
+    if joint:
+        from .opponent_moveset_pool import load_rankings
+        rankings = load_rankings()
+        exact_pool = "candidate_builds" in request
+
+        def representatives(options, anchor):
+            grouped = defaultdict(list)
+            for build in options:
+                grouped[best_combo.specimen(build)].append(build)
+            reps = []
+            for key, builds in sorted(grouped.items()):
+                check_cancelled(cancelled)
+                # Explicit exact-build pools and exact equipment anchors
+                # already define the allowed kits.
+                allowed = (builds if exact_pool or len(builds) == 1 and
+                           {"fast_move", "charged_moves"} <= anchor.keys()
+                           else best_combo.member_kits(catalog, builds, rankings.get(key[0]), anchor))
+                if allowed:
+                    kits[key] = tuple(sorted(set(allowed), key=best_combo.kit_key))
+                    reps.append(kits[key][0])
+            return reps
+
+        anchor_choices = [representatives(options, anchor)
+                          for options, anchor in zip(anchor_choices, anchors)]
+        others = {dex: reps for dex, options in others.items()
+                  if (reps := representatives(options, {}))}
+        viable_counts = Counter()
+        for key, options in kits.items():
+            viable_counts[key[0]] += len(options)
+        census = [{**row, "viable_modelable_loadouts": viable_counts[row["species_id"]]} for row in census]
     missing = 3 - len(anchor_choices)
     # Count *legal* team selections before deciding exhaustive vs bounded search.
     # A party has at most one boosted buddy AND at most one Mega. Both constraints
@@ -535,7 +574,7 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
         profiles = profile_counts(options)
         for n in range(missing, 0, -1):
             dp[n].update(combine_profiles(dp[n-1], profiles))
-    space = factorial(3-len(fixed)) * sum(
+    space = (1 if joint else factorial(3-len(fixed))) * sum(
         anchor_count * other_count
         for (buddy_a, mega_a), anchor_count in anchors_profile.items()
         for (buddy_b, mega_b), other_count in dp[missing].items()
@@ -556,22 +595,50 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
                 team[slot] = member
             yield tuple(team)
     candidates = []
+    seeds = {}
+    if initial_teams is not None:
+        if not joint or type(initial_teams) is not list or not 1 <= len(initial_teams) <= min(20, limit):
+            raise ValueError("initial_teams requires 1..min(20,max_candidates) exact best-combo teams")
+        fixed_forms = {slot: anchors[idx]["species_id"] for slot, idx in fixed.items()}
+        for raw in initial_teams:
+            team = parse_team(catalog, raw)
+            key = best_combo.trio_key(team)
+            if (any(b not in kits.get(best_combo.specimen(b), ()) for b in team) or
+                    not set(anchor_dex) <= {species_key(catalog, b) for b in team} or
+                    any(team[slot].species_id != sid for slot, sid in fixed_forms.items())):
+                raise ValueError("initial_teams must satisfy the declared viable equipment, pool and anchors")
+            if team in seeds.setdefault(key, set()):
+                raise ValueError("initial_teams must be distinct")
+            seeds[key].add(team)
     if space <= limit:
         for chosen_anchors in product(*anchor_choices):
             for dexes in combinations(others, missing):
                 for extra in product(*(others[k] for k in dexes)):
-                    candidates.extend(order_teams((*chosen_anchors, *extra)))
+                    ordered = order_teams((*chosen_anchors, *extra))
+                    if joint:
+                        first = next(ordered, None)
+                        if first is not None:
+                            candidates.append(first)
+                    else:
+                        candidates.extend(ordered)
         method = "exhaustive_within_declared_modelable_pool"
     else:
-        rng, seen = Random(seed), set()
+        rng, seen = Random(seed), set(seeds)
+        if joint:
+            candidates.extend(min(seeds[key], key=lambda team: tuple(
+                (best_combo.specimen(b), best_combo.kit_key(b)) for b in team)) for key in sorted(seeds))
         by_form = defaultdict(list)
         for options in others.values():
             for build in options:
                 by_form[build.species_id].append(build)
         exposure = Counter(previous_forms)
+        if joint:
+            exposure.update(b.species_id for team in candidates for b in team)
         # Species-balanced sampling keeps rare/off-meta species eligible without
         # million-moveset Smeargle pools dominating the draw. It is not a meta prior.
         for _ in range(limit * 100):
+            if len(candidates) == limit:
+                break
             check_cancelled(cancelled)
             chosen = tuple(rng.choice(v) for v in anchor_choices)
             if sampling == "balanced":
@@ -612,21 +679,28 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
             ordered = list(order_teams(chosen))
             if not ordered:
                 continue
-            team = rng.choice(ordered)
-            if team not in seen:
-                seen.add(team)
+            team = ordered[0] if joint else rng.choice(ordered)
+            identity = best_combo.trio_key(team) if joint else team
+            if identity not in seen:
+                seen.add(identity)
                 candidates.append(team)
                 exposure.update(member.species_id for member in team)
             if len(candidates) == limit:
                 break
         method = ("seeded_least_represented_form_sample_no_popularity_filter" if sampling == "balanced"
                   else "seeded_species_balanced_sample_no_popularity_or_roster_filter")
+    if joint:
+        candidates.sort(key=best_combo.trio_key)
+        fixed_forms = {slot: anchors[idx]["species_id"] for slot, idx in fixed.items()}
+        if trio_options is not None:
+            trio_options.update(trios=[best_combo.Trio(team, kits, fixed_forms) for team in candidates],
+                                seeds=seeds)
     return candidates, {
         "method": method, "search_seed": seed, "eligibility_mode": release_mode,
         "candidate_pool_basis": "declared_exact_stat_and_equipment_profiles" if "candidate_builds" in request else "source_loadouts",
         "declared_source_forms": len(census), "all_pinned_source_forms": len(catalog.species),
         "source_loadouts_in_declared_pool": sum(r["source_loadouts"] for r in census),
-        "modelable_ordered_team_hypotheses": space,
+        ("modelable_species_stat_trios" if joint else "modelable_ordered_team_hypotheses"): space,
         "evaluated_candidate_teams": len(candidates),
         "exhaustive_in_declared_modelable_pool": len(candidates) == space,
         "exhaustive_in_all_source_forms": False,
@@ -754,6 +828,11 @@ def parse_request_scenarios(catalog, request):
 
 
 def battle_budget(request):
+    if best_combo.enabled(request):
+        value = request.get("max_battles")
+        if "max_battles" in request and (type(value) is not int or value < 1):
+            raise ValueError("max_battles must be a positive integer")
+        return value
     ceiling = 2_000_000 if request.get('opponent_source') == 'weighted_evidence' else 100_000
     return count(request.get("max_battles", 5000), 1, ceiling, "max_battles")
 
@@ -821,6 +900,28 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
             "eligible_for_strategic_ranking": trace.eligible_for_strategic_ranking}
 
 
+@dataclass
+class _PreparedCombo:
+    team: tuple
+    team_id: str
+    masks: tuple
+    full_mask: tuple
+    cells: list
+    strategy_indexes: dict
+    pilot_jobs: list
+    remaining_jobs: list
+
+
+def _accurate_bounds(cells):
+    cells = list(cells)
+    total = fsum(c["weight"] for c in cells)
+    if not total:
+        return [0., 1.]
+    return [fsum(c["weight"] * (c["result"]["utility"] if c["result"] is not None and
+                              c["result"]["utility"] is not None else edge) for c in cells) / total
+            for edge in (0, 1)]
+
+
 def _bounds(cells):
     total = sum(c["weight"] for c in cells)
     return [sum(c["weight"] * (c["result"]["utility"] if c["result"]["utility"] is not None else edge)
@@ -875,7 +976,7 @@ def _battle_worker(task):
 
 
 def experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None, prepared_pool=None,
-                       screening=None):
+                       screening=None, best_combo_regrade=False):
     """Evaluate uncached cells in processes; parent alone owns cache and ordering."""
     catalog = Catalog.snapshot(catalog)
     request = deepcopy(request)
@@ -889,11 +990,12 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         return _experiment_request(catalog, request, cache=cache, progress=progress,
                                    cancelled=cancelled, prepared_pool=prepared_pool,
                                    executor=executor if workers > 1 else None, workers=workers,
-                                   screening=screening)
+                                   screening=screening, best_combo_regrade=best_combo_regrade)
 
 
 def _experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None,
-                        prepared_pool=None, executor=None, workers=1, screening=None):
+                        prepared_pool=None, executor=None, workers=1, screening=None,
+                        best_combo_regrade=False):
     """Run an auditable finite experimental comparison. No roster or human prior."""
     if engine_fingerprint() != _LOADED_ENGINE_SHA256:
         raise ValueError("Engine files changed after import; restart Python before running experiments")
@@ -903,7 +1005,7 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     request, verified_meta = resolve_opponents(catalog, request)
     obj(request, {"mode", "format_id", "cp_cap", "team", "alternatives", "anchors", "locked_slots",
                   "candidate_species", "candidate_builds", "max_candidates", "search_seed", "scenarios", "own_policies",
-                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model", "animation_timing_model", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates", "opponent_moveset_pool", "opponent_source", "owner_cup_weights"},
+                  "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "charge_allowlists", "charge_phases", "elapsed_clock_model", "animation_timing_model", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates", "opponent_moveset_pool", "opponent_source", "owner_cup_weights", "best_combo", "leaderboard_size", "initial_teams", "best_combo_pruning"},
         {"mode", "format_id", "scenarios"})
     shield_tree = parse_shield_tree(request.get("shield_tree"))
     ruleset = ruleset_preflight(request, catalog=catalog)
@@ -961,16 +1063,42 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     for seed in seeds:
         count(seed, 0, 2**31 - 1, "chance seed")
     cap = count(request.get("max_turns", 900), 1, 1800, "max_turns")
-    budget = battle_budget(request)
-    candidates, coverage = (search_candidates(catalog, request, cancelled=cancelled, prepared_pool=prepared_pool) if request["mode"] == "search"
-                            else review_candidates(catalog, request, cancelled=cancelled))
-    full_masks = [battle_charge_moves(catalog, team, ruleset=ruleset) for team in candidates]
-    masks_by_team = [charge_masks(team, charge_mode, request.get("charge_allowlists"), equipped=full,
-                                  fixed_phases=request.get("charge_phases"))
-                     for team, full in zip(candidates, full_masks)]
-    estimated = sum(len(masks) for masks in masks_by_team) * len(scenarios) * len(own_policies) * len(opponent_policies) * len(seeds) * 2
-    if estimated > budget:
-        raise ValueError(f"Battery requires {estimated} cells, exceeding max_battles={budget}; reduce the declared battery")
+    budget = None if best_combo_regrade else battle_budget(request)
+    joint = best_combo.enabled(request)
+    if joint and screening is not None:
+        raise ValueError("Exact-team screening is incompatible with best_combo")
+    if not joint and {"leaderboard_size", "initial_teams", "best_combo_pruning"} & request.keys():
+        raise ValueError("leaderboard_size, initial_teams and best_combo_pruning require best_combo")
+    leaderboard_size = count(request.get("leaderboard_size", best_combo.DEFAULT_LEADERBOARD_SIZE),
+                             1, 200, "leaderboard_size")
+    combo_pruning = request.get("best_combo_pruning", True)
+    if type(combo_pruning) is not bool:
+        raise ValueError("best_combo_pruning must be boolean")
+    if "initial_teams" in request and request["initial_teams"] is None:
+        raise ValueError("initial_teams must contain exact best-combo teams")
+    trio_options = {}
+    candidates, coverage = (search_candidates(catalog, request, cancelled=cancelled, prepared_pool=prepared_pool,
+                                              trio_options=trio_options, initial_teams=request.get("initial_teams"))
+                            if request["mode"] == "search" else review_candidates(catalog, request, cancelled=cancelled))
+
+    def commitments(team):
+        full = battle_charge_moves(catalog, team, ruleset=ruleset)
+        masks = charge_masks(team, charge_mode, request.get("charge_allowlists"), equipped=full,
+                             fixed_phases=request.get("charge_phases"))
+        return masks, full
+
+    if joint:
+        trios = trio_options["trios"]
+        combinations_planned = sum(trio.combinations for trio in trios)
+        strategy_count = sum(trio.commitments(
+            charge_mode, lambda b: battle_charge_moves(catalog, (b,), ruleset=ruleset)[0])
+            for trio in trios)
+    else:
+        team_commitments = [commitments(team) for team in candidates]
+        strategy_count = sum(len(masks) for masks, _ in team_commitments)
+    estimated = strategy_count * len(scenarios) * len(own_policies) * len(opponent_policies) * len(seeds) * 2
+    if budget is not None and estimated > budget:
+        raise ValueError(f"Battery requires {estimated} cells, exceeding max_battles={budget}; raise max_battles or reduce the declared scope")
     deps = dependencies(catalog)
     cpms = load_reference_cpm()
     scenario_total = sum(s[2] for s in scenarios)
@@ -979,12 +1107,10 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
     done = 0
     record_labels = (charge_mode in ("all_subsets", "shield_phases") or
                      "charge_allowlists" in request or "charge_phases" in request)
-    batches, pending, stage_a = [], [], []
-    screen_candidates = []
-    for team, masks, full_mask in zip(candidates, masks_by_team, full_masks):
+    def prepare(team, masks, full_mask, *, screen, restored=None):
+        nonlocal done
         cells = []
         team_key = digest(team_json(team))
-        cutoff = (screening or {}).get(team_key)
         strategy_indexes = defaultdict(list)
         jobs = []
         for (sid, opponent, weight, basis), pa, pb, seed, tie, mask in product(
@@ -1003,33 +1129,38 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                            if animation_timing_model is not None else {}),
                         **described["cache"]}
             key = digest(key_data)
-            result = cached_battle_result(cache, key, max_turns=cap)
+            # Best-combo screens inspect only logically scheduled cells.
+            # A warm cache must not give a trio a tighter ranking cutoff.
+            result = (restored[len(cells)] if restored is not None else
+                      None if joint else cached_battle_result(cache, key, max_turns=cap))
             if result is not None:
-                done += 1
-                if progress is not None:
-                    progress(done, estimated)
+                if restored is None:
+                    done += 1
+                    if progress is not None:
+                        progress(done, estimated)
             else:
                 jobs.append((cells, len(cells), key, (
                     (team, opponent, pa, pb, seed, tie, cap),
                     dict(ruleset=ruleset, opponent_ruleset=opposing_rules, elapsed_clock_model=elapsed_clock_model,
                          animation_timing_model=animation_timing_model,
                          shield_tree=shield_tree, shield_error_rates=errors, **described["kwargs"]))))
-            if cutoff is not None:
+            if screen:
                 strategy_indexes[pa, mask].append(len(cells))
             cells.append({"scenario_id": sid, "own_policy": pa, "opponent_policy": pb,
                           "seed": seed, "cmp_tie": tie, "weight": weight / scenario_total / cells_per_scenario * len(opponent_policies) * weights[pb],
                           "moveset_variant": moveset_pool["variants"][sid]["kind"],
                           "original_scenario_id": moveset_pool["variants"][sid]["original_scenario_id"],
                           "result": result, **(described["label"] if record_labels else {})})
-        batches.append((team, masks, full_mask, cells))
-        pilot = set()
-        if cutoff is not None:
+        pilot_jobs, remaining_jobs = [], []
+        pilot_indexes = set()
+        if screen:
             for indexes in strategy_indexes.values():
-                order = sorted(indexes, key=lambda i: -cells[i]['weight'])
-                pilot.update(order[:len(order) // 2])
-            screen_candidates.append((team, team_key, cutoff, cells, strategy_indexes))
+                order = sorted(indexes, key=lambda i: -cells[i]["weight"])
+                pilot_indexes.update(order[:len(order) // 2])
         for job in jobs:
-            (stage_a if job[1] in pilot else pending).append(job)
+            (pilot_jobs if job[1] in pilot_indexes else remaining_jobs).append(job)
+        return _PreparedCombo(team, team_key, masks, full_mask, cells, strategy_indexes,
+                              pilot_jobs, remaining_jobs)
 
     completed = {}
 
@@ -1041,6 +1172,12 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         for start in range(0, len(jobs), batch_size):
             chunk = jobs[start:start+batch_size]
             distinct = {key: task for _, _, key, task in chunk if key not in completed}
+            if joint and cache is not None:
+                for key in list(distinct):
+                    result = cached_battle_result(cache, key, max_turns=cap)
+                    if result is not None:
+                        completed[key] = result
+                        del distinct[key]
             tasks = distinct.values()
             evaluated = (executor.map(_battle_worker, tasks) if executor is not None else
                          (battle_cell(catalog, *args, cpms, **kwargs) for args, kwargs in tasks))
@@ -1058,29 +1195,29 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                 if progress is not None:
                     progress(done, estimated)
 
-    resolve(stage_a)
-    dropped, dropped_cells = [], set()
-    for team, team_key, cutoff, cells, strategy_indexes in screen_candidates:
-        optimistic = []
-        for indexes in strategy_indexes.values():
-            # An unrun or unresolved cell may still be a win. The bound applies
-            # to the full configuration, including the best remaining policy/mask.
-            weights = [cells[i]['weight'] for i in indexes]
-            optimistic.append(fsum(weight * (1 if cells[i]['result'] is None or
-                                             cells[i]['result']['utility'] is None
-                                             else cells[i]['result']['utility'])
-                                   for i, weight in zip(indexes, weights)) / fsum(weights))
-        upper = min(1., nextafter(max(optimistic), inf))
-        scored = sum(c['result'] is not None for c in cells)
-        if scored < len(cells) and upper < cutoff - FINALIST_PRUNE_MARGIN:
-            dropped_cells.add(id(cells))
-            dropped.append(dict(team_id=team_key, team=team_json(team), optimistic_bound=upper,
-                                cutoff_lower_bound=cutoff, full_accuracy_cells=scored,
-                                remaining_cells=len(cells) - scored))
-    resolve([job for job in pending if id(job[0]) not in dropped_cells])
-    for team, masks, full_mask, cells in batches:
-        if id(cells) in dropped_cells:
-            continue
+    def pilot(line):
+        resolve(line.pilot_jobs)
+        line.pilot_jobs.clear()
+        return screen_bound(line)
+
+    def screen_bound(line):
+        # Use identical weights for pilot and full batteries. A missing result
+        # and an inconclusive trajectory both get the maximum cell utility.
+        upper = max(_accurate_bounds(line.cells[i] for i in indexes)[1]
+                    for indexes in line.strategy_indexes.values())
+        scored = sum(c['result'] is not None for c in line.cells)
+        return dict(team_id=line.team_id, team=team_json(line.team),
+                    optimistic_bound=min(1., nextafter(upper, inf)),
+                    full_accuracy_cells=scored, remaining_cells=len(line.cells) - scored)
+
+    def finish(line):
+        resolve(line.pilot_jobs)
+        resolve(line.remaining_jobs)
+
+    bounds_of = _accurate_bounds if joint or best_combo_regrade else _bounds
+
+    def score(line):
+        team, masks, full_mask, cells = line.team, line.masks, line.full_mask, line.cells
         strategy_rows = []
         for pa, mask in product(own_policies, masks):
             described = describe_commitment(mask, full_mask)
@@ -1090,12 +1227,12 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
             else:
                 indexes = [i for i, c in enumerate(cells) if c["own_policy"] == pa]
             chosen = [cells[i] for i in indexes]
-            adversarial = {pb: _bounds([c for c in chosen if c["opponent_policy"] == pb])
+            adversarial = {pb: bounds_of([c for c in chosen if c["opponent_policy"] == pb])
                            for pb in opponent_policies}
             strategy_rows.append({"strategy_id": digest({"policy": pa, **described["identity"]}),
                                   "policy": pa, **described["identity"],
                                   "cell_indexes": indexes,
-                                  "battery_utility_bounds": _bounds(chosen),
+                                  "battery_utility_bounds": bounds_of(chosen),
                                   "opponent_policy_bounds": adversarial,
                                   "worst_opponent_policy_lower_bound": min(b[0] for b in adversarial.values())})
         def strategy_objective(row):
@@ -1129,12 +1266,10 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         by_scenario = defaultdict(list)
         for cell in best_cells:
             by_scenario[cell["scenario_id"]].append(cell)
-        bounds = _bounds(best_cells)
+        bounds = bounds_of(best_cells)
         failures = [c for c in best_cells if c["result"]["utility"] == 0]
         identifier = digest(team_json(team))
-        rows.append({"team_id": identifier, "team": team_json(team),
-                     "team_characteristics": describe_team(catalog,team,ruleset),
-                     "source_legality": team_source_legality(catalog, team, ruleset["eligibility_mode"]),
+        row = {"team_id": identifier, "team": team_json(team),
                      "best_tested_policy": best, "policy_results": policies,
                      "cells": cells,
                      "battery_utility_bounds": bounds,
@@ -1149,28 +1284,30 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
                      "total_cells": len(cells),
                      "unresolved_reasons": dict(Counter(c["result"]["reason"] for c in cells
                                                         if c["result"]["status"] != "resolved")),
-                     "scenario_bounds": {sid: _bounds(by_scenario[sid]) for sid, *_ in scenarios},
+                     "scenario_bounds": {sid: bounds_of(by_scenario[sid]) for sid, *_ in scenarios},
                      "playbook": {"policy": asdict(POLICIES[best]), "status": "research_policy_description",
                                   "human_execution_quality_verified": False},
                      "failure_examples": failures[:2],
-                     "eligible_for_strategic_ranking": False})
+                     "eligible_for_strategic_ranking": False}
+        if joint or best_combo_regrade:
+            row["full_battery_optimistic_bound"] = max(r["battery_utility_bounds"][1] for r in strategy_rows)
         if full_mask != tuple(b.charged_moves for b in team):
-            rows[-1]['battle_charged_moves'] = mask_json(full_mask)
+            row['battle_charged_moves'] = mask_json(full_mask)
         if record_labels:
             recorded = {"best_tested_strategy_id": selected["strategy_id"], "strategy_results": strategy_rows,
                         "full_equipment_policy_results": fixed_policies}
             if "charge_phases" in selected:
                 recorded["best_tested_charge_phases"] = selected["charge_phases"]
-                rows[-1]["playbook"]["charge_phases"] = selected["charge_phases"]
+                row["playbook"]["charge_phases"] = selected["charge_phases"]
             else:
                 recorded["best_tested_charge_allowlists"] = selected["charge_allowlists"]
-                rows[-1]["playbook"]["charge_allowlists"] = selected["charge_allowlists"]
-            rows[-1].update(recorded)
+                row["playbook"]["charge_allowlists"] = selected["charge_allowlists"]
+            row.update(recorded)
             if charge_mode == "shield_phases":
                 static_rows = [r for r in strategy_rows if "charge_phases" not in r]
                 if static_rows:
                     best_static = max(static_rows, key=strategy_objective)
-                    rows[-1]["shield_phase_objective_not_worse_than_static"] = (
+                    row["shield_phase_objective_not_worse_than_static"] = (
                         strategy_objective(selected)[:2] >= strategy_objective(best_static)[:2])
         if charge_mode == "all_subsets":
             full_cells = [c for c in cells if c.get("charge_allowlists") == mask_json(full_mask)]
@@ -1179,8 +1316,59 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
             full_cells = [c for c in cells if all(c.get(key) == value for key, value in full_label.items())]
         else:
             full_cells = cells
-        all_cells.append(full_cells)
-    if request["mode"] == "review" and id(batches[0][3]) not in dropped_cells:
+        return row, full_cells
+
+    def add_team_details(row, team):
+        row["team_characteristics"] = describe_team(catalog, team, ruleset)
+        row["source_legality"] = team_source_legality(catalog, team, ruleset["eligibility_mode"])
+    dropped = []
+    combo_comparison = None
+    if joint:
+        def prepare_combo(team, *, restored=None):
+            check_cancelled(cancelled)
+            completed.clear()  # Only the current configuration needs trajectory deduplication.
+            return prepare(team, *commitments(team), screen=combo_pruning, restored=restored)
+
+        with TemporaryFile() as scratch:
+            rows, combo_comparison = best_combo.evaluate_trios(
+                trios, prepare=prepare_combo, pilot=pilot, finish=finish,
+                score=lambda line: score(line)[0], leaderboard_size=leaderboard_size,
+                margin=FINALIST_PRUNE_MARGIN, prune=combo_pruning, seeds=trio_options["seeds"],
+                scratch=scratch)
+        for row in rows:
+            add_team_details(row, parse_team(catalog, row["team"]))
+        combo_comparison.update(leaderboard_size=leaderboard_size, safe_margin=FINALIST_PRUNE_MARGIN,
+                                planned_combinations=combinations_planned, planned_cells=estimated,
+                                candidate_trios=len(trios), pruning_enabled=combo_pruning,
+                                viability_cutoff=best_combo.VIABILITY_CUTOFF)
+        coverage.update(candidate_unit="exact_form_and_stat_trio",
+                        drawn_candidate_trios=len(trios),
+                        evaluated_candidate_teams=len(rows),
+                        pilot_only_candidate_trios=len(combo_comparison["pruned_trios"]))
+        if not rows:
+            raise ValueError("No viable modelable candidate trios")
+    else:
+        batches = [prepare(team, masks, full, screen=team_id in (screening or {}))
+                   for team, (masks, full), team_id in
+                   zip(candidates, team_commitments, (digest(team_json(team)) for team in candidates))]
+        resolve([job for line in batches for job in line.pilot_jobs])
+        dropped_ids = set()
+        for line in batches:
+            cutoff = (screening or {}).get(line.team_id)
+            if cutoff is not None:
+                bound = screen_bound(line)
+                if bound["remaining_cells"] and bound["optimistic_bound"] < cutoff - FINALIST_PRUNE_MARGIN:
+                    dropped_ids.add(line.team_id)
+                    dropped.append(dict(bound, cutoff_lower_bound=cutoff))
+        resolve([job for line in batches if line.team_id not in dropped_ids for job in line.remaining_jobs])
+        for line in batches:
+            if line.team_id not in dropped_ids:
+                row, full_cells = score(line)
+                add_team_details(row, line.team)
+                rows.append(row)
+                all_cells.append(full_cells)
+
+    if request["mode"] == "review" and batches[0].team_id not in dropped_ids:
         baseline = all_cells[0]
         for row, cells in zip(rows, all_cells):
             total = sum(c["weight"] for c in cells)
@@ -1196,10 +1384,11 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         original_id = rows[0]["team_id"]
     else:
         original_id = None
-    rows.sort(key=lambda r: (-r["battery_utility_bounds"][0], -r["battery_utility_bounds"][1], r["team_id"]))
+    rows.sort(key=best_combo.rank_key)
     from .own_search_evidence import annotate_search_evidence
     off_meta_teams = annotate_search_evidence(catalog, rows, ruleset=ruleset, scenarios=scenarios,
-                                              weighted_audit=verified_meta if opponent_rules else None)
+                                              weighted_audit=verified_meta if opponent_rules else None,
+                                              comparison_rows=combo_comparison["other_tested_results"] if joint else ())
     if dependencies(catalog) != deps:
         raise ValueError("Dependencies changed during the experiment; refusing a mixed-version report")
     return {
@@ -1210,8 +1399,9 @@ def _experiment_request(catalog, request, *, cache=None, progress=None, cancelle
         "own_moveset_evidence_basis": "all_evaluated_complete_team_contexts_not_individual_move_scores",
         "off_meta_viable_teams": off_meta_teams,
         "battery_cells": done, "workers": workers, "shield_tree": shield_tree, "cache": {"hits": cache.hits, "misses": cache.misses} if cache else None,
-        **({"pruning": {"safe_margin": FINALIST_PRUNE_MARGIN, "screened_candidates": len(screen_candidates),
+        **({"pruning": {"safe_margin": FINALIST_PRUNE_MARGIN, "screened_candidates": sum(line.team_id in screening for line in batches),
                         "dropped": dropped}} if screening is not None else {}),
+        **({"best_combo_comparison": combo_comparison} if joint else {}),
         "opponent_policy_weights": weights, "shield_error_rates": errors,
         "opponent_moveset_pool": moveset_pool,
         "verified_meta": verified_meta,

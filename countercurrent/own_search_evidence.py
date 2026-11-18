@@ -49,10 +49,10 @@ def _usage(catalog, format_id):
     return counts, sources, sorted(set(excluded))
 
 
-def annotate_search_evidence(catalog, rows, *, ruleset, scenarios, weighted_audit=None):
+def annotate_search_evidence(catalog, rows, *, ruleset, scenarios, weighted_audit=None, comparison_rows=()):
     """Attach every tested alternative for each finalist's exact member species."""
     alternatives = defaultdict(dict)
-    for row in rows:
+    for row in (*rows, *comparison_rows):
         for slot, build in enumerate(row['team']):
             identity = digest(build)
             item = alternatives[build['species_id']].setdefault(identity, dict(build=build, contexts=[]))

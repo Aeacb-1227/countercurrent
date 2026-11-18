@@ -62,8 +62,10 @@ retains the six format-matched owner observations. Both use released-only
 candidate pools. Their opponent-only equipment pool weights the exact-form
 pinned PvPoke recommended `moveset` 75%, with 25% viable niches (every move at
 least 10% of that slot's top legal simulation uses). Source rows, hashes, dates
-and cutoff are saved. Own teams enumerate legal source equipment independently
-and choose complete candidates by simulation. Sparse verified data is reported
+and cutoff are saved. The weighted example ranks each drawn trio by its best
+viable kit combination and order on the full battery. Ranked exact forms use
+their recommended set plus legal kits using moves at the 10% simulation-use
+threshold. Unranked forms keep all modelable kits. Sparse verified data is reported
 honestly; missing format data fails. Explicit supplied hypothesis batteries
 remain allowed. See [the weighted evidence and search contract](docs/ENGINE_API.md).
 
@@ -71,7 +73,7 @@ remain allowed. See [the weighted evidence and search contract](docs/ENGINE_API.
 are selected as complete-team candidates. Do not select species and then attach
 PvPoke-recommended moves, or replace a finalist's tested equipment after scoring.
 An unfamiliar attack must remain eligible; no recommendation is established by
-an individual trait score. Normal source pools enumerate all source moves. The
+an individual trait score. The underlying source pool enumerates all source moves. The
 [persistent atlas](docs/LOADOUT_ATLAS_2026-11-05.md) can supply the same complete
 pool with `--loadout-atlas <db>` for explicit search batteries. Build/resume it for
 the matching source/mechanics/ruleset; partial indexes cannot silently restrict
@@ -139,7 +141,7 @@ When building a recommendation, supply an actual plan for early shield/energy th
 python -m countercurrent.run_search --request examples/agent-open.json --budget broad --output-dir /tmp/countercurrent-open-001 --top 5
 ```
 
-The broad preset uses least-represented-form sampling. For the weighted example it samples up to five candidate teams and allows 2,000,000 cell visits, including complete-team moveset comparisons. Other batteries use up to 200 teams and 100,000 cells. All presets preserve the declared opponent, policy and seed axes. If that battery exceeds the budget, the engine fails explicitly. Use a new output directory for every run.
+The broad preset uses least-represented-form sampling. For the weighted example it draws up to five distinct form and stat trios and plans the cells for every viable configuration. Other batteries use up to 200 teams and 100,000 cells. All presets preserve the declared opponent, policy and seed axes. If the full plan exceeds an explicit budget, the engine fails before battles. Use a new output directory for every run.
 
 5. Keep global discovery roster-blind. Do not bias recommendations toward familiar pieces of an earlier team. Check ownership only after global discovery or in a separately requested restricted run. For current-meta requests, gather dated public/community evidence beyond the owner log; do not equate a recent crawl with a recent sample or training/bot data with ladder observations. Ace is one relevant rating slice, not a permanent scope boundary: the objective is improvement across rating bands. Follow the latest owner priority and START_HERE checkpoint; ultimate Master League comparisons must include level 51, without convenience filters. If the user explicitly supplies a collection, attach `--roster` to check finalists, or run a separate `--owned-forms-only` search. Do not insert a handpicked popular-species pool, ownership or rarity filters into global discovery. An explicit user-requested pool is supported but must be disclosed. Off-meta means scarce observed usage in the relevant format; missing usage evidence does not establish weakness or strong counter-meta value.
 6. Read `summary.md` first. Report exact teams/moves/order, weakest tested scenarios, unresolved results and **evaluated form coverage**. Read selected details from `report.json` when needed. Catalog inventory is not evaluated coverage. The full list of unrepresented modelable forms is saved in the coverage ledger.
