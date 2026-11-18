@@ -1,6 +1,7 @@
 """Continue discovery under the same declared battery without losing prior finalists."""
 from copy import deepcopy
 from .catalog import Catalog
+from .best_combo import rank_key
 
 from .engine_contract import normalize_request
 from .experiment_cache import digest
@@ -24,7 +25,7 @@ def _scope(request):
     experiment = native.get("experiment", native)
     if type(experiment) is not dict or experiment.get("mode") != "search":
         raise ValueError("Coverage continuation requires open/core discovery")
-    for key in ("search_seed", "max_candidates", "max_battles", "sampling", "prior_forms"):
+    for key in ("search_seed", "max_candidates", "max_battles", "sampling", "prior_forms", "initial_teams"):
         experiment.pop(key, None)
     if "experiment" in native:
         native.pop("rounds", None)
@@ -45,6 +46,8 @@ def continuation_request(catalog, request, previous):
     prior_experiment = prior_native.get("experiment", prior_native)
     forms = set(prior_experiment.get("prior_forms", []))
     forms.update(member["species_id"] for row in previous["results"] for member in row["team"])
+    if "best_combo_comparison" in previous:
+        forms.update(previous["coverage"]["form_coverage"]["cumulative_represented_form_ids"])
     # A cumulative finalist report retains coverage from all completed batches,
     # including teams dropped from the shortlist after actual evaluation.
     if previous.get("discovery_history"):
@@ -91,20 +94,45 @@ def combine_discovery(catalog, current, previous, source_request, *, cache=None)
         raise ValueError("Historical discovery scope changed")
     if _scope(source_request) != _scope(_source_request(current)):
         raise ValueError("Current discovery scope changed")
-    unique = {row["team_id"]: row for row in (*previous["results"], *current["results"])}
-    chosen = sorted(unique.values(), key=lambda row: (-row["battery_utility_bounds"][0],
-                    -row["battery_utility_bounds"][1], row["team_id"]))[:200]
+    joint = "best_combo_comparison" in current
+    identity = "trio_id" if joint else "team_id"
+    distinct = {}
+    for row in sorted((*previous["results"], *current["results"]), key=rank_key):
+        distinct.setdefault(row[identity], row)
+    chosen = list(distinct.values())[:200]
     request = deepcopy(current["request"])
-    for key in ("anchors", "candidate_species", "candidate_builds", "locked_slots", "sampling", "prior_forms"):
+    for key in ("anchors", "candidate_species", "candidate_builds", "locked_slots", "sampling", "prior_forms",
+                "best_combo", "leaderboard_size", "initial_teams", "best_combo_pruning"):
         request.pop(key, None)
     request.update(mode="review", team=chosen[0]["team"], alternatives=[row["team"] for row in chosen[1:]],
                    max_candidates=len(chosen))
     visits = current.get("optimization", {}).get("cell_visits_including_cache_reuse", current["battery_cells"])
     extra = sum(row["total_cells"] for row in chosen)
-    budget = request.get("max_battles", 5000)
-    if visits + extra > budget:
+    budget = request.get("max_battles", None if joint else 5000)
+    if budget is not None and visits + extra > budget:
         raise ValueError(f"Continuation and finalist reevaluation require {visits + extra} cell visits, exceeding max_battles={budget}; completed batch is saved")
-    combined = experiment_request(catalog, request, cache=cache)
+    if joint:
+        # Each selected configuration already represents the winner of its
+        # trio. Regrade the frozen equipment on the matched battery, using
+        # bounded batches so historical leaders need no old cell ceiling.
+        reevaluated = []
+        for candidate in chosen:
+            regrade = experiment_request(catalog, {**request, "team": candidate["team"],
+                "alternatives": [], "max_candidates": 1}, cache=cache, best_combo_regrade=True)
+            row = regrade["results"][0]
+            row["trio_id"] = candidate["trio_id"]
+            reevaluated.append(row)
+        combined = regrade
+        combined.update(request=request, results=sorted(reevaluated, key=rank_key), battery_cells=extra,
+                        run_id=digest({"request": request, "dependencies": combined["dependencies"]}),
+                        best_combo_comparison={**current["best_combo_comparison"], "scope": "current_batch"})
+        off_meta = {}
+        for row in (*previous["off_meta_viable_teams"]["teams"], *current["off_meta_viable_teams"]["teams"]):
+            off_meta[row["team_id"]] = row
+        combined["off_meta_viable_teams"] = {**current["off_meta_viable_teams"],
+            "teams": [off_meta[row["team_id"]] for row in combined["results"] if row["team_id"] in off_meta]}
+    else:
+        combined = experiment_request(catalog, request, cache=cache)
     combined["original_team_id"] = None
     for row in combined["results"]:
         row.pop("paired_delta_bounds_vs_original_same_policy", None)

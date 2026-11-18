@@ -22,7 +22,6 @@
         0,
         1
       ],
-      "max_battles": 1500000,
       "sampling": "balanced",
       "opponent_policy_weights": {
         "experienced": 0.7,

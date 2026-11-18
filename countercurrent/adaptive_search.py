@@ -13,6 +13,7 @@ from random import Random
 
 from .experiment_cache import dependencies, digest
 from .catalog import Catalog, load_reference_cpm
+from . import best_combo
 from .experiments import (DEFAULT_OPPONENT_POLICIES, own_policy_names, battle_budget, check_cancelled, count, experiment_request, obj,
                           parse_team, policy_names, review_candidates, form_coverage, modeled_member, parse_request_scenarios,
                           search_candidates, source_pool, species_key, team_json)
@@ -103,11 +104,41 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     request = deepcopy(payload["experiment"])
     if type(request) is not dict:
         raise ValueError("experiment must be an ordinary search or review request")
+    if best_combo.enabled(request):
+        count(payload.get("rounds", 3), 1, 10, "rounds")
+        count(payload.get("beam_width", 3), 1, 20, "beam_width")
+        if count(payload.get("finalist_movesets_per_member", 0), 0, 10, "finalist_movesets_per_member"):
+            raise ValueError("Use best_combo=false to run legacy finalist equipment comparisons")
+        prune = payload.get("finalist_pruning", True)
+        if type(prune) is not bool:
+            raise ValueError("finalist_pruning must be boolean")
+        if "initial_teams" in payload and payload["initial_teams"] is None:
+            raise ValueError("initial_teams must contain exact best-combo teams")
+        if "initial_teams" in payload:
+            request["initial_teams"] = payload["initial_teams"]
+        if "finalist_pruning" in payload:
+            request["best_combo_pruning"] = prune
+        report = experiment_request(catalog, request, cache=cache, progress=progress,
+                                    cancelled=cancelled, prepared_pool=prepared_pool)
+        comparison = report["best_combo_comparison"]
+        report["optimization"] = {
+            "request": payload, "proposal_strategy": "distinct_trios_and_explicit_seeds",
+            "initial_team_ids": [digest(team_json(parse_team(catalog, team)))
+                                 for team in request.get("initial_teams", [])],
+            "rounds_completed": 1,
+            "stop_reason": ("declared_modelable_pool_exhausted"
+                            if report["coverage"]["exhaustive_in_declared_modelable_pool"] else "candidate_budget"),
+            "cell_visits_including_cache_reuse": report["battery_cells"],
+            "planned_cell_visit_bound": comparison["planned_cells"],
+            "unique_declared_cells": comparison["planned_cells"],
+            "holdout_used_for_selection": False, "global_optimality_verified": False,
+        }
+        return report
     from .verified_meta import resolve_opponents
     request, verified_meta = resolve_opponents(catalog, request)
     obj(request, {"mode", "format_id", "cp_cap", "team", "anchors", "locked_slots",
                   "candidate_species", "max_candidates", "search_seed", "scenarios",
-                  "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates", "opponent_moveset_pool", "opponent_source", "owner_cup_weights"},
+                  "own_policies", "opponent_policies", "seeds", "max_turns", "max_battles", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "charge_strategy_mode", "shield_tree", "workers", "opponent_policy_weights", "shield_error_rates", "opponent_moveset_pool", "opponent_source", "owner_cup_weights", "best_combo"},
         {"mode", "format_id", "scenarios"})
     ruleset = ruleset_preflight(request, catalog=catalog)
     preflight_own_forms(catalog, request)

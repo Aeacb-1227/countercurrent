@@ -12,6 +12,7 @@ import sqlite3
 import tempfile
 
 from .adaptive_search import optimize_request
+from .best_combo import enabled as best_combo_enabled
 from .catalog import Catalog
 from .experiment_cache import ExperimentCache
 from .engine_contract import capabilities, normalize_request
@@ -103,6 +104,8 @@ def budget_request(request, profile):
         # One candidate uses the entire 8k+ scenario-variant battery.
         presets = {"quick": (1, 500_000), "standard": (3, 1_500_000), "broad": (5, 2_000_000)}
     experiment.update(max_candidates=presets[profile][0], max_battles=presets[profile][1], sampling="balanced")
+    if best_combo_enabled(experiment):
+        experiment.pop("max_battles")
     return effective
 
 
@@ -185,6 +188,15 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
         lines += [f"Opponent policy weights: {report['opponent_policy_weights']}",
                   f"Shield error rates (hypothetical): {report['shield_error_rates']}"]
     comparison = report.get('finalist_moveset_comparison')
+    joint = report.get('best_combo_comparison')
+    if joint:
+        lines += [
+            f"Best viable equipment and order per trio. Sampled {joint['candidate_trios']} trios and planned "
+            f"{joint['planned_combinations']} configurations across {joint['planned_cells']} cells.",
+            f"Screened out {len(joint['pruned_trios'])} trios from the top-{joint['leaderboard_size']} search "
+            f"and omitted remaining cells for {len(joint['pruned_combinations'])} configurations in surviving trios.",
+            "",
+        ]
     if comparison:
         lines.append(f"Finalist equipment comparison: {len(comparison['comparisons'])} discovery teams, "
                      f"up to {comparison['alternatives_per_member']} legal alternatives per member.")
@@ -401,6 +413,7 @@ def main(argv=None):
                 report = combine_discovery(catalog, report, previous, request, cache=cache)
             if refinement is not None:
                 other_results = report.get('finalist_moveset_comparison', {}).get('other_tested_results', [])
+                other_results += report.get('best_combo_comparison', {}).get('other_tested_results', [])
                 if not set(refinement["seed_team_ids"]) <= {row["team_id"] for row in report["results"] + other_results}:
                     raise ValueError("Refinement failed to retain its explicit parent finalists")
                 best = report["results"][0]

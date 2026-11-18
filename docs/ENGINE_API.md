@@ -190,35 +190,41 @@ Disable the opponent pool only for an explicitly supplied exact hypothesis batte
 The default open-Great example uses `opponent_source: "weighted_evidence"`.
 `agent-open-verified.json` retains the exact-format verified battery. Weighted
 evidence keeps all 131 owner rows with their original cup labels and includes
-public complete-team aggregates. Only this pinned mode accepts more than 30
-scenarios and up to 2,000,000 planned cell visits. Own eligibility stays
-ordinary Great League and the default is `source_released`. The default
-weighted request samples three candidate teams given its larger battery.
+public complete-team aggregates. This pinned mode accepts up to 3,000 base
+scenarios before moveset expansion. Own eligibility stays ordinary Great League
+and the default is `source_released`. The default weighted request draws three
+distinct form and stat trios.
 `owner_cup_weights` overrides the individual positive fractions `great`,
 `great_mega_no_mega`, `great_mega_with_mega`, and `rule_changed`.
 Report source metadata records sample weights and the declared opponent
 rulesets. See [the data provenance](../data/meta/README.md#weighted-great-league-evidence-november-17-2026).
 
-Weighted open-Great optimization adds a final equipment pass by default.
-`finalist_movesets_per_member` on the optimizer wrapper sets the number of
-source-legal alternates proposed per member (0–10, default 1 in weighted
-search). Each proposal keeps the ordered teammates and stat profiles fixed
-and honors anchors. Selection uses the regular weighted utility bounds on
-the entire unchanged battery. The report keeps the discovery line, the
-selected complete team, and the scores and traces of the other fully
-evaluated lines in `finalist_moveset_comparison`. This is bounded equipment
-search. An untested combination of changes can have a different score.
+Weighted ordinary Great League search defaults to `best_combo: true` in
+both request kinds. `max_candidates` counts distinct exact form and stat
+trios. The engine uses a single draw, with optional exact seeds, and considers
+the joint product of viable kits in all legal team orders. For a ranked exact
+form, eligible kits include its pinned recommendation and source-modelable
+one- or two-charge kits whose moves reach 10% of the highest legal simulation
+uses for their respective slot. Unranked forms use all modelable source kits.
+Explicit equipment and anchor constraints apply throughout.
 
-The finalist equipment pass screens new complete teams with the same full
-battle settings used for ranking. By default it first evaluates the
-highest-weight half of the cells in each own policy and charge commitment.
-The optimistic full-battery utility gives every unrun or unresolved cell a
-win and takes the maximum across the available policies and commitments.
-It skips the remaining cells only if that bound is strictly more than
-0.01 below the already fully scored parent team's lower bound. A proposal
-shared by several parents uses their lowest cutoff. A tie or a near-cutoff
-proposal gets every remaining cell. The report records each rejected team,
-its cutoff and bound, and the number of exact cells visited and omitted.
-Final scores use the complete battery. Set `finalist_pruning: false` on the
-optimizer wrapper for paired verification. Discovery candidates are fully
-evaluated before this pass.
+The engine reports a planned cell count over every configuration, policy,
+commitment, variant, chance seed, and CMP orientation. Omitting `max_battles`
+uses that full plan as the budget. A smaller explicit limit fails before
+evaluation. The weighted CLI presets draw 1, 3, or 5 trios with an automatic
+cell budget. `best_combo: false` selects the legacy sampler and its existing
+cell limits. In an optimizer request, `finalist_movesets_per_member` can
+still specify a legacy equipment comparison when best-combo mode is disabled.
+
+Screening uses the same battle settings as the full evaluation. Missing and
+unresolved cells receive utility 1 for the optimistic bound. Take the maximum
+across policies and charge commitments, then across configurations. A trio
+may be screened only below the Kth completed trio's lower bound minus 0.01.
+`leaderboard_size` sets K (default 10). Within a surviving trio, its own best
+completed lower bound supplies the cutoff for any skipped remaining cells.
+Set `best_combo_pruning: false` to evaluate all cells. The main leaderboard
+publishes at most one fully evaluated configuration per trio, with the
+highest full-battery lower bound and the usual upper-bound and team-ID ties.
+`best_combo_comparison` records other completed configuration scores, all
+screened configurations and trios, and both planning and bound evidence.
+See [the Phase H audit](PHASE_H_SEARCH_AUDIT.md) for coverage limits.

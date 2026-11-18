@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 from countercurrent.catalog import Catalog
 from countercurrent.engine_contract import capabilities
 from countercurrent.experiment_cache import ExperimentCache
@@ -40,18 +41,26 @@ class ShieldTreeDefaultTests(unittest.TestCase):
 
     def test_standard_example_battery_fits_without_axis_truncation(self):
         from countercurrent.run_search import budget_request
-        from countercurrent.experiments import parse_request_scenarios
+        from countercurrent.experiments import parse_request_scenarios, search_candidates, source_pool
         from countercurrent.opponent_moveset_pool import expand_scenarios
         raw = json.loads((ROOT/'examples/agent-open.json').read_text())
-        native = budget_request(raw, 'standard')['request']
+        experiment = budget_request(raw, 'standard')['request']['experiment']
+        self.assertNotIn('max_battles', experiment)
+        self.assertEqual(experiment['max_candidates'], 3)
         from countercurrent.verified_meta import resolve_opponents
-        e, _ = resolve_opponents(Catalog.pinned(), native['experiment'])
-        scenarios, _ = expand_scenarios(Catalog.pinned(), parse_request_scenarios(Catalog.pinned(), e),
+        catalog = Catalog.pinned()
+        e, _ = resolve_opponents(catalog, experiment)
+        scenarios, _ = expand_scenarios(catalog, parse_request_scenarios(catalog, e),
                                         e['opponent_moveset_pool'], preselected=True)
-        rounds, limit = native['rounds'], e['max_candidates']
-        targets = sorted({max(1, (limit*i + rounds-1)//rounds) for i in range(1,rounds+1)})
-        cells = sum(targets)*len(scenarios)*len(e['own_policies'])*len(e['opponent_policies'])*len(e['seeds'])*2
-        self.assertLessEqual(cells, e['max_battles'])
+        pool = source_pool(catalog, ['altaria', 'azumarill', 'dunsparce', 'talonflame'])
+        options = {}
+        search_candidates(catalog, e, prepared_pool=pool, trio_options=options)
+        combos = sum(trio.combinations for trio in options['trios'])
+        cells = combos*len(scenarios)*len(e['own_policies'])*len(e['opponent_policies'])*len(e['seeds'])*2
+        self.assertGreater(cells, 2_000_000)
+        with (patch('countercurrent.experiments.battle_cell', side_effect=AssertionError('unexpected battle')),
+              self.assertRaisesRegex(ValueError, f'Battery requires {cells} cells, exceeding max_battles=1')):
+            experiment_request(catalog, {**e, 'workers': 1, 'max_battles': 1}, prepared_pool=pool)
 
     def test_each_configuration_axis_misses_cache(self):
         raw=request();raw.update(workers=1,max_candidates=1,max_turns=1,

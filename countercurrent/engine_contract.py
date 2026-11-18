@@ -1,5 +1,6 @@
 """Versioned public request boundary around existing experimental engines."""
 from .experiment_cache import dependencies
+from .best_combo import DEFAULT_LEADERBOARD_SIZE, VIABILITY_CUTOFF
 from .experiments import POLICIES, obj, DEFAULT_OWN_POLICIES, OPEN_GREAT_OWN_POLICIES, DEFAULT_OPPONENT_POLICIES, DEFAULT_STYLE_WEIGHTS, DEFAULT_SHIELD_ERRORS
 from .rulesets import ELIGIBILITY_MODES, RULESET_ID, RULESETS
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
@@ -68,6 +69,10 @@ def capabilities(catalog):
                                         "default": "os.cpu_count()", "deterministic_result_order": True},
             "request_kinds": list(KINDS), "search_modes": ["search", "review"],
             "search_sampling": ["random", "balanced"], "saved_cli_budget_profiles": ["quick", "standard", "broad"],
+            "best_combo_search": {"request_field": "best_combo", "default_scope": "weighted_open_great",
+                                  "own_move_viability_cutoff": VIABILITY_CUTOFF,
+                                  "leaderboard_size": DEFAULT_LEADERBOARD_SIZE,
+                                  "automatic_full_combination_cell_budget": True},
             "matched_discovery_coverage_continuation_cli": True,
             "persistent_exact_loadout_atlas": {
                 "schema_version": 2, "incremental_source_refresh": True,

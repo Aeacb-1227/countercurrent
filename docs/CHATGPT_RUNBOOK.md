@@ -62,7 +62,7 @@ It uses the version-1 wrapper: `{"schema_version": 1, "kind": "optimize", "reque
 
 `--budget quick`, `standard`, or `broad` explicitly sets 12/64/200 candidate teams and 5,000/50,000/100,000 maximum cell visits. These discovery presets use `sampling: balanced`, prioritizing least-represented forms and carrying previous form exposure into later-round restarts. They keep scenarios, policies, seeds, anchors, source pool and rounds intact. The original input and effective request are both saved. Profiles apply to search mode, not submitted-team review; oversized batteries fail rather than silently lose scenarios/policies.
 
-The weighted open-Great example uses 1/3/5 candidates and 500,000/1,500,000/2,000,000 cell ceilings for those presets. Each candidate uses the full pinned opponent battery and finalists receive source-legal equipment comparisons.
+The weighted open-Great example draws 1/3/5 distinct form and stat trios. Each trio is ranked by its best viable equipment and order on the pinned battery. The cell plan covers every viable configuration before safe screening. Set `max_battles` directly in a request to impose a limit without a CLI preset. See [the request contract](ENGINE_API.md).
 
 The coverage ledger counts forms actually represented in the evaluated teams and lists eligible modelable forms still absent. Alternate forms that cannot coexist with an anchored Pokédex species and forms excluded by a full three-member core are reported separately. More forms covered does not prove more accurate real-game predictions, and representing a form does not exhaust its moves, partners, IVs, order or strategies. Do not equate the 1,752-form source catalog with evaluation of all those forms.
 
@@ -109,6 +109,11 @@ declared source pool. Every seed and newly evaluated candidate is retained in
 the report, and the complete parent report is saved as `prior-report.json`.
 Scores never exclude a species or an untested combination from eligibility.
 Parent selection is a computation priority, not a rejection of other teams.
+
+Best-combo mode retains the exact seed configurations for side-by-side
+comparison, optimizes their full viable spaces, and fills the remaining
+candidate slots with fresh trios. Move or order edits within a trio require
+no extra candidate slot.
 
 Dependencies, format, candidate pool, anchors and complete battle assumptions
 must match the parent. Explicit seeds are checked against source, pool, anchors
