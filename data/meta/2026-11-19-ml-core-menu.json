@@ -1,0 +1,517 @@
+[
+  {
+    "core": [
+      "mewtwo_mega_y",
+      "zacian_crowned_sword"
+    ],
+    "observed_support_weight": 0.2244242268522845,
+    "third_options": [
+      {
+        "third": "dialga_origin",
+        "observed_support_weight": 0.035972112847755186
+      },
+      {
+        "third": "kyurem_white",
+        "observed_support_weight": 0.026610863442826444
+      },
+      {
+        "third": "zekrom",
+        "observed_support_weight": 0.025769254726089257
+      },
+      {
+        "third": "yveltal",
+        "observed_support_weight": 0.024215395772435856
+      }
+    ]
+  },
+  {
+    "core": [
+      "kyogre_primal",
+      "zacian_crowned_sword"
+    ],
+    "observed_support_weight": 0.12788214697258896,
+    "third_options": [
+      {
+        "third": "dialga_origin",
+        "observed_support_weight": 0.038645317512223984
+      },
+      {
+        "third": "palkia_origin",
+        "observed_support_weight": 0.020504486948474617
+      },
+      {
+        "third": "zekrom",
+        "observed_support_weight": 0.014201125185195073
+      },
+      {
+        "third": "xerneas",
+        "observed_support_weight": 0.01168313957368428
+      }
+    ]
+  },
+  {
+    "core": [
+      "dialga_origin",
+      "zacian_crowned_sword"
+    ],
+    "observed_support_weight": 0.08914523297873762,
+    "third_options": [
+      {
+        "third": "kyogre_primal",
+        "observed_support_weight": 0.038645317512223984
+      },
+      {
+        "third": "mewtwo_mega_y",
+        "observed_support_weight": 0.035972112847755186
+      },
+      {
+        "third": "metagross_mega",
+        "observed_support_weight": 0.005681818181818182
+      },
+      {
+        "third": "mewtwo_mega_x",
+        "observed_support_weight": 0.005297802574267117
+      }
+    ]
+  },
+  {
+    "core": [
+      "dialga_origin",
+      "kyogre_primal"
+    ],
+    "observed_support_weight": 0.07631060272375795,
+    "third_options": [
+      {
+        "third": "zacian_crowned_sword",
+        "observed_support_weight": 0.038645317512223984
+      },
+      {
+        "third": "lunala",
+        "observed_support_weight": 0.007742210684142853
+      },
+      {
+        "third": "palkia_origin",
+        "observed_support_weight": 0.006532158317872604
+      },
+      {
+        "third": "zekrom",
+        "observed_support_weight": 0.005690549601135418
+      }
+    ]
+  },
+  {
+    "core": [
+      "gyarados_mega",
+      "ho_oh"
+    ],
+    "observed_support_weight": 0.06525584727023578,
+    "third_options": [
+      {
+        "third": "zacian_crowned_sword",
+        "observed_support_weight": 0.021803688774397922
+      },
+      {
+        "third": "reshiram",
+        "observed_support_weight": 0.008461635144574507
+      },
+      {
+        "third": "zekrom",
+        "observed_support_weight": 0.006940810987573577
+      },
+      {
+        "third": "lugia",
+        "observed_support_weight": 0.006041530412034009
+      }
+    ]
+  },
+  {
+    "core": [
+      "palkia_origin",
+      "zacian_crowned_sword"
+    ],
+    "observed_support_weight": 0.06432508909384553,
+    "third_options": [
+      {
+        "third": "mewtwo_mega_y",
+        "observed_support_weight": 0.021468613606332003
+      },
+      {
+        "third": "kyogre_primal",
+        "observed_support_weight": 0.020504486948474617
+      },
+      {
+        "third": "gyarados_mega",
+        "observed_support_weight": 0.009540771835221989
+      },
+      {
+        "third": "metagross_mega",
+        "observed_support_weight": 0.006041530412034009
+      }
+    ]
+  },
+  {
+    "core": [
+      "gyarados_mega",
+      "zacian_crowned_sword"
+    ],
+    "observed_support_weight": 0.06244455270662878,
+    "third_options": [
+      {
+        "third": "ho_oh",
+        "observed_support_weight": 0.021803688774397922
+      },
+      {
+        "third": "palkia_origin",
+        "observed_support_weight": 0.009540771835221989
+      },
+      {
+        "third": "zygarde_complete",
+        "observed_support_weight": 0.006041530412034009
+      },
+      {
+        "third": "xerneas",
+        "observed_support_weight": 0.005681818181818182
+      }
+    ]
+  },
+  {
+    "core": [
+      "dialga_origin",
+      "mewtwo_mega_y"
+    ],
+    "observed_support_weight": 0.06053131520757421,
+    "third_options": [
+      {
+        "third": "zacian_crowned_sword",
+        "observed_support_weight": 0.035972112847755186
+      },
+      {
+        "third": "xerneas",
+        "observed_support_weight": 0.011363636363636364
+      },
+      {
+        "third": "ho_oh",
+        "observed_support_weight": 0.0047092937894582295
+      },
+      {
+        "third": "yveltal",
+        "observed_support_weight": 0.0026978417266187047
+      }
+    ]
+  },
+  {
+    "core": [
+      "zacian_crowned_sword",
+      "zekrom"
+    ],
+    "observed_support_weight": 0.05941163581194416,
+    "third_options": [
+      {
+        "third": "mewtwo_mega_y",
+        "observed_support_weight": 0.025769254726089257
+      },
+      {
+        "third": "kyogre_primal",
+        "observed_support_weight": 0.014201125185195073
+      },
+      {
+        "third": "garchomp_mega",
+        "observed_support_weight": 0.011363636363636364
+      },
+      {
+        "third": "gyarados_mega",
+        "observed_support_weight": 0.003368325747565213
+      }
+    ]
+  },
+  {
+    "core": [
+      "yveltal",
+      "zacian_crowned_sword"
+    ],
+    "observed_support_weight": 0.056876854731428235,
+    "third_options": [
+      {
+        "third": "mewtwo_mega_y",
+        "observed_support_weight": 0.024215395772435856
+      },
+      {
+        "third": "mewtwo_mega_x",
+        "observed_support_weight": 0.01527186414133999
+      },
+      {
+        "third": "kyogre_primal",
+        "observed_support_weight": 0.006507854940537365
+      },
+      {
+        "third": "salamence_mega",
+        "observed_support_weight": 0.005681818181818182
+      }
+    ]
+  },
+  {
+    "core": [
+      "mewtwo_mega_y",
+      "yveltal"
+    ],
+    "observed_support_weight": 0.04206258369927437,
+    "third_options": [
+      {
+        "third": "zacian_crowned_sword",
+        "observed_support_weight": 0.024215395772435856
+      },
+      {
+        "third": "reshiram",
+        "observed_support_weight": 0.006532158317872604
+      },
+      {
+        "third": "dialga_origin",
+        "observed_support_weight": 0.0026978417266187047
+      },
+      {
+        "third": "xerneas",
+        "observed_support_weight": 0.0019294768267019036
+      }
+    ]
+  },
+  {
+    "core": [
+      "mewtwo_mega_x",
+      "zacian_crowned_sword"
+    ],
+    "observed_support_weight": 0.041736239950525694,
+    "third_options": [
+      {
+        "third": "yveltal",
+        "observed_support_weight": 0.01527186414133999
+      },
+      {
+        "third": "zamazenta_crowned_shield",
+        "observed_support_weight": 0.006401242642249836
+      },
+      {
+        "third": "dialga_origin",
+        "observed_support_weight": 0.005297802574267117
+      },
+      {
+        "third": "palkia_origin",
+        "observed_support_weight": 0.003630157098810747
+      }
+    ]
+  },
+  {
+    "core": [
+      "kyurem_black",
+      "zacian_crowned_sword"
+    ],
+    "observed_support_weight": 0.041482472648968045,
+    "third_options": [
+      {
+        "third": "mewtwo_mega_y",
+        "observed_support_weight": 0.020471452151822143
+      },
+      {
+        "third": "kyogre_primal",
+        "observed_support_weight": 0.007971007238735913
+      },
+      {
+        "third": "garchomp_mega",
+        "observed_support_weight": 0.006041530412034009
+      },
+      {
+        "third": "gyarados_mega",
+        "observed_support_weight": 0.0022402486174325845
+      }
+    ]
+  },
+  {
+    "core": [
+      "kyogre_primal",
+      "xerneas"
+    ],
+    "observed_support_weight": 0.04069820210621856,
+    "third_options": [
+      {
+        "third": "zekrom",
+        "observed_support_weight": 0.013652825420554095
+      },
+      {
+        "third": "zacian_crowned_sword",
+        "observed_support_weight": 0.01168313957368428
+      },
+      {
+        "third": "zygarde_complete",
+        "observed_support_weight": 0.006401242642249836
+      },
+      {
+        "third": "reshiram",
+        "observed_support_weight": 0.002551020408163265
+      }
+    ]
+  },
+  {
+    "core": [
+      "kyurem_white",
+      "mewtwo_mega_y"
+    ],
+    "observed_support_weight": 0.040034892308787484,
+    "third_options": [
+      {
+        "third": "zacian_crowned_sword",
+        "observed_support_weight": 0.026610863442826444
+      },
+      {
+        "third": "reshiram",
+        "observed_support_weight": 0.005681818181818182
+      },
+      {
+        "third": "tyranitar",
+        "observed_support_weight": 0.005681818181818182
+      },
+      {
+        "third": "zamazenta_crowned_shield",
+        "observed_support_weight": 0.0008503401360544217
+      }
+    ]
+  },
+  {
+    "core": [
+      "garchomp_mega",
+      "zacian_crowned_sword"
+    ],
+    "observed_support_weight": 0.023553309485991915,
+    "third_options": [
+      {
+        "third": "zekrom",
+        "observed_support_weight": 0.011363636363636364
+      },
+      {
+        "third": "kyurem_black",
+        "observed_support_weight": 0.006041530412034009
+      },
+      {
+        "third": "kyogre",
+        "observed_support_weight": 0.0017006802721088435
+      },
+      {
+        "third": "lunala",
+        "observed_support_weight": 0.0016187050359712232
+      }
+    ],
+    "additional_top_ten_mega": true
+  },
+  {
+    "core": [
+      "ho_oh",
+      "rayquaza_mega"
+    ],
+    "observed_support_weight": 0.002420104732540498,
+    "third_options": [
+      {
+        "third": "zekrom",
+        "observed_support_weight": 0.0015697645964860764
+      },
+      {
+        "third": "yveltal",
+        "observed_support_weight": 0.0008503401360544217
+      }
+    ],
+    "additional_top_ten_mega": true
+  },
+  {
+    "core": [
+      "dragonite_mega",
+      "zacian_crowned_sword"
+    ],
+    "observed_support_weight": 0.007611295008520085,
+    "third_options": [
+      {
+        "third": "chandelure",
+        "observed_support_weight": 0.005681818181818182
+      },
+      {
+        "third": "rhyperior_shadow",
+        "observed_support_weight": 0.0008503401360544217
+      },
+      {
+        "third": "palkia_origin",
+        "observed_support_weight": 0.0007194244604316547
+      },
+      {
+        "third": "ho_oh",
+        "observed_support_weight": 0.00035971223021582735
+      }
+    ],
+    "additional_top_ten_mega": true
+  },
+  {
+    "core": [
+      "dialga_origin",
+      "groudon_primal"
+    ],
+    "observed_support_weight": 0.01671911079670586,
+    "third_options": [
+      {
+        "third": "kyurem_white",
+        "observed_support_weight": 0.005681818181818182
+      },
+      {
+        "third": "reshiram",
+        "observed_support_weight": 0.004578378113835462
+      },
+      {
+        "third": "necrozma_dusk_mane",
+        "observed_support_weight": 0.0017496207115939902
+      },
+      {
+        "third": "palkia_origin",
+        "observed_support_weight": 0.001210052366270249
+      }
+    ],
+    "additional_top_ten_mega": true
+  },
+  {
+    "core": [
+      "tyranitar_mega",
+      "zacian_crowned_sword"
+    ],
+    "observed_support_weight": 0.006532158317872604,
+    "third_options": [
+      {
+        "third": "kyogre",
+        "observed_support_weight": 0.005681818181818182
+      },
+      {
+        "third": "zekrom",
+        "observed_support_weight": 0.0008503401360544217
+      }
+    ],
+    "additional_top_ten_mega": true
+  },
+  {
+    "core": [
+      "metagross_mega",
+      "palkia_origin"
+    ],
+    "observed_support_weight": 0.022915860261697882,
+    "third_options": [
+      {
+        "third": "zacian_crowned_sword",
+        "observed_support_weight": 0.006041530412034009
+      },
+      {
+        "third": "lugia",
+        "observed_support_weight": 0.005681818181818182
+      },
+      {
+        "third": "zygarde_complete",
+        "observed_support_weight": 0.005681818181818182
+      },
+      {
+        "third": "zekrom",
+        "observed_support_weight": 0.0030905887534870063
+      }
+    ],
+    "additional_top_ten_mega": true
+  }
+]

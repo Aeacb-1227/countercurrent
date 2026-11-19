@@ -1,0 +1,1457 @@
+{
+  "rankings_commit": "d02018eb6bfc4a041cca69d7bc9de0d5179a8365",
+  "rankings_sha256": "d88abd612aa998599c7ee01aaea4ed5e46b45a708b3171aacf910da9cbe64d2a",
+  "equipment_basis": "Pinned exact-form recommendation plus reported exact kits occurring at least twice and in 10% of that form\u2019s complete equipment entries in the fetched public record set, plus declared coverage/tempo alternatives. Simulated or reported equipment is not independently verified live usage.",
+  "members": {
+    "chandelure": {
+      "recommended": {
+        "species_id": "chandelure",
+        "fast_move": "INCINERATE",
+        "charged_moves": [
+          "ENERGY_BALL",
+          "SHADOW_BALL"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "chandelure",
+          "fast_move": "INCINERATE",
+          "charged_moves": [
+            "ENERGY_BALL",
+            "SHADOW_BALL"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "chandelure",
+          "fast_move": "INCINERATE",
+          "charged_moves": [
+            "FLAME_CHARGE",
+            "SHADOW_BALL"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('INCINERATE', ('ENERGY_BALL', 'SHADOW_BALL'))": "published complete kit 2/6 form entries",
+        "('INCINERATE', ('FLAME_CHARGE', 'SHADOW_BALL'))": "published complete kit 4/6 form entries"
+      }
+    },
+    "dialga_origin": {
+      "recommended": {
+        "species_id": "dialga_origin",
+        "fast_move": "DRAGON_BREATH",
+        "charged_moves": [
+          "IRON_HEAD",
+          "ROAR_OF_TIME"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "dialga_origin",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "IRON_HEAD",
+            "ROAR_OF_TIME"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('DRAGON_BREATH', ('IRON_HEAD', 'ROAR_OF_TIME'))": "published complete kit 207/207 form entries"
+      }
+    },
+    "dragonite_mega": {
+      "recommended": {
+        "species_id": "dragonite_mega",
+        "fast_move": "DRAGON_BREATH",
+        "charged_moves": [
+          "SUPER_POWER",
+          "THUNDER_PUNCH"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0,
+        "mega_level": 4
+      },
+      "options": [
+        {
+          "species_id": "dragonite_mega",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "SUPER_POWER",
+            "THUNDER_PUNCH"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0,
+          "mega_level": 4
+        }
+      ],
+      "reasons": {
+        "('DRAGON_BREATH', ('SUPER_POWER', 'THUNDER_PUNCH'))": "published complete kit 21/21 form entries"
+      }
+    },
+    "garchomp_mega": {
+      "recommended": {
+        "species_id": "garchomp_mega",
+        "fast_move": "DRAGON_TAIL",
+        "charged_moves": [
+          "EARTH_POWER",
+          "TWISTER"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "garchomp_mega",
+          "fast_move": "DRAGON_TAIL",
+          "charged_moves": [
+            "EARTH_POWER",
+            "TWISTER"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "garchomp_mega",
+          "fast_move": "MUD_SHOT",
+          "charged_moves": [
+            "EARTH_POWER",
+            "TWISTER"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('DRAGON_TAIL', ('EARTH_POWER', 'TWISTER'))": "published complete kit 36/36 form entries",
+        "('MUD_SHOT', ('EARTH_POWER', 'TWISTER'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "groudon_primal": {
+      "recommended": {
+        "species_id": "groudon_primal",
+        "fast_move": "DRAGON_TAIL",
+        "charged_moves": [
+          "FIRE_PUNCH",
+          "PRECIPICE_BLADES"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "groudon_primal",
+          "fast_move": "DRAGON_TAIL",
+          "charged_moves": [
+            "FIRE_PUNCH",
+            "PRECIPICE_BLADES"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "groudon_primal",
+          "fast_move": "MUD_SHOT",
+          "charged_moves": [
+            "FIRE_PUNCH",
+            "PRECIPICE_BLADES"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('DRAGON_TAIL', ('FIRE_PUNCH', 'PRECIPICE_BLADES'))": "published complete kit 37/37 form entries",
+        "('MUD_SHOT', ('FIRE_PUNCH', 'PRECIPICE_BLADES'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "gyarados_mega": {
+      "recommended": {
+        "species_id": "gyarados_mega",
+        "fast_move": "DRAGON_BREATH",
+        "charged_moves": [
+          "AQUA_TAIL",
+          "CRUNCH"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "gyarados_mega",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "AQUA_TAIL",
+            "CRUNCH"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "gyarados_mega",
+          "fast_move": "WATERFALL",
+          "charged_moves": [
+            "AQUA_TAIL",
+            "CRUNCH"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('DRAGON_BREATH', ('AQUA_TAIL', 'CRUNCH'))": "published complete kit 118/123 form entries",
+        "('WATERFALL', ('AQUA_TAIL', 'CRUNCH'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "ho_oh": {
+      "recommended": {
+        "species_id": "ho_oh",
+        "fast_move": "INCINERATE",
+        "charged_moves": [
+          "BRAVE_BIRD",
+          "SACRED_FIRE"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "ho_oh",
+          "fast_move": "INCINERATE",
+          "charged_moves": [
+            "BRAVE_BIRD",
+            "EARTHQUAKE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "ho_oh",
+          "fast_move": "INCINERATE",
+          "charged_moves": [
+            "BRAVE_BIRD",
+            "SACRED_FIRE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('INCINERATE', ('BRAVE_BIRD', 'SACRED_FIRE'))": "published complete kit 106/106 form entries",
+        "('INCINERATE', ('BRAVE_BIRD', 'EARTHQUAKE'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "kyogre": {
+      "recommended": {
+        "species_id": "kyogre",
+        "fast_move": "WATERFALL",
+        "charged_moves": [
+          "AVALANCHE",
+          "ORIGIN_PULSE"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "kyogre",
+          "fast_move": "WATERFALL",
+          "charged_moves": [
+            "AVALANCHE",
+            "ORIGIN_PULSE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "kyogre",
+          "fast_move": "WATERFALL",
+          "charged_moves": [
+            "AVALANCHE",
+            "THUNDER"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "kyogre",
+          "fast_move": "WATERFALL",
+          "charged_moves": [
+            "SURF",
+            "THUNDER"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('WATERFALL', ('AVALANCHE', 'ORIGIN_PULSE'))": "published complete kit 41/41 form entries",
+        "('WATERFALL', ('SURF', 'THUNDER'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable",
+        "('WATERFALL', ('AVALANCHE', 'THUNDER'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "kyogre_primal": {
+      "recommended": {
+        "species_id": "kyogre_primal",
+        "fast_move": "WATERFALL",
+        "charged_moves": [
+          "AVALANCHE",
+          "THUNDER"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "kyogre_primal",
+          "fast_move": "WATERFALL",
+          "charged_moves": [
+            "AVALANCHE",
+            "ORIGIN_PULSE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "kyogre_primal",
+          "fast_move": "WATERFALL",
+          "charged_moves": [
+            "AVALANCHE",
+            "THUNDER"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "kyogre_primal",
+          "fast_move": "WATERFALL",
+          "charged_moves": [
+            "SURF",
+            "THUNDER"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('WATERFALL', ('AVALANCHE', 'THUNDER'))": "published complete kit 244/247 form entries",
+        "('WATERFALL', ('SURF', 'THUNDER'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable",
+        "('WATERFALL', ('AVALANCHE', 'ORIGIN_PULSE'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "kyurem_black": {
+      "recommended": {
+        "species_id": "kyurem_black",
+        "fast_move": "DRAGON_TAIL",
+        "charged_moves": [
+          "FREEZE_SHOCK",
+          "FUSION_BOLT"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "kyurem_black",
+          "fast_move": "DRAGON_TAIL",
+          "charged_moves": [
+            "FREEZE_SHOCK",
+            "FUSION_BOLT"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "kyurem_black",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "FREEZE_SHOCK",
+            "FUSION_BOLT"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('DRAGON_TAIL', ('FREEZE_SHOCK', 'FUSION_BOLT'))": "published complete kit 45/45 form entries",
+        "('SHADOW_CLAW', ('FREEZE_SHOCK', 'FUSION_BOLT'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "kyurem_white": {
+      "recommended": {
+        "species_id": "kyurem_white",
+        "fast_move": "DRAGON_BREATH",
+        "charged_moves": [
+          "FUSION_FLARE",
+          "ICE_BURN"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "kyurem_white",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "FUSION_FLARE",
+            "ICE_BURN"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "kyurem_white",
+          "fast_move": "ICE_FANG",
+          "charged_moves": [
+            "FUSION_FLARE",
+            "ICE_BURN"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('DRAGON_BREATH', ('FUSION_FLARE', 'ICE_BURN'))": "published complete kit 52/52 form entries",
+        "('ICE_FANG', ('FUSION_FLARE', 'ICE_BURN'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "lugia": {
+      "recommended": {
+        "species_id": "lugia",
+        "fast_move": "DRAGON_TAIL",
+        "charged_moves": [
+          "AEROBLAST",
+          "EARTH_POWER"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "lugia",
+          "fast_move": "DRAGON_TAIL",
+          "charged_moves": [
+            "AEROBLAST",
+            "EARTH_POWER"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('DRAGON_TAIL', ('AEROBLAST', 'EARTH_POWER'))": "published complete kit 33/34 form entries"
+      }
+    },
+    "lunala": {
+      "recommended": {
+        "species_id": "lunala",
+        "fast_move": "SHADOW_CLAW",
+        "charged_moves": [
+          "MOONBLAST",
+          "SHADOW_BALL"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "lunala",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "MOONBLAST",
+            "SHADOW_BALL"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('SHADOW_CLAW', ('MOONBLAST', 'SHADOW_BALL'))": "published complete kit 65/65 form entries"
+      }
+    },
+    "metagross_mega": {
+      "recommended": {
+        "species_id": "metagross_mega",
+        "fast_move": "SHADOW_CLAW",
+        "charged_moves": [
+          "EARTHQUAKE",
+          "METEOR_MASH"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "metagross_mega",
+          "fast_move": "BULLET_PUNCH",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "METEOR_MASH"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "metagross_mega",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "METEOR_MASH"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('SHADOW_CLAW', ('EARTHQUAKE', 'METEOR_MASH'))": "published complete kit 52/52 form entries",
+        "('BULLET_PUNCH', ('EARTHQUAKE', 'METEOR_MASH'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "mewtwo_mega_x": {
+      "recommended": {
+        "species_id": "mewtwo_mega_x",
+        "fast_move": "PSYCHO_CUT",
+        "charged_moves": [
+          "PSYSTRIKE",
+          "THUNDERBOLT"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0,
+        "mega_level": 4
+      },
+      "options": [
+        {
+          "species_id": "mewtwo_mega_x",
+          "fast_move": "PSYCHO_CUT",
+          "charged_moves": [
+            "FLAMETHROWER",
+            "PSYSTRIKE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0,
+          "mega_level": 4
+        },
+        {
+          "species_id": "mewtwo_mega_x",
+          "fast_move": "PSYCHO_CUT",
+          "charged_moves": [
+            "PSYSTRIKE",
+            "SHADOW_BALL"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0,
+          "mega_level": 4
+        },
+        {
+          "species_id": "mewtwo_mega_x",
+          "fast_move": "PSYCHO_CUT",
+          "charged_moves": [
+            "PSYSTRIKE",
+            "THUNDERBOLT"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0,
+          "mega_level": 4
+        }
+      ],
+      "reasons": {
+        "('PSYCHO_CUT', ('PSYSTRIKE', 'THUNDERBOLT'))": "published complete kit 80/81 form entries",
+        "('PSYCHO_CUT', ('PSYSTRIKE', 'SHADOW_BALL'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable",
+        "('PSYCHO_CUT', ('FLAMETHROWER', 'PSYSTRIKE'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "mewtwo_mega_y": {
+      "recommended": {
+        "species_id": "mewtwo_mega_y",
+        "fast_move": "PSYCHO_CUT",
+        "charged_moves": [
+          "PSYSTRIKE",
+          "THUNDERBOLT"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0,
+        "mega_level": 4
+      },
+      "options": [
+        {
+          "species_id": "mewtwo_mega_y",
+          "fast_move": "PSYCHO_CUT",
+          "charged_moves": [
+            "FLAMETHROWER",
+            "PSYSTRIKE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0,
+          "mega_level": 4
+        },
+        {
+          "species_id": "mewtwo_mega_y",
+          "fast_move": "PSYCHO_CUT",
+          "charged_moves": [
+            "PSYSTRIKE",
+            "SHADOW_BALL"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0,
+          "mega_level": 4
+        },
+        {
+          "species_id": "mewtwo_mega_y",
+          "fast_move": "PSYCHO_CUT",
+          "charged_moves": [
+            "PSYSTRIKE",
+            "THUNDERBOLT"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0,
+          "mega_level": 4
+        }
+      ],
+      "reasons": {
+        "('PSYCHO_CUT', ('PSYSTRIKE', 'THUNDERBOLT'))": "published complete kit 272/281 form entries",
+        "('PSYCHO_CUT', ('PSYSTRIKE', 'SHADOW_BALL'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable",
+        "('PSYCHO_CUT', ('FLAMETHROWER', 'PSYSTRIKE'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "necrozma_dusk_mane": {
+      "recommended": {
+        "species_id": "necrozma_dusk_mane",
+        "fast_move": "SHADOW_CLAW",
+        "charged_moves": [
+          "DARK_PULSE",
+          "SUNSTEEL_STRIKE"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "necrozma_dusk_mane",
+          "fast_move": "PSYCHO_CUT",
+          "charged_moves": [
+            "DARK_PULSE",
+            "SUNSTEEL_STRIKE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "necrozma_dusk_mane",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "DARK_PULSE",
+            "SUNSTEEL_STRIKE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('SHADOW_CLAW', ('DARK_PULSE', 'SUNSTEEL_STRIKE'))": "published complete kit 53/53 form entries",
+        "('PSYCHO_CUT', ('DARK_PULSE', 'SUNSTEEL_STRIKE'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "palkia_origin": {
+      "recommended": {
+        "species_id": "palkia_origin",
+        "fast_move": "DRAGON_BREATH",
+        "charged_moves": [
+          "AQUA_TAIL",
+          "SPACIAL_REND"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "palkia_origin",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "AQUA_TAIL",
+            "SPACIAL_REND"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('DRAGON_BREATH', ('AQUA_TAIL', 'SPACIAL_REND'))": "published complete kit 116/116 form entries"
+      }
+    },
+    "rayquaza_mega": {
+      "recommended": {
+        "species_id": "rayquaza_mega",
+        "fast_move": "DRAGON_TAIL",
+        "charged_moves": [
+          "BREAKING_SWIPE",
+          "DRAGON_ASCENT"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "rayquaza_mega",
+          "fast_move": "DRAGON_TAIL",
+          "charged_moves": [
+            "BREAKING_SWIPE",
+            "DRAGON_ASCENT"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('DRAGON_TAIL', ('BREAKING_SWIPE', 'DRAGON_ASCENT'))": "published complete kit 18/18 form entries"
+      }
+    },
+    "reshiram": {
+      "recommended": {
+        "species_id": "reshiram",
+        "fast_move": "DRAGON_BREATH",
+        "charged_moves": [
+          "DRACO_METEOR",
+          "FUSION_FLARE"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "reshiram",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "DRACO_METEOR",
+            "FUSION_FLARE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('DRAGON_BREATH', ('DRACO_METEOR', 'FUSION_FLARE'))": "published complete kit 43/43 form entries"
+      }
+    },
+    "rhyperior_shadow": {
+      "recommended": {
+        "species_id": "rhyperior_shadow",
+        "fast_move": "MUD_SLAP",
+        "charged_moves": [
+          "DRILL_RUN",
+          "ROCK_WRECKER"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "rhyperior_shadow",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "DRILL_RUN",
+            "ROCK_WRECKER"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('MUD_SLAP', ('DRILL_RUN', 'ROCK_WRECKER'))": "current pinned PvPoke exact-form recommendation"
+      }
+    },
+    "salamence_mega": {
+      "recommended": {
+        "species_id": "salamence_mega",
+        "fast_move": "DRAGON_TAIL",
+        "charged_moves": [
+          "BRUTAL_SWING",
+          "FLY"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "salamence_mega",
+          "fast_move": "DRAGON_TAIL",
+          "charged_moves": [
+            "BRUTAL_SWING",
+            "FLY"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('DRAGON_TAIL', ('BRUTAL_SWING', 'FLY'))": "current pinned PvPoke exact-form recommendation"
+      }
+    },
+    "tyranitar": {
+      "recommended": {
+        "species_id": "tyranitar",
+        "fast_move": "DRAGON_BREATH",
+        "charged_moves": [
+          "BRUTAL_SWING",
+          "STONE_EDGE"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "tyranitar",
+          "fast_move": "BITE",
+          "charged_moves": [
+            "BRUTAL_SWING",
+            "STONE_EDGE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "tyranitar",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "BRUTAL_SWING",
+            "STONE_EDGE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "tyranitar",
+          "fast_move": "SMACK_DOWN",
+          "charged_moves": [
+            "BRUTAL_SWING",
+            "STONE_EDGE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('DRAGON_BREATH', ('BRUTAL_SWING', 'STONE_EDGE'))": "published complete kit 7/8 form entries",
+        "('SMACK_DOWN', ('BRUTAL_SWING', 'STONE_EDGE'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable",
+        "('BITE', ('BRUTAL_SWING', 'STONE_EDGE'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "tyranitar_mega": {
+      "recommended": {
+        "species_id": "tyranitar_mega",
+        "fast_move": "DRAGON_BREATH",
+        "charged_moves": [
+          "BRUTAL_SWING",
+          "STONE_EDGE"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "tyranitar_mega",
+          "fast_move": "BITE",
+          "charged_moves": [
+            "BRUTAL_SWING",
+            "STONE_EDGE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "tyranitar_mega",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "BRUTAL_SWING",
+            "STONE_EDGE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "tyranitar_mega",
+          "fast_move": "SMACK_DOWN",
+          "charged_moves": [
+            "BRUTAL_SWING",
+            "STONE_EDGE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('DRAGON_BREATH', ('BRUTAL_SWING', 'STONE_EDGE'))": "published complete kit 21/21 form entries",
+        "('SMACK_DOWN', ('BRUTAL_SWING', 'STONE_EDGE'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable",
+        "('BITE', ('BRUTAL_SWING', 'STONE_EDGE'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "xerneas": {
+      "recommended": {
+        "species_id": "xerneas",
+        "fast_move": "GEOMANCY",
+        "charged_moves": [
+          "CLOSE_COMBAT",
+          "MOONBLAST"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "xerneas",
+          "fast_move": "GEOMANCY",
+          "charged_moves": [
+            "CLOSE_COMBAT",
+            "MOONBLAST"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('GEOMANCY', ('CLOSE_COMBAT', 'MOONBLAST'))": "published complete kit 93/93 form entries"
+      }
+    },
+    "yveltal": {
+      "recommended": {
+        "species_id": "yveltal",
+        "fast_move": "SUCKER_PUNCH",
+        "charged_moves": [
+          "DARK_PULSE",
+          "OBLIVION_WING"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "yveltal",
+          "fast_move": "SNARL",
+          "charged_moves": [
+            "DARK_PULSE",
+            "OBLIVION_WING"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "yveltal",
+          "fast_move": "SUCKER_PUNCH",
+          "charged_moves": [
+            "DARK_PULSE",
+            "FOCUS_BLAST"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "yveltal",
+          "fast_move": "SUCKER_PUNCH",
+          "charged_moves": [
+            "DARK_PULSE",
+            "OBLIVION_WING"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('SUCKER_PUNCH', ('DARK_PULSE', 'OBLIVION_WING'))": "published complete kit 166/166 form entries",
+        "('SNARL', ('DARK_PULSE', 'OBLIVION_WING'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable",
+        "('SUCKER_PUNCH', ('DARK_PULSE', 'FOCUS_BLAST'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "zacian_crowned_sword": {
+      "recommended": {
+        "species_id": "zacian_crowned_sword",
+        "fast_move": "METAL_CLAW",
+        "charged_moves": [
+          "BEHEMOTH_BLADE",
+          "CLOSE_COMBAT"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "zacian_crowned_sword",
+          "fast_move": "METAL_CLAW",
+          "charged_moves": [
+            "BEHEMOTH_BLADE",
+            "CLOSE_COMBAT"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "zacian_crowned_sword",
+          "fast_move": "METAL_CLAW",
+          "charged_moves": [
+            "BEHEMOTH_BLADE",
+            "PLAY_ROUGH"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('METAL_CLAW', ('BEHEMOTH_BLADE', 'CLOSE_COMBAT'))": "published complete kit 441/441 form entries",
+        "('METAL_CLAW', ('BEHEMOTH_BLADE', 'PLAY_ROUGH'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "zamazenta_crowned_shield": {
+      "recommended": {
+        "species_id": "zamazenta_crowned_shield",
+        "fast_move": "ICE_FANG",
+        "charged_moves": [
+          "BEHEMOTH_BASH",
+          "CLOSE_COMBAT"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "zamazenta_crowned_shield",
+          "fast_move": "ICE_FANG",
+          "charged_moves": [
+            "BEHEMOTH_BASH",
+            "CLOSE_COMBAT"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "zamazenta_crowned_shield",
+          "fast_move": "METAL_CLAW",
+          "charged_moves": [
+            "BEHEMOTH_BASH",
+            "CLOSE_COMBAT"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('ICE_FANG', ('BEHEMOTH_BASH', 'CLOSE_COMBAT'))": "published complete kit 25/26 form entries",
+        "('METAL_CLAW', ('BEHEMOTH_BASH', 'CLOSE_COMBAT'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    },
+    "zekrom": {
+      "recommended": {
+        "species_id": "zekrom",
+        "fast_move": "DRAGON_BREATH",
+        "charged_moves": [
+          "FUSION_BOLT",
+          "OUTRAGE"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "zekrom",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "FUSION_BOLT",
+            "OUTRAGE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('DRAGON_BREATH', ('FUSION_BOLT', 'OUTRAGE'))": "published complete kit 112/113 form entries"
+      }
+    },
+    "zygarde_complete": {
+      "recommended": {
+        "species_id": "zygarde_complete",
+        "fast_move": "DRAGON_TAIL",
+        "charged_moves": [
+          "BULLDOZE",
+          "CRUNCH"
+        ],
+        "ivs": [
+          15,
+          15,
+          15
+        ],
+        "level": 50.0
+      },
+      "options": [
+        {
+          "species_id": "zygarde_complete",
+          "fast_move": "DRAGON_TAIL",
+          "charged_moves": [
+            "BULLDOZE",
+            "CRUNCH"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        },
+        {
+          "species_id": "zygarde_complete",
+          "fast_move": "DRAGON_TAIL",
+          "charged_moves": [
+            "CRUNCH",
+            "EARTHQUAKE"
+          ],
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "level": 50.0
+        }
+      ],
+      "reasons": {
+        "('DRAGON_TAIL', ('BULLDOZE', 'CRUNCH'))": "published complete kit 25/25 form entries",
+        "('DRAGON_TAIL', ('CRUNCH', 'EARTHQUAKE'))": "declared coverage/tempo alternative: Ghost vs Psychics/Ghosts, Fire vs Steels; Surf speed vs Avalanche/Thunder/Origin Pulse coverage; Fairy vs Fighting; fast-damage typing vs energy pacing; STAB nuke/debuff alternatives as applicable"
+      }
+    }
+  }
+}
