@@ -1,0 +1,52 @@
+# Mega Master core search — 19 November 2026
+
+Status: bounded native run in progress; no final leaderboard yet.
+
+The earlier multi-day estimate covered 7,254 kit/order/Best Buddy configurations, 150 draws and both CMP orientations, followed by a much larger conditional second stage. It was a brute-force workload estimate, not a lower bound on finding useful Master League teams. The requested practical core comparison can be completed with a smaller, explicitly bounded search.
+
+## Executed plan
+
+- Dated meta and 21-core/61-trio menu: [source report](MEGA_MASTER_CORE_MENU_2026-11-19.md).
+- All 403 declared joint kit products enter three lead choices (1,209 configurations). Native screen on first 8 draws of the fixed seed-0 sample.
+- Two screened configurations per trio enter 150 draws (122 configurations).
+- One selected configuration per trio enters all 600 draws (61 configurations); all 21 cores retain multiple third-member alternatives.
+- Own `shield_tree_lookahead`; experienced opponent only; seed 0; shield depth 1; charge lookahead 8; no changes to battle decisions in the search runner.
+- Native battle loop avoids unused policy-view construction. [Fail-before/pass-after regression and 16-cell complete-output parity](LAZY_BATTLE_VIEWS_2026-11-19.md).
+- Hundo level-50 reference builds, one level-51 buddy per side. Own buddy is Origin Palkia, else Origin Dialga, else Crowned Zacian, else alphabetical first form. Opponent buddy is Origin Palkia if present, else its reported lead. Other buddy placements are untested.
+- Ordinary charged moves both unlocked. Source-declared automatic third Mega+ move and Mega Level 4 retained where supported. Master Super Max does not add levels; see [the corrected stat-level issue](MASTER_SUPERMAX_FIX_2026-11-19.md).
+- Bench order alphabetical; three leads, not all six permutations. CMP ties favor side a only. Opposite tie orientation untested.
+
+This is a heuristic search and changes the original exhaustive coverage requirement. Kits discarded after screening are not disproved; each final team's kit is selected jointly before its 600-draw scoring. Other kits are not exhaustively rechecked on all 600 draws. No claim of a global optimum is permitted.
+
+## Commands and printed preflight
+
+```bash
+python3 -m py_compile scripts/run_master_core_beam_20261119.py
+python3 -u scripts/run_master_core_beam_20261119.py --output-dir /workspace/scratch/115934d528eb/cc_work/core-beam --db /workspace/scratch/115934d528eb/cc_work/core-beam-cache.sqlite3 --rankings /workspace/scratch/115934d528eb/cc_work/rankings.json --workers 8 > /workspace/scratch/115934d528eb/cc_work/core-beam.log 2>&1
+```
+
+The ranking input is the exact PvPoke Mega ML pin `d02018eb6bfc4a041cca69d7bc9de0d5179a8365`:
+
+```bash
+curl --fail --location https://raw.githubusercontent.com/pvpoke/pvpoke/d02018eb6bfc4a041cca69d7bc9de0d5179a8365/src/data/rankings/mega/overall/rankings-10000.json --output /workspace/scratch/115934d528eb/cc_work/rankings.json
+```
+
+The actual local download used Python urllib; curl above is an equivalent reproduction command, not an executed-command claim. SHA256 is checked by the runner against the committed kit provenance.
+
+```text
+BOUNDED_SEARCH_PLANNED_COUNTS {"joint_kit_products": 403, "lead_choices": 3, "initial_configurations": 1209, "screen_draws": 8, "screen_native_max": 9672, "stage_A_configurations": 122, "stage_A_draws": 150, "stage_A_native_max": 13908, "stage_B_configurations": 61, "stage_B_draws": 600, "stage_B_native_max": 15311, "total_native_without_cache_reuse_max": 38891, "expected_new_native_with_cross_stage_reuse": 30961}
+ETA_MINUTES_AT_MEASURED_5_4_CELLS_SEC 95.55864197530863; allow 90..180 minutes for matchup variability; no optimum claim
+STAGE_PLAN {"stage": "screen8", "configurations": 1209, "draws": 8, "distinct_opponents": 8, "logical_battles": 9672, "missing_native_cells": 9672, "cached_cells": 0, "estimated_minutes_at_5_4_cells_sec": 29.85185185185185}
+```
+
+The 600 draw IDs hash to `538baedd73f9cfd05e49a552b28ad7411df03d7e2179d5c0c5741e7aaf9e6c7c`. There are 251 distinct opponent scenarios; repeat draws reuse native cells and retain their occurrence counts as scoring weight. No double weighting by source probabilities.
+
+One explicit data mismatch affects 3/600 draws: the pinned engine lacks current Shadow Magnezone's Magnet Bomb recommendation. Those draws use the declared legal hypothesis Volt Switch / Wild Charge / Mirror Shot. The runner records this exception and never silently runs a one-charge build.
+
+The ML opponent mixture is a separately declared 50% current rotation / 25% earlier rotation / 25% published season party-table hypothesis. The repo's Great League weighted-evidence battery is not relabeled as Master League evidence. Source equipment/IVs and party order remain modeled assumptions where the observations omit them.
+
+## Continuation
+
+To resume this exact request in the same workspace, repeat the search command with `--resume`. The SQLite cache validates payload hashes and dependency identity. If a native cell is unsupported or capped, the run stops without assigning it a win rate; progress and completed phases remain outside Git. On a new machine, reproduce inputs and run with new outside-repository paths; committed files contain no private battle records.
+
+Final limitations will also include the engine's unverified game-parity gate, uncalibrated human-policy assumptions, and absence of voluntary switches in the chosen policies. Reserve slots cannot be certified as safe swap or closer roles. Conditional best-of-three estimates use `3p² − 2p³` and assume independent identical games; they are not live GBL set predictions.
