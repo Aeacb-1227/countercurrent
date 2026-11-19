@@ -58,6 +58,29 @@ def native(task):
     return value, time.monotonic() - start
 
 
+def score_row(row, cells, freq):
+    draws = sum(freq.values())
+    wins = sum(freq[s] * v['utility'] for s, v in cells.items())
+    p = wins / draws
+    return dict(row, score=p, wins_equivalent=wins, draws=draws,
+                strict_wins=sum(freq[s] for s,v in cells.items() if v['winner']=='a'),
+                losses=sum(freq[s] for s,v in cells.items() if v['winner']=='b'),
+                ties=sum(freq[s] for s,v in cells.items() if v['winner'] is None),
+                estimated_bo3=3*p*p-2*p*p*p,
+                matchups=[dict(scenario_id=s, occurrences=freq[s], utility=v['utility'])
+                          for s,v in cells.items()])
+
+
+def ranking_key(row):
+    return -row['score'], -row['recommended_members'], row['id']
+
+
+def can_advance(upper_wins, row, threshold):
+    if upper_wins != threshold['wins_equivalent']:
+        return upper_wins > threshold['wins_equivalent']
+    return (-row['recommended_members'], row['id']) < (-threshold['recommended_members'], threshold['id'])
+
+
 def candidates(plan, catalog):
     members = plan['kit_definitions']['members']
     result = []
@@ -120,6 +143,99 @@ class Runner:
                            pa='shield_tree_lookahead', pb='experienced', seed=0, tie='a',
                            cap=900, shield_tree=TREE, purpose='master_core_beam_v1'))
 
+    def race(self, name, rows, sample, keep):
+        """Exact top-k of this screening sample using optimistic win bounds.
+
+        This only skips configurations proved unable to advance under the
+        same deterministic tie ordering as full scoring. It does not prove
+        anything about their performance on the larger next-stage sample.
+        """
+        freq = Counter(s['id'] for s in sample)
+        draws = len(sample)
+        results, complete, groups, pruned = {}, {}, {}, {}
+        for row in rows:
+            groups.setdefault(tuple(row['trio']), []).append(row)
+            for sid in freq:
+                value = self.cache.get(self.key(row['team'], self.opponents[sid]))
+                if value is not None:
+                    validate_battle_result(value, max_turns=900)
+                    if value['status'] != 'resolved':
+                        raise RuntimeError('Cached unscored cell')
+                    results[row['id'], sid] = value
+        print('RACE_PLAN '+json.dumps(dict(stage=name, configurations=len(rows), draws=draws,
+              distinct_opponents=len(freq), keep_per_trio=keep, cached_cells=len(results),
+              additional_native_upper_bound=len(rows)*len(freq)-len(results))),flush=True)
+
+        def update_complete():
+            for row in rows:
+                if row['id'] not in complete and all((row['id'], s) in results for s in freq):
+                    complete[row['id']] = score_row(row, {s: results[row['id'], s] for s in freq}, freq)
+
+        def collect(label, jobs):
+            if not jobs:
+                return
+            tasks, keys = [], []
+            for row,sid in jobs:
+                tasks.append((parse_team(self.catalog,row['team']),self.opponents[sid]))
+                keys.append(self.key(row['team'],self.opponents[sid]))
+            begin=last=time.monotonic()
+            print('RACE_BATCH '+json.dumps(dict(stage=name,batch=label,planned=len(jobs))),flush=True)
+            for i,(value,duration) in enumerate(self.pool.map(native,tasks,chunksize=1),1):
+                validate_battle_result(value,max_turns=900)
+                self.cache.put(keys[i-1],value)
+                row,sid=jobs[i-1];results[row['id'],sid]=value;self.native_done+=1
+                if value['status']!='resolved':
+                    raise RuntimeError('Unscored native cell: '+value['status']+'/'+value['reason'])
+                now=time.monotonic()
+                if now-last>=20 or i==len(jobs):
+                    progress=dict(stage=name,batch=label,completed=i,planned=len(jobs),
+                                  native_done_total=self.native_done,stage_seconds=now-begin,
+                                  cells_per_second=i/(now-begin),proven_nonadvancing=len(pruned))
+                    save(self.args.output_dir/'progress.json',progress)
+                    print('PROGRESS '+json.dumps(progress),flush=True);last=now
+
+        update_complete()
+        bootstrap=[]
+        for trio,group in groups.items():
+            need=max(0,keep-sum(r['id'] in complete for r in group))
+            seeds=sorted((r for r in group if r['id'] not in complete),
+                         key=lambda r:(-r['recommended_members'],r['id']))[:need]
+            bootstrap.extend((row,s) for row in seeds for s in freq if (row['id'],s) not in results)
+        collect('bootstrap',bootstrap);update_complete()
+        for step,sid in enumerate(freq,1):
+            thresholds={}
+            for trio,group in groups.items():
+                known=sorted((complete[r['id']] for r in group if r['id'] in complete),key=ranking_key)
+                if len(known)<min(keep,len(group)):
+                    raise AssertionError('Missing fully scored incumbent')
+                thresholds[trio]=known[min(keep,len(group))-1]
+            jobs=[]
+            for row in rows:
+                if row['id'] in complete or row['id'] in pruned:
+                    continue
+                known={s:results[row['id'],s] for s in freq if (row['id'],s) in results}
+                observed=sum(freq[s] for s in known)
+                wins=sum(freq[s]*v['utility'] for s,v in known.items())
+                upper=wins+draws-observed
+                threshold=thresholds[tuple(row['trio'])]
+                if not can_advance(upper,row,threshold):
+                    pruned[row['id']]=dict(id=row['id'],trio=row['trio'],observed_draws=observed,
+                        lower_wins=wins,upper_wins=upper,threshold_id=threshold['id'],
+                        threshold_wins=threshold['wins_equivalent'],
+                        rule='optimistic remaining wins plus deterministic tie ordering cannot enter advancing group')
+                elif (row['id'],sid) not in results:
+                    jobs.append((row,sid))
+            collect('opponent_'+str(step),jobs);update_complete()
+        scores=sorted(complete.values(),key=ranking_key)
+        if len(complete)+len(pruned)!=len(rows):
+            raise AssertionError('Incomplete screening ledger')
+        save(self.args.output_dir/(name+'.json'),scores)
+        save(self.args.output_dir/(name+'-bound-prunes.json'),list(pruned.values()))
+        print('RACE_COMPLETE '+json.dumps(dict(stage=name,configurations_entered=len(rows),
+              configurations_fully_scored=len(complete),proven_nonadvancing=len(pruned),
+              native_done_total=self.native_done,best_tested_score=scores[0]['score'])),flush=True)
+        return scores
+
     def stage(self, name, rows, sample):
         freq = Counter(s['id'] for s in sample)
         results, missing, tasks, keys = {}, [], [], []
@@ -159,16 +275,8 @@ class Runner:
             cells = {sid: results[row['id'], sid] for sid in freq}
             if any(v['status'] != 'resolved' for v in cells.values()):
                 raise RuntimeError('Cached unscored cell')
-            wins = sum(freq[sid] * value['utility'] for sid, value in cells.items())
-            p = wins/len(sample)
-            scores.append(dict(row, score=p, wins_equivalent=wins, draws=len(sample),
-                               strict_wins=sum(freq[s] for s,v in cells.items() if v['winner']=='a'),
-                               losses=sum(freq[s] for s,v in cells.items() if v['winner']=='b'),
-                               ties=sum(freq[s] for s,v in cells.items() if v['winner'] is None),
-                               estimated_bo3=3*p*p-2*p*p*p,
-                               matchups=[dict(scenario_id=s, occurrences=freq[s], utility=v['utility'])
-                                         for s,v in cells.items()]))
-        scores.sort(key=lambda r: (-r['score'], -r['recommended_members'], r['id']))
+            scores.append(score_row(row,cells,freq))
+        scores.sort(key=ranking_key)
         save(self.args.output_dir/(name+'.json'), scores)
         print('STAGE_COMPLETE ' + json.dumps(dict(stage=name, configurations=len(rows),
               resolved_logical_battles=len(rows)*len(sample), native_done_total=self.native_done,
@@ -226,6 +334,7 @@ def main():
     counts['total_native_without_cache_reuse_max'] = counts['screen_native_max']+counts['stage_A_native_max']+counts['stage_B_native_max']
     counts['expected_new_native_with_cross_stage_reuse'] = counts['screen_native_max']+trios*2*(114-8)+trios*(251-114)
     manifest = dict(status='running', dependencies=deps, counts=counts,
+                    runner_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                     sample_sha256=plan['counts']['sample_id_sequence_sha256'],
                     own_policy='shield_tree_lookahead', opponent_policy='experienced', seed=0,
                     cmp_tie='a', max_turns=900, shield_tree=TREE,
@@ -247,8 +356,8 @@ def main():
           '; allow 90..180 minutes for matchup variability; no optimum claim', flush=True)
     run=Runner(args,deps,opponents,catalog)
     try:
-        screen=run.stage('screen8',rows,sample[:8])
-        a=run.stage('stage_A150',advance(screen,2),sample[:150])
+        screen=run.race('screen8',rows,sample[:8],2)
+        a=run.race('stage_A150',advance(screen,2),sample[:150],1)
         b=run.stage('stage_B600',advance(a,1),sample)
         by_core=[]
         for core in plan['core_menu']:
@@ -256,7 +365,8 @@ def main():
             by_core.append(dict(core=core['core'], teams=ranked))
         save(args.output_dir/'results.json',dict(top10=b[:10], all_teams=b, by_core=by_core))
         manifest.update(status='completed',native_executed_this_invocation=run.native_done,
-                        seconds=time.monotonic()-run.start, configurations_600=len(b))
+                        seconds=time.monotonic()-run.start, configurations_600=len(b),
+                        native_cache_rows=run.cache.connection.execute('select count(*) from experiments').fetchone()[0])
         save(args.output_dir/'manifest.json',manifest)
         print('SEARCH_COMPLETE '+json.dumps({k:manifest[k] for k in ('status','native_executed_this_invocation','seconds','configurations_600')}),flush=True)
         for i,row in enumerate(b[:10],1):

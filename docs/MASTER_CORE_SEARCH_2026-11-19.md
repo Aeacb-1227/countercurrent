@@ -7,8 +7,8 @@ The earlier multi-day estimate covered 7,254 kit/order/Best Buddy configurations
 ## Executed plan
 
 - Dated meta and 21-core/61-trio menu: [source report](MEGA_MASTER_CORE_MENU_2026-11-19.md).
-- All 403 declared joint kit products enter three lead choices (1,209 configurations). Native screen on first 8 draws of the fixed seed-0 sample.
-- Two screened configurations per trio enter 150 draws (122 configurations).
+- All 403 declared joint kit products enter three lead choices (1,209 configurations). Native screen on first 8 draws of the fixed seed-0 sample. Optimistic remaining-win bounds may stop a configuration proved unable to enter the advancing top two, using the identical score and tie ordering as full scoring.
+- Two screened configurations per trio enter 150 draws (122 configurations), again with safe bounds when a configuration cannot beat its fully scored same-trio incumbent.
 - One selected configuration per trio enters all 600 draws (61 configurations); all 21 cores retain multiple third-member alternatives.
 - Own `shield_tree_lookahead`; experienced opponent only; seed 0; shield depth 1; charge lookahead 8; no changes to battle decisions in the search runner.
 - Native battle loop avoids unused policy-view construction. [Fail-before/pass-after regression and 16-cell complete-output parity](LAZY_BATTLE_VIEWS_2026-11-19.md).
@@ -24,6 +24,20 @@ This is a heuristic search and changes the original exhaustive coverage requirem
 python3 -m py_compile scripts/run_master_core_beam_20261119.py
 python3 -u scripts/run_master_core_beam_20261119.py --output-dir /workspace/scratch/115934d528eb/cc_work/core-beam --db /workspace/scratch/115934d528eb/cc_work/core-beam-cache.sqlite3 --rankings /workspace/scratch/115934d528eb/cc_work/rankings.json --workers 8 > /workspace/scratch/115934d528eb/cc_work/core-beam.log 2>&1
 ```
+
+The first unbounded scheduling attempt was intentionally interrupted (exit 130) after 2,653 native cells had been cached, to install the safe screen bounds. The resumed run reuses those exact cells:
+
+```bash
+python3 -m unittest tests.test_master_core_beam_runner
+python3 -u scripts/run_master_core_beam_20261119.py --output-dir /workspace/scratch/115934d528eb/cc_work/core-beam --db /workspace/scratch/115934d528eb/cc_work/core-beam-cache.sqlite3 --rankings /workspace/scratch/115934d528eb/cc_work/rankings.json --workers 8 --resume > /workspace/scratch/115934d528eb/cc_work/core-beam.log 2>&1
+```
+
+```text
+Ran 3 tests in 0.258s
+OK
+```
+
+The tests compare advancing configurations against exhaustive fixture scoring for 12 outcome matrices, both top-one and top-two advancement, including draws, repeated opponents, and exact tie ordering. The bounds preserve the screening winners; the original heuristic screening itself can still discard a configuration that would do better on the larger battery. The 30,961-cell estimate above predates safe bounds and is an upper estimate before their savings. Final 600-draw teams are not pruned.
 
 The ranking input is the exact PvPoke Mega ML pin `d02018eb6bfc4a041cca69d7bc9de0d5179a8365`:
 

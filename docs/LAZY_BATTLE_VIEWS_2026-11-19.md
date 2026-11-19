@@ -84,4 +84,11 @@ Ran 12 tests in 0.145s
 OK
 ```
 
-No rankings or win rates are asserted by this performance checkpoint.
+After fixture restoration, the complete research suite was rerun:
+
+```text
+Ran 369 tests in 180.827s
+OK
+```
+
+The longer wall time includes concurrent native-search workers. No rankings or win rates are asserted by this performance checkpoint.
