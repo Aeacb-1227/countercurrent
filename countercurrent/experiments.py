@@ -220,7 +220,9 @@ def modeled_member(catalog, build, cpms, *, ruleset=None, _reference_cache=None)
     super_max = is_mega and build.mega_level == 4
     if super_max and ('supermega' not in p.get('tags', ()) or len(p.get('extraChargedMoves', ())) != 1):
         raise SpecialMechanicRequired("Super Max extra move is unverified in the source")
-    bonus = 2 if super_max else 0
+    # Niantic excludes the Super Max CP bonus from Master League. The extra
+    # Charged Attack's Mega Level multiplier still applies independently.
+    bonus = 2 if super_max and ruleset['league'] != 'master' else 0
     if build.level is not None:
         # Mega-specific temporary CP reduction in capped Mega leagues: retain
         # the owner's level/IVs as the input specimen, and use the highest

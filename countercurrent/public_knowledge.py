@@ -72,8 +72,9 @@ def public_combat_options(catalog, species_id, cpms, ruleset):
     """Public source bounds, independent of an opposing Build/SideState.
 
     Source attacks remain hypotheses. Unknown dynamic routes return unknown.
-    Mega envelopes include the modeled +2 effective-level bonus and all source
-    Mega multipliers, never the hidden opponent's selected Mega level.
+    Capped Mega envelopes include the modeled +2 effective-level bonus. Master
+    League excludes that CP bonus. Both retain all source Mega move multipliers,
+    never the hidden opponent's selected Mega level.
     """
     species = catalog.species.get(species_id)
     if species is None:
@@ -85,7 +86,8 @@ def public_combat_options(catalog, species_id, cpms, ruleset):
         return None
     try:
         base = tuple(species['baseStats'][key] for key in ('atk', 'def', 'hp'))
-        bonus = 2 if 'supermega' in species.get('tags', ()) else 0
+        supermega = 'supermega' in species.get('tags', ())
+        bonus = 2 if supermega and ruleset['league'] != 'master' else 0
         bounds = _stat_bounds(base, float(species.get('levelFloor', 1)), ruleset['cp_cap'],
                               ruleset['maximum_level'] + bonus, tuple(cpms))
         if bounds is None:
@@ -94,6 +96,6 @@ def public_combat_options(catalog, species_id, cpms, ruleset):
         charged = tuple(Move.from_gm(catalog.moves[mid]) for mid, *_ in options.charged)
         return PublicCombatOptions(species_id, *bounds, fast, charged,
             shadow='shadow' in species.get('tags', ()),
-            mega_multiplier_range=(MEGA_BONUS[0], MEGA_BONUS[-1]) if bonus else (1., 1.))
+            mega_multiplier_range=(MEGA_BONUS[0], MEGA_BONUS[-1]) if supermega else (1., 1.))
     except (KeyError, TypeError, ValueError):
         return None
