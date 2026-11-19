@@ -45,6 +45,7 @@ def render(source,db,output):
             raise ValueError('Core alternatives mismatch')
     runner=Runner.__new__(Runner);runner.deps=manifest['dependencies']
     audited=0
+    catch_draws={'a':0,'b':0}
     with ExperimentCache(db) as cache:
         for row in teams:
             if (sum(b['level']==51 for b in row['team'])!=1 or
@@ -60,6 +61,10 @@ def render(source,db,output):
                 if value['status']!='resolved':
                     raise ValueError('Unresolved final cell')
                 cells[sid]=value;audited+=1
+                if row is teams[0]:
+                    for side in catch_draws:
+                        if any(e.startswith(side+':tree_catch_attempt:') for e in value['events']):
+                            catch_draws[side]+=freq[sid]
             wins=sum(freq[s] for s,v in cells.items() if v['winner']=='a')
             losses=sum(freq[s] for s,v in cells.items() if v['winner']=='b')
             ties=sum(freq[s] for s,v in cells.items() if v['winner'] is None)
@@ -73,6 +78,7 @@ def render(source,db,output):
                 raise ValueError('Matchup details differ from native cells')
     print('AUDIT_OK '+json.dumps(dict(teams=len(teams),native_final_cells=audited,
           scored_draws_per_team=600,sample_id_sha256=sample_hash)),flush=True)
+    print('NATIVE_CATCH_AUDIT '+json.dumps(dict(best_team_draws_with_attempt=catch_draws,draws=600)),flush=True)
     def name(s):return catalog.species[s]['speciesName']
     def move(mid):return catalog.moves[mid]['name']
     def trio(row):return ' / '.join(name(b['species_id'])+(' [BB]' if b['level']==51 else '') for b in row['team'])
@@ -150,13 +156,14 @@ def render(source,db,output):
            '**Known data issue:** current Shadow Magnezone recommends Magnet Bomb, which is absent from the pinned engine catalog. Its one scenario occurs in 3/600 draws and explicitly uses Volt Switch / Wild Charge / Mirror Shot. No one-charge build is used. For a fixed final team, changing the result of all affected draws can change its sample score by at most 0.5 percentage points; candidate selection can also change.','',
            '**Engine issue fixed before this run:** Master Super Max previously incorrectly added two stat levels. L50/L51 now remain L50/L51; the charged Mega multiplier remains. Regression failure/pass output is in `MASTER_SUPERMAX_FIX_2026-11-19.md`.','',
            '**Model limitations:** every native result retains `eligible_for_strategic_ranking=False`. Independent live-game parity is unverified; bounded shield rollouts include perfect-state/equipment assumptions and uncalibrated error rates. The switch policy is stay; the outcome tree can attempt catches at incoming-charge boundaries, but a general skilled pivot policy is not validated. No live rating or build-readiness guarantee is made.','',
+           f"Native event audit for the best tested team: own catch attempts appear in {catch_draws['a']}/600 draw occurrences, and opponent attempts in {catch_draws['b']}/600. These are attempts recorded by the engine, not verified human timing. The switch clock uses the owner's MEASURED, non-official 10.0-second charge animation (9.6–10.6-second range) and 3.5-second form animation (3.1–3.9-second range). No duration-sensitivity run was performed.",'',
            '## Actual execution proof','',
-           'The first scheduling attempt was deliberately interrupted with exit 130 after 2,653 native payloads were retained, to install exact screening bounds; any uncached in-flight work is not counted. The resumed invocation reused the cache. All output/cache paths were outside the repo.','',
+           'The first scheduling attempt was deliberately interrupted with exit 130 after 2,653 native payloads were retained, to install exact screening bounds; any uncached in-flight work is not counted. The first resumed execution later stopped mid-Stage A, at opponent 69 of 114 distinct scenarios, with 19,160 native cells retained. Its process handle became unavailable and the saved log contains no error explaining why. At that cutoff 61 configurations had complete 150-draw scores and no 600-draw results existed; the provisional checkpoint was committed. The same resume command was then executed again from that retained cache. All output/cache paths were outside the repo.','',
            '```bash',
            'python3 -u scripts/run_master_core_beam_20261119.py --output-dir /workspace/scratch/115934d528eb/cc_work/core-beam --db /workspace/scratch/115934d528eb/cc_work/core-beam-cache.sqlite3 --rankings /workspace/scratch/115934d528eb/cc_work/rankings.json --workers 8',
            'python3 -u scripts/run_master_core_beam_20261119.py --output-dir /workspace/scratch/115934d528eb/cc_work/core-beam --db /workspace/scratch/115934d528eb/cc_work/core-beam-cache.sqlite3 --rankings /workspace/scratch/115934d528eb/cc_work/rankings.json --workers 8 --resume',
            '```','',
-           f"Retained distinct native payloads: **{manifest['native_cache_rows']}**; executed and retained in resumed invocation: **{manifest['native_executed_this_invocation']}**; resumed elapsed wall seconds: **{manifest['seconds']:.6f}**. All 61 final configurations have complete 600-draw results. Initial no-bound plan was 30,961 new distinct cells; the actual cache count above includes bound savings.", '',
+           f"Retained distinct native payloads: **{manifest['native_cache_rows']}**; executed and retained in the final resumed invocation: **{manifest['native_executed_this_invocation']}**; final resumed invocation wall seconds: **{manifest['seconds']:.6f}**. This is not total wall time across the interrupted attempts. All 61 final configurations have complete 600-draw results. Initial no-bound plan was 30,961 new distinct cells; the actual cache count above includes bound savings.", '',
            'Key stdout below is copied verbatim from the run log; complete public aggregate stdout is in `MASTER_CORE_RUN_2026-11-19.txt`.','', '```text']
     log=(source.parent/'core-beam.log').read_text()
     text += [line for line in log.splitlines() if line.startswith(('BOUNDED_SEARCH_PLANNED_COUNTS','ETA_','RACE_PLAN','RACE_COMPLETE','STAGE_PLAN','STAGE_COMPLETE','SEARCH_COMPLETE'))]
@@ -166,7 +173,11 @@ def render(source,db,output):
            'python3 scripts/render_master_core_results_20261119.py --source /workspace/scratch/115934d528eb/cc_work/core-beam --db /workspace/scratch/115934d528eb/cc_work/core-beam-cache.sqlite3 --output-dir /workspace/scratch/115934d528eb/cc_work/rendered',
            '```','', '```text', 'AUDIT_OK '+json.dumps(dict(teams=61,native_final_cells=audited,scored_draws_per_team=600,sample_id_sha256=sample_hash)),'```','']
     (output/'MASTER_CORE_RESULTS_2026-11-19.md').write_text('\n'.join(text))
-    (output/'MASTER_CORE_RUN_2026-11-19.txt').write_text(log)
+    logs=[]
+    for filename in ('core-beam-initial.log','core-beam-before-cutoff.log','core-beam.log'):
+        file=source.parent/filename
+        if file.exists():logs.append('Recorded stdout: '+filename+'\n\n'+file.read_text())
+    (output/'MASTER_CORE_RUN_2026-11-19.txt').write_text('\n\n'.join(logs))
     print('RENDERED_RESULTS '+json.dumps(dict(top10=len(teams[:10]),core_groups=len(results['by_core']),
           csv_rows=len(teams),output_dir=str(output))),flush=True)
 

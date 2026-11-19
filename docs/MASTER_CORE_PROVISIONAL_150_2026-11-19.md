@@ -41,3 +41,15 @@ PROVISIONAL_ONLY {"complete_150_configurations": 61, "retained_native_cells": 19
 ```
 
 The original search and continuation command are preserved in [the method and continuation report](MASTER_CORE_SEARCH_2026-11-19.md). The seed-0 sample ID sequence SHA256 is `538baedd73f9cfd05e49a552b28ad7411df03d7e2179d5c0c5741e7aaf9e6c7c`. Native cache and event records remain outside Git. No real-world win-rate or optimality claim is made.
+
+The cutoff snapshot was independently reproduced with a read-only cache prefix:
+
+```bash
+python3 scripts/read_master_core_progress_20261119.py --source /workspace/scratch/115934d528eb/cc_work/core-beam --db /workspace/scratch/115934d528eb/cc_work/core-beam-cache.sqlite3 --draws 150 --max-rowid 19160 --output-dir /workspace/scratch/115934d528eb/cc_work/verified150cutoff
+```
+
+```text
+VERIFIED_CHECKPOINT {"status": "checkpoint_only", "draws": 150, "fully_scored_configurations": 61, "entered_configurations": 122, "retained_native_cells": 19160, "max_rowid": 19160}
+```
+
+[First five subsequently completed 600-opponent scores](MASTER_CORE_600_CHECKPOINT_2026-11-19.md).
