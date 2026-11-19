@@ -290,7 +290,7 @@ def _policy_view(side: SideState, other: SideState, revealed_fast_type: str | No
         return equipped
     return PolicyView(tuple(OwnMember(m.combatant.types, m.combatant.hp,
                                      m.combatant.max_hp, m.combatant.energy,
-                                     _fast(replace(side, active=i)), charges(m, i),
+                                     _member_fast(m), charges(m, i),
                                      m.mega_move_multiplier or 1.0, m.combatant,
                                      isinstance(m.special_state, MimikyuState) and not m.special_state.busted,
                                      own_charge_multiplier,
@@ -380,7 +380,10 @@ def _charged_choice(side: SideState, policy: Policy,
 
 
 def _fast(side: SideState) -> Move:
-    member = side.current
+    return _member_fast(side.current)
+
+
+def _member_fast(member: Member) -> Move:
     if isinstance(member.special_state, AegislashState) and member.special_state.form == "blade":
         if member.blade_fast is None:
             raise SpecialMechanicRequired("Aegislash Blade fast move missing")
@@ -699,6 +702,23 @@ _CHARGE_VIEW_POLICIES = {"strong_pressure", "typed_pressure", "bank_for_coverage
                          "counterplay", "charge_lookahead"}
 
 
+def _needs_command_view(side, policy, allowed):
+    if policy.switch in {"revealed_matchup", "counterplay"}:
+        return True
+    if policy.charge not in _CHARGE_VIEW_POLICIES:
+        return False
+    # These policies only read the view after _charged_choice finds an
+    # affordable move. Public catch/survival policies can act while banking;
+    # retain their eager views, including their delay-identity bookkeeping.
+    if policy.charge in {"strong_pressure", "typed_pressure", "bank_for_coverage",
+                         "disguise_pressure", "charge_lookahead"}:
+        return not side.pending_fast and any(
+            side.current.combatant.energy >= move.energy_cost and
+            (allowed is None or move.move_id in allowed[side.active])
+            for move in side.current.charged)
+    return True
+
+
 def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                *, max_turns: int = 900, max_events: int = 10000,
                chance_seed: int | None = None,
@@ -923,6 +943,15 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                             history_b.snapshot(turns) if history_b else None, public_moves, public_combat,
                             .5 if policy_b.undercharge else 1.0)
 
+    # Preserve validation of every configured member even if the battle ends
+    # before a view-dependent decision is reached. Subsequent views are built
+    # only at actual choice boundaries, not on every fast-move rollout turn.
+    for policy, view in ((policy_a, view_a), (policy_b, view_b)):
+        if (policy.charge in _CHARGE_VIEW_POLICIES or
+                policy.switch in {"revealed_matchup", "counterplay"} or
+                policy.replacement in {"typed_pressure", "revealed_matchup"}):
+            view()
+
     def observe_completed_fast():
         if a.current.combatant.hp > 0 and b.current.combatant.hp > 0:
             if a.pending_fast == 1:
@@ -996,8 +1025,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             return record(winner, "faint")
         # Construct both views before either forced choice; otherwise the second
         # chooser would see an unrevealed simultaneous replacement.
-        va = view_a() if policy_a.replacement in {"typed_pressure", "revealed_matchup"} else None
-        vb = view_b() if policy_b.replacement in {"typed_pressure", "revealed_matchup"} else None
+        va = view_a() if a.current.combatant.hp <= 0 and policy_a.replacement in {"typed_pressure", "revealed_matchup"} else None
+        vb = view_b() if b.current.combatant.hp <= 0 and policy_b.replacement in {"typed_pressure", "revealed_matchup"} else None
         old_a, old_b = a.active, b.active
         before_a, before_b = a, b
         a, b = _forced(a, policy_a, va), _forced(b, policy_b, vb)
@@ -1011,12 +1040,12 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
         phase("ready")
         if state_observer is not None:
             state_observer(a, b, turns)
-        va = view_a() if policy_a.charge in _CHARGE_VIEW_POLICIES or policy_a.switch in {"revealed_matchup", "counterplay"} else None
-        vb = view_b() if policy_b.charge in _CHARGE_VIEW_POLICIES or policy_b.switch in {"revealed_matchup", "counterplay"} else None
+        allowed_a, allowed_b = lists_a(), lists_b()
+        va = view_a() if _needs_command_view(a, policy_a, allowed_a) else None
+        vb = view_b() if _needs_command_view(b, policy_b, allowed_b) else None
         key_a = (a.active, va.public_opponent.active_entry) if policy_a.charge in {'catch_guard', 'public_endgame', 'survival'} else None
         key_b = (b.active, vb.public_opponent.active_entry) if policy_b.charge in {'catch_guard', 'public_endgame', 'survival'} else None
         decisions_a, decisions_b = [], []
-        allowed_a, allowed_b = lists_a(), lists_b()
         ca = (_charged_choice(a, policy_a, va, allowed_a[a.active]
                               if allowed_a is not None else None,
                               catch_delayed=key_a in delayed_a,
