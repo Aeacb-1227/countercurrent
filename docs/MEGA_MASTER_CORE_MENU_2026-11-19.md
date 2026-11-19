@@ -1,6 +1,6 @@
 # Mega Master League meta and search checkpoint — 19 November 2026
 
-**Status: meta refresh and Super Max fix completed. Stage A and Stage B have not started. This is not a team leaderboard.**
+**Historical preflight checkpoint. The subsequent bounded search is completed: [final 600-opponent results](MASTER_CORE_RESULTS_2026-11-19.md). The exhaustive work counts below describe the original unexecuted plan.**
 
 The user redirected the original open Great League task to today’s Mega Master League and requested several alternatives for every leading core. The earlier Great League pool was abandoned. The branch starts at `7308a06408b5f72b46b6d41786aabe7ef9580dfa` on `cursor/laic-meta-prediction-e0b0`; main was not used. Work branch: `results/mega-master-cores-20261119`.
 

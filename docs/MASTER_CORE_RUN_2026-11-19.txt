@@ -1,0 +1,459 @@
+Recorded stdout: core-beam-initial.log
+
+BOUNDED_SEARCH_PLANNED_COUNTS {"joint_kit_products": 403, "lead_choices": 3, "initial_configurations": 1209, "screen_draws": 8, "screen_native_max": 9672, "stage_A_configurations": 122, "stage_A_draws": 150, "stage_A_native_max": 13908, "stage_B_configurations": 61, "stage_B_draws": 600, "stage_B_native_max": 15311, "total_native_without_cache_reuse_max": 38891, "expected_new_native_with_cross_stage_reuse": 30961}
+ETA_MINUTES_AT_MEASURED_5_4_CELLS_SEC 95.55864197530863; allow 90..180 minutes for matchup variability; no optimum claim
+STAGE_PLAN {"stage": "screen8", "configurations": 1209, "draws": 8, "distinct_opponents": 8, "logical_battles": 9672, "missing_native_cells": 9672, "cached_cells": 0, "estimated_minutes_at_5_4_cells_sec": 29.85185185185185}
+PROGRESS {"stage": "screen8", "completed": 123, "planned": 9672, "native_done_total": 123, "stage_seconds": 21.197342626999898, "cells_per_second": 5.8026141372706785, "remaining_minutes": 27.427293325910846}
+PROGRESS {"stage": "screen8", "completed": 255, "planned": 9672, "native_done_total": 255, "stage_seconds": 41.46298650499989, "cells_per_second": 6.1500635022817365, "remaining_minutes": 25.520061693959736}
+PROGRESS {"stage": "screen8", "completed": 375, "planned": 9672, "native_done_total": 375, "stage_seconds": 62.51971476299991, "cells_per_second": 5.998107979563761, "remaining_minutes": 25.833146140071563}
+PROGRESS {"stage": "screen8", "completed": 508, "planned": 9672, "native_done_total": 508, "stage_seconds": 82.68771134299982, "cells_per_second": 6.143597298185546, "remaining_minutes": 24.860570431340232}
+PROGRESS {"stage": "screen8", "completed": 613, "planned": 9672, "native_done_total": 613, "stage_seconds": 103.32370397499994, "cells_per_second": 5.932810927377522, "remaining_minutes": 25.448869883347594}
+PROGRESS {"stage": "screen8", "completed": 721, "planned": 9672, "native_done_total": 721, "stage_seconds": 123.43970930699993, "cells_per_second": 5.840908116583794, "remaining_minutes": 25.541119695029046}
+PROGRESS {"stage": "screen8", "completed": 832, "planned": 9672, "native_done_total": 832, "stage_seconds": 143.73577573900002, "cells_per_second": 5.788398857016446, "remaining_minutes": 25.453210287114587}
+PROGRESS {"stage": "screen8", "completed": 953, "planned": 9672, "native_done_total": 953, "stage_seconds": 163.95970915399994, "cells_per_second": 5.8124035771793805, "remaining_minutes": 25.001131586458996}
+PROGRESS {"stage": "screen8", "completed": 1065, "planned": 9672, "native_done_total": 1065, "stage_seconds": 185.063733103, "cells_per_second": 5.7547742182811055, "remaining_minutes": 24.927129120774975}
+PROGRESS {"stage": "screen8", "completed": 1176, "planned": 9672, "native_done_total": 1176, "stage_seconds": 205.2477576289998, "cells_per_second": 5.729660648111466, "remaining_minutes": 24.713505510430586}
+PROGRESS {"stage": "screen8", "completed": 1291, "planned": 9672, "native_done_total": 1291, "stage_seconds": 225.39973267300002, "cells_per_second": 5.727602178982731, "remaining_minutes": 24.387750574908512}
+PROGRESS {"stage": "screen8", "completed": 1412, "planned": 9672, "native_done_total": 1412, "stage_seconds": 245.40160068699993, "cells_per_second": 5.75383369972778, "remaining_minutes": 23.926076743090405}
+PROGRESS {"stage": "screen8", "completed": 1531, "planned": 9672, "native_done_total": 1531, "stage_seconds": 265.4091822319999, "cells_per_second": 5.768451517482616, "remaining_minutes": 23.521621516990106}
+PROGRESS {"stage": "screen8", "completed": 1661, "planned": 9672, "native_done_total": 1661, "stage_seconds": 285.5933907609999, "cells_per_second": 5.815960921133554, "remaining_minutes": 22.956940130306744}
+PROGRESS {"stage": "screen8", "completed": 1793, "planned": 9672, "native_done_total": 1793, "stage_seconds": 305.601749748, "cells_per_second": 5.867113004027342, "remaining_minutes": 22.38181991322264}
+PROGRESS {"stage": "screen8", "completed": 1926, "planned": 9672, "native_done_total": 1926, "stage_seconds": 325.9023433149998, "cells_per_second": 5.909745785836314, "remaining_minutes": 21.845271299048015}
+PROGRESS {"stage": "screen8", "completed": 2043, "planned": 9672, "native_done_total": 2043, "stage_seconds": 346.8634451749999, "cells_per_second": 5.889925930272829, "remaining_minutes": 21.587707809104867}
+PROGRESS {"stage": "screen8", "completed": 2174, "planned": 9672, "native_done_total": 2174, "stage_seconds": 366.91657537499987, "cells_per_second": 5.925052575719988, "remaining_minutes": 21.091233380571516}
+PROGRESS {"stage": "screen8", "completed": 2299, "planned": 9672, "native_done_total": 2299, "stage_seconds": 387.82626320199984, "cells_per_second": 5.927912104298524, "remaining_minutes": 20.729614604816184}
+PROGRESS {"stage": "screen8", "completed": 2435, "planned": 9672, "native_done_total": 2435, "stage_seconds": 408.02680361800003, "cells_per_second": 5.967745203032491, "remaining_minutes": 20.21143037497239}
+PROGRESS {"stage": "screen8", "completed": 2569, "planned": 9672, "native_done_total": 2569, "stage_seconds": 428.0431339759998, "cells_per_second": 6.001731592181181, "remaining_minutes": 19.72486298580204}
+
+
+Recorded stdout: core-beam-before-cutoff.log
+
+BOUNDED_SEARCH_PLANNED_COUNTS {"joint_kit_products": 403, "lead_choices": 3, "initial_configurations": 1209, "screen_draws": 8, "screen_native_max": 9672, "stage_A_configurations": 122, "stage_A_draws": 150, "stage_A_native_max": 13908, "stage_B_configurations": 61, "stage_B_draws": 600, "stage_B_native_max": 15311, "total_native_without_cache_reuse_max": 38891, "expected_new_native_with_cross_stage_reuse": 30961}
+ETA_MINUTES_AT_MEASURED_5_4_CELLS_SEC 95.55864197530863; allow 90..180 minutes for matchup variability; no optimum claim
+RACE_PLAN {"stage": "screen8", "configurations": 1209, "draws": 8, "distinct_opponents": 8, "keep_per_trio": 2, "cached_cells": 2653, "additional_native_upper_bound": 7019}
+RACE_BATCH {"stage": "screen8", "batch": "bootstrap", "planned": 576}
+PROGRESS {"stage": "screen8", "batch": "bootstrap", "completed": 105, "planned": 576, "native_done_total": 105, "stage_seconds": 20.088635049000004, "cells_per_second": 5.226835956942073, "proven_nonadvancing": 0}
+PROGRESS {"stage": "screen8", "batch": "bootstrap", "completed": 252, "planned": 576, "native_done_total": 252, "stage_seconds": 40.54513788899999, "cells_per_second": 6.21529517768315, "proven_nonadvancing": 0}
+PROGRESS {"stage": "screen8", "batch": "bootstrap", "completed": 389, "planned": 576, "native_done_total": 389, "stage_seconds": 60.65149198600011, "cells_per_second": 6.413692182375184, "proven_nonadvancing": 0}
+PROGRESS {"stage": "screen8", "batch": "bootstrap", "completed": 519, "planned": 576, "native_done_total": 519, "stage_seconds": 81.14599491500007, "cells_per_second": 6.39587943365103, "proven_nonadvancing": 0}
+PROGRESS {"stage": "screen8", "batch": "bootstrap", "completed": 576, "planned": 576, "native_done_total": 576, "stage_seconds": 88.39049004499998, "cells_per_second": 6.516538144621168, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "screen8", "batch": "opponent_1", "planned": 805}
+PROGRESS {"stage": "screen8", "batch": "opponent_1", "completed": 121, "planned": 805, "native_done_total": 697, "stage_seconds": 20.306399142999908, "cells_per_second": 5.958712775608547, "proven_nonadvancing": 0}
+PROGRESS {"stage": "screen8", "batch": "opponent_1", "completed": 258, "planned": 805, "native_done_total": 834, "stage_seconds": 40.91841886599991, "cells_per_second": 6.305228969010295, "proven_nonadvancing": 0}
+PROGRESS {"stage": "screen8", "batch": "opponent_1", "completed": 400, "planned": 805, "native_done_total": 976, "stage_seconds": 60.967278838999846, "cells_per_second": 6.560896395856954, "proven_nonadvancing": 0}
+PROGRESS {"stage": "screen8", "batch": "opponent_1", "completed": 536, "planned": 805, "native_done_total": 1112, "stage_seconds": 81.32033906899983, "cells_per_second": 6.591216983800414, "proven_nonadvancing": 0}
+PROGRESS {"stage": "screen8", "batch": "opponent_1", "completed": 667, "planned": 805, "native_done_total": 1243, "stage_seconds": 101.54740221999987, "cells_per_second": 6.568361035518776, "proven_nonadvancing": 0}
+PROGRESS {"stage": "screen8", "batch": "opponent_1", "completed": 805, "planned": 805, "native_done_total": 1381, "stage_seconds": 121.61185002299999, "cells_per_second": 6.619420721317482, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "screen8", "batch": "opponent_2", "planned": 805}
+PROGRESS {"stage": "screen8", "batch": "opponent_2", "completed": 125, "planned": 805, "native_done_total": 1506, "stage_seconds": 20.844654552000065, "cells_per_second": 5.996741259883634, "proven_nonadvancing": 0}
+PROGRESS {"stage": "screen8", "batch": "opponent_2", "completed": 287, "planned": 805, "native_done_total": 1668, "stage_seconds": 41.120434438000075, "cells_per_second": 6.979498245154203, "proven_nonadvancing": 0}
+PROGRESS {"stage": "screen8", "batch": "opponent_2", "completed": 443, "planned": 805, "native_done_total": 1824, "stage_seconds": 61.26450718199999, "cells_per_second": 7.230940398883304, "proven_nonadvancing": 0}
+PROGRESS {"stage": "screen8", "batch": "opponent_2", "completed": 584, "planned": 805, "native_done_total": 1965, "stage_seconds": 81.78817149299994, "cells_per_second": 7.140396824374331, "proven_nonadvancing": 0}
+PROGRESS {"stage": "screen8", "batch": "opponent_2", "completed": 735, "planned": 805, "native_done_total": 2116, "stage_seconds": 102.05575335599997, "cells_per_second": 7.201945758374911, "proven_nonadvancing": 0}
+PROGRESS {"stage": "screen8", "batch": "opponent_2", "completed": 805, "planned": 805, "native_done_total": 2186, "stage_seconds": 111.30283055399991, "cells_per_second": 7.232520466848725, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "screen8", "batch": "opponent_3", "planned": 799}
+PROGRESS {"stage": "screen8", "batch": "opponent_3", "completed": 97, "planned": 799, "native_done_total": 2283, "stage_seconds": 20.6310454139998, "cells_per_second": 4.701652197138678, "proven_nonadvancing": 6}
+PROGRESS {"stage": "screen8", "batch": "opponent_3", "completed": 232, "planned": 799, "native_done_total": 2418, "stage_seconds": 41.38974339199967, "cells_per_second": 5.605253403065163, "proven_nonadvancing": 6}
+PROGRESS {"stage": "screen8", "batch": "opponent_3", "completed": 354, "planned": 799, "native_done_total": 2540, "stage_seconds": 61.680001276999974, "cells_per_second": 5.739299492070601, "proven_nonadvancing": 6}
+PROGRESS {"stage": "screen8", "batch": "opponent_3", "completed": 463, "planned": 799, "native_done_total": 2649, "stage_seconds": 81.82817055199985, "cells_per_second": 5.658198110463371, "proven_nonadvancing": 6}
+PROGRESS {"stage": "screen8", "batch": "opponent_3", "completed": 557, "planned": 799, "native_done_total": 2743, "stage_seconds": 101.96002522199979, "cells_per_second": 5.462925286525104, "proven_nonadvancing": 6}
+PROGRESS {"stage": "screen8", "batch": "opponent_3", "completed": 670, "planned": 799, "native_done_total": 2856, "stage_seconds": 122.82307237299983, "cells_per_second": 5.45500114152238, "proven_nonadvancing": 6}
+PROGRESS {"stage": "screen8", "batch": "opponent_3", "completed": 788, "planned": 799, "native_done_total": 2974, "stage_seconds": 143.0254271409999, "cells_per_second": 5.509509852560409, "proven_nonadvancing": 6}
+PROGRESS {"stage": "screen8", "batch": "opponent_3", "completed": 799, "planned": 799, "native_done_total": 2985, "stage_seconds": 144.60004213399998, "cells_per_second": 5.525586218429809, "proven_nonadvancing": 6}
+RACE_BATCH {"stage": "screen8", "batch": "opponent_4", "planned": 780}
+PROGRESS {"stage": "screen8", "batch": "opponent_4", "completed": 109, "planned": 780, "native_done_total": 3094, "stage_seconds": 20.042772631999924, "cells_per_second": 5.438369331495214, "proven_nonadvancing": 25}
+PROGRESS {"stage": "screen8", "batch": "opponent_4", "completed": 259, "planned": 780, "native_done_total": 3244, "stage_seconds": 40.08215798800029, "cells_per_second": 6.461727935844643, "proven_nonadvancing": 25}
+PROGRESS {"stage": "screen8", "batch": "opponent_4", "completed": 409, "planned": 780, "native_done_total": 3394, "stage_seconds": 60.38050897099993, "cells_per_second": 6.773709048998545, "proven_nonadvancing": 25}
+PROGRESS {"stage": "screen8", "batch": "opponent_4", "completed": 554, "planned": 780, "native_done_total": 3539, "stage_seconds": 80.49801588900027, "cells_per_second": 6.8821572045193955, "proven_nonadvancing": 25}
+PROGRESS {"stage": "screen8", "batch": "opponent_4", "completed": 692, "planned": 780, "native_done_total": 3677, "stage_seconds": 101.02758739699993, "cells_per_second": 6.849614227455552, "proven_nonadvancing": 25}
+PROGRESS {"stage": "screen8", "batch": "opponent_4", "completed": 780, "planned": 780, "native_done_total": 3765, "stage_seconds": 114.44141018100026, "cells_per_second": 6.815714685500239, "proven_nonadvancing": 25}
+RACE_BATCH {"stage": "screen8", "batch": "opponent_5", "planned": 750}
+PROGRESS {"stage": "screen8", "batch": "opponent_5", "completed": 103, "planned": 750, "native_done_total": 3868, "stage_seconds": 20.344397999000194, "cells_per_second": 5.062818767361012, "proven_nonadvancing": 55}
+PROGRESS {"stage": "screen8", "batch": "opponent_5", "completed": 244, "planned": 750, "native_done_total": 4009, "stage_seconds": 40.58052785000018, "cells_per_second": 6.012735982683846, "proven_nonadvancing": 55}
+PROGRESS {"stage": "screen8", "batch": "opponent_5", "completed": 384, "planned": 750, "native_done_total": 4149, "stage_seconds": 61.160371620000205, "cells_per_second": 6.27857532301892, "proven_nonadvancing": 55}
+PROGRESS {"stage": "screen8", "batch": "opponent_5", "completed": 525, "planned": 750, "native_done_total": 4290, "stage_seconds": 81.67873629099995, "cells_per_second": 6.427621481918654, "proven_nonadvancing": 55}
+PROGRESS {"stage": "screen8", "batch": "opponent_5", "completed": 638, "planned": 750, "native_done_total": 4403, "stage_seconds": 102.22716678000006, "cells_per_second": 6.241002466330894, "proven_nonadvancing": 55}
+PROGRESS {"stage": "screen8", "batch": "opponent_5", "completed": 750, "planned": 750, "native_done_total": 4515, "stage_seconds": 118.75221783400002, "cells_per_second": 6.315671519065027, "proven_nonadvancing": 55}
+RACE_BATCH {"stage": "screen8", "batch": "opponent_6", "planned": 701}
+PROGRESS {"stage": "screen8", "batch": "opponent_6", "completed": 112, "planned": 701, "native_done_total": 4627, "stage_seconds": 20.029128588000276, "cells_per_second": 5.5918558567296195, "proven_nonadvancing": 105}
+PROGRESS {"stage": "screen8", "batch": "opponent_6", "completed": 260, "planned": 701, "native_done_total": 4775, "stage_seconds": 40.053753097000026, "cells_per_second": 6.491276844153555, "proven_nonadvancing": 105}
+PROGRESS {"stage": "screen8", "batch": "opponent_6", "completed": 415, "planned": 701, "native_done_total": 4930, "stage_seconds": 60.52176884100027, "cells_per_second": 6.857036863715385, "proven_nonadvancing": 105}
+PROGRESS {"stage": "screen8", "batch": "opponent_6", "completed": 537, "planned": 701, "native_done_total": 5052, "stage_seconds": 81.61142883299999, "cells_per_second": 6.5799607687160275, "proven_nonadvancing": 105}
+PROGRESS {"stage": "screen8", "batch": "opponent_6", "completed": 687, "planned": 701, "native_done_total": 5202, "stage_seconds": 102.04870832899996, "cells_per_second": 6.732079330050373, "proven_nonadvancing": 105}
+PROGRESS {"stage": "screen8", "batch": "opponent_6", "completed": 701, "planned": 701, "native_done_total": 5216, "stage_seconds": 103.44553433800002, "cells_per_second": 6.776512920408323, "proven_nonadvancing": 105}
+RACE_BATCH {"stage": "screen8", "batch": "opponent_7", "planned": 605}
+PROGRESS {"stage": "screen8", "batch": "opponent_7", "completed": 124, "planned": 605, "native_done_total": 5340, "stage_seconds": 20.295582422999814, "cells_per_second": 6.109703945203265, "proven_nonadvancing": 201}
+PROGRESS {"stage": "screen8", "batch": "opponent_7", "completed": 267, "planned": 605, "native_done_total": 5483, "stage_seconds": 40.49874963599996, "cells_per_second": 6.592796133208508, "proven_nonadvancing": 201}
+PROGRESS {"stage": "screen8", "batch": "opponent_7", "completed": 395, "planned": 605, "native_done_total": 5611, "stage_seconds": 60.71639586599986, "cells_per_second": 6.5056562459958736, "proven_nonadvancing": 201}
+PROGRESS {"stage": "screen8", "batch": "opponent_7", "completed": 519, "planned": 605, "native_done_total": 5735, "stage_seconds": 80.74659449599994, "cells_per_second": 6.427515652387178, "proven_nonadvancing": 201}
+PROGRESS {"stage": "screen8", "batch": "opponent_7", "completed": 605, "planned": 605, "native_done_total": 5821, "stage_seconds": 92.91342577600017, "cells_per_second": 6.511437878295016, "proven_nonadvancing": 201}
+RACE_BATCH {"stage": "screen8", "batch": "opponent_8", "planned": 530}
+PROGRESS {"stage": "screen8", "batch": "opponent_8", "completed": 125, "planned": 530, "native_done_total": 5946, "stage_seconds": 20.1072651530003, "cells_per_second": 6.216658458962439, "proven_nonadvancing": 276}
+PROGRESS {"stage": "screen8", "batch": "opponent_8", "completed": 282, "planned": 530, "native_done_total": 6103, "stage_seconds": 40.260529942000176, "cells_per_second": 7.004378740325891, "proven_nonadvancing": 276}
+PROGRESS {"stage": "screen8", "batch": "opponent_8", "completed": 454, "planned": 530, "native_done_total": 6275, "stage_seconds": 60.7403371700002, "cells_per_second": 7.474439905220541, "proven_nonadvancing": 276}
+PROGRESS {"stage": "screen8", "batch": "opponent_8", "completed": 530, "planned": 530, "native_done_total": 6351, "stage_seconds": 69.57582452199995, "cells_per_second": 7.617588489122589, "proven_nonadvancing": 276}
+RACE_COMPLETE {"stage": "screen8", "configurations_entered": 1209, "configurations_fully_scored": 933, "proven_nonadvancing": 276, "native_done_total": 6351, "best_tested_score": 1.0}
+RACE_PLAN {"stage": "stage_A150", "configurations": 122, "draws": 150, "distinct_opponents": 114, "keep_per_trio": 1, "cached_cells": 976, "additional_native_upper_bound": 12932}
+RACE_BATCH {"stage": "stage_A150", "batch": "bootstrap", "planned": 6466}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 137, "planned": 6466, "native_done_total": 6488, "stage_seconds": 20.417045078999763, "cells_per_second": 6.710079713783522, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 273, "planned": 6466, "native_done_total": 6624, "stage_seconds": 40.907827621999786, "cells_per_second": 6.673539414573644, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 421, "planned": 6466, "native_done_total": 6772, "stage_seconds": 61.182929177000005, "cells_per_second": 6.881004320372798, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 567, "planned": 6466, "native_done_total": 6918, "stage_seconds": 81.4236288119996, "cells_per_second": 6.963580575721525, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 710, "planned": 6466, "native_done_total": 7061, "stage_seconds": 101.55234271499967, "cells_per_second": 6.991468448862581, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 863, "planned": 6466, "native_done_total": 7214, "stage_seconds": 121.76792046899982, "cells_per_second": 7.087252510152755, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 986, "planned": 6466, "native_done_total": 7337, "stage_seconds": 142.34852488099978, "cells_per_second": 6.926661170702501, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 1125, "planned": 6466, "native_done_total": 7476, "stage_seconds": 162.34877904799987, "cells_per_second": 6.9295254734708145, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 1258, "planned": 6466, "native_done_total": 7609, "stage_seconds": 182.9484620569997, "cells_per_second": 6.876253486121439, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 1393, "planned": 6466, "native_done_total": 7744, "stage_seconds": 203.17240883299974, "cells_per_second": 6.856245924341995, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 1535, "planned": 6466, "native_done_total": 7886, "stage_seconds": 223.2305042109997, "cells_per_second": 6.876300375817378, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 1700, "planned": 6466, "native_done_total": 8051, "stage_seconds": 243.432746855, "cells_per_second": 6.983448291008275, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 1833, "planned": 6466, "native_done_total": 8184, "stage_seconds": 263.45467986099993, "cells_per_second": 6.957553386286781, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 1954, "planned": 6466, "native_done_total": 8305, "stage_seconds": 283.6034590909999, "cells_per_second": 6.889901858965055, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 2111, "planned": 6466, "native_done_total": 8462, "stage_seconds": 303.8258510139999, "cells_per_second": 6.948059202186609, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 2258, "planned": 6466, "native_done_total": 8609, "stage_seconds": 324.71950172299967, "cells_per_second": 6.953693843513518, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 2394, "planned": 6466, "native_done_total": 8745, "stage_seconds": 345.53276424199976, "cells_per_second": 6.928431245157757, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 2515, "planned": 6466, "native_done_total": 8866, "stage_seconds": 365.81540724299975, "cells_per_second": 6.875052144343838, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 2630, "planned": 6466, "native_done_total": 8981, "stage_seconds": 385.92395977399974, "cells_per_second": 6.814813989626738, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 2721, "planned": 6466, "native_done_total": 9072, "stage_seconds": 405.9742387619999, "cells_per_second": 6.70239571923964, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 2828, "planned": 6466, "native_done_total": 9179, "stage_seconds": 426.268034405, "cells_per_second": 6.634323410967052, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 2964, "planned": 6466, "native_done_total": 9315, "stage_seconds": 446.2989088729996, "cells_per_second": 6.641288923346766, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 3074, "planned": 6466, "native_done_total": 9425, "stage_seconds": 466.3801387989997, "cells_per_second": 6.59118977046497, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 3202, "planned": 6466, "native_done_total": 9553, "stage_seconds": 486.49220814499995, "cells_per_second": 6.581811478973652, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 3309, "planned": 6466, "native_done_total": 9660, "stage_seconds": 506.6581283769997, "cells_per_second": 6.531031112833156, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 3445, "planned": 6466, "native_done_total": 9796, "stage_seconds": 526.8701783699998, "cells_per_second": 6.538612624950495, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 3577, "planned": 6466, "native_done_total": 9928, "stage_seconds": 547.1073984999998, "cells_per_second": 6.538021620265114, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 3705, "planned": 6466, "native_done_total": 10056, "stage_seconds": 567.992192319, "cells_per_second": 6.522976988245589, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 3836, "planned": 6466, "native_done_total": 10187, "stage_seconds": 588.453363312, "cells_per_second": 6.518783372075213, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 3946, "planned": 6466, "native_done_total": 10297, "stage_seconds": 609.459874015, "cells_per_second": 6.474585396417552, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 4081, "planned": 6466, "native_done_total": 10432, "stage_seconds": 629.8176710589996, "cells_per_second": 6.479653060762887, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 4219, "planned": 6466, "native_done_total": 10570, "stage_seconds": 649.9863095829996, "cells_per_second": 6.490905943398578, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 4331, "planned": 6466, "native_done_total": 10682, "stage_seconds": 670.846712518, "cells_per_second": 6.456020308639124, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 4432, "planned": 6466, "native_done_total": 10783, "stage_seconds": 691.5306977609998, "cells_per_second": 6.4089707287755795, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 4543, "planned": 6466, "native_done_total": 10894, "stage_seconds": 712.652378621, "cells_per_second": 6.374777010905117, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 4718, "planned": 6466, "native_done_total": 11069, "stage_seconds": 732.703111675, "cells_per_second": 6.439170142480206, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 4833, "planned": 6466, "native_done_total": 11184, "stage_seconds": 753.880518299, "cells_per_second": 6.410830208087646, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 4929, "planned": 6466, "native_done_total": 11280, "stage_seconds": 775.6792112579997, "cells_per_second": 6.354430966386385, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 5048, "planned": 6466, "native_done_total": 11399, "stage_seconds": 795.795415094, "cells_per_second": 6.343338883654822, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 5196, "planned": 6466, "native_done_total": 11547, "stage_seconds": 815.871634782, "cells_per_second": 6.36864891299765, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 5335, "planned": 6466, "native_done_total": 11686, "stage_seconds": 836.8247535239998, "cells_per_second": 6.375289422944865, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 5474, "planned": 6466, "native_done_total": 11825, "stage_seconds": 857.4721329999998, "cells_per_second": 6.383880932489735, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 5587, "planned": 6466, "native_done_total": 11938, "stage_seconds": 877.5343150169997, "cells_per_second": 6.366702594293156, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 5721, "planned": 6466, "native_done_total": 12072, "stage_seconds": 897.9758300389999, "cells_per_second": 6.370995530861372, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 5868, "planned": 6466, "native_done_total": 12219, "stage_seconds": 918.3812430109997, "cells_per_second": 6.389503318644888, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 5997, "planned": 6466, "native_done_total": 12348, "stage_seconds": 938.596656486, "cells_per_second": 6.389325977840248, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 6143, "planned": 6466, "native_done_total": 12494, "stage_seconds": 959.1450682299997, "cells_per_second": 6.404662030256022, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 6280, "planned": 6466, "native_done_total": 12631, "stage_seconds": 979.1524189519996, "cells_per_second": 6.413710346262098, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 6421, "planned": 6466, "native_done_total": 12772, "stage_seconds": 999.24168977, "cells_per_second": 6.425872805084775, "proven_nonadvancing": 0}
+PROGRESS {"stage": "stage_A150", "batch": "bootstrap", "completed": 6466, "planned": 6466, "native_done_total": 12817, "stage_seconds": 1005.1127326279998, "cells_per_second": 6.433109232527371, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_9", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_9", "completed": 61, "planned": 61, "native_done_total": 12878, "stage_seconds": 9.06344686600005, "cells_per_second": 6.730331285863321, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_10", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_10", "completed": 61, "planned": 61, "native_done_total": 12939, "stage_seconds": 8.689903944999969, "cells_per_second": 7.019640307428072, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_11", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_11", "completed": 61, "planned": 61, "native_done_total": 13000, "stage_seconds": 9.466841093000312, "cells_per_second": 6.44354324750447, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_12", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_12", "completed": 61, "planned": 61, "native_done_total": 13061, "stage_seconds": 9.39519000600012, "cells_per_second": 6.492684018209649, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_13", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_13", "completed": 61, "planned": 61, "native_done_total": 13122, "stage_seconds": 9.971160650000002, "cells_per_second": 6.1176428844319135, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_14", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_14", "completed": 61, "planned": 61, "native_done_total": 13183, "stage_seconds": 10.980562534, "cells_per_second": 5.555270944555052, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_15", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_15", "completed": 61, "planned": 61, "native_done_total": 13244, "stage_seconds": 8.679408309000337, "cells_per_second": 7.028128857210747, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_16", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_16", "completed": 61, "planned": 61, "native_done_total": 13305, "stage_seconds": 9.795918742999675, "cells_per_second": 6.227083094537877, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_17", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_17", "completed": 61, "planned": 61, "native_done_total": 13366, "stage_seconds": 8.443544158999885, "cells_per_second": 7.224454429480391, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_18", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_18", "completed": 61, "planned": 61, "native_done_total": 13427, "stage_seconds": 9.343573061999905, "cells_per_second": 6.528551721619815, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_19", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_19", "completed": 61, "planned": 61, "native_done_total": 13488, "stage_seconds": 9.848078246000114, "cells_per_second": 6.194101882240396, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_20", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_20", "completed": 61, "planned": 61, "native_done_total": 13549, "stage_seconds": 9.580925091000154, "cells_per_second": 6.366817339726451, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_21", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_21", "completed": 61, "planned": 61, "native_done_total": 13610, "stage_seconds": 9.608022027000061, "cells_per_second": 6.348861381518522, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_22", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_22", "completed": 61, "planned": 61, "native_done_total": 13671, "stage_seconds": 9.990730856000027, "cells_per_second": 6.105659423641252, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_23", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_23", "completed": 61, "planned": 61, "native_done_total": 13732, "stage_seconds": 11.526836299000024, "cells_per_second": 5.291998464946698, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_24", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_24", "completed": 61, "planned": 61, "native_done_total": 13793, "stage_seconds": 9.423670974999823, "cells_per_second": 6.473061311438789, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_25", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_25", "completed": 61, "planned": 61, "native_done_total": 13854, "stage_seconds": 9.38992310599997, "cells_per_second": 6.4963258283789616, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_26", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_26", "completed": 61, "planned": 61, "native_done_total": 13915, "stage_seconds": 13.266885817000002, "cells_per_second": 4.597913997408153, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_27", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_27", "completed": 61, "planned": 61, "native_done_total": 13976, "stage_seconds": 9.439223057000163, "cells_per_second": 6.462396283215511, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_28", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_28", "completed": 61, "planned": 61, "native_done_total": 14037, "stage_seconds": 9.6672066860001, "cells_per_second": 6.309992325739685, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_29", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_29", "completed": 61, "planned": 61, "native_done_total": 14098, "stage_seconds": 7.898222270000133, "cells_per_second": 7.723256945008585, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_30", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_30", "completed": 61, "planned": 61, "native_done_total": 14159, "stage_seconds": 10.125973241999873, "cells_per_second": 6.024112304285779, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_31", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_31", "completed": 61, "planned": 61, "native_done_total": 14220, "stage_seconds": 8.974326037000083, "cells_per_second": 6.7971678038556025, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_32", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_32", "completed": 61, "planned": 61, "native_done_total": 14281, "stage_seconds": 11.037712525000188, "cells_per_second": 5.52650740466707, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_33", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_33", "completed": 61, "planned": 61, "native_done_total": 14342, "stage_seconds": 9.642347900999994, "cells_per_second": 6.326260017404452, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_34", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_34", "completed": 61, "planned": 61, "native_done_total": 14403, "stage_seconds": 11.878588881999804, "cells_per_second": 5.135290109453677, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_35", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_35", "completed": 61, "planned": 61, "native_done_total": 14464, "stage_seconds": 11.233480918000168, "cells_per_second": 5.430195719855238, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_36", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_36", "completed": 61, "planned": 61, "native_done_total": 14525, "stage_seconds": 10.951333181999871, "cells_per_second": 5.570098086346463, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_37", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_37", "completed": 61, "planned": 61, "native_done_total": 14586, "stage_seconds": 9.64110357599975, "cells_per_second": 6.327076513507376, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_38", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_38", "completed": 61, "planned": 61, "native_done_total": 14647, "stage_seconds": 10.773228991999986, "cells_per_second": 5.662183551959914, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_39", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_39", "completed": 61, "planned": 61, "native_done_total": 14708, "stage_seconds": 11.609259751000081, "cells_per_second": 5.254426320743245, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_40", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_40", "completed": 61, "planned": 61, "native_done_total": 14769, "stage_seconds": 14.394154531999902, "cells_per_second": 4.237831396376203, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_41", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_41", "completed": 61, "planned": 61, "native_done_total": 14830, "stage_seconds": 10.03870254200001, "cells_per_second": 6.076482468206192, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_42", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_42", "completed": 61, "planned": 61, "native_done_total": 14891, "stage_seconds": 9.92440307600009, "cells_per_second": 6.146465387678037, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_43", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_43", "completed": 61, "planned": 61, "native_done_total": 14952, "stage_seconds": 13.608757675999641, "cells_per_second": 4.482407685719865, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_44", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_44", "completed": 61, "planned": 61, "native_done_total": 15013, "stage_seconds": 9.114513600999999, "cells_per_second": 6.692622631371946, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_45", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_45", "completed": 61, "planned": 61, "native_done_total": 15074, "stage_seconds": 11.608783800999845, "cells_per_second": 5.254641747634767, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_46", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_46", "completed": 61, "planned": 61, "native_done_total": 15135, "stage_seconds": 10.350760833000095, "cells_per_second": 5.893286588703797, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_47", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_47", "completed": 61, "planned": 61, "native_done_total": 15196, "stage_seconds": 9.480459933000475, "cells_per_second": 6.434286989354332, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_48", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_48", "completed": 61, "planned": 61, "native_done_total": 15257, "stage_seconds": 7.905375632999494, "cells_per_second": 7.716268376339645, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_49", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_49", "completed": 61, "planned": 61, "native_done_total": 15318, "stage_seconds": 9.288773504999881, "cells_per_second": 6.567067220141114, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_50", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_50", "completed": 61, "planned": 61, "native_done_total": 15379, "stage_seconds": 9.78591284400045, "cells_per_second": 6.23345016171873, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_51", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_51", "completed": 61, "planned": 61, "native_done_total": 15440, "stage_seconds": 10.460450689000027, "cells_per_second": 5.831488700974062, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_52", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_52", "completed": 61, "planned": 61, "native_done_total": 15501, "stage_seconds": 10.412871166000514, "cells_per_second": 5.85813451713237, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_53", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_53", "completed": 61, "planned": 61, "native_done_total": 15562, "stage_seconds": 8.400942476000637, "cells_per_second": 7.261090071055901, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_54", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_54", "completed": 61, "planned": 61, "native_done_total": 15623, "stage_seconds": 11.878144396000607, "cells_per_second": 5.135482274532612, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_55", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_55", "completed": 61, "planned": 61, "native_done_total": 15684, "stage_seconds": 9.951390310999159, "cells_per_second": 6.1297967513722575, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_56", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_56", "completed": 61, "planned": 61, "native_done_total": 15745, "stage_seconds": 8.83165970400023, "cells_per_second": 6.906969023316255, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_57", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_57", "completed": 61, "planned": 61, "native_done_total": 15806, "stage_seconds": 8.403049711000676, "cells_per_second": 7.259269205577009, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_58", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_58", "completed": 61, "planned": 61, "native_done_total": 15867, "stage_seconds": 7.846812329999921, "cells_per_second": 7.7738573875132575, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_59", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_59", "completed": 61, "planned": 61, "native_done_total": 15928, "stage_seconds": 10.338549316999888, "cells_per_second": 5.90024752309267, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_60", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_60", "completed": 61, "planned": 61, "native_done_total": 15989, "stage_seconds": 8.715966337000282, "cells_per_second": 6.998650251900122, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_61", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_61", "completed": 61, "planned": 61, "native_done_total": 16050, "stage_seconds": 7.844428171999425, "cells_per_second": 7.776220096926712, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_62", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_62", "completed": 61, "planned": 61, "native_done_total": 16111, "stage_seconds": 8.92025545099932, "cells_per_second": 6.838369185174655, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_63", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_63", "completed": 61, "planned": 61, "native_done_total": 16172, "stage_seconds": 13.433340872999906, "cells_per_second": 4.540940379366522, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_64", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_64", "completed": 61, "planned": 61, "native_done_total": 16233, "stage_seconds": 12.539635492999878, "cells_per_second": 4.8645752130556446, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_65", "planned": 61}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_65", "completed": 61, "planned": 61, "native_done_total": 16294, "stage_seconds": 8.942639387999407, "cells_per_second": 6.821252356643059, "proven_nonadvancing": 0}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_66", "planned": 60}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_66", "completed": 60, "planned": 60, "native_done_total": 16354, "stage_seconds": 8.15386473900071, "cells_per_second": 7.358473793784474, "proven_nonadvancing": 1}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_67", "planned": 60}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_67", "completed": 60, "planned": 60, "native_done_total": 16414, "stage_seconds": 11.622954969999228, "cells_per_second": 5.162198438767933, "proven_nonadvancing": 1}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_68", "planned": 60}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_68", "completed": 60, "planned": 60, "native_done_total": 16474, "stage_seconds": 9.637352034000287, "cells_per_second": 6.225776519143621, "proven_nonadvancing": 1}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_69", "planned": 60}
+
+
+Recorded stdout: core-beam.log
+
+BOUNDED_SEARCH_PLANNED_COUNTS {"joint_kit_products": 403, "lead_choices": 3, "initial_configurations": 1209, "screen_draws": 8, "screen_native_max": 9672, "stage_A_configurations": 122, "stage_A_draws": 150, "stage_A_native_max": 13908, "stage_B_configurations": 61, "stage_B_draws": 600, "stage_B_native_max": 15311, "total_native_without_cache_reuse_max": 38891, "expected_new_native_with_cross_stage_reuse": 30961}
+ETA_MINUTES_AT_MEASURED_5_4_CELLS_SEC 95.55864197530863; allow 90..180 minutes for matchup variability; no optimum claim
+RACE_PLAN {"stage": "screen8", "configurations": 1209, "draws": 8, "distinct_opponents": 8, "keep_per_trio": 2, "cached_cells": 9004, "additional_native_upper_bound": 668}
+RACE_COMPLETE {"stage": "screen8", "configurations_entered": 1209, "configurations_fully_scored": 933, "proven_nonadvancing": 276, "native_done_total": 0, "best_tested_score": 1.0}
+RACE_PLAN {"stage": "stage_A150", "configurations": 122, "draws": 150, "distinct_opponents": 114, "keep_per_trio": 1, "cached_cells": 11132, "additional_native_upper_bound": 2776}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_69", "planned": 27}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_69", "completed": 27, "planned": 27, "native_done_total": 27, "stage_seconds": 6.840857735999975, "cells_per_second": 3.9468734831178627, "proven_nonadvancing": 1}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_70", "planned": 60}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_70", "completed": 60, "planned": 60, "native_done_total": 87, "stage_seconds": 9.615630124999996, "cells_per_second": 6.239840678147968, "proven_nonadvancing": 1}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_71", "planned": 60}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_71", "completed": 60, "planned": 60, "native_done_total": 147, "stage_seconds": 11.428603957999997, "cells_per_second": 5.249985056836285, "proven_nonadvancing": 1}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_72", "planned": 60}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_72", "completed": 60, "planned": 60, "native_done_total": 207, "stage_seconds": 10.496496250999996, "cells_per_second": 5.7161931529565235, "proven_nonadvancing": 1}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_73", "planned": 59}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_73", "completed": 59, "planned": 59, "native_done_total": 266, "stage_seconds": 8.96782933899999, "cells_per_second": 6.579072568142687, "proven_nonadvancing": 2}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_74", "planned": 59}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_74", "completed": 59, "planned": 59, "native_done_total": 325, "stage_seconds": 10.798615769000037, "cells_per_second": 5.463663238150704, "proven_nonadvancing": 2}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_75", "planned": 59}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_75", "completed": 59, "planned": 59, "native_done_total": 384, "stage_seconds": 9.754534081999964, "cells_per_second": 6.0484693070961395, "proven_nonadvancing": 2}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_76", "planned": 59}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_76", "completed": 59, "planned": 59, "native_done_total": 443, "stage_seconds": 14.120024322999996, "cells_per_second": 4.17846305717019, "proven_nonadvancing": 2}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_77", "planned": 58}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_77", "completed": 58, "planned": 58, "native_done_total": 501, "stage_seconds": 10.568626116000019, "cells_per_second": 5.487941324009261, "proven_nonadvancing": 3}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_78", "planned": 58}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_78", "completed": 58, "planned": 58, "native_done_total": 559, "stage_seconds": 11.495309875000032, "cells_per_second": 5.045536016922713, "proven_nonadvancing": 3}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_79", "planned": 58}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_79", "completed": 58, "planned": 58, "native_done_total": 617, "stage_seconds": 9.980160205000004, "cells_per_second": 5.811529956296926, "proven_nonadvancing": 3}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_80", "planned": 58}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_80", "completed": 58, "planned": 58, "native_done_total": 675, "stage_seconds": 8.315559131999976, "cells_per_second": 6.974876743621979, "proven_nonadvancing": 3}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_81", "planned": 58}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_81", "completed": 58, "planned": 58, "native_done_total": 733, "stage_seconds": 12.17529239999999, "cells_per_second": 4.763745961452232, "proven_nonadvancing": 3}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_82", "planned": 58}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_82", "completed": 58, "planned": 58, "native_done_total": 791, "stage_seconds": 10.949349068000004, "cells_per_second": 5.297118544654657, "proven_nonadvancing": 3}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_83", "planned": 58}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_83", "completed": 58, "planned": 58, "native_done_total": 849, "stage_seconds": 15.360285757000042, "cells_per_second": 3.7759714186025506, "proven_nonadvancing": 3}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_84", "planned": 56}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_84", "completed": 56, "planned": 56, "native_done_total": 905, "stage_seconds": 10.571010336999962, "cells_per_second": 5.297506881058705, "proven_nonadvancing": 5}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_85", "planned": 55}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_85", "completed": 55, "planned": 55, "native_done_total": 960, "stage_seconds": 10.019979185000011, "cells_per_second": 5.489033358705519, "proven_nonadvancing": 6}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_86", "planned": 55}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_86", "completed": 55, "planned": 55, "native_done_total": 1015, "stage_seconds": 13.262653669999963, "cells_per_second": 4.146983052449725, "proven_nonadvancing": 6}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_87", "planned": 54}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_87", "completed": 54, "planned": 54, "native_done_total": 1069, "stage_seconds": 13.169269215000043, "cells_per_second": 4.100455319000768, "proven_nonadvancing": 7}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_88", "planned": 51}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_88", "completed": 51, "planned": 51, "native_done_total": 1120, "stage_seconds": 12.576602930999968, "cells_per_second": 4.055149095491479, "proven_nonadvancing": 10}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_89", "planned": 51}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_89", "completed": 51, "planned": 51, "native_done_total": 1171, "stage_seconds": 10.04822965400001, "cells_per_second": 5.075520938128426, "proven_nonadvancing": 10}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_90", "planned": 49}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_90", "completed": 49, "planned": 49, "native_done_total": 1220, "stage_seconds": 7.960438357000044, "cells_per_second": 6.155439914550893, "proven_nonadvancing": 12}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_91", "planned": 49}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_91", "completed": 49, "planned": 49, "native_done_total": 1269, "stage_seconds": 10.34663612199995, "cells_per_second": 4.7358387230620576, "proven_nonadvancing": 12}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_92", "planned": 48}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_92", "completed": 48, "planned": 48, "native_done_total": 1317, "stage_seconds": 8.792708643999958, "cells_per_second": 5.459068637825801, "proven_nonadvancing": 13}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_93", "planned": 48}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_93", "completed": 48, "planned": 48, "native_done_total": 1365, "stage_seconds": 12.21441875700009, "cells_per_second": 3.9297817567038282, "proven_nonadvancing": 13}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_94", "planned": 47}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_94", "completed": 47, "planned": 47, "native_done_total": 1412, "stage_seconds": 9.171630877999974, "cells_per_second": 5.124497553945295, "proven_nonadvancing": 14}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_95", "planned": 47}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_95", "completed": 47, "planned": 47, "native_done_total": 1459, "stage_seconds": 7.754001981999977, "cells_per_second": 6.061386121528611, "proven_nonadvancing": 14}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_96", "planned": 45}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_96", "completed": 45, "planned": 45, "native_done_total": 1504, "stage_seconds": 11.35582810099993, "cells_per_second": 3.9627228943380675, "proven_nonadvancing": 16}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_97", "planned": 43}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_97", "completed": 43, "planned": 43, "native_done_total": 1547, "stage_seconds": 8.45453037599998, "cells_per_second": 5.086030576229856, "proven_nonadvancing": 18}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_98", "planned": 41}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_98", "completed": 41, "planned": 41, "native_done_total": 1588, "stage_seconds": 7.130048086999977, "cells_per_second": 5.7503118491941425, "proven_nonadvancing": 20}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_99", "planned": 41}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_99", "completed": 41, "planned": 41, "native_done_total": 1629, "stage_seconds": 9.32404391700004, "cells_per_second": 4.397233685830979, "proven_nonadvancing": 20}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_100", "planned": 41}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_100", "completed": 41, "planned": 41, "native_done_total": 1670, "stage_seconds": 11.23227672400003, "cells_per_second": 3.6501949700362357, "proven_nonadvancing": 20}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_101", "planned": 40}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_101", "completed": 40, "planned": 40, "native_done_total": 1710, "stage_seconds": 6.429991168000015, "cells_per_second": 6.220848358092162, "proven_nonadvancing": 21}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_102", "planned": 40}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_102", "completed": 40, "planned": 40, "native_done_total": 1750, "stage_seconds": 9.329740627999968, "cells_per_second": 4.287364632619467, "proven_nonadvancing": 21}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_103", "planned": 40}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_103", "completed": 40, "planned": 40, "native_done_total": 1790, "stage_seconds": 7.54981163299999, "cells_per_second": 5.29814542990202, "proven_nonadvancing": 21}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_104", "planned": 39}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_104", "completed": 39, "planned": 39, "native_done_total": 1829, "stage_seconds": 7.147063426000045, "cells_per_second": 5.456786609465826, "proven_nonadvancing": 22}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_105", "planned": 39}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_105", "completed": 39, "planned": 39, "native_done_total": 1868, "stage_seconds": 7.433090760000027, "cells_per_second": 5.246807991350271, "proven_nonadvancing": 22}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_106", "planned": 39}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_106", "completed": 39, "planned": 39, "native_done_total": 1907, "stage_seconds": 6.071559697999987, "cells_per_second": 6.423390683755751, "proven_nonadvancing": 22}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_107", "planned": 39}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_107", "completed": 39, "planned": 39, "native_done_total": 1946, "stage_seconds": 6.981300719000046, "cells_per_second": 5.586351536735706, "proven_nonadvancing": 22}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_108", "planned": 38}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_108", "completed": 38, "planned": 38, "native_done_total": 1984, "stage_seconds": 9.401209904999973, "cells_per_second": 4.042032928101088, "proven_nonadvancing": 23}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_109", "planned": 38}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_109", "completed": 38, "planned": 38, "native_done_total": 2022, "stage_seconds": 11.645809228999951, "cells_per_second": 3.2629763421998916, "proven_nonadvancing": 23}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_110", "planned": 37}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_110", "completed": 37, "planned": 37, "native_done_total": 2059, "stage_seconds": 10.016686998000068, "cells_per_second": 3.693836096444605, "proven_nonadvancing": 24}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_111", "planned": 35}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_111", "completed": 35, "planned": 35, "native_done_total": 2094, "stage_seconds": 8.611176743999977, "cells_per_second": 4.06448514999846, "proven_nonadvancing": 26}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_112", "planned": 35}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_112", "completed": 35, "planned": 35, "native_done_total": 2129, "stage_seconds": 5.014704307999978, "cells_per_second": 6.9794743319490165, "proven_nonadvancing": 26}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_113", "planned": 34}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_113", "completed": 34, "planned": 34, "native_done_total": 2163, "stage_seconds": 7.325245189000043, "cells_per_second": 4.641482861359523, "proven_nonadvancing": 27}
+RACE_BATCH {"stage": "stage_A150", "batch": "opponent_114", "planned": 32}
+PROGRESS {"stage": "stage_A150", "batch": "opponent_114", "completed": 32, "planned": 32, "native_done_total": 2195, "stage_seconds": 8.252919579000036, "cells_per_second": 3.877415706488355, "proven_nonadvancing": 29}
+RACE_COMPLETE {"stage": "stage_A150", "configurations_entered": 122, "configurations_fully_scored": 93, "proven_nonadvancing": 29, "native_done_total": 2195, "best_tested_score": 0.7866666666666666}
+STAGE_PLAN {"stage": "stage_B600", "configurations": 61, "draws": 600, "distinct_opponents": 251, "logical_battles": 36600, "missing_native_cells": 8357, "cached_cells": 6954, "estimated_minutes_at_5_4_cells_sec": 25.793209876543205}
+PROGRESS {"stage": "stage_B600", "completed": 126, "planned": 8357, "native_done_total": 2321, "stage_seconds": 20.00022864799996, "cells_per_second": 6.299927976703412, "remaining_minutes": 21.775381217154454}
+PROGRESS {"stage": "stage_B600", "completed": 227, "planned": 8357, "native_done_total": 2422, "stage_seconds": 40.635434721000024, "cells_per_second": 5.5862574513737995, "remaining_minutes": 24.255953324649795}
+PROGRESS {"stage": "stage_B600", "completed": 322, "planned": 8357, "native_done_total": 2517, "stage_seconds": 61.26943500300001, "cells_per_second": 5.255475262408304, "remaining_minutes": 25.481361814135877}
+PROGRESS {"stage": "stage_B600", "completed": 420, "planned": 8357, "native_done_total": 2615, "stage_seconds": 81.27569173200004, "cells_per_second": 5.167596744484387, "remaining_minutes": 25.59861766971763}
+PROGRESS {"stage": "stage_B600", "completed": 520, "planned": 8357, "native_done_total": 2715, "stage_seconds": 101.42474653399995, "cells_per_second": 5.12695390198174, "remaining_minutes": 25.476465980351204}
+PROGRESS {"stage": "stage_B600", "completed": 620, "planned": 8357, "native_done_total": 2815, "stage_seconds": 122.20078677799995, "cells_per_second": 5.073617088295374, "remaining_minutes": 25.415792669392086}
+PROGRESS {"stage": "stage_B600", "completed": 724, "planned": 8357, "native_done_total": 2919, "stage_seconds": 144.02835896, "cells_per_second": 5.026787816148565, "remaining_minutes": 25.307745486686922}
+PROGRESS {"stage": "stage_B600", "completed": 824, "planned": 8357, "native_done_total": 3019, "stage_seconds": 164.20876482799997, "cells_per_second": 5.0180025461070645, "remaining_minutes": 25.019915563295385}
+PROGRESS {"stage": "stage_B600", "completed": 912, "planned": 8357, "native_done_total": 3107, "stage_seconds": 184.412079059, "cells_per_second": 4.9454461153177425, "remaining_minutes": 25.09042267167864}
+PROGRESS {"stage": "stage_B600", "completed": 1015, "planned": 8357, "native_done_total": 3210, "stage_seconds": 205.04942589799998, "cells_per_second": 4.950026051303858, "remaining_minutes": 24.720408619755595}
+PROGRESS {"stage": "stage_B600", "completed": 1131, "planned": 8357, "native_done_total": 3326, "stage_seconds": 225.484284893, "cells_per_second": 5.015870620592021, "remaining_minutes": 24.01045450393189}
+PROGRESS {"stage": "stage_B600", "completed": 1250, "planned": 8357, "native_done_total": 3445, "stage_seconds": 245.962930079, "cells_per_second": 5.082066633368357, "remaining_minutes": 23.30744725428604}
+PROGRESS {"stage": "stage_B600", "completed": 1335, "planned": 8357, "native_done_total": 3530, "stage_seconds": 267.256230622, "cells_per_second": 4.9952062741174705, "remaining_minutes": 23.429129231306913}
+PROGRESS {"stage": "stage_B600", "completed": 1432, "planned": 8357, "native_done_total": 3627, "stage_seconds": 287.76972788800003, "cells_per_second": 4.976200973291167, "remaining_minutes": 23.193730977937616}
+PROGRESS {"stage": "stage_B600", "completed": 1528, "planned": 8357, "native_done_total": 3723, "stage_seconds": 308.219508968, "cells_per_second": 4.957505789027262, "remaining_minutes": 22.958453607574956}
+PROGRESS {"stage": "stage_B600", "completed": 1621, "planned": 8357, "native_done_total": 3816, "stage_seconds": 332.8641716640001, "cells_per_second": 4.869854246843576, "remaining_minutes": 23.05339358758693}
+PROGRESS {"stage": "stage_B600", "completed": 1758, "planned": 8357, "native_done_total": 3953, "stage_seconds": 353.62588803799997, "cells_per_second": 4.971355490271936, "remaining_minutes": 22.1234095104547}
+PROGRESS {"stage": "stage_B600", "completed": 1886, "planned": 8357, "native_done_total": 4081, "stage_seconds": 373.7783579410001, "cells_per_second": 5.0457710028725105, "remaining_minutes": 21.37433504980745}
+PROGRESS {"stage": "stage_B600", "completed": 2009, "planned": 8357, "native_done_total": 4204, "stage_seconds": 394.02449446699995, "cells_per_second": 5.09866779403547, "remaining_minutes": 20.75051842439452}
+PROGRESS {"stage": "stage_B600", "completed": 2123, "planned": 8357, "native_done_total": 4318, "stage_seconds": 414.40229871200006, "cells_per_second": 5.123041080125464, "remaining_minutes": 20.280922673658413}
+PROGRESS {"stage": "stage_B600", "completed": 2233, "planned": 8357, "native_done_total": 4428, "stage_seconds": 434.4521810939999, "cells_per_second": 5.1398061677974605, "remaining_minutes": 19.858077004177158}
+PROGRESS {"stage": "stage_B600", "completed": 2312, "planned": 8357, "native_done_total": 4507, "stage_seconds": 455.2122188520001, "cells_per_second": 5.078949782654416, "remaining_minutes": 19.83677813552725}
+PROGRESS {"stage": "stage_B600", "completed": 2427, "planned": 8357, "native_done_total": 4622, "stage_seconds": 476.857056445, "cells_per_second": 5.089575517857366, "remaining_minutes": 19.418777260807925}
+PROGRESS {"stage": "stage_B600", "completed": 2502, "planned": 8357, "native_done_total": 4697, "stage_seconds": 496.993228897, "cells_per_second": 5.034273818081594, "remaining_minutes": 19.38379533168089}
+PROGRESS {"stage": "stage_B600", "completed": 2571, "planned": 8357, "native_done_total": 4766, "stage_seconds": 520.234245124, "cells_per_second": 4.942004537565941, "remaining_minutes": 19.512999755526153}
+PROGRESS {"stage": "stage_B600", "completed": 2642, "planned": 8357, "native_done_total": 4837, "stage_seconds": 543.140463678, "cells_per_second": 4.8643033923657475, "remaining_minutes": 19.581426633357115}
+PROGRESS {"stage": "stage_B600", "completed": 2750, "planned": 8357, "native_done_total": 4945, "stage_seconds": 563.181206479, "cells_per_second": 4.882975440876226, "remaining_minutes": 19.137921361986383}
+PROGRESS {"stage": "stage_B600", "completed": 2809, "planned": 8357, "native_done_total": 5004, "stage_seconds": 583.472437774, "cells_per_second": 4.814280535198181, "remaining_minutes": 19.206746675982863}
+PROGRESS {"stage": "stage_B600", "completed": 2896, "planned": 8357, "native_done_total": 5091, "stage_seconds": 603.6677395099999, "cells_per_second": 4.79734100475652, "remaining_minutes": 18.97231540897853}
+PROGRESS {"stage": "stage_B600", "completed": 2980, "planned": 8357, "native_done_total": 5175, "stage_seconds": 626.492378732, "cells_per_second": 4.756642061682254, "remaining_minutes": 18.840321702695544}
+PROGRESS {"stage": "stage_B600", "completed": 3098, "planned": 8357, "native_done_total": 5293, "stage_seconds": 647.229472423, "cells_per_second": 4.786555822932747, "remaining_minutes": 18.311705376977386}
+PROGRESS {"stage": "stage_B600", "completed": 3202, "planned": 8357, "native_done_total": 5397, "stage_seconds": 668.0481551930001, "cells_per_second": 4.793067648057403, "remaining_minutes": 17.925193837288756}
+PROGRESS {"stage": "stage_B600", "completed": 3293, "planned": 8357, "native_done_total": 5488, "stage_seconds": 689.0322897679999, "cells_per_second": 4.779166446769522, "remaining_minutes": 17.659983375772608}
+PROGRESS {"stage": "stage_B600", "completed": 3432, "planned": 8357, "native_done_total": 5627, "stage_seconds": 709.993838021, "cells_per_second": 4.833844769084446, "remaining_minutes": 16.980961792217485}
+PROGRESS {"stage": "stage_B600", "completed": 3560, "planned": 8357, "native_done_total": 5755, "stage_seconds": 730.390157098, "cells_per_second": 4.874107304710484, "remaining_minutes": 16.403003668535142}
+PROGRESS {"stage": "stage_B600", "completed": 3711, "planned": 8357, "native_done_total": 5906, "stage_seconds": 751.129356947, "cells_per_second": 4.940560458299128, "remaining_minutes": 15.67298568389366}
+PROGRESS {"stage": "stage_B600", "completed": 3862, "planned": 8357, "native_done_total": 6057, "stage_seconds": 771.665036277, "cells_per_second": 5.004762194011963, "remaining_minutes": 14.969076204320366}
+PROGRESS {"stage": "stage_B600", "completed": 3985, "planned": 8357, "native_done_total": 6180, "stage_seconds": 791.9291350110001, "cells_per_second": 5.032015901201372, "remaining_minutes": 14.480611368749862}
+PROGRESS {"stage": "stage_B600", "completed": 4099, "planned": 8357, "native_done_total": 6294, "stage_seconds": 812.580179144, "cells_per_second": 5.044425282829355, "remaining_minutes": 14.068335377714694}
+PROGRESS {"stage": "stage_B600", "completed": 4231, "planned": 8357, "native_done_total": 6426, "stage_seconds": 833.0314896589999, "cells_per_second": 5.079039691202974, "remaining_minutes": 13.539304838623783}
+PROGRESS {"stage": "stage_B600", "completed": 4367, "planned": 8357, "native_done_total": 6562, "stage_seconds": 853.0515397339999, "cells_per_second": 5.119268645082952, "remaining_minutes": 12.99013679695695}
+PROGRESS {"stage": "stage_B600", "completed": 4496, "planned": 8357, "native_done_total": 6691, "stage_seconds": 873.4411136959999, "cells_per_second": 5.147456341933576, "remaining_minutes": 12.50132021048434}
+PROGRESS {"stage": "stage_B600", "completed": 4642, "planned": 8357, "native_done_total": 6837, "stage_seconds": 893.87658329, "cells_per_second": 5.1931106450005275, "remaining_minutes": 11.922847576196862}
+PROGRESS {"stage": "stage_B600", "completed": 4787, "planned": 8357, "native_done_total": 6982, "stage_seconds": 914.1124607170001, "cells_per_second": 5.236773598125151, "remaining_minutes": 11.361957679686965}
+PROGRESS {"stage": "stage_B600", "completed": 4877, "planned": 8357, "native_done_total": 7072, "stage_seconds": 934.4763521179999, "cells_per_second": 5.218965668790046, "remaining_minutes": 11.113313189018658}
+PROGRESS {"stage": "stage_B600", "completed": 4966, "planned": 8357, "native_done_total": 7161, "stage_seconds": 955.682766341, "cells_per_second": 5.196284975414181, "remaining_minutes": 10.876360117674626}
+PROGRESS {"stage": "stage_B600", "completed": 5044, "planned": 8357, "native_done_total": 7239, "stage_seconds": 976.247791352, "cells_per_second": 5.16672103607486, "remaining_minutes": 10.686984313868544}
+PROGRESS {"stage": "stage_B600", "completed": 5161, "planned": 8357, "native_done_total": 7356, "stage_seconds": 996.9883469370001, "cells_per_second": 5.176590093410716, "remaining_minutes": 10.289913959861307}
+PROGRESS {"stage": "stage_B600", "completed": 5268, "planned": 8357, "native_done_total": 7463, "stage_seconds": 1018.035766373, "cells_per_second": 5.174670845572088, "remaining_minutes": 9.949103019255242}
+PROGRESS {"stage": "stage_B600", "completed": 5370, "planned": 8357, "native_done_total": 7565, "stage_seconds": 1041.3929787779998, "cells_per_second": 5.1565548351413995, "remaining_minutes": 9.65437873249499}
+PROGRESS {"stage": "stage_B600", "completed": 5494, "planned": 8357, "native_done_total": 7689, "stage_seconds": 1061.8843889559998, "cells_per_second": 5.173821234344984, "remaining_minutes": 9.222712673161714}
+PROGRESS {"stage": "stage_B600", "completed": 5588, "planned": 8357, "native_done_total": 7783, "stage_seconds": 1081.990887725, "cells_per_second": 5.164553660659157, "remaining_minutes": 8.935912574894193}
+PROGRESS {"stage": "stage_B600", "completed": 5703, "planned": 8357, "native_done_total": 7898, "stage_seconds": 1102.380692576, "cells_per_second": 5.173348951416641, "remaining_minutes": 8.550231919155719}
+PROGRESS {"stage": "stage_B600", "completed": 5810, "planned": 8357, "native_done_total": 8005, "stage_seconds": 1122.538604629, "cells_per_second": 5.175768544655273, "remaining_minutes": 8.20168051058538}
+PROGRESS {"stage": "stage_B600", "completed": 5891, "planned": 8357, "native_done_total": 8086, "stage_seconds": 1142.9319152849998, "cells_per_second": 5.154287776215462, "remaining_minutes": 7.973943595011627}
+PROGRESS {"stage": "stage_B600", "completed": 5975, "planned": 8357, "native_done_total": 8170, "stage_seconds": 1163.0540134379999, "cells_per_second": 5.137336642120204, "remaining_minutes": 7.727739637403948}
+PROGRESS {"stage": "stage_B600", "completed": 6102, "planned": 8357, "native_done_total": 8297, "stage_seconds": 1183.5978931250002, "cells_per_second": 5.15546710199793, "remaining_minutes": 7.2899957636755035}
+PROGRESS {"stage": "stage_B600", "completed": 6224, "planned": 8357, "native_done_total": 8419, "stage_seconds": 1204.369745087, "cells_per_second": 5.167848183989708, "remaining_minutes": 6.879072049781948}
+PROGRESS {"stage": "stage_B600", "completed": 6351, "planned": 8357, "native_done_total": 8546, "stage_seconds": 1224.9442306760002, "cells_per_second": 5.1847258356367165, "remaining_minutes": 6.4484284016586795}
+PROGRESS {"stage": "stage_B600", "completed": 6470, "planned": 8357, "native_done_total": 8665, "stage_seconds": 1245.051862924, "cells_per_second": 5.196570675220892, "remaining_minutes": 6.052068174491468}
+PROGRESS {"stage": "stage_B600", "completed": 6564, "planned": 8357, "native_done_total": 8759, "stage_seconds": 1265.164957633, "cells_per_second": 5.188256251011412, "remaining_minutes": 5.7598028870505}
+PROGRESS {"stage": "stage_B600", "completed": 6698, "planned": 8357, "native_done_total": 8893, "stage_seconds": 1285.8885080220002, "cells_per_second": 5.208849723918214, "remaining_minutes": 5.308273700628293}
+PROGRESS {"stage": "stage_B600", "completed": 6828, "planned": 8357, "native_done_total": 9023, "stage_seconds": 1306.18166535, "cells_per_second": 5.2274505002873335, "remaining_minutes": 4.874906674282733}
+PROGRESS {"stage": "stage_B600", "completed": 6964, "planned": 8357, "native_done_total": 9159, "stage_seconds": 1326.348255112, "cells_per_second": 5.250506398420936, "remaining_minutes": 4.421795709771721}
+PROGRESS {"stage": "stage_B600", "completed": 7097, "planned": 8357, "native_done_total": 9292, "stage_seconds": 1346.818124715, "cells_per_second": 5.2694568552096035, "remaining_minutes": 3.98523046625546}
+PROGRESS {"stage": "stage_B600", "completed": 7221, "planned": 8357, "native_done_total": 9416, "stage_seconds": 1366.9193834500002, "cells_per_second": 5.282681690982205, "remaining_minutes": 3.5840382670895083}
+PROGRESS {"stage": "stage_B600", "completed": 7342, "planned": 8357, "native_done_total": 9537, "stage_seconds": 1387.077207022, "cells_per_second": 5.293144435530726, "remaining_minutes": 3.1959578796134793}
+PROGRESS {"stage": "stage_B600", "completed": 7469, "planned": 8357, "native_done_total": 9664, "stage_seconds": 1407.6768119990002, "cells_per_second": 5.305905401250088, "remaining_minutes": 2.7893448677982593}
+PROGRESS {"stage": "stage_B600", "completed": 7599, "planned": 8357, "native_done_total": 9794, "stage_seconds": 1427.8306940920002, "cells_per_second": 5.322059563113979, "remaining_minutes": 2.373767746023021}
+PROGRESS {"stage": "stage_B600", "completed": 7711, "planned": 8357, "native_done_total": 9906, "stage_seconds": 1447.8315871600003, "cells_per_second": 5.325895683161287, "remaining_minutes": 2.021569198342974}
+PROGRESS {"stage": "stage_B600", "completed": 7809, "planned": 8357, "native_done_total": 10004, "stage_seconds": 1468.182205475, "cells_per_second": 5.318822126354242, "remaining_minutes": 1.7171721701461988}
+PROGRESS {"stage": "stage_B600", "completed": 7917, "planned": 8357, "native_done_total": 10112, "stage_seconds": 1488.2233010730001, "cells_per_second": 5.31976618985329, "remaining_minutes": 1.3785066996592146}
+PROGRESS {"stage": "stage_B600", "completed": 8039, "planned": 8357, "native_done_total": 10234, "stage_seconds": 1508.400593579, "cells_per_second": 5.329486102180435, "remaining_minutes": 0.9944673648424804}
+PROGRESS {"stage": "stage_B600", "completed": 8164, "planned": 8357, "native_done_total": 10359, "stage_seconds": 1528.459032321, "cells_per_second": 5.341327328611994, "remaining_minutes": 0.6022223445164808}
+PROGRESS {"stage": "stage_B600", "completed": 8275, "planned": 8357, "native_done_total": 10470, "stage_seconds": 1548.6696220110002, "cells_per_second": 5.343295873044007, "remaining_minutes": 0.2557722235748278}
+PROGRESS {"stage": "stage_B600", "completed": 8357, "planned": 8357, "native_done_total": 10552, "stage_seconds": 1563.4218733030002, "cells_per_second": 5.345326263310098, "remaining_minutes": 0.0}
+STAGE_COMPLETE {"stage": "stage_B600", "configurations": 61, "resolved_logical_battles": 36600, "native_done_total": 10552, "best_tested_score": 0.7741666666666667}
+SEARCH_COMPLETE {"status": "completed", "native_executed_this_invocation": 10552, "seconds": 2014.5807712390001, "configurations_600": 61}
+TOP_TEAM {"rank": 1, "id": "25d43899baec0e1bab269cadd804559c6cb0a00d2ad30272c4a2d4a3c790b92c", "team": [{"species_id": "kyogre_primal", "fast_move": "WATERFALL", "charged_moves": ["SURF", "THUNDER"], "ivs": [15, 15, 15], "level": 50.0}, {"species_id": "dialga_origin", "fast_move": "DRAGON_BREATH", "charged_moves": ["IRON_HEAD", "ROAR_OF_TIME"], "ivs": [15, 15, 15], "level": 51.0}, {"species_id": "zekrom", "fast_move": "DRAGON_BREATH", "charged_moves": ["FUSION_BOLT", "OUTRAGE"], "ivs": [15, 15, 15], "level": 50.0}], "score": 0.7741666666666667, "estimated_bo3": 0.870033230324074, "wins_equivalent": 464.5, "losses": 135, "ties": 1}
+TOP_TEAM {"rank": 2, "id": "0e8044089b3976e3bae95f9a6c325393e0a98177dd3bb6bf71726fb481b15ca0", "team": [{"species_id": "dialga_origin", "fast_move": "DRAGON_BREATH", "charged_moves": ["IRON_HEAD", "ROAR_OF_TIME"], "ivs": [15, 15, 15], "level": 50.0}, {"species_id": "kyogre_primal", "fast_move": "WATERFALL", "charged_moves": ["AVALANCHE", "ORIGIN_PULSE"], "ivs": [15, 15, 15], "level": 50.0}, {"species_id": "palkia_origin", "fast_move": "DRAGON_BREATH", "charged_moves": ["AQUA_TAIL", "SPACIAL_REND"], "ivs": [15, 15, 15], "level": 51.0}], "score": 0.7416666666666667, "estimated_bo3": 0.8342719907407408, "wins_equivalent": 445, "losses": 155, "ties": 0}
+TOP_TEAM {"rank": 3, "id": "b170a147feb4f8480bd97e301c5c731e7961a2e1ee4299ba1931771abf7cd0a5", "team": [{"species_id": "dialga_origin", "fast_move": "DRAGON_BREATH", "charged_moves": ["IRON_HEAD", "ROAR_OF_TIME"], "ivs": [15, 15, 15], "level": 51.0}, {"species_id": "metagross_mega", "fast_move": "SHADOW_CLAW", "charged_moves": ["EARTHQUAKE", "METEOR_MASH"], "ivs": [15, 15, 15], "level": 50.0}, {"species_id": "zacian_crowned_sword", "fast_move": "METAL_CLAW", "charged_moves": ["BEHEMOTH_BLADE", "CLOSE_COMBAT"], "ivs": [15, 15, 15], "level": 50.0}], "score": 0.7058333333333333, "estimated_bo3": 0.7913087696759258, "wins_equivalent": 423.5, "losses": 176, "ties": 1}
+TOP_TEAM {"rank": 4, "id": "4d3bd0f3295954459cde0e2fd27960fb4f9b5cf2e6b0b54dc73b5a9790cf8969", "team": [{"species_id": "zekrom", "fast_move": "DRAGON_BREATH", "charged_moves": ["FUSION_BOLT", "OUTRAGE"], "ivs": [15, 15, 15], "level": 50.0}, {"species_id": "gyarados_mega", "fast_move": "DRAGON_BREATH", "charged_moves": ["AQUA_TAIL", "CRUNCH"], "ivs": [15, 15, 15], "level": 51.0}, {"species_id": "ho_oh", "fast_move": "INCINERATE", "charged_moves": ["BRAVE_BIRD", "SACRED_FIRE"], "ivs": [15, 15, 15], "level": 50.0}], "score": 0.7016666666666667, "estimated_bo3": 0.7860966574074074, "wins_equivalent": 421, "losses": 179, "ties": 0}
+TOP_TEAM {"rank": 5, "id": "5c175c07bb7ec7d9e122d1834757154a2317439e9b80322d8f2f8fde63bdfd36", "team": [{"species_id": "metagross_mega", "fast_move": "SHADOW_CLAW", "charged_moves": ["EARTHQUAKE", "METEOR_MASH"], "ivs": [15, 15, 15], "level": 50.0}, {"species_id": "palkia_origin", "fast_move": "DRAGON_BREATH", "charged_moves": ["AQUA_TAIL", "SPACIAL_REND"], "ivs": [15, 15, 15], "level": 51.0}, {"species_id": "zacian_crowned_sword", "fast_move": "METAL_CLAW", "charged_moves": ["BEHEMOTH_BLADE", "PLAY_ROUGH"], "ivs": [15, 15, 15], "level": 50.0}], "score": 0.6925, "estimated_bo3": 0.7744833437500002, "wins_equivalent": 415.5, "losses": 184, "ties": 1}
+TOP_TEAM {"rank": 6, "id": "5051a9a72b161d9003f2c0cea706b5e807f4040f2dac9ad70a0e3d5f15c6f94f", "team": [{"species_id": "kyogre_primal", "fast_move": "WATERFALL", "charged_moves": ["AVALANCHE", "THUNDER"], "ivs": [15, 15, 15], "level": 50.0}, {"species_id": "zacian_crowned_sword", "fast_move": "METAL_CLAW", "charged_moves": ["BEHEMOTH_BLADE", "CLOSE_COMBAT"], "ivs": [15, 15, 15], "level": 51.0}, {"species_id": "zekrom", "fast_move": "DRAGON_BREATH", "charged_moves": ["FUSION_BOLT", "OUTRAGE"], "ivs": [15, 15, 15], "level": 50.0}], "score": 0.6916666666666667, "estimated_bo3": 0.7734178240740742, "wins_equivalent": 415.0, "losses": 180, "ties": 10}
+TOP_TEAM {"rank": 7, "id": "6b92785d55b9c082f24baf7c15a7a065c31d1590d60ab57041c875608a7fb29f", "team": [{"species_id": "palkia_origin", "fast_move": "DRAGON_BREATH", "charged_moves": ["AQUA_TAIL", "SPACIAL_REND"], "ivs": [15, 15, 15], "level": 51.0}, {"species_id": "kyogre_primal", "fast_move": "WATERFALL", "charged_moves": ["AVALANCHE", "THUNDER"], "ivs": [15, 15, 15], "level": 50.0}, {"species_id": "zacian_crowned_sword", "fast_move": "METAL_CLAW", "charged_moves": ["BEHEMOTH_BLADE", "PLAY_ROUGH"], "ivs": [15, 15, 15], "level": 50.0}], "score": 0.68, "estimated_bo3": 0.758336, "wins_equivalent": 408.0, "losses": 188, "ties": 8}
+TOP_TEAM {"rank": 8, "id": "8d2380624e02f2346397520d6e51d4bc619fead60b81300d3fe87e5f7917d176", "team": [{"species_id": "zekrom", "fast_move": "DRAGON_BREATH", "charged_moves": ["FUSION_BOLT", "OUTRAGE"], "ivs": [15, 15, 15], "level": 50.0}, {"species_id": "metagross_mega", "fast_move": "SHADOW_CLAW", "charged_moves": ["EARTHQUAKE", "METEOR_MASH"], "ivs": [15, 15, 15], "level": 50.0}, {"species_id": "palkia_origin", "fast_move": "DRAGON_BREATH", "charged_moves": ["AQUA_TAIL", "SPACIAL_REND"], "ivs": [15, 15, 15], "level": 51.0}], "score": 0.6783333333333333, "estimated_bo3": 0.7561570092592593, "wins_equivalent": 407.0, "losses": 192, "ties": 2}
+TOP_TEAM {"rank": 9, "id": "7c7ff872924ae858ca51c5eafe0b8ed83511a5a633e142e571df108d7d71ca7b", "team": [{"species_id": "kyogre_primal", "fast_move": "WATERFALL", "charged_moves": ["SURF", "THUNDER"], "ivs": [15, 15, 15], "level": 50.0}, {"species_id": "dialga_origin", "fast_move": "DRAGON_BREATH", "charged_moves": ["IRON_HEAD", "ROAR_OF_TIME"], "ivs": [15, 15, 15], "level": 51.0}, {"species_id": "zacian_crowned_sword", "fast_move": "METAL_CLAW", "charged_moves": ["BEHEMOTH_BLADE", "CLOSE_COMBAT"], "ivs": [15, 15, 15], "level": 50.0}], "score": 0.6783333333333333, "estimated_bo3": 0.7561570092592593, "wins_equivalent": 407.0, "losses": 189, "ties": 8}
+TOP_TEAM {"rank": 10, "id": "9b828ea7aa7976325c6c700c643647d3c288de2de07f8ad9051a860aa5361f2a", "team": [{"species_id": "palkia_origin", "fast_move": "DRAGON_BREATH", "charged_moves": ["AQUA_TAIL", "SPACIAL_REND"], "ivs": [15, 15, 15], "level": 51.0}, {"species_id": "metagross_mega", "fast_move": "SHADOW_CLAW", "charged_moves": ["EARTHQUAKE", "METEOR_MASH"], "ivs": [15, 15, 15], "level": 50.0}, {"species_id": "zygarde_complete", "fast_move": "DRAGON_TAIL", "charged_moves": ["BULLDOZE", "CRUNCH"], "ivs": [15, 15, 15], "level": 50.0}], "score": 0.6683333333333333, "estimated_bo3": 0.7429601759259258, "wins_equivalent": 401, "losses": 199, "ties": 0}

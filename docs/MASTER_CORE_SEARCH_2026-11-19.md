@@ -1,6 +1,6 @@
 # Mega Master core search — 19 November 2026
 
-Status: resumed after the execution session stopped mid-Stage A. [Verified provisional 150-opponent results](MASTER_CORE_PROVISIONAL_150_2026-11-19.md) are committed; no completed 600-opponent leaderboard yet.
+Status: **completed bounded search**. [Final 600-opponent results, exact kits, every core’s alternatives, and proof](MASTER_CORE_RESULTS_2026-11-19.md). Earlier provisional files are historical checkpoints.
 
 The earlier multi-day estimate covered 7,254 kit/order/Best Buddy configurations, 150 draws and both CMP orientations, followed by a much larger conditional second stage. It was a brute-force workload estimate, not a lower bound on finding useful Master League teams. The requested practical core comparison can be completed with a smaller, explicitly bounded search.
 
@@ -68,3 +68,11 @@ Final limitations will also include the engine's unverified game-parity gate, un
 ## Execution-session cutoff
 
 The first resumed execution lost its process session during Stage A, opponent 69 of 114 unique scenarios. The saved log has no terminating error; the cause is unknown. Its cache retained 19,160 resolved native cells, with 61 configurations fully scored on 150 draws. `results.json` did not exist. The same command with `--resume` was run again from the retained cache.
+
+## Completed final continuation
+
+```text
+SEARCH_COMPLETE {"status": "completed", "native_executed_this_invocation": 10552, "seconds": 2014.5807712390001, "configurations_600": 61}
+```
+
+The completed cache holds 29712 distinct resolved native cells. The final continuation executed 10552 new cells and reused the retained 19,160. All 61 selected trios have complete 600-draw results; the independent audit reloaded all 15,311 distinct final cells. This completes the declared bounded method, not the original exhaustive kit/order/Best Buddy search.

@@ -14,6 +14,7 @@ from countercurrent.experiment_cache import ExperimentCache, dependencies, valid
 from scripts.run_master_core_beam_20261119 import Runner, ranking_key
 from countercurrent.experiments import parse_team
 from countercurrent.today_log import _private_path
+from research_engine.battle_state_core import Move
 
 
 def render(source,db,output):
@@ -86,6 +87,18 @@ def render(source,db,output):
         extra=catalog.species[b['species_id']].get('extraChargedMoves',[]) if 'mega_level' in b else []
         return name(b['species_id'])+(' [BB]' if b['level']==51 else '')+': '+move(b['fast_move'])+' | '+' + '.join(move(m) for m in b['charged_moves'])+(' | automatic '+', '.join(move(m) for m in extra) if extra else '')
     def pct(x):return f'{100*x:.2f}%'
+    def rationale(sid,fast,charged,ref):
+        parts=[]
+        if fast!=ref['fast_move']:
+            new,old=(Move.from_gm(catalog.moves[mid]) for mid in (fast,ref['fast_move']))
+            parts.append(f'{new.move_type.title()} fast damage; energy/turn {new.energy_gain}/{new.turns} versus {old.energy_gain}/{old.turns} on {move(ref["fast_move"])}')
+        added=set(charged)-set(ref['charged_moves'])
+        removed=set(ref['charged_moves'])-set(charged)
+        def charge(mid):
+            m=Move.from_gm(catalog.moves[mid]);stab=' STAB' if m.move_type in catalog.species[sid]['types'] else ' coverage'
+            return f'{move(mid)} ({m.move_type.title()}{stab}, {m.energy_cost} energy)'
+        if added:parts.append('Adds '+', '.join(charge(mid) for mid in sorted(added))+' instead of '+', '.join(charge(mid) for mid in sorted(removed)))
+        return '; '.join(parts)
     csv_path=output/'MASTER_CORE_RESULTS_2026-11-19.csv'
     columns=['rank','lead','reserve_1','reserve_2','lead_kit','reserve_1_kit','reserve_2_kit',
              'strict_wins','losses','ties','draws','weighted_win_equivalent_rate','estimated_bo3_rate','bo3_at_least_60_percent','candidate_id']
@@ -140,11 +153,11 @@ def render(source,db,output):
                 key=(b['species_id'],b['fast_move'],tuple(b['charged_moves']))
                 changed.setdefault(key,[]).append(i)
     text+=['','## Selected kits differing from PvPoke','',
-           'These kits won their joint-team screening/150-draw comparisons among the advancing candidates. Their coverage/tempo rationale below comes from the frozen kit input. Other kits were not exhaustively rechecked on all 600, so these are not isolated move-effect or globally best-moveset claims.','',
-           '| Pokémon and selected kit | PvPoke recommended kit | Frozen inclusion reason | Full-trio ranks |','|---|---|---|---|']
+           'These kits won their joint-team screening/150-draw comparisons among the advancing candidates. The move types, costs and energy pacing below come from the pinned engine data and explain the coverage/tempo alternatives tested. Other kits were not exhaustively rechecked on all 600, so these are not isolated move-effect or globally best-moveset claims.','',
+           '| Pokémon and selected kit | PvPoke recommended kit | Coverage/tempo change from pinned move data | Full-trio ranks |','|---|---|---|---|']
     for (sid,fast,charged),ranks in sorted(changed.items()):
-        ref=members[sid]['recommended'];reasons=members[sid]['reasons']
-        reason=reasons.get(str((fast,charged)),'Declared coverage/tempo alternative in frozen kit input')
+        ref=members[sid]['recommended']
+        reason=rationale(sid,fast,charged,ref)
         text.append('| '+name(sid)+': '+move(fast)+' / '+' + '.join(move(m) for m in charged)+
                     ' | '+move(ref['fast_move'])+' / '+' + '.join(move(m) for m in ref['charged_moves'])+
                     ' | '+reason.replace('|','/')+' | '+', '.join('#'+str(i) for i in ranks)+' |')
@@ -170,7 +183,7 @@ def render(source,db,output):
     text+=['```','', 'Final dependency fingerprints:','', '```json',json.dumps(manifest['dependencies'],indent=2),'```','',
            'Sample ID sequence SHA256: `'+sample_hash+'`. Full native event/cache records remain outside Git. Committed CSV/Markdown/log contain only public aggregate scenarios, complete tested kits and summaries.','',
            'Audit command:','', '```bash',
-           'python3 scripts/render_master_core_results_20261119.py --source /workspace/scratch/115934d528eb/cc_work/core-beam --db /workspace/scratch/115934d528eb/cc_work/core-beam-cache.sqlite3 --output-dir /workspace/scratch/115934d528eb/cc_work/rendered',
+           'python3 scripts/render_master_core_results_20261119.py --source /workspace/scratch/115934d528eb/cc_work/core-beam --db /workspace/scratch/115934d528eb/cc_work/core-beam-cache.sqlite3 --output-dir '+str(output),
            '```','', '```text', 'AUDIT_OK '+json.dumps(dict(teams=61,native_final_cells=audited,scored_draws_per_team=600,sample_id_sha256=sample_hash)),'```','']
     (output/'MASTER_CORE_RESULTS_2026-11-19.md').write_text('\n'.join(text))
     logs=[]

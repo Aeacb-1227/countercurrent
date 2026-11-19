@@ -1,5 +1,7 @@
 # First five complete 600-opponent results — 19 November 2026
 
+**Historical checkpoint, superseded by the [completed 600-opponent comparison](MASTER_CORE_RESULTS_2026-11-19.md).**
+
 **Checkpoint only: five of the 61 planned trios had complete 600-draw scores at this retained cache prefix. This is not the final top five or the completed 61-team ranking.**
 
 | Rank among these five | Lead → reserve 1 → reserve 2 | W/L/T | Win-equivalent rate | Estimated BO3 |

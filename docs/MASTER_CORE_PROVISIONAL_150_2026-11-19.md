@@ -1,5 +1,7 @@
 # Provisional 150-opponent results — 19 November 2026
 
+**Historical checkpoint, superseded by the [completed 600-opponent comparison](MASTER_CORE_RESULTS_2026-11-19.md).**
+
 **Partial output only. The execution session stopped during Stage A at opponent 69 of 114 distinct scenarios. Its old process handle is unavailable and its log contains no error explaining the stop. No 600-opponent final leaderboard had been produced.**
 
 The cache retained 19,160 resolved native cells. Exactly 61 configurations had complete scores against the first 150 draws of the fixed sample. Their challengers were still being evaluated; these are not the completed Stage A winners. The search has been resumed from the cache.
