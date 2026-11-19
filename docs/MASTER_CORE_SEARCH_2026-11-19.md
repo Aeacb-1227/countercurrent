@@ -1,6 +1,6 @@
 # Mega Master core search — 19 November 2026
 
-Status: bounded native run in progress; no final leaderboard yet.
+Status: resumed after the execution session stopped mid-Stage A. [Verified provisional 150-opponent results](MASTER_CORE_PROVISIONAL_150_2026-11-19.md) are committed; no completed 600-opponent leaderboard yet.
 
 The earlier multi-day estimate covered 7,254 kit/order/Best Buddy configurations, 150 draws and both CMP orientations, followed by a much larger conditional second stage. It was a brute-force workload estimate, not a lower bound on finding useful Master League teams. The requested practical core comparison can be completed with a smaller, explicitly bounded search.
 
@@ -63,4 +63,8 @@ The ML opponent mixture is a separately declared 50% current rotation / 25% earl
 
 To resume this exact request in the same workspace, repeat the search command with `--resume`. The SQLite cache validates payload hashes and dependency identity. If a native cell is unsupported or capped, the run stops without assigning it a win rate; progress and completed phases remain outside Git. On a new machine, reproduce inputs and run with new outside-repository paths; committed files contain no private battle records.
 
-Final limitations will also include the engine's unverified game-parity gate, uncalibrated human-policy assumptions, and absence of voluntary switches in the chosen policies. Reserve slots cannot be certified as safe swap or closer roles. Conditional best-of-three estimates use `3p² − 2p³` and assume independent identical games; they are not live GBL set predictions.
+Final limitations will also include the engine's unverified game-parity gate, uncalibrated human-policy assumptions, and absence of a validated general pivot policy. Reserve slots cannot be certified as safe swap or closer roles. Conditional best-of-three estimates use `3p² − 2p³` and assume independent identical games; they are not live GBL set predictions.
+
+## Execution-session cutoff
+
+The first resumed execution lost its process session during Stage A, opponent 69 of 114 unique scenarios. The saved log has no terminating error; the cause is unknown. Its cache retained 19,160 resolved native cells, with 61 configurations fully scored on 150 draws. `results.json` did not exist. The same command with `--resume` was run again from the retained cache.

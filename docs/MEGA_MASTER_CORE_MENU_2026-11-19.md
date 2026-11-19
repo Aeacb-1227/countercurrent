@@ -141,7 +141,7 @@ The original adapter incorrectly gave L50/L51 Super Max Mega Mewtwo L52/L53 stat
 
 Stage B must retain the top 25 overall **and** enough per-core finalists to preserve up to three alternatives for each requested core. Its exact union and combination count can only be known after Stage A. Both stages recheck every declared kit product, all six team orders and all three single-Best-Buddy placements for each included trio. Logical draw occurrences are not the same as distinct native cells: duplicate sampled opponents share cached results.
 
-Policy/trajectory settings: own `shield_tree_lookahead`, opponent `experienced` only, chance seed 0, both CMP orientations, shield-tree depth 1, charge horizon 8 turns, native cap 900, and current default shield-error assumptions. Voluntary switching in this fixed policy is `stay`; slot two is not thereby established as a skilled human safe swap.
+Policy/trajectory settings: own `shield_tree_lookahead`, opponent `experienced` only, chance seed 0, both CMP orientations, shield-tree depth 1, charge horizon 8 turns, native cap 900, and current default shield-error assumptions. The ordinary switch policy is `stay`, while the outcome tree can attempt catches at incoming-charge boundaries; slot two is not thereby established as a skilled human safe swap.
 
 A 16-cell, eight-opponent runtime pilot was executed with both CMP orientations using the corrected engine. CPython and PyPy produced exactly equal complete results for all 16 cells. This pilot only measures runtime and basic integration. It is not candidate coverage or a team leaderboard.
 

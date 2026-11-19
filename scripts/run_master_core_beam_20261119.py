@@ -346,7 +346,7 @@ def main():
                     'Bench order is alphabetical; alternative bench orders and buddy placements not searched.',
                     'Fixed CMP tie a only; opposite tie sensitivity not evaluated.',
                     'Source-weight mixture is a declared hypothesis, not calibrated usage.',
-                    'No voluntary swaps in these policies; reserve labels are not validated safe-swap/closer roles.',
+                    'Switch policy is stay, with native outcome-tree catch attempts at incoming-charge boundaries; reserve labels are not validated safe-swap/closer roles.',
                     'Native engine eligibility remains false; game-parity gate and human policy calibration remain unverified.',
                     'Best-of-three estimate assumes independent identical games from the conditional modeled score; not a prediction of live GBL sets.'])
     save(args.output_dir/'manifest.json', manifest)
