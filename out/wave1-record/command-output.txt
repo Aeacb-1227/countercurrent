@@ -1,0 +1,4 @@
+$ python3 -m countercurrent.run_search --request examples/agent-open.json --budget broad --top 10 --output-dir out/wave1 --db out/cells.sqlite3
+Search failed: Private battle records must stay outside the Git repository. Any completed discovery files remain in the output directory.
+Exit code: 1
+Standard output bytes: 0

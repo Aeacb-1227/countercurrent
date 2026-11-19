@@ -1,0 +1,1 @@
+Search failed: Private battle records must stay outside the Git repository. Any completed discovery files remain in the output directory.
