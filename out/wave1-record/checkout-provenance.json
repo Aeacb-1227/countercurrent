@@ -1,0 +1,24 @@
+{
+  "source_branch": "cursor/laic-meta-prediction-e0b0",
+  "source_commit": "7308a06408b5f72b46b6d41786aabe7ef9580dfa",
+  "source_tree": "63511455ebae167ee8537f87d04043bbf9be20dd",
+  "output_branch": "codex/gl-search-wave1-20261119",
+  "access_method": "Authenticated GitHub Git-object retrieval; exact shallow sparse checkout. Terminal Git HTTPS authentication unavailable.",
+  "excluded_tables_reason": "Large blob responses could not be retrieved through the connector. These two classification CSVs are not imported by the runner or its planning functions and are absent from its dependency fingerprint.",
+  "source_verification": {
+    "verified_files": 566,
+    "mismatches": [],
+    "not_materialized": [
+      {
+        "path": "data/classification/great/moveset_roles.csv",
+        "size": 48468102
+      },
+      {
+        "path": "data/classification/laic/moveset_roles.csv",
+        "size": 31170934
+      }
+    ]
+  },
+  "preflight_exit_code": 0,
+  "source_logic_settings_or_opponents_modified": false
+}

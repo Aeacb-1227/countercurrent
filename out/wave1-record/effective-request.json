@@ -1,0 +1,47 @@
+{
+  "kind": "optimize",
+  "request": {
+    "beam_width": 6,
+    "experiment": {
+      "cp_cap": 1500,
+      "eligibility_mode": "source_released",
+      "format_id": "great",
+      "max_candidates": 5,
+      "mode": "search",
+      "opponent_moveset_pool": {
+        "enabled": true,
+        "max_per_member": 1,
+        "meta_weight": 0.75,
+        "niche_cutoff": 0.1
+      },
+      "opponent_policies": [
+        "experienced",
+        "bait_heavy",
+        "nuke_heavy"
+      ],
+      "opponent_policy_weights": {
+        "bait_heavy": 0.15,
+        "experienced": 0.7,
+        "nuke_heavy": 0.15
+      },
+      "opponent_source": "weighted_evidence",
+      "own_policies": [
+        "shield_tree_lookahead"
+      ],
+      "ruleset_id": "ordinary_great_1500_v1",
+      "sampling": "balanced",
+      "search_seed": 0,
+      "seeds": [
+        0,
+        1
+      ],
+      "shield_tree": {
+        "epsilon": 0,
+        "max_depth": 1,
+        "thrower_model": "experienced"
+      }
+    },
+    "rounds": 1
+  },
+  "schema_version": 1
+}

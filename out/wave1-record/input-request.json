@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "kind": "optimize",
+  "request": {
+    "experiment": {
+      "mode": "search",
+      "format_id": "great",
+      "ruleset_id": "ordinary_great_1500_v1",
+      "eligibility_mode": "source_released",
+      "cp_cap": 1500,
+      "max_candidates": 3,
+      "search_seed": 0,
+      "own_policies": [
+        "shield_tree_lookahead"
+      ],
+      "opponent_policies": [
+        "experienced",
+        "bait_heavy",
+        "nuke_heavy"
+      ],
+      "seeds": [
+        0,
+        1
+      ],
+      "sampling": "balanced",
+      "opponent_policy_weights": {
+        "experienced": 0.7,
+        "bait_heavy": 0.15,
+        "nuke_heavy": 0.15
+      },
+      "shield_tree": {
+        "max_depth": 1,
+        "thrower_model": "experienced",
+        "epsilon": 0
+      },
+      "opponent_moveset_pool": {
+        "enabled": true,
+        "meta_weight": 0.75,
+        "niche_cutoff": 0.1,
+        "max_per_member": 1
+      },
+      "opponent_source": "weighted_evidence"
+    },
+    "rounds": 1,
+    "beam_width": 6
+  }
+}

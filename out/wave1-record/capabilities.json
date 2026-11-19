@@ -1,0 +1,360 @@
+{
+  "adaptive_proposal_strategies": [
+    "random",
+    "mixed"
+  ],
+  "battle_catalog_supplement": {
+    "all_historically_obtainable_options_verified": false,
+    "all_specimen_acquisition_constraints_verified": false,
+    "derived_purified_forms": 535,
+    "review_id": "historical-battle-access-2026-11-05-v1",
+    "review_sha256": "9ce70e3a64ef03ff2b3274e49d51bb8329776f05ccfcecbb50c04833405864ff",
+    "schema_version": 1,
+    "source_boolean_is_live_legality": false,
+    "upstream_forms": 1753
+  },
+  "battle_cell_parallelism": {
+    "default": "os.cpu_count()",
+    "deterministic_result_order": true,
+    "env": "COUNTERCURRENT_WORKERS",
+    "request_field": "workers"
+  },
+  "best_combo_search": {
+    "automatic_full_combination_cell_budget": true,
+    "default_scope": "weighted_open_great",
+    "leaderboard_size": 10,
+    "own_move_viability_cutoff": 0.1,
+    "request_field": "best_combo"
+  },
+  "catalog": {
+    "moves": 357,
+    "presence_proves_model_support_or_live_legality": false,
+    "species_forms": 2288
+  },
+  "catch_guard_scope": "one-fast conditional delay hypothesis; not a learned catch probability or optimal lookahead",
+  "charge_strategy_modes": [
+    "full_equipment",
+    "all_subsets",
+    "shield_phases"
+  ],
+  "collection": {
+    "complete_specimen_move_cost_search": false,
+    "confirmed_owned_form_search": true,
+    "post_discovery_overlay": true,
+    "supplied_ready_stat_equipment_search": true
+  },
+  "complete_team_equipment_stat_characteristics": true,
+  "declared_opponent_evidence_ensembles": true,
+  "default_adaptive_proposal_strategy": "random",
+  "default_charge_strategy_mode": "full_equipment",
+  "default_eligibility_mode": "source_released",
+  "default_open_great_own_policies": [
+    "shield_tree_lookahead"
+  ],
+  "default_opponent_policies": [
+    "experienced",
+    "bait_heavy",
+    "nuke_heavy"
+  ],
+  "default_own_policies": [
+    "shield_tree_bank",
+    "shield_tree_cheap"
+  ],
+  "delivery": {
+    "explicit_interrupted_job_resume": true,
+    "http": true,
+    "persistent_http_jobs": true,
+    "private_job_history_export": true,
+    "python": true,
+    "saved_cli": true,
+    "saved_run_manifest_version": 1
+  },
+  "dependencies": {
+    "catalog_sha256": "4ab230c35a933dd82331507ab4dc6c8c8c81fb4fedb3dc22d4ed38ed1f023649",
+    "cpm_sha256": "4182d2ee3e7469712b01355f0ee413800df9f89809b6980fe9d4ee6a051d1ecb",
+    "engine_sha256": "fe1542d84eae22a03666f68d24cc2f2a6d2dd55470ba2227751f81d6c94440d6"
+  },
+  "eligibility_modes": [
+    "source_released",
+    "source_all"
+  ],
+  "evidence_gates": {
+    "eligible_for_strategic_ranking": false,
+    "human_execution_model_verified": false,
+    "human_population_calibration_verified": false,
+    "independent_game_parity_verified": false,
+    "live_format_legality_verified": false
+  },
+  "exact_candidate_build_pool_kinds": [
+    "experiment"
+  ],
+  "exhaustive_small_pool_search_quality_benchmark_cli": true,
+  "experimental_mega_halloween": {
+    "automatic_cp_downscaling_verified": false,
+    "eligible_types": [
+      "bug",
+      "poison",
+      "ghost",
+      "dark",
+      "fairy"
+    ],
+    "maximum_mega_per_team": 1,
+    "real_game_eligibility_verified": false,
+    "ruleset_id": "mega_halloween_1500_v1",
+    "super_max_extra_attacks": "source-confirmed automatic extra attack at Mega Levels 1\u20134"
+  },
+  "explicit_level_with_ivs": true,
+  "family_separated_later_evidence_preparation": true,
+  "finite_equipped_charge_strategy_comparison_cli": true,
+  "format_ruleset_preflight": true,
+  "frozen_charge_subset_holdout_and_execution": true,
+  "joint_team_charge_subset_search": true,
+  "legacy_duel_shielding": "public-affordable-lethal R6; LAIC/exhaustive paths; not outcome_tree",
+  "matched_discovery_coverage_continuation_cli": true,
+  "maximum_reference_level": 51,
+  "mega_ruleset_support": {
+    "halloween_types": [
+      "bug",
+      "poison",
+      "ghost",
+      "dark",
+      "fairy"
+    ],
+    "independent_game_parity_verified": false,
+    "maximum_per_team": 1,
+    "mega_level_multiplier_source": "pvpoke DamageCalculator.js c15fb6f7 float32; not live-game certified",
+    "mega_level_multipliers": [
+      1.0,
+      1.100000023841858,
+      1.2000000476837158,
+      1.2999999523162842
+    ],
+    "mega_plus_third_move": true,
+    "ordinary_mega_forms": true
+  },
+  "notes": [
+    "Mega forms require explicit Mega rulesets; ordinary leagues reject them, and special cups except Mega Halloween remain unsupported.",
+    "Default eligibility excludes forms whose pinned PvPoke released flag is not true. The ruleset manifest cites that snapshot. source_all is explicit research. The flag does not prove live legality.",
+    "Automatic opponent teams are hypothetical source samples, not live meta.",
+    "Utility bounds are not confidence intervals or ladder win probabilities.",
+    "Legacy native request files remain accepted; version 1 wraps their strict engine schemas."
+  ],
+  "opponent_moveset_pool": {
+    "enabled_by_default": false,
+    "enabled_in_agent_examples": true,
+    "max_per_member": 1,
+    "meta_weight": 0.75,
+    "niche_cutoff": 0.1,
+    "source": "pinned_GL_overall_simulation_uses_not_ladder_observations"
+  },
+  "opponent_policy_weights": {
+    "bait_heavy": 0.15,
+    "experienced": 0.7,
+    "nuke_heavy": 0.15
+  },
+  "optional_elapsed_switch_clock_sensitivity": {
+    "available": true,
+    "charged_duration_input": "explicit_extra_ms_per_resolved_charge_beyond_500ms_turn",
+    "independent_2026_game_parity": false,
+    "legacy_default": "pvp_turn_proxy_unverified",
+    "real_animation_duration_measured": false,
+    "real_time_switch_cooldown_ms": 45000,
+    "request_field": "elapsed_clock_model"
+  },
+  "optional_public_energy_endgame_policies": true,
+  "optional_public_information_catch_guard_policies": true,
+  "optional_public_information_coverage_banking_policies": true,
+  "optional_public_two_window_counterplay": {
+    "charged_cancelled_by_cmp_ko_spends_energy": false,
+    "decision_windows": 2,
+    "human_probabilities_used": false,
+    "independent_2026_game_parity": false,
+    "internal_native_cmp_and_fast_parity_tests": true,
+    "known_bench_hp_energy_conserved": true,
+    "legal_own_actions": [
+      "charged",
+      "fast",
+      "voluntary_switch"
+    ],
+    "multi_fast_charge_threshold_comparison": {
+      "complete_wait_survival_bound": true,
+      "earned_nuke_energy_before_bait_comparison": true,
+      "equal_elapsed_horizon_regret_verified": false,
+      "maximum_fast_attacks": 8,
+      "plan_rechecked_each_decision": true,
+      "selectable_scope": "publicly_known_last_opponent",
+      "shield_and_call_utilities_separate": true,
+      "shields_spent_during_wait": false
+    },
+    "newly_affordable_future_source_charges_checked": true,
+    "policy_ids": [
+      "shield_tree_counterplay"
+    ],
+    "possible_fast_completion_after_charge_branched": true,
+    "public_charge_energy_upper_bound": true,
+    "public_opponent_responses": [
+      "call",
+      "shield",
+      "fast",
+      "source_affordable_charge"
+    ],
+    "public_revealed_source_only": true,
+    "publicly_revealed_bench_counter_switch_branched": true,
+    "resource_utility_calibrated": false,
+    "same_turn_cmp_attack_priority": "public_source_attack_range_branches",
+    "simultaneous_CMP_lookahead_validated": false,
+    "stat_effect_uncertainty_branches": true,
+    "unearned_fast_gains_credited": false,
+    "unknown_opponent_counter_switch_scored": false,
+    "unseen_survivor_switch_decision_abstains": true
+  },
+  "outcome_tree_depth_cap_fallback": {
+    "function": "assess_public_counterplay_shield",
+    "public_information_only": true,
+    "team_reserve_and_public_threat_helpers_internal_only": true
+  },
+  "paired_hypothetical_own_execution_sensitivity": true,
+  "persistent_exact_loadout_atlas": {
+    "incremental_source_refresh": true,
+    "individual_viability_rankings": false,
+    "joint_team_search_input": true,
+    "resumable_by_form": true,
+    "schema_version": 2,
+    "smeargle_joint_acquisition_verified": false,
+    "smeargle_single_charge_facts_profiled": true
+  },
+  "policy_ids": [
+    "bait_heavy",
+    "experienced",
+    "nuke_heavy",
+    "shield_tree_bank",
+    "shield_tree_bank_overfarm",
+    "shield_tree_catch_guard",
+    "shield_tree_catch_guard_overfarm",
+    "shield_tree_cheap",
+    "shield_tree_counterplay",
+    "shield_tree_disguise_pressure",
+    "shield_tree_endgame",
+    "shield_tree_endgame_overfarm",
+    "shield_tree_expensive",
+    "shield_tree_lookahead",
+    "shield_tree_matchup",
+    "shield_tree_matchup_overfarm",
+    "shield_tree_overfarm",
+    "shield_tree_pivot",
+    "shield_tree_post_charge_pivot",
+    "shield_tree_pressure",
+    "shield_tree_pressure_overfarm",
+    "shield_tree_sacrifice",
+    "shield_tree_survival",
+    "shield_tree_survival_pivot"
+  ],
+  "private_workspace": {
+    "cli_import_export_clear": true,
+    "cross_version_migration": false,
+    "durable_roster": true,
+    "durable_selected_teams": true,
+    "optimistic_revision_conflict_checks": true,
+    "schema_version": 1
+  },
+  "public_battle_history_schema_version": 1,
+  "public_charge_window_schema_version": 1,
+  "public_energy_endgame_scope": "source-wide charge feasibility during one-fast delay; conservative ready-throw response, no damage/survival forecast or human probabilities",
+  "public_energy_initial_knowledge": "known zero for explicit fresh battles; unknown [0,100] for arbitrary-state observations",
+  "public_survival_forecast": {
+    "actions": [
+      "ready_throw",
+      "coverage_bank",
+      "fast_finish",
+      "bounded_catch_delay"
+    ],
+    "available": true,
+    "computational_exhaustion": "unknown_not_safe",
+    "independent_game_validation": false,
+    "scope": "visible_opponent_stays; source/equipment supersets; no human probabilities",
+    "stat_basis": "source_envelope_all_IVs_and_legal_half_levels",
+    "uses_hidden_opponent_build_or_intent": false
+  },
+  "purified_and_retaining_frustration_builds": true,
+  "request_kinds": [
+    "experiment",
+    "optimize",
+    "guided"
+  ],
+  "request_schema_versions": [
+    1
+  ],
+  "saved_cli_budget_profiles": [
+    "quick",
+    "standard",
+    "broad"
+  ],
+  "saved_finalist_refinement_cli": true,
+  "schema_version": 1,
+  "search_modes": [
+    "search",
+    "review"
+  ],
+  "search_sampling": [
+    "random",
+    "balanced"
+  ],
+  "shield_error_rates": {
+    "bait_heavy": 0.15,
+    "experienced": 0.05,
+    "nuke_heavy": 0.1,
+    "own": 0.05
+  },
+  "shield_modes": [
+    "outcome_tree"
+  ],
+  "shield_phase_scope": "one shielded subset and one open subset per member, selected once across the battery; not bait counts or optimal human play",
+  "shield_tree": {
+    "charge_lookahead_turns": 8,
+    "charge_lookahead_turns_range": [
+      1,
+      40
+    ],
+    "epsilon": 0,
+    "independent_game_parity": false,
+    "max_depth_range": [
+      0,
+      4
+    ],
+    "native_max_depth": 4,
+    "perfect_information_equipment": true,
+    "queued_throw_hidden": true,
+    "resume_native_state": true,
+    "search_max_depth": 1,
+    "thrower_model": "experienced"
+  },
+  "smeargle_single_charge_battle_path": true,
+  "source_typing_and_loadout_overlap_cli": true,
+  "special_mechanics_validation": "reviewed_source_conformance_not_independent_game_parity",
+  "supplied_ready_specimen_search_cli": true,
+  "supported_cp_caps": [
+    500,
+    1500,
+    2500,
+    null
+  ],
+  "supported_ruleset_ids": [
+    "ordinary_great_1500_v1",
+    "ordinary_little_500_v1",
+    "ordinary_ultra_2500_v1",
+    "ordinary_master_uncapped_v1",
+    "mega_great_1500_v1",
+    "mega_ultra_2500_v1",
+    "mega_master_uncapped_v1",
+    "mega_halloween_1500_v1"
+  ],
+  "supported_special_entry_forms": [
+    "aegislash_shield",
+    "cramorant",
+    "mimikyu",
+    "minior_core",
+    "morpeko_full_belly"
+  ],
+  "uncapped_master_reference": "15/15/15 at levels 50 and 51; at most one active boosted buddy",
+  "uncertain_opponent_loadouts_and_backline_order": true
+}
