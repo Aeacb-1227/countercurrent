@@ -1,6 +1,6 @@
 # Audit coverage list, 22 November 2026
 
-Every file tracked on branch `audit/pre-season-2026-12` (470 files,
+Every file tracked on branch `audit/pre-season-2026-12` (471 files,
 including the new test). Generated from `git ls-files`, the combined coverage
 data of both test suites, and the audit notes in
 `docs/AUDIT_2026-11-22_PRE_SEASON.md`.
@@ -9,7 +9,7 @@ How to read the "Review" column, honestly:
 
 - **read in full** (12 files): every line read by hand.
 - **targeted read** (17 files): the named part read by hand.
-- **automated checks only** (441 files): not read line by line. Covered by
+- **automated checks only** (442 files): not read line by line. Covered by
   the checks in the "Checks" column and by running both test suites
   (830 + 345 tests, all passing) and `scripts/offline_smoke.py`.
 
@@ -179,6 +179,7 @@ Line coverage across both suites: 90% overall.
 | `data/reference/pvpoke_parity_2026-11-22.json` | data | parses | automated checks only | changed in PR #149 |
 | `data/research/review-2026-10-13.json` | data | parses | automated checks only | no issue found |
 | `docs/2026_TURN_MECHANICS_PARITY.md` | doc | relative links resolve; backtick paths checked | targeted read: post-charge decision | no issue found |
+| `docs/ACTIONS_BUDGET.md` | doc | relative links resolve; backtick paths checked | automated checks only | no issue found |
 | `docs/ACTION_AND_BACKLINE_EVIDENCE.md` | doc | relative links resolve; backtick paths checked | automated checks only | no issue found |
 | `docs/ADAPTIVE_SEARCH.md` | doc | relative links resolve; backtick paths checked | automated checks only | no issue found |
 | `docs/ADJUDICATION_AND_HOLDOUT_GATES.md` | doc | relative links resolve; backtick paths checked | automated checks only | no issue found |
