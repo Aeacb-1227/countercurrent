@@ -6,6 +6,7 @@ Each run has an explicit terminal reason; a turn cap never becomes a fabricated 
 """
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass, replace
 from random import Random
 from typing import Callable, Optional
@@ -39,6 +40,7 @@ else:
         MEGA_BONUS, _effect_vectors,
     )
 if __package__:
+    from .charge_planner import ChargeReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, SwitchTiming, maximize
     from .scenario_policy_battery import Policy
     from .public_energy import PublicMoveOptions
     from .public_endgame import analyze_public_endgame
@@ -51,6 +53,7 @@ if __package__:
     from .observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_disguise_pressure, choose_catch_guard, choose_replacement, choose_matchup_replacement, choose_matchup_switch
     from .public_battle_history import PublicHistory
 else:
+    from charge_planner import ChargeReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, SwitchTiming, maximize
     from scenario_policy_battery import Policy
     from public_energy import PublicMoveOptions
     from public_endgame import analyze_public_endgame
@@ -211,6 +214,84 @@ class SideState:
                        switch_remaining_ms=remaining, pending_fast=pending)
 
 
+DEFAULT_PLAYER = Policy("protect", "whole_battle", "throw_ready", "stay", False, "simultaneous")
+DEFAULT_OPPONENT = replace(DEFAULT_PLAYER, charge="cheap")
+
+
+@dataclass(frozen=True, slots=True)
+class _BattlePosition:
+    a: SideState
+    b: SideState
+    turns: int = 0
+    elapsed_ms: int | None = None
+    after_charge: bool = False
+    charges: tuple[int, int] = (0, 0)
+    knockouts: tuple = ((None, None, None), (None, None, None))
+    rng_state: tuple | None = None
+    execution: tuple = (None, None)
+    histories: tuple = (None, None)
+    seen: tuple = ((), ())
+    delayed: tuple = (frozenset(), frozenset())
+    bank_target: tuple[int, Move] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class _BankFor:
+    move: Move
+
+
+@dataclass(frozen=True, slots=True)
+class _ChargeWindow:
+    player: int
+    matchup: tuple
+    limits: tuple[int, int]
+
+
+def _matchup(a, b):
+    return (a.active, b.active, a.swaps_used, b.swaps_used)
+
+
+def _team_resources(side):
+    alive = tuple(member.combatant for member in side.members if member.combatant.hp)
+    return Resources(sum(m.hp for m in alive), sum(m.energy for m in alive), side.shields,
+                     side.switch_remaining_ms if side.switch_remaining_ms is not None
+                     else side.switch_clock * 500)
+
+
+def _history_state(history):
+    if history is None:
+        return None
+    return (tuple(history._members), history._active, history._entry, history._remaining,
+            history._ready_at, history._turn, tuple(history._events))
+
+
+def _restore_history(state, fresh):
+    if state is None:
+        return None
+    history = PublicHistory(initial_energy_known_zero=fresh, initial_stages_known_zero=fresh)
+    (members, history._active, history._entry, history._remaining,
+     history._ready_at, history._turn, events) = state
+    history._members = list(members)
+    history._events = deque(events, maxlen=history._events.maxlen)
+    return history
+
+
+def _execution_state(controller):
+    if controller is None:
+        return None
+    return controller.rng.getstate(), controller.pending_charge, tuple(controller.events)
+
+
+def _restore_execution(profile, state):
+    if state is None:
+        return None
+    controller = ExecutionInputs(profile, 0)
+    rng, controller.pending_charge, events = state
+    controller.rng.setstate(rng)
+    controller.events.extend(events)
+    return controller
+
+
 @dataclass(frozen=True)
 class BattleRecord:
     winner: Optional[str]
@@ -223,6 +304,14 @@ class BattleRecord:
     mechanics_parity_status: str = "experimental_not_independently_replay_validated"
     switch_timing_basis: str = "legacy_half_second_turn_proxy_unverified"
     elapsed_real_ms: int | None = None
+    switch_timing_model: SwitchTiming = SwitchTiming()
+    first_ko_turn: tuple[int | None, int | None] = (None, None)
+
+    def objective(self, player="a", *, opponent_starting_shields=0):
+        a, b = _team_resources(self.a), _team_resources(self.b)
+        own, opponent = (a, b) if player == "a" else (b, a)
+        return Outcome(self.winner, player, self.reason == "faint", own, opponent,
+                       opponent_starting_shields, self.turns, self.first_ko_turn[1 if player == "a" else 0])
 
     @property
     def eligible_for_strategic_ranking(self) -> bool:
@@ -585,6 +674,24 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
     return actor, defender, f"charge:{move.move_id}:damage={actual_damage}:shield={int(shield)}:effect={int(applied)}{missile_note}{disguise_note}{form_note}{public_note}"
 
 
+def _merge_cmp(side, outgoing, incoming, self_changes, incoming_changes):
+    """Merge simultaneous damage and effects from the same pre-CMP state."""
+    original = side.current.combatant
+    cast = outgoing.current.combatant
+    hit = incoming.current.combatant
+    atk = original.attack_stage + sum(a[0] for a, _ in self_changes) + sum(b[0] for _, b in incoming_changes)
+    defense = original.defense_stage + sum(a[1] for a, _ in self_changes) + sum(b[1] for _, b in incoming_changes)
+    # A defensive form reaction takes precedence when both effects affect
+    # the same form. Ordinary damage/energy and stage vectors still combine.
+    form = (incoming.current if incoming.current.special_state != side.current.special_state
+            else outgoing.current)
+    merged = replace(form.combatant, hp=max(0, cast.hp + hit.hp - original.hp),
+                     energy=cast.energy, shields=hit.shields,
+                     attack_stage=max(-4, min(4, atk)), defense_stage=max(-4, min(4, defense)))
+    return _after_hp_change(replace(side, shields=incoming.shields).replace_member(
+        replace(form, combatant=merged)))
+
+
 def _after_hp_change(side: SideState) -> SideState:
     member = side.current
     if isinstance(member.special_state, MiniorState):
@@ -653,7 +760,8 @@ def _validate_charge_allowlists(side: SideState, value):
             raise ValueError("charge allowlist contains a move not equipped in its member slot")
 
 
-def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
+def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
+               policy_b: Policy = DEFAULT_OPPONENT,
                *, max_turns: int = 900, max_events: int = 10000,
                chance_seed: int | None = None,
                state_observer: Callable[[SideState, SideState, int], None] | None = None,
@@ -666,7 +774,11 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
                charge_allowlists_b: tuple[tuple[str, ...], ...] | None = None,
                charge_phases_a=None, charge_phases_b=None,
                public_observer=None, public_moves=None, public_combat=None, fresh_battle=False,
-               elapsed_clock_model: ElapsedClockModel | None = None) -> BattleRecord:
+               elapsed_clock_model: ElapsedClockModel | None = None,
+               switch_timing_model: SwitchTiming = SwitchTiming(),
+               _lead_charge_replay: tuple[ChargeReplay | None, ChargeReplay | None] = (None, None),
+               _plan_lead_only: bool = False,
+               ) -> BattleRecord:
     """Run one explicit policy pairing, returning incomplete on event/turn cap.
 
     The switch/charge timing here is a deliberately bounded ordinary trajectory. Dynamic
@@ -719,310 +831,477 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy, policy_b: Policy,
             "Oracle policy sees private incoming Charged Attack or throw intent. "
             "Use allow_oracle_policies=True for labeled adversarial stress tests only."
         )
-    events: list[str] = []
-    ea = ExecutionInputs(execution_a, execution_seed_a) if execution_a is not None else None
-    eb = ExecutionInputs(execution_b, execution_seed_b) if execution_b is not None else None
-    rng = Random(chance_seed) if chance_seed is not None else None
-    turns = 0
-    elapsed_real_ms = 0 if elapsed_clock_model is not None else None
-    charged_last_turn = False
-
-    def record(winner, reason):
-        return BattleRecord(
-            winner, reason, turns, a, b, tuple(events), oracle_assumptions,
-            switch_timing_basis=("explicit_" + elapsed_clock_model.evidence_basis
-                                 + "_unverified" if elapsed_clock_model is not None
-                                 else "legacy_half_second_turn_proxy_unverified"),
-            elapsed_real_ms=elapsed_real_ms)
-
-    # Separate per-observer memories keyed by the publicly visible species ID.
-    # Starting or queued moves are not observations. Even arbitrary initial
-    # states begin with no knowledge of the opponent's equipped Fast Attack.
-    seen_by_a, seen_by_b = {}, {}
+    if type(switch_timing_model) is not SwitchTiming:
+        raise ValueError("Switch timing requires an explicit SwitchTiming")
+    policies = policy_a, policy_b
+    fixed_policies = tuple(replace(p, charge="typed_pressure") if p.charge == "whole_battle" else p
+                           for p in policies)
+    initial_shields = a.shields, b.shields
+    initial_matchup = _matchup(a, b)
+    planning_cache = ({}, {})
     track_public = public_observer is not None or any(
         p.charge in {'catch_guard', 'public_endgame', 'survival', 'counterplay'} or
-        p.shield in {'public_threat', 'team_reserve', 'counterplay'} for p in (policy_a, policy_b))
-    history_a = PublicHistory(initial_energy_known_zero=fresh_battle, initial_stages_known_zero=fresh_battle) if track_public else None
-    history_b = PublicHistory(initial_energy_known_zero=fresh_battle, initial_stages_known_zero=fresh_battle) if track_public else None
-    delayed_a, delayed_b = set(), set()
+        p.shield in {'public_threat', 'team_reserve', 'counterplay'} for p in policies)
+    empty_history = _history_state(PublicHistory()) if track_public else None
+    uses_chance = chance_seed is not None and any(
+        move is not None and 0 < effect_probability(move) < 1
+        for side in (a, b) for member in side.members
+        for move in (*member.charged, member.aura_wheel_dark)
+    )
+    start = _BattlePosition(
+        a, b, elapsed_ms=0 if elapsed_clock_model is not None else None,
+        rng_state=Random(chance_seed).getstate() if uses_chance else None,
+        execution=(_execution_state(ExecutionInputs(execution_a, execution_seed_a))
+                   if execution_a is not None else None,
+                   _execution_state(ExecutionInputs(execution_b, execution_seed_b))
+                   if execution_b is not None else None),
+        histories=(empty_history, empty_history),
+    )
 
-    def observe_public_states():
-        if not track_public:
-            return
-        for history, opposing in ((history_a, b), (history_b, a)):
-            active = opposing.current.combatant
-            percent = active.hp * 100 // active.max_hp
-            hp_range = (percent, percent if active.hp in (0, active.max_hp) else min(100, percent + 1))
-            history.observe_active(active.species_id, active.types, hp_range, len(opposing.remaining), turns)
+    def advance(key, move):
+        position, window = key
+        return simulate(position, window=window, first_move=move)
 
-    observe_public_states()
-    if any(p.switch == "revealed_matchup" or p.replacement == "revealed_matchup" for p in (policy_a, policy_b)):
-        if any(len({m.combatant.species_id for m in side.members}) != 3 for side in (a, b)):
-            raise SpecialMechanicRequired("revealed-move identity requires distinct visible species")
+    def simulate(position, *, window=None, first_move=None):
+        a, b, turns = position.a, position.b, position.turns
+        elapsed_real_ms = position.elapsed_ms
+        charged_last_turn = position.after_charge
+        counts = list(position.charges)
+        knockouts = tuple(list(row) for row in position.knockouts)
+        bank_target = position.bank_target
+        main = window is None
+        events = []
+        ea = _restore_execution(execution_a, position.execution[0])
+        eb = _restore_execution(execution_b, position.execution[1])
+        rng = None
+        if position.rng_state is not None:
+            rng = Random(0)
+            rng.setstate(position.rng_state)
+        history_a, history_b = (_restore_history(h, fresh_battle) for h in position.histories)
+        seen_by_a, seen_by_b = (dict(seen) for seen in position.seen)
+        delayed_a, delayed_b = (set(delayed) for delayed in position.delayed)
+        policy_a, policy_b = fixed_policies
 
-    def lists_a():
-        return _phase_allowlists(charge_phases_a, b) if charge_phases_a is not None else charge_allowlists_a
+        def checkpoint():
+            return _BattlePosition(
+                a, b, turns, elapsed_real_ms, charged_last_turn, tuple(counts),
+                tuple(tuple(row) for row in knockouts),
+                rng.getstate() if rng is not None else None,
+                (_execution_state(ea), _execution_state(eb)),
+                (_history_state(history_a), _history_state(history_b)),
+                (tuple(sorted(seen_by_a.items())), tuple(sorted(seen_by_b.items()))),
+                (frozenset(delayed_a), frozenset(delayed_b)),
+                bank_target,
+            )
 
-    def lists_b():
-        return _phase_allowlists(charge_phases_b, a) if charge_phases_b is not None else charge_allowlists_b
+        def decision(p, search, ready):
+            # Prefer the reference move only on an exact tie in a paired test.
+            preferred = replay_choice(search.player, ready) if replay_active(search.player) else ready[0]
+            actions = (preferred, *(m for m in (*ready, None) if m != preferred))
+            if search.player == 0 and switch_timing_model.mode == "skilled":
+                allowed = lists_a()
+                actions += tuple(_BankFor(move) for move in a.current.charged
+                                 if allowed is None or move.move_id in allowed[a.active])
+            return Decision((p, search), actions)
 
-    def view_a():
-        return _policy_view(a, b, seen_by_a.get(b.current.combatant.species_id), lists_a(),
-                            history_a.snapshot(turns) if history_a else None, public_moves, public_combat,
-                            .5 if policy_a.undercharge else 1.0)
+        def ready_moves(side, allowed):
+            if charged_last_turn or side.pending_fast:
+                return ()
+            return tuple(move for move in side.current.charged
+                         if (allowed is None or move.move_id in allowed[side.active])
+                         and _current_charge_move(side, move).energy_cost <= side.current.combatant.energy)
 
-    def view_b():
-        return _policy_view(b, a, seen_by_b.get(a.current.combatant.species_id), lists_b(),
-                            history_b.snapshot(turns) if history_b else None, public_moves, public_combat,
-                            .5 if policy_b.undercharge else 1.0)
+        def replay_active(player):
+            replay = _lead_charge_replay[player]
+            return replay is not None and _matchup(a, b) == initial_matchup and turns < replay.through_turn
 
-    def observe_completed_fast():
-        if a.current.combatant.hp > 0 and b.current.combatant.hp > 0:
-            if a.pending_fast == 1:
-                if seen_by_b.get(a.current.combatant.species_id) != _fast(a).move_type:
-                    events.append(f"b:observed_fast_type:{_fast(a).move_type}:turn={turns + 1}")
-                seen_by_b[a.current.combatant.species_id] = _fast(a).move_type
-                if history_b:
-                    history_b.observe_fast(_fast(a).move_id, _fast(a).energy_gain, turns)
-            if b.pending_fast == 1:
-                if seen_by_a.get(b.current.combatant.species_id) != _fast(b).move_type:
-                    events.append(f"a:observed_fast_type:{_fast(b).move_type}:turn={turns + 1}")
-                seen_by_a[b.current.combatant.species_id] = _fast(b).move_type
-                if history_a:
-                    history_a.observe_fast(_fast(b).move_id, _fast(b).energy_gain, turns)
+        def replay_choice(player, eligible):
+            move_id = _lead_charge_replay[player].move_at(turns + 1)
+            return next((move for move in eligible if move.move_id == move_id), None)
 
-    def phase(name: str) -> None:
+        def choose(side, allowed, player, fixed):
+            eligible = ready_moves(side, allowed)
+            matchup = _matchup(a, b)
+            if not main:
+                if player == window.player and searching:
+                    return first_move if turns == position.turns else None
+                return replay_choice(player, eligible) if replay_active(player) else fixed()
+            if policies[player].charge == "whole_battle" and (
+                    not _plan_lead_only or matchup == initial_matchup):
+                if not eligible:
+                    return None
+                search = _ChargeWindow(player, matchup,
+                                       tuple(count + MAX_CHARGES_PER_SIDE for count in counts))
+                return maximize(decision(checkpoint(), search, eligible), advance,
+                                planning_cache[player]).action
+            return replay_choice(player, eligible) if replay_active(player) else fixed()
+
+        def record(winner, reason):
+            if not main:
+                own, opponent = (a, b) if window.player == 0 else (b, a)
+                target_side = 1 - window.player
+                return Outcome(winner, "ab"[window.player], reason == "faint",
+                               _team_resources(own), _team_resources(opponent),
+                               initial_shields[target_side], turns,
+                               knockouts[target_side][window.matchup[target_side]])
+            return BattleRecord(
+                winner, reason, turns, a, b, tuple(events), oracle_assumptions,
+                switch_timing_basis=("explicit_" + elapsed_clock_model.evidence_basis
+                                     + "_unverified" if elapsed_clock_model is not None
+                                     else "legacy_half_second_turn_proxy_unverified"),
+                elapsed_real_ms=elapsed_real_ms, switch_timing_model=switch_timing_model,
+                first_ko_turn=tuple(min((turn for turn in row if turn is not None), default=None)
+                                    for row in knockouts),
+            )
+
+        # Existing engine continues from the same pre-action state in both
+        # the live run and all hypothetical branches.
+        def observe_public_states():
+            if not track_public:
+                return
+            for history, opposing in ((history_a, b), (history_b, a)):
+                active = opposing.current.combatant
+                percent = active.hp * 100 // active.max_hp
+                hp_range = (percent, percent if active.hp in (0, active.max_hp) else min(100, percent + 1))
+                history.observe_active(active.species_id, active.types, hp_range, len(opposing.remaining), turns)
+
         observe_public_states()
-        if public_observer is not None:
-            public_observer(name, history_a.snapshot(turns), history_b.snapshot(turns))
-        # Observational only. No replay expectation is allowed to affect a decision.
-        if phase_observer is not None:
-            phase_observer(name, a, b, turns)
+        if any(p.switch == "revealed_matchup" or p.replacement == "revealed_matchup" for p in (policy_a, policy_b)):
+            if any(len({m.combatant.species_id for m in side.members}) != 3 for side in (a, b)):
+                raise SpecialMechanicRequired("revealed-move identity requires distinct visible species")
 
-    def execution_events():
-        for side, controller in (("a", ea), ("b", eb)):
-            if controller is not None:
-                events.extend(side + ":" + event for event in controller.drain())
+        def lists_a():
+            return _phase_allowlists(charge_phases_a, b) if charge_phases_a is not None else charge_allowlists_a
 
-    def stage_events(actor_history, defender_history, changes):
-        if actor_history is None:
-            return
-        for own_delta, other_delta in changes:
-            if own_delta != (0, 0):
-                actor_history.observe_stage_effect(*own_delta, turns)
-            if other_delta != (0, 0):
-                defender_history.observe_stage_effect(*other_delta, turns)
+        def lists_b():
+            return _phase_allowlists(charge_phases_b, a) if charge_phases_b is not None else charge_allowlists_b
 
-    for _ in range(max_events):
-        if not a.remaining or not b.remaining:
-            winner = "a" if a.remaining else "b" if b.remaining else None
-            return record(winner, "faint")
-        # Construct both views before either forced choice; otherwise the second
-        # chooser would see an unrevealed simultaneous replacement.
-        va = view_a() if policy_a.replacement in {"typed_pressure", "revealed_matchup"} else None
-        vb = view_b() if policy_b.replacement in {"typed_pressure", "revealed_matchup"} else None
-        old_a, old_b = a.active, b.active
-        a, b = _forced(a, policy_a, va), _forced(b, policy_b, vb)
-        if a.active != old_a:
-            events.append(f"a:forced_swap:{a.active}:turn={turns}")
-        if b.active != old_b:
-            events.append(f"b:forced_swap:{b.active}:turn={turns}")
-        if turns >= max_turns:
-            return record(None, "turn_cap")
-        phase("ready")
-        if state_observer is not None:
-            state_observer(a, b, turns)
-        va = view_a() if policy_a.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} or policy_a.switch in {"revealed_matchup", "counterplay"} else None
-        vb = view_b() if policy_b.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} or policy_b.switch in {"revealed_matchup", "counterplay"} else None
-        key_a = (a.active, va.public_opponent.active_entry) if policy_a.charge in {'catch_guard', 'public_endgame', 'survival'} else None
-        key_b = (b.active, vb.public_opponent.active_entry) if policy_b.charge in {'catch_guard', 'public_endgame', 'survival'} else None
-        decisions_a, decisions_b = [], []
-        allowed_a, allowed_b = lists_a(), lists_b()
-        ca = (_charged_choice(a, policy_a, va, allowed_a[a.active]
-                              if allowed_a is not None else None,
-                              catch_delayed=key_a in delayed_a,
-                              decision_observer=decisions_a.append)
-              if not charged_last_turn and not a.pending_fast else None)
-        cb = (_charged_choice(b, policy_b, vb, allowed_b[b.active]
-                              if allowed_b is not None else None,
-                              catch_delayed=key_b in delayed_b,
-                              decision_observer=decisions_b.append)
-              if not charged_last_turn and not b.pending_fast else None)
-        for decisions, memory, key, label in ((decisions_a, delayed_a, key_a, 'a'),
-                                               (decisions_b, delayed_b, key_b, 'b')):
-            for decision in decisions:
-                if decision.catch_delay:
+        def view_a():
+            return _policy_view(a, b, seen_by_a.get(b.current.combatant.species_id), lists_a(),
+                                history_a.snapshot(turns) if history_a else None, public_moves, public_combat,
+                                .5 if policy_a.undercharge else 1.0)
+
+        def view_b():
+            return _policy_view(b, a, seen_by_b.get(a.current.combatant.species_id), lists_b(),
+                                history_b.snapshot(turns) if history_b else None, public_moves, public_combat,
+                                .5 if policy_b.undercharge else 1.0)
+
+        def observe_completed_fast():
+            if a.current.combatant.hp > 0 and b.current.combatant.hp > 0:
+                if a.pending_fast == 1:
+                    if seen_by_b.get(a.current.combatant.species_id) != _fast(a).move_type:
+                        events.append(f"b:observed_fast_type:{_fast(a).move_type}:turn={turns + 1}")
+                    seen_by_b[a.current.combatant.species_id] = _fast(a).move_type
+                    if history_b:
+                        history_b.observe_fast(_fast(a).move_id, _fast(a).energy_gain, turns)
+                if b.pending_fast == 1:
+                    if seen_by_a.get(b.current.combatant.species_id) != _fast(b).move_type:
+                        events.append(f"a:observed_fast_type:{_fast(b).move_type}:turn={turns + 1}")
+                    seen_by_a[b.current.combatant.species_id] = _fast(b).move_type
+                    if history_a:
+                        history_a.observe_fast(_fast(b).move_id, _fast(b).energy_gain, turns)
+
+        def phase(name: str) -> None:
+            observe_public_states()
+            if main and public_observer is not None:
+                public_observer(name, history_a.snapshot(turns), history_b.snapshot(turns))
+            # Observational only. No replay expectation is allowed to affect a decision.
+            if main and phase_observer is not None:
+                phase_observer(name, a, b, turns)
+
+        def execution_events():
+            for side, controller in (("a", ea), ("b", eb)):
+                if controller is not None:
+                    events.extend(side + ":" + event for event in controller.drain())
+
+        def stage_events(actor_history, defender_history, changes):
+            if actor_history is None:
+                return
+            for own_delta, other_delta in changes:
+                if own_delta != (0, 0):
+                    actor_history.observe_stage_effect(*own_delta, turns)
+                if other_delta != (0, 0):
+                    defender_history.observe_stage_effect(*other_delta, turns)
+
+        def note_faints():
+            for index, side in enumerate((a, b)):
+                if knockouts[index][side.active] is None and not side.current.combatant.hp:
+                    knockouts[index][side.active] = turns + 1
+
+        searching = window is not None
+        for _ in range(turns, max_events):
+            if not a.remaining or not b.remaining:
+                winner = "a" if a.remaining else "b" if b.remaining else None
+                return record(winner, "faint")
+            # Construct both views before either forced choice; otherwise the second
+            # chooser would see an unrevealed simultaneous replacement.
+            va = view_a() if policy_a.replacement in {"typed_pressure", "revealed_matchup"} else None
+            vb = view_b() if policy_b.replacement in {"typed_pressure", "revealed_matchup"} else None
+            old_a, old_b = a.active, b.active
+            a, b = _forced(a, policy_a, va), _forced(b, policy_b, vb)
+            if bank_target is not None and bank_target[0] != a.active:
+                bank_target = None
+            if a.active != old_a:
+                events.append(f"a:forced_swap:{a.active}:turn={turns}")
+            if b.active != old_b:
+                events.append(f"b:forced_swap:{b.active}:turn={turns}")
+            if turns >= max_turns:
+                return record(None, "turn_cap")
+            phase("ready")
+            if main and state_observer is not None:
+                state_observer(a, b, turns)
+            va = view_a() if policy_a.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} or policy_a.switch in {"revealed_matchup", "counterplay"} else None
+            vb = view_b() if policy_b.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} or policy_b.switch in {"revealed_matchup", "counterplay"} else None
+            key_a = (a.active, va.public_opponent.active_entry) if policy_a.charge in {'catch_guard', 'public_endgame', 'survival'} else None
+            key_b = (b.active, vb.public_opponent.active_entry) if policy_b.charge in {'catch_guard', 'public_endgame', 'survival'} else None
+            decisions_a, decisions_b = [], []
+            allowed_a, allowed_b = lists_a(), lists_b()
+            if searching and (_matchup(a, b) != window.matchup or
+                              any(count >= limit for count, limit in zip(counts, window.limits))):
+                searching = False
+            if searching and turns != position.turns:
+                side, allow = (a, allowed_a) if window.player == 0 else (b, allowed_b)
+                if (ready := ready_moves(side, allow)):
+                    return decision(checkpoint(), window, ready)
+
+            def fixed(side, policy, view, allowed, key, delayed, decisions):
+                if charged_last_turn or side.pending_fast:
+                    return None
+                return _charged_choice(side, policy, view,
+                                       allowed[side.active] if allowed is not None else None,
+                                       catch_delayed=key in delayed, decision_observer=decisions.append)
+
+            ca = choose(a, allowed_a, 0, lambda: fixed(a, policy_a, va, allowed_a, key_a, delayed_a, decisions_a))
+            cb = choose(b, allowed_b, 1, lambda: fixed(b, policy_b, vb, allowed_b, key_b, delayed_b, decisions_b))
+            if isinstance(ca, _BankFor):
+                bank_target = (a.active, ca.move)
+                ca = None
+            planned_ready = ca is not None
+            if bank_target and bank_target[0] == a.active:
+                planned_ready |= a.current.combatant.energy >= _current_charge_move(a, bank_target[1]).energy_cost
+            if ca is not None:
+                bank_target = None
+            for decisions, memory, key, label in ((decisions_a, delayed_a, key_a, 'a'),
+                                                   (decisions_b, delayed_b, key_b, 'b')):
+                for decision in decisions:
+                    if decision.catch_delay:
+                        memory.add(key)
+                    charge_mode = (policy_a if label == 'a' else policy_b).charge
+                    name = ('counterplay' if charge_mode == 'counterplay' else
+                            'survival' if charge_mode == 'survival' else 'public_endgame')
+                    events.append(f'{label}:{name}:turn={turns}:' + decision.event())
+            for side, policy, view, choice, key, memory, label in (
+                    (a, policy_a, va, ca, key_a, delayed_a, 'a'),
+                    (b, policy_b, vb, cb, key_b, delayed_b, 'b')):
+                if (not charged_last_turn and policy.charge == 'catch_guard' and not side.pending_fast and
+                        choice is None and choose_banked_charge(view) is not None):
                     memory.add(key)
-                charge_mode = (policy_a if label == 'a' else policy_b).charge
-                name = ('counterplay' if charge_mode == 'counterplay' else
-                        'survival' if charge_mode == 'survival' else 'public_endgame')
-                events.append(f'{label}:{name}:turn={turns}:' + decision.event())
-        for side, policy, view, choice, key, memory, label in (
-                (a, policy_a, va, ca, key_a, delayed_a, 'a'),
-                (b, policy_b, vb, cb, key_b, delayed_b, 'b')):
-            if (not charged_last_turn and policy.charge == 'catch_guard' and not side.pending_fast and
-                    choice is None and choose_banked_charge(view) is not None):
-                memory.add(key)
-                known = ','.join(str(m.seen_index) for m in view.public_opponent.members
-                                 if m.seen_index != view.public_opponent.active_seen_index
-                                 and not m.fainted and m.hp_percent_range[1] <= 10)
-                events.append(f'{label}:catch_guard_wait:entry={key[1]}:known_catchers={known}:turn={turns}')
-        # Input errors affect commands, never game rules or hidden-information views.
-        # Pending fast actions preserve a delayed intent across completion boundaries.
-        if ea is not None and not charged_last_turn and not a.pending_fast:
-            ca = _execute_charge(a, ca, ea, turns)
-        if eb is not None and not charged_last_turn and not b.pending_fast:
-            cb = _execute_charge(b, cb, eb, turns)
-        caught_a = caught_b = False
-        # A catch is a declared attempt at the opponent's chosen throw boundary.
-        # The switch changes the target before the committed throw resolves.
-        if cb and not a.pending_fast and policy_a.switch == "catch":
-            ta = _voluntary_target(a, b, policy_a, policy_b, turns, va, lists_b())
+                    known = ','.join(str(m.seen_index) for m in view.public_opponent.members
+                                     if m.seen_index != view.public_opponent.active_seen_index
+                                     and not m.fainted and m.hp_percent_range[1] <= 10)
+                    events.append(f'{label}:catch_guard_wait:entry={key[1]}:known_catchers={known}:turn={turns}')
+            # Input errors affect commands, never game rules or hidden-information views.
+            # Pending fast actions preserve a delayed intent across completion boundaries.
+            if ea is not None and not charged_last_turn and not a.pending_fast:
+                ca = _execute_charge(a, ca, ea, turns)
+            if eb is not None and not charged_last_turn and not b.pending_fast:
+                cb = _execute_charge(b, cb, eb, turns)
+            caught_a = caught_b = False
+            if switch_timing_model.mode != "off" and not b.pending_fast and b.switch_ready:
+                modeled = switch_timing_model.target(turns + 1,
+                    tuple(i for i in b.remaining if i != b.active), planned_ready)
+                if modeled is not None and (eb is None or eb.switch(modeled, turns)):
+                    b = b.swap(modeled)
+                    cb = None
+                    caught_b = True
+                    if history_a:
+                        history_a.observe_voluntary_switch(turns)
+                    events.append(f"b:modeled_switch:{modeled}:turn={turns + 1}")
+
+            # A catch is a declared attempt at the opponent's chosen throw boundary.
+            # The switch changes the target before the committed throw resolves.
+            if cb and not a.pending_fast and policy_a.switch == "catch":
+                ta = _voluntary_target(a, b, policy_a, policy_b, turns, va, lists_b())
+                if ea is not None and not ea.switch(ta, turns):
+                    ta = None
+                if ta is not None:
+                    a = a.swap(ta)
+                    if history_b:
+                        history_b.observe_voluntary_switch(turns)
+                    ca = None
+                    caught_a = True
+                    events.append(f"a:catch_attempt:{ta}")
+            if ca and not caught_b and not b.pending_fast and policy_b.switch == "catch":
+                tb = _voluntary_target(b, a, policy_b, policy_a, turns, vb, lists_a())
+                if eb is not None and not eb.switch(tb, turns):
+                    tb = None
+                if tb is not None:
+                    b = b.swap(tb)
+                    if history_a:
+                        history_a.observe_voluntary_switch(turns)
+                    cb = None
+                    caught_b = True
+                    events.append(f"b:catch_attempt:{tb}")
+            if caught_a or caught_b:
+                phase("after_catch")
+            # Non-oracle swaps are selected from each side's pre-resolution state,
+            # independently of whether the opponent chose to throw. Own ready charge
+            # still has priority over own voluntary swap under these policy rules.
+            ta = (_voluntary_target(a, b, policy_a, policy_b, turns, va, lists_b())
+                  if ca is None and not a.pending_fast and policy_a.switch != "catch" else None)
+            tb = (_voluntary_target(b, a, policy_b, policy_a, turns, vb, lists_a())
+                  if cb is None and not caught_b and not b.pending_fast and policy_b.switch != "catch" else None)
             if ea is not None and not ea.switch(ta, turns):
                 ta = None
+            if eb is not None and not eb.switch(tb, turns):
+                tb = None
+            execution_events()
             if ta is not None:
                 a = a.swap(ta)
                 if history_b:
                     history_b.observe_voluntary_switch(turns)
-                ca = None
-                caught_a = True
-                events.append(f"a:catch_attempt:{ta}")
-        if ca and not b.pending_fast and policy_b.switch == "catch":
-            tb = _voluntary_target(b, a, policy_b, policy_a, turns, vb, lists_a())
-            if eb is not None and not eb.switch(tb, turns):
-                tb = None
+                events.append(f"a:swap:{ta}")
             if tb is not None:
                 b = b.swap(tb)
                 if history_a:
                     history_a.observe_voluntary_switch(turns)
-                cb = None
-                caught_b = True
-                events.append(f"b:catch_attempt:{tb}")
-        if caught_a or caught_b:
-            phase("after_catch")
-        # Non-oracle swaps are selected from each side's pre-resolution state,
-        # independently of whether the opponent chose to throw. Own ready charge
-        # still has priority over own voluntary swap under these policy rules.
-        ta = (_voluntary_target(a, b, policy_a, policy_b, turns, va, lists_b())
-              if ca is None and not a.pending_fast and policy_a.switch != "catch" else None)
-        tb = (_voluntary_target(b, a, policy_b, policy_a, turns, vb, lists_a())
-              if cb is None and not b.pending_fast and policy_b.switch != "catch" else None)
-        if ea is not None and not ea.switch(ta, turns):
-            ta = None
-        if eb is not None and not eb.switch(tb, turns):
-            tb = None
-        execution_events()
-        if ta is not None:
-            a = a.swap(ta)
-            if history_b:
-                history_b.observe_voluntary_switch(turns)
-            events.append(f"a:swap:{ta}")
-        if tb is not None:
-            b = b.swap(tb)
-            if history_a:
-                history_a.observe_voluntary_switch(turns)
-            events.append(f"b:swap:{tb}")
-        if ta is not None or tb is not None:
-            phase("after_voluntary_swaps")
-        if ca or cb:
-            # Both sides select an action at the turn boundary. A non-throwing side
-            # can begin a fast attack on the opponent's charged turn.
-            if ca and not cb and not b.pending_fast and not caught_b and tb is None:
-                b = replace(b, pending_fast=_fast(b).turns)
-            if cb and not ca and not a.pending_fast and not caught_a and ta is None:
-                a = replace(a, pending_fast=_fast(a).turns)
-            order = ("a", "b") if ca and not cb else ("b", "a") if cb and not ca else cmp_order(
-                a.current.combatant, b.current.combatant, tie_breaker=policy_a.cmp_tie
-            )
-            resolved_charges = 0
-            for who in order:
-                if who == "a" and ca and a.current.combatant.hp and b.current.combatant.hp:
+                events.append(f"b:swap:{tb}")
+            if ta is not None or tb is not None:
+                phase("after_voluntary_swaps")
+            if ca or cb:
+                # Both sides select an action at the turn boundary. A non-throwing side
+                # can begin a fast attack on the opponent's charged turn.
+                if ca and not cb and not b.pending_fast and not caught_b and tb is None:
+                    b = replace(b, pending_fast=_fast(b).turns)
+                if cb and not ca and not a.pending_fast and not caught_a and ta is None:
+                    a = replace(a, pending_fast=_fast(a).turns)
+                simultaneous = (ca is not None and cb is not None
+                                and policy_a.cmp_tie == "simultaneous"
+                                and a.current.combatant.attack == b.current.combatant.attack)
+                if simultaneous or cb is None:
+                    order = ("a", "b")
+                elif ca is None:
+                    order = ("b", "a")
+                else:
+                    order = cmp_order(a.current.combatant, b.current.combatant,
+                                      tie_breaker=policy_a.cmp_tie)
+                resolved_charges = 0
+                simultaneous_results = {}
+                simultaneous_views = (
+                    view_a() if policy_a.shield in {"public_threat", "team_reserve", "counterplay"} else None,
+                    view_b() if policy_b.shield in {"public_threat", "team_reserve", "counterplay"} else None,
+                ) if simultaneous else None
+                for who in order:
+                    if not (a.current.combatant.hp and b.current.combatant.hp):
+                        break
+                    if who == "a":
+                        actor, defender, move = a, b, ca
+                        actor_policy, defender_policy = policy_a, policy_b
+                        defender_controller, observer, own_history = eb, history_b, history_a
+                        defending_view = view_b
+                        index = 0
+                    else:
+                        actor, defender, move = b, a, cb
+                        actor_policy, defender_policy = policy_b, policy_a
+                        defender_controller, observer, own_history = ea, history_a, history_b
+                        defending_view = view_a
+                        index = 1
+                    if move is None:
+                        continue
                     changes = []
-                    revealed = _current_charge_move(a, ca)
-                    a, b, event = _charge(a, b, ca, policy_a, policy_b, rng,
-                                          execution_defender=eb, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)),
-                                          defender_view=view_b() if policy_b.shield in {"public_threat", "team_reserve", "counterplay"} else None)
-                    events.append("a:" + event + f":turn={turns + 1}")
+                    revealed = _current_charge_move(actor, move)
+                    dv = (simultaneous_views[1 - index] if simultaneous else defending_view()
+                          if defender_policy.shield in {"public_threat", "team_reserve", "counterplay"} else None)
+                    actor, defender, event = _charge(
+                        actor, defender, move, actor_policy, defender_policy, rng,
+                        execution_defender=defender_controller, turn=turns,
+                        public_stage_observer=lambda x, y: changes.append((x, y)),
+                        defender_view=dv,
+                    )
+                    if simultaneous:
+                        simultaneous_results[who] = actor, defender, changes
+                    else:
+                        a, b = (actor, defender) if who == "a" else (defender, actor)
+                    events.append(f"{who}:{event}:turn={turns + 1}")
                     resolved_charges += 1
+                    counts[index] += 1
+                    if observer:
+                        observer.observe_charge(revealed.move_id, revealed.energy_cost, turns)
+                    stage_events(observer, own_history, changes)
+                if simultaneous:
+                    a_cast, b_hit, changes_a = simultaneous_results["a"]
+                    b_cast, a_hit, changes_b = simultaneous_results["b"]
+                    a = _merge_cmp(a, a_cast, a_hit, changes_a, changes_b)
+                    b = _merge_cmp(b, b_cast, b_hit, changes_b, changes_a)
+                execution_events()
+                phase("after_charged")
+                observe_completed_fast()
+                a, b = _fast_completions(a, b)
+                note_faints()
+                phase("after_fast_resolution")
+                # Charged actions occupy a PvP turn. Earlier fast actions can float
+                # into the following turn after a charge; preserve that pending state.
+                charged_last_turn = resolved_charges > 0
+                tick_ms = (elapsed_clock_model.elapsed_ms(resolved_charges)
+                           if elapsed_clock_model is not None else None)
+                a = a.tick(elapsed_ms=tick_ms)
+                b = b.tick(elapsed_ms=tick_ms)
+                if tick_ms is not None:
+                    elapsed_real_ms += tick_ms
+                turns += 1
+                phase("after_tick")
+                # The end-of-charge UI exposes a zero-turn switch opportunity.
+                # Apply it *after* charged effects, Fast Attack leak/completion
+                # and elapsed-turn cooldown, without consuming another turn.
+                # Snapshot both views before either post-charge selection resolves.
+                va = view_a() if policy_a.switch in {"revealed_matchup", "counterplay"} else None
+                vb = view_b() if policy_b.switch in {"revealed_matchup", "counterplay"} else None
+                proposed_a, next_a = _post_charged_switch(a, policy_a, va)
+                proposed_b, next_b = _post_charged_switch(b, policy_b, vb)
+                if ea is not None and not ea.switch(next_a, turns):
+                    next_a = None
+                else:
+                    a = proposed_a
+                if eb is not None and not eb.switch(next_b, turns):
+                    next_b = None
+                else:
+                    b = proposed_b
+                execution_events()
+                if next_a is not None:
                     if history_b:
-                        history_b.observe_charge(revealed.move_id, revealed.energy_cost, turns)
-                    stage_events(history_b, history_a, changes)
-                if who == "b" and cb and a.current.combatant.hp and b.current.combatant.hp:
-                    changes = []
-                    revealed = _current_charge_move(b, cb)
-                    b, a, event = _charge(b, a, cb, policy_b, policy_a, rng,
-                                          execution_defender=ea, turn=turns, public_stage_observer=lambda x, y: changes.append((x, y)),
-                                          defender_view=view_a() if policy_a.shield in {"public_threat", "team_reserve", "counterplay"} else None)
-                    events.append("b:" + event + f":turn={turns + 1}")
-                    resolved_charges += 1
+                        history_b.observe_voluntary_switch(turns)
+                    events.append(f"a:post_charge_swap:{next_a}:turn={turns}")
+                if next_b is not None:
                     if history_a:
-                        history_a.observe_charge(revealed.move_id, revealed.energy_cost, turns)
-                    stage_events(history_a, history_b, changes)
-            execution_events()
-            phase("after_charged")
+                        history_a.observe_voluntary_switch(turns)
+                    events.append(f"b:post_charge_swap:{next_b}:turn={turns}")
+                phase("after_post_charge_swap")
+                continue
+            if ta is None and tb is None:
+                phase("after_voluntary_swaps")
+            if charged_last_turn:
+                # PvPoke a8c8179 Battle.js:341,409,548. Both cooldowns reset,
+                # and queued Fast Attacks resolve even if more turns remained.
+                if a.pending_fast > 1:
+                    a = replace(a, pending_fast=1)
+                if b.pending_fast > 1:
+                    b = replace(b, pending_fast=1)
+                charged_last_turn = False
+            else:
+                if not a.pending_fast and ta is None:
+                    a = replace(a, pending_fast=_fast(a).turns)
+                if not b.pending_fast and tb is None and not caught_b:
+                    b = replace(b, pending_fast=_fast(b).turns)
             observe_completed_fast()
             a, b = _fast_completions(a, b)
+            note_faints()
             phase("after_fast_resolution")
-            # Charged actions occupy a PvP turn. Earlier fast actions can float
-            # into the following turn after a charge; preserve that pending state.
-            charged_last_turn = resolved_charges > 0
-            tick_ms = (elapsed_clock_model.elapsed_ms(resolved_charges)
-                       if elapsed_clock_model is not None else None)
-            a = a.tick(elapsed_ms=tick_ms)
-            b = b.tick(elapsed_ms=tick_ms)
+            tick_ms = elapsed_clock_model.elapsed_ms() if elapsed_clock_model is not None else None
+            a, b = a.tick(elapsed_ms=tick_ms), b.tick(elapsed_ms=tick_ms)
             if tick_ms is not None:
                 elapsed_real_ms += tick_ms
             turns += 1
             phase("after_tick")
-            # The end-of-charge UI exposes a zero-turn switch opportunity.
-            # Apply it *after* charged effects, Fast Attack leak/completion
-            # and elapsed-turn cooldown, without consuming another turn.
-            # Snapshot both views before either post-charge selection resolves.
-            va = view_a() if policy_a.switch in {"revealed_matchup", "counterplay"} else None
-            vb = view_b() if policy_b.switch in {"revealed_matchup", "counterplay"} else None
-            proposed_a, next_a = _post_charged_switch(a, policy_a, va)
-            proposed_b, next_b = _post_charged_switch(b, policy_b, vb)
-            if ea is not None and not ea.switch(next_a, turns):
-                next_a = None
-            else:
-                a = proposed_a
-            if eb is not None and not eb.switch(next_b, turns):
-                next_b = None
-            else:
-                b = proposed_b
-            execution_events()
-            if next_a is not None:
-                if history_b:
-                    history_b.observe_voluntary_switch(turns)
-                events.append(f"a:post_charge_swap:{next_a}:turn={turns}")
-            if next_b is not None:
-                if history_a:
-                    history_a.observe_voluntary_switch(turns)
-                events.append(f"b:post_charge_swap:{next_b}:turn={turns}")
-            phase("after_post_charge_swap")
-            continue
-        if ta is None and tb is None:
-            phase("after_voluntary_swaps")
-        if charged_last_turn:
-            # PvPoke a8c8179 Battle.js:341,409,548. Both cooldowns reset,
-            # and queued Fast Attacks resolve even if more turns remained.
-            if a.pending_fast > 1:
-                a = replace(a, pending_fast=1)
-            if b.pending_fast > 1:
-                b = replace(b, pending_fast=1)
-            charged_last_turn = False
-        else:
-            if not a.pending_fast and ta is None:
-                a = replace(a, pending_fast=_fast(a).turns)
-            if not b.pending_fast and tb is None:
-                b = replace(b, pending_fast=_fast(b).turns)
-        observe_completed_fast()
-        a, b = _fast_completions(a, b)
-        phase("after_fast_resolution")
-        tick_ms = elapsed_clock_model.elapsed_ms() if elapsed_clock_model is not None else None
-        a, b = a.tick(elapsed_ms=tick_ms), b.tick(elapsed_ms=tick_ms)
-        if tick_ms is not None:
-            elapsed_real_ms += tick_ms
-        turns += 1
-        phase("after_tick")
-    return record(None, "event_cap")
+        return record(None, "event_cap")
+
+    return simulate(start)

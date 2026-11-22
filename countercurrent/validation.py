@@ -14,7 +14,7 @@ from pathlib import Path
 
 from .catalog import Catalog
 from .experiment_cache import ExperimentCache, dependencies, digest
-from .experiments import count, experiment_request, obj, parse_scenarios, parse_team, policy_names, team_json, text_id
+from .experiments import DEFAULT_OWN_POLICIES, count, experiment_request, obj, parse_scenarios, parse_team, policy_names, team_json, text_id
 from .rulesets import ruleset_preflight
 from .strategy_space import battle_charge_moves, mask_json, phase_json, validate_allowlists, validate_phases
 
@@ -37,7 +37,7 @@ def freeze_discovery(catalog, discovery):
         identity = digest([b.json() for b in team])
         if identity != row["team_id"] or identity in seen:
             raise ValueError("Duplicate or inconsistent frozen team identity")
-        if row["best_tested_policy"] not in request.get("own_policies", ["protect_cheap", "bank_then_throw"]):
+        if row["best_tested_policy"] not in request.get("own_policies", DEFAULT_OWN_POLICIES):
             raise ValueError("Frozen policy was not in the discovery battery")
         seen.add(identity)
         saved = {"team_id": identity, "team": row["team"], "policy": row["best_tested_policy"]}

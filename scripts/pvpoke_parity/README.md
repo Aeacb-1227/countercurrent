@@ -30,3 +30,29 @@ also differ from the shield duel's simple rules.
 `tests/test_pvpoke_parity.py` enforces the measured agreement on the committed
 fixture. See [turn mechanics parity](../../docs/2026_TURN_MECHANICS_PARITY.md)
 for the owner decision and the scope of this simulator comparison.
+
+## Objective comparison for the charge planner
+
+The original seed-7 fixture remains the mechanical control. The planner
+compares final resources, winner and duration against the source action log.
+For each 3v3 case it replays the lead pair with the fixed reserves in
+`data/reference/pvpoke_charge_team_context.json`.
+
+```bash
+python scripts/pvpoke_parity/compare_objective.py compare --seed 7 --mode matched --out /tmp/seed7-matched.json
+python scripts/pvpoke_parity/compare_objective.py compare --seed 11 --mode default --out /tmp/seed11-default.json
+```
+
+To regenerate a packed fixture, first check out the pinned PvPoke revision
+`a8c817915e2978b433a38317b93dce267b64bde7` in `/tmp/pvpoke`. Repeat these
+commands with `--seed 7 --charged 1` and
+`data/reference/pvpoke_charge_lines_seed7.json` for the companion fixture.
+
+```bash
+python scripts/pvpoke_parity/parity.py make-cases --seed 11 --charged 2 --species 30 --shields 0-0 --out /tmp/seed11-cases.json
+node scripts/pvpoke_parity/run_pvpoke.js /tmp/pvpoke data/pvpoke/gamemaster.json /tmp/seed11-cases.json /tmp/seed11-reference.json
+python scripts/pvpoke_parity/compare_objective.py pack --seed 11 /tmp/seed11-cases.json /tmp/seed11-reference.json data/reference/pvpoke_charge_parity_seed11.json
+```
+
+The [planner documentation](../../docs/CHARGE_PLANNER.md) defines the objective,
+modes and comparison limits.

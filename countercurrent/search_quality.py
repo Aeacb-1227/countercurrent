@@ -11,7 +11,7 @@ from .engine_contract import normalize_request
 from .search_proposals import proposal_strategy
 from .rulesets import ruleset_preflight
 from .strategy_space import battle_charge_moves, charge_masks, mask_count_bound, strategy_mode
-from .experiments import (check_cancelled, count, experiment_request, obj, parse_scenarios,
+from .experiments import (DEFAULT_OWN_POLICIES, check_cancelled, count, experiment_request, obj, parse_scenarios,
                           policy_names, search_candidates, source_pool)
 
 
@@ -88,7 +88,7 @@ def benchmark_request(catalog, request, *, candidate_budgets=None, search_seeds=
     if not coverage["exhaustive_in_declared_modelable_pool"]:
         raise ValueError("Declared modelable team space exceeds 200; choose an explicit tractable pool/core for benchmarking")
     scenarios = parse_scenarios(catalog, experiment["scenarios"])
-    own = policy_names(experiment.get("own_policies", ["protect_cheap", "bank_then_throw"]))
+    own = policy_names(experiment.get("own_policies", list(DEFAULT_OWN_POLICIES)))
     opposing = policy_names(experiment.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
     chance = _controls(experiment.get("seeds", [0, 1]), "chance seeds", 0, 2**31 - 1, maximum=20)
     unit = len(scenarios) * len(own) * len(opposing) * len(chance) * 2

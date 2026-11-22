@@ -1,20 +1,9 @@
 """One-vs-one shield duel used by the exhaustive search.
 
-Damage, energy, typing, and stat stages come from the
-same functions as the ordinary battle engine, which read the pinned Game
-Master. The choices below are a model, not a recording of human play:
-
-* Both sides spend shields on the earliest Charged Attacks, up to the shield
-  count being tested. They do not save a shield for a later nuke.
-* While the opponent still has a shield, the attacker throws its cheapest
-  ready Charged Attack. With no shields left, it throws the ready attack that
-  deals the most damage.
-* A stat change listed at 100% always happens. A stat change listed below 100%
-  is not applied, because this duel does not roll dice.
-* If Attack is tied, the species id that sorts later wins CMP. That is a
-  stable tie-break, not the in-game coin flip.
-* The duel stops at 360 turns if nobody has fainted. That cap is only here so
-  a search can finish. It is not the match clock.
+Side A plans against the existing damage/energy-based opponent policy.
+Shields protect the earliest attacks. Guaranteed stage changes are applied,
+chance effects are reported but not sampled, and the 360-turn cap is a
+simulation limit. An exact CMP tie resolves both charges simultaneously.
 """
 from __future__ import annotations
 
@@ -23,6 +12,9 @@ from math import floor
 
 from research_engine.battle_state_core import (
     ENERGY_CAP, Move, _effect_vectors, stage_multiplier, type_effectiveness,
+)
+from research_engine.charge_planner import (
+    ChargeReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, maximize,
 )
 from research_engine.pinned_pvpoke_scalars import (
     DAMAGE_WINDOW, PVP_BONUS, SHADOW_ATTACK, SHADOW_DEFENSE, STAB,
@@ -125,6 +117,20 @@ class DuelResult:
     hp_b: int
     reason: str
     chance_effects_ignored: bool
+    energy_a: int = 0
+    energy_b: int = 0
+    shields_a: int = 0
+    shields_b: int = 0
+    switch_timing_model: str = "off"
+    charges: tuple[tuple[int, str, str], ...] = ()
+
+    def objective(self, player="a", *, opponent_starting_shields=0):
+        a = Resources(self.hp_a, self.energy_a if self.hp_a else 0, self.shields_a)
+        b = Resources(self.hp_b, self.energy_b if self.hp_b else 0, self.shields_b)
+        own, other = (a, b) if player == "a" else (b, a)
+        return Outcome(self.winner, player, self.reason == "faint", own, other,
+                       opponent_starting_shields, self.turns,
+                       self.turns if self.reason == "faint" else None)
 
 
 def battle_rating(hp_a: int, max_a: int, hp_b: int, max_b: int, winner: str | None) -> float:
@@ -170,115 +176,168 @@ def _choose(actor, energy, attack_stage, opponent, opp_hp, opp_def_stage, shield
     return best
 
 
-def _apply_stages(move, atk_stage, def_stage, opp_atk, opp_def, ignored: bool):
-    if move.chance == 1:
-        return (
-            _clamp(atk_stage + move.self_attack),
-            _clamp(def_stage + move.self_defense),
-            _clamp(opp_atk + move.opp_attack),
-            _clamp(opp_def + move.opp_defense),
-            ignored,
-        )
-    if 0 < move.chance < 1:
-        ignored = True
-    return atk_stage, def_stage, opp_atk, opp_def, ignored
+@dataclass(frozen=True, slots=True)
+class _DuelState:
+    hp: tuple[int, int]
+    energy: tuple[int, int]
+    stages: tuple[tuple[int, int], tuple[int, int]]
+    pending: tuple[int, int]
+    shields: tuple[int, int]
+    spent: tuple[int, int] = (0, 0)
+    turns: int = 0
+    after_charge: bool = False
+    ignored: bool = False
+
+
+def _finished(state, turn_cap):
+    return not all(state.hp) or state.turns >= turn_cap
+
+
+def _result(a, b, state, charges=()):
+    hp_a, hp_b = state.hp
+    reason = "faint" if not all(state.hp) else "turn_cap"
+    winner = "a" if hp_a and not hp_b else "b" if hp_b and not hp_a else None
+    return DuelResult(winner, battle_rating(hp_a, a.hp, hp_b, b.hp, winner),
+                      state.turns, hp_a, hp_b, reason, state.ignored,
+                      *state.energy, *state.shields, charges=charges)
+
+
+def _damage(attacker, defender, stages, move=None):
+    power, stab, move_type = ((attacker.fast_power, attacker.fast_stab, attacker.fast_type)
+                              if move is None else (move.power, move.stab, move.move_type))
+    return hit_damage(power, stab, attacker.attack, defender.defense,
+                      effectiveness(move_type, defender.types), stages[0][0], stages[1][1],
+                      attacker.shadow_attack, defender.shadow_defense)
+
+
+def _fixed_charge(fighters, state, actor):
+    if state.after_charge or state.pending[actor]:
+        return None
+    other = 1 - actor
+    return _choose(fighters[actor], state.energy[actor], state.stages[actor][0],
+                   fighters[other], state.hp[other], state.stages[other][1], state.shields[other])
+
+
+def _turn(fighters, state, choices, trace=None, cmp_tie=None):
+    hp, energy, pending, shields, spent = map(list, (
+        state.hp, state.energy, state.pending, state.shields, state.spent))
+    stages = list(state.stages)
+    ignored = state.ignored
+    if state.after_charge:
+        # PvPoke a8c8179 Battle.js:341,409,548. Only queued fasts land.
+        pending = [min(count, 1) for count in pending]
+    else:
+        for side, (fighter, move) in enumerate(zip(fighters, choices)):
+            if move is None and not pending[side]:
+                pending[side] = fighter.fast_turns
+        simultaneous = (all(choices) and cmp_tie is None
+                        and fighters[0].attack == fighters[1].attack)
+        a_first = (fighters[0].attack > fighters[1].attack or
+                   (fighters[0].attack == fighters[1].attack and cmp_tie != "b"))
+        for side in ((0, 1) if a_first else (1, 0)):
+            other = 1 - side
+            move = choices[side]
+            if move is None or (not simultaneous and not all(hp)):
+                continue
+            attack_stages = state.stages if simultaneous else stages
+            if shields[other]:
+                damage = 1
+                shields[other] -= 1
+            else:
+                damage = _damage(fighters[side], fighters[other],
+                                 (attack_stages[side], attack_stages[other]), move)
+            hp[other] = max(0, hp[other] - damage)
+            energy[side] -= move.energy
+            spent[side] += 1
+            if trace is not None:
+                trace.append((state.turns + 1, "ab"[side], move.move_id))
+            if move.chance == 1 and not simultaneous:
+                attack, defense = stages[side]
+                opp_attack, opp_defense = stages[other]
+                stages[side] = (_clamp(attack + move.self_attack), _clamp(defense + move.self_defense))
+                stages[other] = (_clamp(opp_attack + move.opp_attack), _clamp(opp_defense + move.opp_defense))
+            ignored |= 0 < move.chance < 1
+        if simultaneous:
+            for side, (self_move, other_move) in enumerate(zip(choices, reversed(choices))):
+                attack, defense = state.stages[side]
+                if self_move.chance == 1:
+                    attack += self_move.self_attack
+                    defense += self_move.self_defense
+                if other_move.chance == 1:
+                    attack += other_move.opp_attack
+                    defense += other_move.opp_defense
+                stages[side] = (_clamp(attack), _clamp(defense))
+
+    if all(hp):
+        for side in (0, 1):
+            if pending[side] == 1:
+                other = 1 - side
+                hp[other] = max(0, hp[other] - _damage(fighters[side], fighters[other],
+                                                      (stages[side], stages[other])))
+                energy[side] = min(ENERGY_CAP, energy[side] + fighters[side].fast_gain)
+    return _DuelState(tuple(hp), tuple(energy), tuple(stages),
+                      tuple(max(0, count - 1) for count in pending), tuple(shields),
+                      tuple(spent), state.turns + 1, any(choices), ignored)
 
 
 def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
-         turn_cap: int = TURN_CAP) -> DuelResult:
-    """Fight until one side faints. State is local; the fighters are not changed."""
-    hp_a, hp_b = a.hp, b.hp
-    en_a = en_b = 0
-    st_a = st_b = (0, 0)  # attack stage, defense stage
-    pending_a = pending_b = 0
-    charged_last_turn = False
-    shields = [shields_a, shields_b]
-    ignored = False
-    turns = 0
+         turn_cap: int = TURN_CAP, *, plan_for: str | None = "a",
+         energy_a: int = 0, energy_b: int = 0, trace: bool = False,
+         cmp_tie: str | None = None,
+         _charge_replay: tuple[ChargeReplay | None, ChargeReplay | None] = (None, None),
+         ) -> DuelResult:
+    """Run the shared planner for one side against the fixed duel opponent."""
+    if plan_for not in (None, "a", "b") or cmp_tie not in (None, "a", "b"):
+        raise ValueError("Expected side a, side b, or None")
+    if any(type(energy) is not int or not 0 <= energy <= ENERGY_CAP for energy in (energy_a, energy_b)):
+        raise ValueError("Starting energy must be an integer in 0..100")
+    fighters = a, b
+    initial_shields = shields_a, shields_b
+    position = _DuelState((a.hp, b.hp), (energy_a, energy_b), ((0, 0), (0, 0)), (0, 0), initial_shields)
+    player = 0 if plan_for == "a" else 1
+    reply = 1 - player
+    cache = {}
+    charges = [] if trace else None
 
-    def fast_damage(attacker, defender):
-        return hit_damage(
-            attacker.fast_power, attacker.fast_stab, attacker.attack, defender.defense,
-            effectiveness(attacker.fast_type, defender.types),
-            (st_a if attacker is a else st_b)[0],
-            (st_b if attacker is a else st_a)[1],
-            attacker.shadow_attack, defender.shadow_defense,
-        )
+    def actions(state):
+        if state.after_charge or state.pending[player]:
+            return ()
+        return tuple(move for move in fighters[player].charges if move.energy <= state.energy[player])
 
-    def throw(attacker, defender, energy, stages, opp_stages, shield_index, hp_defender):
-        nonlocal ignored
-        move = _choose(
-            attacker, energy, stages[0], defender, hp_defender, opp_stages[1], shields[shield_index],
-        )
-        if move is None:
-            return energy, stages, opp_stages, hp_defender
-        energy = max(0, energy - move.energy)
-        if shields[shield_index] > 0:
-            damage = 1
-            shields[shield_index] -= 1
-        else:
-            damage = hit_damage(
-                move.power, move.stab, attacker.attack, defender.defense,
-                effectiveness(move.move_type, defender.types),
-                stages[0], opp_stages[1], attacker.shadow_attack, defender.shadow_defense,
-            )
-        hp_defender = max(0, hp_defender - damage)
-        stages = (stages[0], stages[1])
-        new_atk, new_def, new_opp_atk, new_opp_def, ignored = _apply_stages(
-            move, stages[0], stages[1], opp_stages[0], opp_stages[1], ignored)
-        return energy, (new_atk, new_def), (new_opp_atk, new_opp_def), hp_defender
+    def fixed(state, actor):
+        replay = _charge_replay[actor]
+        if replay is None or state.turns >= replay.through_turn:
+            return _fixed_charge(fighters, state, actor)
+        if state.after_charge or state.pending[actor]:
+            return None
+        mid = replay.move_at(state.turns + 1)
+        return next((move for move in fighters[actor].charges
+                     if move.move_id == mid and move.energy <= state.energy[actor]), None)
 
-    while turns < turn_cap and hp_a > 0 and hp_b > 0:
-        if charged_last_turn:
-            # PvPoke a8c8179 Battle.js:341,409,548. Both cooldowns reset;
-            # this turn admits only Fast Attacks that are already queued.
-            pending_a = min(pending_a, 1)
-            pending_b = min(pending_b, 1)
-            charged_last_turn = False
-        else:
-            throw_a = pending_a == 0 and _choose(
-                a, en_a, st_a[0], b, hp_b, st_b[1], shields[1]) is not None
-            throw_b = pending_b == 0 and _choose(
-                b, en_b, st_b[0], a, hp_a, st_a[1], shields[0]) is not None
-            if not throw_b and pending_b == 0:
-                pending_b = b.fast_turns
-            if not throw_a and pending_a == 0:
-                pending_a = a.fast_turns
-            if throw_a or throw_b:
-                a_first = a.attack > b.attack or (a.attack == b.attack and a.species_id > b.species_id)
-                order = ("a", "b") if a_first else ("b", "a")
-                for who in order:
-                    if hp_a <= 0 or hp_b <= 0:
-                        break
-                    if who == "a" and throw_a:
-                        en_a, st_a, st_b, hp_b = throw(a, b, en_a, st_a, st_b, 1, hp_b)
-                    elif who == "b" and throw_b:
-                        en_b, st_b, st_a, hp_a = throw(b, a, en_b, st_b, st_a, 0, hp_a)
-                charged_last_turn = True
-        if hp_a > 0 and hp_b > 0 and (pending_a == 1 or pending_b == 1):
-            dmg_b = fast_damage(a, b) if pending_a == 1 else 0
-            dmg_a = fast_damage(b, a) if pending_b == 1 else 0
-            if pending_a == 1:
-                en_a = min(ENERGY_CAP, en_a + a.fast_gain)
-                hp_b = max(0, hp_b - dmg_b)
-            if pending_b == 1:
-                en_b = min(ENERGY_CAP, en_b + b.fast_gain)
-                hp_a = max(0, hp_a - dmg_a)
-        if pending_a:
-            pending_a -= 1
-        if pending_b:
-            pending_b -= 1
-        turns += 1
+    def decision(state, limits, ready):
+        preferred = fixed(state, player)
+        candidates = (preferred, *(move for move in (*ready, None) if move != preferred))
+        return Decision((state, limits), candidates)
 
-    if hp_a > 0 and hp_b <= 0:
-        winner, reason = "a", "faint"
-    elif hp_b > 0 and hp_a <= 0:
-        winner, reason = "b", "faint"
-    elif hp_a <= 0 and hp_b <= 0:
-        winner, reason = None, "faint"
-    else:
-        winner, reason = None, "turn_cap"
-    return DuelResult(
-        winner, battle_rating(hp_a, a.hp, hp_b, b.hp, winner), turns,
-        hp_a, hp_b, reason, ignored,
-    )
+    def step(state, move):
+        other = fixed(state, reply)
+        return _turn(fighters, state, (move, other) if player == 0 else (other, move),
+                     cmp_tie=cmp_tie)
+
+    def advance(key, move):
+        state, limits = key
+        state = step(state, move)
+        while not _finished(state, turn_cap):
+            searched = all(count < limit for count, limit in zip(state.spent, limits))
+            if searched and (ready := actions(state)):
+                return decision(state, limits, ready)
+            state = step(state, None if searched else fixed(state, player))
+        return _result(a, b, state).objective(plan_for, opponent_starting_shields=initial_shields[reply])
+
+    while not _finished(position, turn_cap):
+        choices = [fixed(position, side) for side in (0, 1)]
+        if plan_for is not None and (ready := actions(position)):
+            limits = tuple(count + MAX_CHARGES_PER_SIDE for count in position.spent)
+            choices[player] = maximize(decision(position, limits, ready), advance, cache).action
+        position = _turn(fighters, position, choices, charges, cmp_tie)
+    return _result(a, b, position, tuple(charges or ()))
