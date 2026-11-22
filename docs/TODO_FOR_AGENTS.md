@@ -11,6 +11,23 @@ and are not part of that order.
 
 ## Still to do
 
+### Apply the Season 29 move update when it ships
+
+**What.** Promote the PvPoke Game Master that contains the Season 29 changes
+announced at LAIC on 2026-11-21.
+
+**Why.** The stream gave power values but only directions for energy. The
+engine must not run Season 29 from guesses.
+
+**Where.** `data/announcements/gbl-season29-2026-12.json`,
+`countercurrent/season_update.py`, `scripts/season29_probe.py`,
+[docs/SEASON29_MOVE_UPDATE.md](SEASON29_MOVE_UPDATE.md).
+
+**Done when.** `python -m countercurrent.season_update --candidate <file>`
+exits 0, the probe matches the doc's table, every `UNANNOUNCED` line is
+reviewed, and the snapshot is promoted with a review record and updated pin
+tests.
+
 ### Collapse purified duplicates in search output
 
 **What.** In exhaustive-search team lists, show a purified form as its own row
