@@ -1,11 +1,31 @@
 name: Tests
+# Free-tier budget: see docs/ACTIONS_BUDGET.md before adding triggers or jobs.
 on:
   push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - 'data/battle_logs/**'
+      - 'data/meta/**'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - 'data/battle_logs/**'
+      - 'data/meta/**'
   workflow_dispatch:
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
 jobs:
   unit:
-    runs-on: ubuntu-latest
+    # 1-vCPU runner: one third of the ubuntu-latest per-minute rate. The suite is
+    # single-process; the runner's hard limit is 15 minutes.
+    runs-on: ubuntu-slim
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,4 +42,3 @@ jobs:
         run: node --test tests/dashboard.test.cjs
       - name: Run bundled offline workflows
         run: python scripts/offline_smoke.py
-
