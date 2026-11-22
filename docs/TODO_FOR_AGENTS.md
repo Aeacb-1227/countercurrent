@@ -11,7 +11,20 @@ and are not part of that order.
 
 ## Standing rule: every data update re-verifies what depends on it
 
-This is not a one-time task. Do it every time any file below changes. A data
+This is not a one-time task. Do it every time any file below changes, and
+also every time the game itself gets a GBL addition or a move change, even
+when no file has changed yet:
+
+- a Pokémon or form is released, or becomes eligible at any league's CP cap
+  (Little 500, Great 1,500, Ultra 2,500, Master) or in any cup;
+- a new move is added, or a species gains or loses a move (including elite,
+  Community Day, event and legacy moves);
+- any move's power, energy, energy gain, turns, type, buffs or buff chance
+  changes.
+
+For a game change, step 1 starts by getting a Game Master that contains it.
+If the change is announced but not shipped, record it (as PR #147 does) and
+do not pin it until the data ships. A data
 update is not finished until every step passes or its failure is reported to
 the owner. Do not edit a test's expected value to make it pass unless the new
 value is checked against its source and the commit message says so.

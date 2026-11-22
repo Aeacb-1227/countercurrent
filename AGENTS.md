@@ -14,7 +14,11 @@ old “next task” paragraphs are historical when superseded by the current pla
 
 Changing the pinned Game Master, a review record, the CPM table, the reviewed
 supplement, the damage constants or type chart, or a cup file is a data
-update. Follow the full checklist in
+update. So is any GBL addition or move change in the game, even before the pin
+changes: a Pokémon or form newly released or newly eligible at any league's CP
+cap or in any cup, a new move, a learnset change (including elite, Community
+Day or event moves), or any change to a move's numbers or effects. When one of
+those ships, start the checklist; do not wait for a routine pin update. Follow the full checklist in
 [docs/TODO_FOR_AGENTS.md](docs/TODO_FOR_AGENTS.md#standing-rule-every-data-update-re-verifies-what-depends-on-it)
 every time: diff first, update the promotion record, run every suite, re-run
 PvPoke parity, run the coverage ledger for every ruleset, rebuild caches in new
