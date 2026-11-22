@@ -1,12 +1,9 @@
-"""Shield duel against final HP from PvPoke's own battle code.
+"""Both engines against final HP from PvPoke's own battle code.
 
 The fixture was made with scripts/pvpoke_parity (PvPoke commit in the file).
-It is a simulator reference, not the live game. The floors below are the
-agreement measured on 2026-11-22. They stop a change from making parity
-worse. Known gap: after a Charged Attack, PvPoke blocks new actions for one
-turn and lands any Fast Attack in progress; the shield duel does not, so
-some final HP values differ (see docs/AUDIT_2026-11-22_PRE_SEASON.md).
-Raise the floors when that gap is closed.
+The floors are the agreement measured with PvPoke's post-charge rule on
+2026-11-22. See docs/2026_TURN_MECHANICS_PARITY.md for the sourced rule
+and the one remaining final HP mismatch.
 """
 from hashlib import sha256
 import json
@@ -14,14 +11,13 @@ from pathlib import Path
 import unittest
 
 from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
-from countercurrent.shield_duel import duel, make_fighter
-from research_engine.battle_state_core import Move
+from scripts.pvpoke_parity.parity import _duel_result, _research_result
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "data" / "reference" / "pvpoke_parity_2026-11-22.json"
 GM = ROOT / "data" / "pvpoke" / "gamemaster.json"
-FLOOR_SAME_HP = 349
-FLOOR_SAME_WINNER = 432
+FLOOR_SAME_HP = 434
+FLOOR_SAME_WINNER = 435
 
 
 class PvPokeParityTests(unittest.TestCase):
@@ -44,23 +40,35 @@ class PvPokeParityTests(unittest.TestCase):
             self.assertAlmostEqual(stats.attack, side["attack"], places=9)
             self.assertLessEqual(stats.cp, self.fixture["cp_cap"])
 
-    def test_zero_shield_parity_does_not_get_worse(self):
-        fighters = []
-        for side in self.fixture["pokemon"]:
-            fighters.append(make_fighter(
-                side["species_id"], tuple(side["types"]), side["attack"], side["defense"],
-                side["hp"], side["shadow"], Move.from_gm(self.catalog.moves[side["fast_move"]]),
-                tuple(Move.from_gm(self.catalog.moves[m]) for m in side["charged_moves"])))
+    def _assert_zero_shield_parity(self, simulate):
+        pokemon = self.fixture["pokemon"]
         same_hp = same_winner = 0
         for a, b, shields, (hp_a, hp_b) in self.fixture["cases"]:
-            ours = duel(fighters[a], fighters[b], *shields)
-            same_hp += ours.hp_a == hp_a and ours.hp_b == hp_b
+            ours_a, ours_b, winner = simulate(self.catalog, pokemon[a], pokemon[b], shields)
+            same_hp += (ours_a, ours_b) == (hp_a, hp_b)
             theirs = "a" if hp_a > 0 >= hp_b else "b" if hp_b > 0 >= hp_a else None
-            same_winner += ours.winner == theirs
+            same_winner += winner == theirs
         total = len(self.fixture["cases"])
         self.assertEqual(total, 435)
         self.assertGreaterEqual(same_hp, FLOOR_SAME_HP, f"same final HP {same_hp}/{total}")
         self.assertGreaterEqual(same_winner, FLOOR_SAME_WINNER, f"same winner {same_winner}/{total}")
+
+    def test_zero_shield_parity_does_not_get_worse(self):
+        self._assert_zero_shield_parity(_duel_result)
+
+    def test_research_engine_zero_shield_parity_does_not_get_worse(self):
+        self._assert_zero_shield_parity(_research_result)
+
+    def test_shadow_ninetales_keeps_63_hp_against_whimsicott(self):
+        builds = {p["species_id"]: p for p in self.fixture["pokemon"]}
+        ninetales, whimsicott = builds["ninetales_shadow"], builds["whimsicott"]
+        self.assertEqual((ninetales["fast_move"], ninetales["charged_moves"]), ("EMBER", ["SOLAR_BEAM"]))
+        self.assertEqual((whimsicott["fast_move"], whimsicott["charged_moves"]), ("RAZOR_LEAF", ["HURRICANE"]))
+        for simulate in (_duel_result, _research_result):
+            with self.subTest(engine=simulate.__name__):
+                hp_a, hp_b, winner = simulate(self.catalog, ninetales, whimsicott, (0, 0))
+                self.assertEqual(hp_a, 63)
+                self.assertEqual((hp_b, winner), (0, "a"))
 
 
 if __name__ == "__main__":

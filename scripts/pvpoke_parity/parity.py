@@ -1,4 +1,4 @@
-"""Compare Countercurrent's 1v1 duel against PvPoke's own battle code.
+"""Compare both Countercurrent engines against PvPoke's own battle code.
 
 Steps (see README.md in this folder):
 
@@ -6,6 +6,10 @@ Steps (see README.md in this folder):
   node scripts/pvpoke_parity/run_pvpoke.js <pvpoke checkout> \
       data/pvpoke/gamemaster.json /tmp/cases.json /tmp/pvpoke_out.json
   python scripts/pvpoke_parity/parity.py compare /tmp/cases.json /tmp/pvpoke_out.json
+
+Or compare directly against the committed fixture:
+
+  python scripts/pvpoke_parity/parity.py compare data/reference/pvpoke_parity_2026-11-22.json
 
 Cases use one Charged Attack per side by default, so Charged Attack choice
 cannot differ and the comparison isolates timing, damage, and energy. Moves
@@ -16,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from dataclasses import replace
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -28,9 +33,12 @@ sys.path.insert(0, str(ROOT))
 from countercurrent.catalog import Catalog, load_reference_cpm  # noqa: E402
 from countercurrent.iv_analysis import iv_options  # noqa: E402
 from countercurrent.shield_duel import duel, make_fighter  # noqa: E402
-from research_engine.battle_state_core import Move  # noqa: E402
+from research_engine.battle_state_core import Combatant, Move  # noqa: E402
+from research_engine.ordinary_team_battle import Member, SideState, run_battle  # noqa: E402
+from research_engine.scenario_policy_battery import Policy  # noqa: E402
 
 GM = ROOT / "data" / "pvpoke" / "gamemaster.json"
+STAY = Policy("protect", "cheap", "throw_ready", "stay", False, "a")
 
 
 def _plain(catalog, move_id):
@@ -84,6 +92,29 @@ def _fighter(catalog, side):
     )
 
 
+def _research_side(catalog, side, shields):
+    combatant = Combatant(
+        side["species_id"], tuple(side["types"]), side["attack"], side["defense"],
+        side["hp"], side["hp"], shadow=side["shadow"],
+    )
+    member = Member(combatant, Move.from_gm(catalog.moves[side["fast_move"]]),
+                    tuple(Move.from_gm(catalog.moves[m]) for m in side["charged_moves"]))
+    # The team API takes three slots. Only the active member can participate.
+    fainted = replace(member, combatant=replace(combatant, hp=0))
+    return SideState((member, fainted, fainted), shields=shields)
+
+
+def _duel_result(catalog, a, b, shields):
+    result = duel(_fighter(catalog, a), _fighter(catalog, b), *shields)
+    return result.hp_a, result.hp_b, result.winner
+
+
+def _research_result(catalog, a, b, shields):
+    result = run_battle(_research_side(catalog, a, shields[0]),
+                        _research_side(catalog, b, shields[1]), STAY, STAY)
+    return result.a.current.combatant.hp, result.b.current.combatant.hp, result.winner
+
+
 def _winner(hp_a, hp_b):
     if hp_a > 0 and hp_b <= 0:
         return "a"
@@ -92,13 +123,10 @@ def _winner(hp_a, hp_b):
     return None
 
 
-def compare(cases_payload: dict, pvpoke: list) -> dict:
-    catalog = Catalog.pinned(source_only=True)
+def _verified_cases(cases_payload, pvpoke):
     cases = cases_payload["cases"]
     if len(cases) != len(pvpoke):
         raise ValueError("PvPoke output does not match the case count")
-    by_shield: dict[str, Counter] = {}
-    examples = []
     for case, theirs in zip(cases, pvpoke):
         a, b = case["a"], case["b"]
         # Fail loudly if PvPoke did not build the same Pokémon.
@@ -107,22 +135,44 @@ def compare(cases_payload: dict, pvpoke: list) -> dict:
                 or theirs["moves_a"] != [a["fast_move"], *a["charged_moves"]]
                 or theirs["moves_b"] != [b["fast_move"], *b["charged_moves"]]):
             raise ValueError("PvPoke built a different Pokémon for " + a["species_id"] + " vs " + b["species_id"])
-        ours = duel(_fighter(catalog, a), _fighter(catalog, b), *case["shields"])
-        key = "{}-{}".format(*case["shields"])
-        tally = by_shield.setdefault(key, Counter())
-        tally["cases"] += 1
-        same_hp = ours.hp_a == theirs["hp_a"] and ours.hp_b == theirs["hp_b"]
-        tally["same_final_hp"] += same_hp
-        tally["same_winner"] += ours.winner == _winner(theirs["hp_a"], theirs["hp_b"])
-        if not same_hp and len(examples) < 20:
-            examples.append({
-                "a": f"{a['species_id']} {a['fast_move']} {'+'.join(a['charged_moves'])}",
-                "b": f"{b['species_id']} {b['fast_move']} {'+'.join(b['charged_moves'])}",
-                "shields": case["shields"],
-                "countercurrent_hp": [ours.hp_a, ours.hp_b],
-                "pvpoke_hp": [theirs["hp_a"], theirs["hp_b"]],
-            })
-    return {"by_shields": {k: dict(v) for k, v in sorted(by_shield.items())}, "examples": examples}
+        yield a, b, case["shields"], (theirs["hp_a"], theirs["hp_b"])
+
+
+def compare(cases_payload: dict, pvpoke: list | None = None) -> dict:
+    """Replay generated cases or the indexed, self-contained reference fixture."""
+    catalog = Catalog.pinned(source_only=True)
+    if pvpoke is None:
+        if sha256(GM.read_bytes()).hexdigest() != cases_payload["gamemaster_sha256"]:
+            raise ValueError("PvPoke fixture uses a different Game Master")
+        pokemon = cases_payload["pokemon"]
+        cases = ((pokemon[i], pokemon[j], shields, tuple(hp))
+                 for i, j, shields, hp in cases_payload["cases"])
+    else:
+        cases = _verified_cases(cases_payload, pvpoke)
+
+    engines = {"shield_duel": _duel_result, "research_engine": _research_result}
+    tallies = {name: {} for name in engines}
+    examples = {name: [] for name in engines}
+    for a, b, shields, hp in cases:
+        key = "{}-{}".format(*shields)
+        winner = _winner(*hp)
+        for name, simulate in engines.items():
+            hp_a, hp_b, ours = simulate(catalog, a, b, shields)
+            tally = tallies[name].setdefault(key, Counter())
+            tally["cases"] += 1
+            same_hp = (hp_a, hp_b) == hp
+            tally["same_final_hp"] += same_hp
+            tally["same_winner"] += ours == winner
+            if not same_hp and len(examples[name]) < 20:
+                examples[name].append({
+                    "a": f"{a['species_id']} {a['fast_move']} {'+'.join(a['charged_moves'])}",
+                    "b": f"{b['species_id']} {b['fast_move']} {'+'.join(b['charged_moves'])}",
+                    "shields": shields,
+                    "countercurrent_hp": [hp_a, hp_b],
+                    "pvpoke_hp": list(hp),
+                })
+    return {name: {"by_shields": {k: dict(v) for k, v in sorted(tallies[name].items())},
+                   "examples": examples[name]} for name in engines}
 
 
 def main(argv=None) -> int:
@@ -138,7 +188,7 @@ def main(argv=None) -> int:
     make.add_argument("--max-level", type=float, default=51)
     cmp_ = sub.add_parser("compare")
     cmp_.add_argument("cases")
-    cmp_.add_argument("pvpoke_out")
+    cmp_.add_argument("pvpoke_out", nargs="?", help="required with generated cases")
     args = parser.parse_args(argv)
     if args.command == "make-cases":
         shields = [tuple(int(x) for x in item.split("-")) for item in args.shields.split(",")]
@@ -146,8 +196,12 @@ def main(argv=None) -> int:
         Path(args.out).write_text(json.dumps(payload), encoding="utf-8")
         print(f"species {payload['species']} cases {len(payload['cases'])}")
         return 0
-    report = compare(json.loads(Path(args.cases).read_text(encoding="utf-8")),
-                     json.loads(Path(args.pvpoke_out).read_text(encoding="utf-8")))
+    cases = json.loads(Path(args.cases).read_text(encoding="utf-8"))
+    if args.pvpoke_out is None and "pokemon" not in cases:
+        cmp_.error("generated cases require pvpoke_out")
+    pvpoke = (json.loads(Path(args.pvpoke_out).read_text(encoding="utf-8"))
+              if args.pvpoke_out is not None else None)
+    report = compare(cases, pvpoke)
     print(json.dumps(report, indent=2))
     return 0
 
