@@ -288,6 +288,24 @@ def eligible_species(catalog, cup: CupSpec) -> tuple[dict, dict]:
             tag_bans.update(rule["tags"])
         elif rule["op"] == "allow_species_ids":
             allow_ids = set(rule["ids"]) if allow_ids is None else allow_ids & set(rule["ids"])
+    # A misspelled type, tag, or id would otherwise ban or allow nothing and
+    # the cup would look valid. Check every rule value against the catalog.
+    from research_engine.type_chart import TYPES
+    unknown_types = sorted(type_bans - set(TYPES))
+    if unknown_types:
+        raise ValueError("ban_types names unknown types: " + ", ".join(unknown_types))
+    known_tags = {tag for pokemon in catalog.species.values() for tag in pokemon.get("tags") or ()}
+    unknown_tags = sorted(tag_bans - known_tags)
+    if unknown_tags:
+        raise ValueError("ban_tags names tags no Pokémon has: " + ", ".join(unknown_tags))
+    if allow_ids is not None:
+        listed = set()
+        for rule in cup.rules:
+            if rule["op"] == "allow_species_ids":
+                listed.update(rule["ids"])
+        unknown_ids = sorted(listed - set(catalog.species))
+        if unknown_ids:
+            raise ValueError("allow_species_ids names unknown species ids: " + ", ".join(unknown_ids))
     if not cup.allow_megas:
         tag_bans.update({"mega", "supermega"})
     if not cup.allow_shadows:

@@ -1,5 +1,4 @@
 import copy
-import json
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -7,9 +6,9 @@ import unittest
 from unittest.mock import patch
 
 from countercurrent.catalog import Catalog
-from countercurrent.experiment_cache import ExperimentCache, dependencies, digest
+from countercurrent.experiment_cache import ExperimentCache, dependencies
 from countercurrent.experiments import (
-    Build, experiment_request, parse_team, review_candidates, search_candidates, source_pool,
+    experiment_request, parse_team, review_candidates, search_candidates, source_pool,
 )
 from countercurrent.rulesets import ruleset_preflight
 

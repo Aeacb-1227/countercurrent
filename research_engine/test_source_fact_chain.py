@@ -24,7 +24,7 @@ from live_battle_data_adapter import (
 from ordinary_team_battle import MEGA_BONUS as MEMBER_BONUS, Member
 from phase_trace_parity import capture_phase
 from source_fact_chain import (
-    CPM_PATH, DEPENDENCY_CHAIN, GAMMASTER_PATH, PREDECESSOR_REVIEW_PATH,
+    CPM_PATH, DEPENDENCY_CHAIN, PREDECESSOR_REVIEW_PATH,
     REVIEW_PATH, UNVERIFIED_BOUNDARIES, dependency_files_exist,
     load_pinned_gamemaster, slot_census,
 )

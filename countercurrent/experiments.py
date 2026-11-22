@@ -274,7 +274,6 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_re
     for sid in ids:
         check_cancelled(cancelled)
         p = catalog.species[sid]
-        ncharges = len(set(p["chargedMoves"]))
         supermax_source = (
             'mega' in p.get('tags', ()) and ruleset.get('mega_forms_supported') and
             'supermega' in p.get('tags', ()) and len(p.get('extraChargedMoves', ())) == 1)
@@ -297,7 +296,6 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_re
             errors["special_state_adapter_unverified"] = total
         else:
             for fast in sorted(set(p["fastMoves"])):
-                charges = sorted(set(p["chargedMoves"]))
                 for pair in charged_slot_combinations(p):
                     check_cancelled(cancelled)
                     # None retains the historical reference Level 3 identity.

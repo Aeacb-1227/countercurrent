@@ -9,16 +9,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from itertools import product
 from math import isfinite
-from typing import Iterable, Mapping, Optional, Sequence
+from typing import Mapping, Optional, Sequence
 
 if __package__:
-    from .contextual_battle_features import OpponentScenario
+    pass
 else:
-    from contextual_battle_features import OpponentScenario
+    pass
 if __package__:
-    from .meta_response_model import MetaResponseModel, OpponentTeamScenario
+    from .meta_response_model import MetaResponseModel
 else:
-    from meta_response_model import MetaResponseModel, OpponentTeamScenario
+    from meta_response_model import MetaResponseModel
 
 
 @dataclass(frozen=True)

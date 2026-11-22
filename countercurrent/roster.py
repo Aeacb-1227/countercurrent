@@ -5,7 +5,6 @@ to filter which Pokémon deserve strategic evaluation. Unknown is not absent.
 """
 from __future__ import annotations
 from dataclasses import dataclass
-from datetime import date
 from io import StringIO
 import csv
 import json
@@ -126,7 +125,6 @@ def parse_ownership_csv(csv_text: str) -> tuple[RosterFlag, ...]:
     if reader.fieldnames is None or not {
             "canonical_species_id","ownership_state"}.issubset(reader.fieldnames):
         raise ValueError("Missing required roster flag headers")
-    flags=[]
     seen={}
     for rownum,row in enumerate(reader,2):
         species=(row.get("canonical_species_id") or "").strip()

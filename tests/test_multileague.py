@@ -1,5 +1,4 @@
 from copy import deepcopy
-from dataclasses import replace
 import json
 from pathlib import Path
 import subprocess
@@ -8,9 +7,8 @@ import tempfile
 import unittest
 
 from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
-from countercurrent.experiments import Build, experiment_request, make_side, parse_team, search_candidates, source_pool
+from countercurrent.experiments import experiment_request, make_side, parse_team, search_candidates, source_pool
 from countercurrent.experiment_cache import ExperimentCache
-from countercurrent.guided_search import sample_opponents
 from countercurrent.rulesets import ruleset_preflight
 from countercurrent.validation import evaluate_frozen
 from countercurrent.execution_sensitivity import evaluate_execution

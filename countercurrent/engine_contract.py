@@ -1,7 +1,7 @@
 """Versioned public request boundary around existing experimental engines."""
 from .experiment_cache import dependencies
 from .experiments import POLICIES, obj
-from .rulesets import ELIGIBILITY_MODES, RULESET_ID, RULESETS
+from .rulesets import ELIGIBILITY_MODES, RULESETS
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from .special_adapters import SUPPORTED_ENTRY_FORMS
 

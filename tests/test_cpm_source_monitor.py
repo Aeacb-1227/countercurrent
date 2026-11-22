@@ -1,5 +1,4 @@
 """Offline regression tests for CPM provenance monitoring, not live parity."""
-import copy
 import unittest
 
 from countercurrent.cpm_source_monitor import (

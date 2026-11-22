@@ -2,7 +2,7 @@ import io
 import json
 import unittest
 from contextlib import redirect_stdout
-from datetime import datetime, timezone, timedelta
+from datetime import datetime
 
 from countercurrent.official_formats import (
     OFFICIAL_SOURCE, SCHEDULE, format_window, main,

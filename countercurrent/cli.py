@@ -6,7 +6,7 @@ from datetime import date
 import json
 from pathlib import Path
 
-from .catalog import Catalog, best_legal_level, battle_stats, load_reference_cpm
+from .catalog import Catalog, best_legal_level, load_reference_cpm
 from .iv_analysis import iv_options
 from .observations import lead_distribution, read_jsonl
 from .owner_log_adapter import parse_owner_log, export_observations

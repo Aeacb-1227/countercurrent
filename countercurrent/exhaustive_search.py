@@ -10,7 +10,8 @@ The report says so. It is not a ladder win rate.
 
 Runs can stop and continue. Finished 1v1 scores stay in a SQLite file in the
 output directory. A changed cup or a changed moveset list will not reuse an
-old file; pick a new output directory instead.
+old file; pick a new output directory instead. Changed Game Master move or
+stat numbers also count as a changed moveset list, even when no id changes.
 """
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ import sys
 
 from .catalog import Catalog, battle_stats, load_reference_cpm
 from .cup_config import CupSpec, eligible_species, load_cup, species_name_index
+from .experiment_cache import engine_fingerprint
 from .iv_analysis import iv_options
 from .meta_opponent_log import FIELDS, parse_csv
 from .moveset_dominance import prune_movesets, static_panel_score
@@ -126,8 +128,9 @@ def _open_cache(path: Path, identity: str) -> sqlite3.Connection:
     )
     row = db.execute("SELECT v FROM meta WHERE k = 'identity'").fetchone()
     if row and row[0] != identity:
+        db.close()
         raise ValueError(
-            "This output directory was built for a different cup or moveset list. "
+            "This output directory was built for a different cup, moveset list, or Game Master. "
             "Leave it in place and choose a new --output-dir."
         )
     if row is None:
@@ -532,10 +535,22 @@ def load_observed_species(meta_dir: Path, cup: CupSpec, catalog) -> dict:
 
 
 def _identity(cup: CupSpec, loadouts) -> str:
+    """Fingerprint everything a cached duel score depends on.
+
+    Loadout ids alone are not enough: a new Game Master can change a move's
+    power or energy, or a species' base stats, without changing any id. The
+    fighters hold the exact stats, IVs, level-derived values, and move numbers
+    that the duel reads, so they are part of the fingerprint. The engine
+    fingerprint (every engine module plus the reviewed supplement) makes a
+    change to the duel code start a new cache too, the same rule the
+    experiment cache uses.
+    """
     payload = {
         "version": CACHE_VERSION,
         "cup": cup.as_public_dict(),
         "loadouts": [item.loadout_id for item in loadouts],
+        "fighters": [repr(item.fighter) for item in loadouts],
+        "engine": engine_fingerprint(),
     }
     return sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
 

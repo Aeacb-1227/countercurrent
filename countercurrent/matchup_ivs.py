@@ -14,7 +14,6 @@ from itertools import product
 from math import ceil
 
 from .catalog import BattleStats, Catalog, battle_stats, best_legal_level, load_reference_cpm
-from .iv_analysis import iv_options
 from research_engine.battle_state_core import Combatant, Move, ordinary_damage
 
 
@@ -201,7 +200,6 @@ def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=()
                              focal_shadow=focal_shadow,opponent_shadow=opponent_shadow)
 
     leaders={}
-    flags={}
     def add_leader(reason,s,details):
         old=leaders.get(reason)
         if old is None or (s.stat_product,s.defense,s.hp)>(

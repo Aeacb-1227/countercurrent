@@ -8,12 +8,11 @@ from datetime import datetime
 
 from countercurrent.catalog import Catalog, battle_stats, best_legal_level, load_reference_cpm
 from countercurrent.experiments import (
-    experiment_request, make_side, modeled_member, parse_build, parse_team,
+    experiment_request, modeled_member, parse_build, parse_team,
     search_candidates, source_pool,
 )
 from countercurrent.official_formats import format_window
 from countercurrent.rulesets import ruleset_preflight
-from research_engine.battle_state_core import SpecialMechanicRequired
 
 
 RULES = {"format_id": "Mega Halloween Cup", "ruleset_id": "mega_halloween_1500_v1"}
