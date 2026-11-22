@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from .catalog import Catalog, battle_stats, load_reference_cpm
-from .experiment_cache import ExperimentCache, dependencies, digest
+from .experiment_cache import ExperimentCache, digest
 from .experiments import (check_cancelled, experiment_request, modeled_member,
                           obj, parse_build, parse_team, text_id)
 from .team_roster_overlay import validate_roster

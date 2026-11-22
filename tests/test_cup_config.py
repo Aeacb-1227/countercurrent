@@ -58,8 +58,6 @@ class CupConfigTests(unittest.TestCase):
             "rules": [{"op": "ban_species", "names": ["Not A Real Pokemon"]}],
             "sources": [{"title": "t", "url": "https://example.invalid/t"}],
         }
-        path = Path(self.id().replace(".", "_") + ".json")
-        # Use a temp file via load_cup after writing next to the test is unnecessary.
         import tempfile
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / "bad.json"
@@ -67,6 +65,25 @@ class CupConfigTests(unittest.TestCase):
             cup = load_cup(target)
             with self.assertRaises(ValueError):
                 eligible_species(self.catalog, cup)
+
+    def test_misspelled_rule_values_fail_instead_of_banning_nothing(self):
+        base = {"cup_id": "x", "title": "X", "league": "great", "cp_cap": 1500,
+                "sources": [{"title": "t", "url": "https://example.invalid/t"}]}
+        for rule, message in (
+            ({"op": "ban_types", "types": ["fariy"]}, "unknown types: fariy"),
+            ({"op": "ban_tags", "tags": ["legendery"]}, "tags no Pokémon has: legendery"),
+            ({"op": "allow_species_ids", "ids": ["venusaur", "venusuar"]}, "unknown species ids: venusuar"),
+        ):
+            with self.subTest(rule=rule["op"]):
+                cup = load_cup_text(dict(base, rules=[rule]))
+                with self.assertRaisesRegex(ValueError, message):
+                    eligible_species(self.catalog, cup)
+        # Correct spellings still work.
+        cup = load_cup_text(dict(base, rules=[{"op": "ban_types", "types": ["fairy"]},
+                                              {"op": "ban_tags", "tags": ["legendary"]}]))
+        kept, counts = eligible_species(self.catalog, cup)
+        self.assertGreater(counts["banned_type"], 0)
+        self.assertGreater(counts["banned_tag"], 0)
 
 
 def load_cup_text(payload):

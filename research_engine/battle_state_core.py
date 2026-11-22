@@ -19,14 +19,14 @@ from typing import Any, Mapping, Optional, Sequence, Tuple
 if __package__:
     from .gamemaster_settings import BUFF_DIVISOR, MAX_BUFF_STAGES
     from .pinned_pvpoke_scalars import (
-        DAMAGE_WINDOW, DEEP_RESISTED, MEGA_BONUS, PVP_BONUS, RESISTED,
+        DAMAGE_WINDOW, DEEP_RESISTED, MEGA_BONUS, PVP_BONUS, RESISTED,  # noqa: F401 (MEGA_BONUS is re-exported)
         SHADOW_ATTACK, SHADOW_DEFENSE, STAB, SUPER_EFFECTIVE,
     )
     from .type_chart import DEEP as _DEEP, RESIST as _RESIST, SUPER as _SUPER
 else:
     from gamemaster_settings import BUFF_DIVISOR, MAX_BUFF_STAGES
     from pinned_pvpoke_scalars import (
-        DAMAGE_WINDOW, DEEP_RESISTED, MEGA_BONUS, PVP_BONUS, RESISTED,
+        DAMAGE_WINDOW, DEEP_RESISTED, MEGA_BONUS, PVP_BONUS, RESISTED,  # noqa: F401 (MEGA_BONUS is re-exported)
         SHADOW_ATTACK, SHADOW_DEFENSE, STAB, SUPER_EFFECTIVE,
     )
     from type_chart import DEEP as _DEEP, RESIST as _RESIST, SUPER as _SUPER

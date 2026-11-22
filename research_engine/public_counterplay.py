@@ -15,14 +15,14 @@ from math import ceil
 
 if __package__:
     from .battle_state_core import Combatant, Move, SpecialMechanicRequired, ordinary_damage, _effect_vectors
-    from .observable_policy import choose_charge, typed_power
+    from .observable_policy import choose_charge
     from .public_combat import PublicCombatOptions
     from .public_team_shield import assess_team_reserve_shield
     from .public_shield_threat import PublicShieldDecision
     from .public_survival import incoming_forecast
 else:
     from battle_state_core import Combatant, Move, SpecialMechanicRequired, ordinary_damage, _effect_vectors
-    from observable_policy import choose_charge, typed_power
+    from observable_policy import choose_charge
     from public_combat import PublicCombatOptions
     from public_team_shield import assess_team_reserve_shield
     from public_shield_threat import PublicShieldDecision
@@ -410,7 +410,6 @@ class PublicCounterplayContext:
             return replace(pos, active=target, switch_ready=False,
                            own_attack_stages=tuple(attack),
                            own_defense_stages=tuple(defense)), "waiting"
-        hp = list(pos.hp)
         energy = list(pos.energy)
         own = self.view.own[pos.active]
         if kind == "fast":

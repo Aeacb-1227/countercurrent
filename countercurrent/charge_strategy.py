@@ -9,9 +9,9 @@ from pathlib import Path
 from .catalog import Catalog, load_reference_cpm
 from .experiment_cache import (ExperimentCache, cached_battle_result, dependencies, digest,
                                engine_fingerprint, validate_battle_result)
-from .experiments import (POLICIES, _LOADED_ENGINE_SHA256, _bounds, battle_cell,
+from .experiments import (_LOADED_ENGINE_SHA256, _bounds, battle_cell,
                           check_cancelled, count, modeled_member, obj,
-                          parse_scenarios, parse_team, policy_names, team_json, text_id)
+                          parse_scenarios, parse_team, policy_names, team_json)
 from .rulesets import require_released, ruleset_preflight
 from .strategy_space import battle_charge_moves, charge_masks, describe_commitment
 

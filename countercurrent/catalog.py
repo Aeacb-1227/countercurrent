@@ -204,7 +204,6 @@ class Catalog:
         if source_released_only and not source_released:
             return ()
         fast = list(dict.fromkeys(p["fastMoves"]))
-        charged = list(dict.fromkeys(p["chargedMoves"]))
         elite = set(p.get("eliteMoves", ()))
         legacy = set(p.get("legacyMoves", ()))
         dynamic_extra = tuple(p.get("extraChargedMoves", ()))

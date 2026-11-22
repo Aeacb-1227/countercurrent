@@ -12,7 +12,6 @@ import argparse
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
-from typing import Any
 
 OFFICIAL_SOURCE = "https://pokemongo.com/news/go-battle-league-twilight-trails"
 REVIEWED_SOURCE_DATE = "2026-10-27"

@@ -30,7 +30,7 @@ from .engine_contract import capabilities, normalize_request
 from .experiments import obj, text_id, _LOADED_ENGINE_SHA256
 from .learning_report import behavior_report
 from .loadout_tradeoffs import compare_loadouts
-from .meta_opponent_log import MetaOpponentTeam, import_jsonl as import_meta_jsonl, project_private, read_jsonl as read_meta_jsonl, report as meta_report, unique as unique_meta
+from .meta_opponent_log import import_jsonl as import_meta_jsonl, project_private, read_jsonl as read_meta_jsonl, report as meta_report, unique as unique_meta
 from .official_formats import format_window
 from .source_audit import audit_source
 from .run_search import run_request

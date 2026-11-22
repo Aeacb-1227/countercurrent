@@ -1,9 +1,11 @@
 import json
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from countercurrent.catalog import Catalog
+from countercurrent import exhaustive_search
 from countercurrent.exhaustive_search import run_exhaustive
 
 
@@ -70,6 +72,19 @@ class ExhaustiveSearchTests(unittest.TestCase):
             # The same data still resumes without rescoring.
             again = run_exhaustive(cup_path, root / "out", workers=1, meta_dir=meta, catalog=catalog)
             self.assertEqual(again["counts"]["newly_scored"], 0)
+
+    def test_changed_duel_engine_does_not_reuse_old_duel_scores(self):
+        cup = _tiny_cup()
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            cup_path = root / "cup.json"
+            cup_path.write_text(json.dumps(cup), encoding="utf-8")
+            meta = root / "meta"
+            meta.mkdir()
+            run_exhaustive(cup_path, root / "out", workers=1, meta_dir=meta)
+            with mock.patch.object(exhaustive_search, "engine_fingerprint", return_value="edited-engine"):
+                with self.assertRaisesRegex(ValueError, "different cup, moveset list, or Game Master"):
+                    run_exhaustive(cup_path, root / "out", workers=1, meta_dir=meta)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,6 @@ The audit guards against malformed/corrupt updates; it does NOT certify the
 upstream source against Niantic's live server, released availability, or cup rules.
 """
 from __future__ import annotations
-from collections import Counter
 from math import isfinite
 from re import fullmatch
 

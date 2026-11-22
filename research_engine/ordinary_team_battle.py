@@ -64,13 +64,13 @@ else:
     from public_battle_history import PublicHistory
 if __package__:
     from .special_mechanics_state import (
-        AegislashFormStats, AegislashHandler, AegislashState,
+        AegislashFormStats, AegislashState,
         CramorantHandler, CramorantState, MimikyuHandler, MimikyuState,
         MorpekoHandler, MorpekoState, MiniorFormStats, MiniorHandler, MiniorState,
     )
 else:
     from special_mechanics_state import (
-        AegislashFormStats, AegislashHandler, AegislashState,
+        AegislashFormStats, AegislashState,
         CramorantHandler, CramorantState, MimikyuHandler, MimikyuState,
         MorpekoHandler, MorpekoState, MiniorFormStats, MiniorHandler, MiniorState,
     )

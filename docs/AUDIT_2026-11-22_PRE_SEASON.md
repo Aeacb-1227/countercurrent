@@ -126,6 +126,46 @@ updated here; the owner accepts a new pin (see PR #147 for the season data).
 - The cache connection is closed before the mismatch error is raised.
 - Added `scripts/pvpoke_parity` and a 435-case PvPoke fixture with a test
   that stops parity from getting worse (`tests/test_pvpoke_parity.py`).
+- **Stale duel cache after a duel-code change.** The same cache also ignored
+  the code that scores duels. Its identity now includes
+  `experiment_cache.engine_fingerprint()`, which other caches already use.
+  Test: `test_changed_duel_engine_does_not_reuse_old_duel_scores` (fails on
+  the old code).
+- **Misspelled cup rules banned nothing.** `cup_config.eligible_species`
+  accepted an unknown type in `ban_types`, a tag no species has in
+  `ban_tags`, or an unknown id in `allow_species_ids`, so a typo silently
+  widened the cup. It now raises. Both committed cups still load (Little
+  Ancient Ice Cup 1,397 species, open Great League 2,042). Test:
+  `tests/test_cup_config.py::test_misspelled_rule_values_fail_instead_of_banning_nothing`
+  (3 failures on the old code).
+- **Example movesets checked against the Game Master.** New
+  `tests/test_example_movesets.py` checks every species, Fast Attack and
+  Charged Attack in `examples/*.json` (1,944 members, 0 problems today).
+- Dead code removed: 38 unused imports in non-test code (`ruff` F401) and 10
+  unused local variables. `MEGA_BONUS` stays exported from
+  `research_engine/battle_state_core.py` because tests import it from there.
+- Standing data-update checklist written into `AGENTS.md` and
+  `docs/TODO_FOR_AGENTS.md`.
+
+## Whole-repository checks
+
+Coverage list for every tracked file: `docs/AUDIT_2026-11-22_COVERAGE.md`.
+
+- 468 tracked files. Every `.py` compiles, every `.json` parses, no CSV has
+  ragged rows, `node --check` passes on all JavaScript, `bash -n` passes on
+  `start-android.sh`.
+- `ruff` (F, E9, B, PLE) on all Python: 180 findings before the fixes, almost
+  all unused imports and `zip()` without `strict=`. Every B023 (loop variable
+  in a closure) was read: all are called inside the loop, so none is a bug.
+- Markdown relative links: 0 broken.
+- Tests with no assertion: 3, all "does not raise" checks.
+- Line coverage with both suites: 90% overall. Never run by any test:
+  `countercurrent/__main__.py`, `countercurrent/meta_distribution.py`,
+  `scripts/high_end_discovery_20261010.py`, `scripts/offline_smoke.py` (run
+  by hand in this audit: passes).
+- `countercurrent/meta_distribution.py` is not imported anywhere (29 lines,
+  added in `656a3a2`). Left in place: it may be meant for meta-weighted
+  scoring.
 
 ## Smaller notes
 
@@ -136,5 +176,7 @@ updated here; the owner accepts a new pin (see PR #147 for the season data).
 - Several tests open SQLite with `with sqlite3.connect(...)`, which commits
   but does not close; that is where the suite's `ResourceWarning` lines come
   from.
+- Backtick paths in docs that do not exist on `main`: `data/classification/`
+  (PR #137's branch) and `docs/FORMULAS.md` (a to-do item).
 - The full test suite needs a `python` command for one launcher test. On a
   machine with only `python3`, add a shim or that test fails.

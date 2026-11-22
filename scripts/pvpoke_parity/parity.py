@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT))
 from countercurrent.catalog import Catalog, load_reference_cpm  # noqa: E402
 from countercurrent.iv_analysis import iv_options  # noqa: E402
 from countercurrent.shield_duel import duel, make_fighter  # noqa: E402
-from research_engine.battle_state_core import Combatant, Move  # noqa: E402
+from research_engine.battle_state_core import Move  # noqa: E402
 
 GM = ROOT / "data" / "pvpoke" / "gamemaster.json"
 

@@ -9,8 +9,6 @@ import argparse
 from collections import defaultdict
 from copy import deepcopy
 from dataclasses import asdict
-from heapq import merge
-from itertools import combinations
 import json
 from math import ceil
 from pathlib import Path
@@ -245,7 +243,6 @@ class LoadoutAtlas:
         # acquisition uncertainty separately from its ordinary battle route.
         deferred = _slot_count(p) if sid == 'smeargle' and not p.get('copyAcquisition') else 0
         if not deferred:
-            charges = sorted(set(p['chargedMoves']))
             for fast in sorted(set(p['fastMoves'])):
                 move = Move.from_gm(catalog.moves[fast])
                 for pair in charged_slot_combinations(p):

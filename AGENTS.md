@@ -10,6 +10,18 @@ reconciliation and its explicit acceptance gates. Do not substitute an inventory
 count for legal coverage or start another competing roadmap. Dated audits and
 old “next task” paragraphs are historical when superseded by the current plan.
 
+## Every data update re-verifies everything that depends on it
+
+Changing the pinned Game Master, a review record, the CPM table, the reviewed
+supplement, the damage constants or type chart, or a cup file is a data
+update. Follow the full checklist in
+[docs/TODO_FOR_AGENTS.md](docs/TODO_FOR_AGENTS.md#standing-rule-every-data-update-re-verifies-what-depends-on-it)
+every time: diff first, update the promotion record, run every suite, re-run
+PvPoke parity, run the coverage ledger for every ruleset, rebuild caches in new
+locations, and regenerate or mark superseded every committed result that
+quotes game data. A data update is not done until each step passes or its
+failure is reported to the owner.
+
 ## Owner battle logs belong in Git
 
 When the owner sends a battle log, commit it under `data/battle_logs/` in the

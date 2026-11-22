@@ -27,6 +27,7 @@ import sys
 
 from .catalog import Catalog, battle_stats, load_reference_cpm
 from .cup_config import CupSpec, eligible_species, load_cup, species_name_index
+from .experiment_cache import engine_fingerprint
 from .iv_analysis import iv_options
 from .meta_opponent_log import FIELDS, parse_csv
 from .moveset_dominance import prune_movesets, static_panel_score
@@ -539,13 +540,17 @@ def _identity(cup: CupSpec, loadouts) -> str:
     Loadout ids alone are not enough: a new Game Master can change a move's
     power or energy, or a species' base stats, without changing any id. The
     fighters hold the exact stats, IVs, level-derived values, and move numbers
-    that the duel reads, so they are part of the fingerprint.
+    that the duel reads, so they are part of the fingerprint. The engine
+    fingerprint (every engine module plus the reviewed supplement) makes a
+    change to the duel code start a new cache too, the same rule the
+    experiment cache uses.
     """
     payload = {
         "version": CACHE_VERSION,
         "cup": cup.as_public_dict(),
         "loadouts": [item.loadout_id for item in loadouts],
         "fighters": [repr(item.fighter) for item in loadouts],
+        "engine": engine_fingerprint(),
     }
     return sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
 
