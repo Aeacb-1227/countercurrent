@@ -130,7 +130,7 @@ class DuelResult:
         own, other = (a, b) if player == "a" else (b, a)
         return Outcome(self.winner, player, self.reason == "faint", own, other,
                        opponent_starting_shields, self.turns,
-                       self.turns if self.reason == "faint" else None)
+                       self.turns if not other.hp else None)
 
 
 def battle_rating(hp_a: int, max_a: int, hp_b: int, max_b: int, winner: str | None) -> float:
@@ -297,6 +297,7 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
     player = 0 if plan_for == "a" else 1
     reply = 1 - player
     cache = {}
+    limits = None
     charges = [] if trace else None
 
     def actions(state):
@@ -337,7 +338,9 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
     while not _finished(position, turn_cap):
         choices = [fixed(position, side) for side in (0, 1)]
         if plan_for is not None and (ready := actions(position)):
-            limits = tuple(count + MAX_CHARGES_PER_SIDE for count in position.spent)
+            if limits is None or any(count >= limit for count, limit in zip(position.spent, limits)):
+                limits = tuple(count + MAX_CHARGES_PER_SIDE for count in position.spent)
+                cache.clear()
             choices[player] = maximize(decision(position, limits, ready), advance, cache).action
         position = _turn(fighters, position, choices, charges, cmp_tie)
     return _result(a, b, position, tuple(charges or ()))

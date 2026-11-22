@@ -29,13 +29,13 @@ else:
 
 if __package__:
     from .battle_state_core import (
-        Combatant, Move, SpecialMechanicRequired, cmp_order, effect_probability,
+        Combatant, Move, SpecialMechanicRequired, ENERGY_CAP, cmp_order, effect_probability,
         resolve_charged_move, resolve_simultaneous_fast_moves, ordinary_damage,
         MEGA_BONUS, _effect_vectors,
     )
 else:
     from battle_state_core import (
-        Combatant, Move, SpecialMechanicRequired, cmp_order, effect_probability,
+        Combatant, Move, SpecialMechanicRequired, ENERGY_CAP, cmp_order, effect_probability,
         resolve_charged_move, resolve_simultaneous_fast_moves, ordinary_damage,
         MEGA_BONUS, _effect_vectors,
     )
@@ -205,6 +205,8 @@ class SideState:
         if self.switch_remaining_ms is None:
             if elapsed_ms is not None:
                 raise ValueError("Real-time elapsed_ms requires an initialized real-time clock")
+            if not self.pending_fast and not self.switch_clock:
+                return self
             return replace(self, switch_clock=max(0, self.switch_clock - 1),
                            pending_fast=pending)
         if type(elapsed_ms) is not int or elapsed_ms < 0:
@@ -227,7 +229,7 @@ class _BattlePosition:
     after_charge: bool = False
     charges: tuple[int, int] = (0, 0)
     knockouts: tuple = ((None, None, None), (None, None, None))
-    rng_state: tuple | None = None
+    chance_index: int = 0
     execution: tuple = (None, None)
     histories: tuple = (None, None)
     seen: tuple = ((), ())
@@ -247,6 +249,30 @@ class _ChargeWindow:
     limits: tuple[int, int]
 
 
+@dataclass(slots=True)
+class _ChanceCursor:
+    """Read the engine's seeded stream with an independent branch position."""
+
+    source: Random
+    draws: list[float]
+    index: int
+
+    def random(self):
+        if self.index == len(self.draws):
+            self.draws.append(self.source.random())
+        sample = self.draws[self.index]
+        self.index += 1
+        return sample
+
+
+@dataclass(frozen=True, slots=True)
+class _FixedTail:
+    winner: str | None
+    turns_left: int
+    resources: tuple[Resources, Resources]
+    knockouts: tuple[tuple[int | None, ...], ...]
+
+
 def _matchup(a, b):
     return (a.active, b.active, a.swaps_used, b.swaps_used)
 
@@ -256,6 +282,15 @@ def _team_resources(side):
     return Resources(sum(m.hp for m in alive), sum(m.energy for m in alive), side.shields,
                      side.switch_remaining_ms if side.switch_remaining_ms is not None
                      else side.switch_clock * 500)
+
+
+def _fixed_side_key(side):
+    # The supplied teams stay fixed for this cache. Fainted slots cannot
+    # re-enter, and their spent moves, stages, and energy have no value.
+    return (tuple((m.combatant, m.special_state) if m.combatant.hp else None
+                  for m in side.members),
+            side.active, side.shields, side.pending_fast,
+            side.switch_clock, side.switch_remaining_ms)
 
 
 def _history_state(history):
@@ -362,7 +397,7 @@ def _policy_view(side: SideState, other: SideState, revealed_fast_type: str | No
         return equipped
     return PolicyView(tuple(OwnMember(m.combatant.types, m.combatant.hp,
                                      m.combatant.max_hp, m.combatant.energy,
-                                     _fast(replace(side, active=i)), charges(m, i),
+                                     _member_fast(m), charges(m, i),
                                      m.mega_move_multiplier or 1.0, m.combatant,
                                      isinstance(m.special_state, MimikyuState) and not m.special_state.busted,
                                      own_charge_multiplier,
@@ -436,7 +471,10 @@ def _charged_choice(side: SideState, policy: Policy,
 
 
 def _fast(side: SideState) -> Move:
-    member = side.current
+    return _member_fast(side.current)
+
+
+def _member_fast(member: Member) -> Move:
     if isinstance(member.special_state, AegislashState) and member.special_state.form == "blade":
         if member.blade_fast is None:
             raise SpecialMechanicRequired("Aegislash Blade fast move missing")
@@ -577,7 +615,7 @@ def _current_charge_move(side: SideState, move: Move) -> Move:
 
 
 def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Policy,
-            policy_defender: Policy, rng: Random | None, *,
+            policy_defender: Policy, rng: Random | _ChanceCursor | None, *,
             execution_defender: ExecutionInputs | None = None, turn: int = 0,
             public_stage_observer=None, defender_view: PolicyView | None = None
             ) -> tuple[SideState, SideState, str]:
@@ -727,6 +765,49 @@ def _fast_completions(a: SideState, b: SideState) -> tuple[SideState, SideState]
     return _after_hp_change(a), _after_hp_change(b)
 
 
+def _quiet_fast_span(a, b, turns_left):
+    """Compress forced fast-only turns of an ordinary, unchanged matchup.
+
+    Called after both sides have committed to a Fast Attack. An affordable
+    charge or faint at either boundary returns control to the turn solver.
+    """
+    if turns_left <= 1:
+        return None
+    sides = a, b
+    members = a.current, b.current
+    pending = tuple(side.pending_fast or m.fast.turns for side, m in zip(sides, members))
+    if any(m.special_state is not None for m in members):
+        return None
+    damage = tuple(ordinary_damage(m.combatant, target.combatant, m.fast)
+                   for m, target in zip(members, reversed(members)))
+    span = turns_left
+    for m, target, first, hit in zip(members, reversed(members), pending, damage):
+        cost = min(move.energy_cost for move in m.charged)
+        attacks = max(1, -(-(cost - m.combatant.energy) // m.fast.energy_gain))
+        knockout = -(-target.combatant.hp // hit)
+        span = min(span, first + (min(knockout, attacks) - 1) * m.fast.turns)
+    if span <= 1:
+        return None
+    hits = tuple(0 if span < first else 1 + (span - first) // m.fast.turns
+                 for m, first in zip(members, pending))
+    advanced = []
+    for i, (side, m) in enumerate(zip(sides, members)):
+        c = m.combatant
+        completed = hits[i]
+        if completed or hits[1 - i]:
+            side = side.replace_current(replace(
+                c, hp=max(0, c.hp - hits[1 - i] * damage[1 - i]),
+                energy=min(ENERGY_CAP, c.energy + completed * m.fast.energy_gain),
+            ))
+        remaining = pending[i] + completed * m.fast.turns - span
+        # Zero means the next action remains uncommitted at the boundary.
+        if completed and remaining == m.fast.turns:
+            remaining = 0
+        advanced.append(replace(side, pending_fast=remaining,
+                                switch_clock=max(0, side.switch_clock - span)))
+    return span, *advanced, hits
+
+
 def _phase_allowlists(commitment, opponent: SideState):
     state = opponent.current.special_state
     disguise = (isinstance(state, MimikyuState) and not state.busted
@@ -839,18 +920,24 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
     initial_shields = a.shields, b.shields
     initial_matchup = _matchup(a, b)
     planning_cache = ({}, {})
+    live_windows = [None, None]
     track_public = public_observer is not None or any(
         p.charge in {'catch_guard', 'public_endgame', 'survival', 'counterplay'} or
         p.shield in {'public_threat', 'team_reserve', 'counterplay'} for p in policies)
     empty_history = _history_state(PublicHistory()) if track_public else None
-    uses_chance = chance_seed is not None and any(
-        move is not None and 0 < effect_probability(move) < 1
-        for side in (a, b) for member in side.members
-        for move in (*member.charged, member.aura_wheel_dark)
-    )
+    chance_source = Random(chance_seed) if chance_seed is not None else None
+    chance_draws = []
+    # These fixed continuations depend on the state and the number of
+    # turns left. Reuse resolved tails that fit within both battle caps.
+    fixed_tails = {} if (
+        not track_public
+        and execution_a is None and execution_b is None
+        and switch_timing_model.mode == "off" and not any(_lead_charge_replay)
+        and all(p.switch == "stay" and p.replacement == "first" for p in fixed_policies)
+    ) else None
+    fast_spans_allowed = fixed_tails is not None and elapsed_clock_model is None
     start = _BattlePosition(
         a, b, elapsed_ms=0 if elapsed_clock_model is not None else None,
-        rng_state=Random(chance_seed).getstate() if uses_chance else None,
         execution=(_execution_state(ExecutionInputs(execution_a, execution_seed_a))
                    if execution_a is not None else None,
                    _execution_state(ExecutionInputs(execution_b, execution_seed_b))
@@ -871,12 +958,11 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
         bank_target = position.bank_target
         main = window is None
         events = []
+        tail_path = []
         ea = _restore_execution(execution_a, position.execution[0])
         eb = _restore_execution(execution_b, position.execution[1])
-        rng = None
-        if position.rng_state is not None:
-            rng = Random(0)
-            rng.setstate(position.rng_state)
+        rng = (_ChanceCursor(chance_source, chance_draws, position.chance_index)
+               if chance_source is not None else None)
         history_a, history_b = (_restore_history(h, fresh_battle) for h in position.histories)
         seen_by_a, seen_by_b = (dict(seen) for seen in position.seen)
         delayed_a, delayed_b = (set(delayed) for delayed in position.delayed)
@@ -886,7 +972,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             return _BattlePosition(
                 a, b, turns, elapsed_real_ms, charged_last_turn, tuple(counts),
                 tuple(tuple(row) for row in knockouts),
-                rng.getstate() if rng is not None else None,
+                rng.index if rng is not None else 0,
                 (_execution_state(ea), _execution_state(eb)),
                 (_history_state(history_a), _history_state(history_b)),
                 (tuple(sorted(seen_by_a.items())), tuple(sorted(seen_by_b.items()))),
@@ -930,20 +1016,32 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                     not _plan_lead_only or matchup == initial_matchup):
                 if not eligible:
                     return None
-                search = _ChargeWindow(player, matchup,
-                                       tuple(count + MAX_CHARGES_PER_SIDE for count in counts))
+                search = live_windows[player]
+                if (search is None or search.matchup != matchup
+                        or any(count >= limit for count, limit in zip(counts, search.limits))):
+                    search = _ChargeWindow(player, matchup,
+                                           tuple(count + MAX_CHARGES_PER_SIDE for count in counts))
+                    live_windows[player] = search
+                    planning_cache[player].clear()
                 return maximize(decision(checkpoint(), search, eligible), advance,
                                 planning_cache[player]).action
             return replay_choice(player, eligible) if replay_active(player) else fixed()
 
+        def outcome(winner, reason, end, resources):
+            target_side = 1 - window.player
+            if reason == "faint":
+                for key, entering in tail_path:
+                    offsets = tuple(tuple(t - entering if t is not None and t > entering else None
+                                          for t in team) for team in knockouts)
+                    fixed_tails[key] = _FixedTail(winner, end - entering, resources, offsets)
+            return Outcome(winner, "ab"[window.player], reason == "faint",
+                           resources[window.player], resources[target_side],
+                           initial_shields[target_side], end,
+                           knockouts[target_side][window.matchup[target_side]])
+
         def record(winner, reason):
             if not main:
-                own, opponent = (a, b) if window.player == 0 else (b, a)
-                target_side = 1 - window.player
-                return Outcome(winner, "ab"[window.player], reason == "faint",
-                               _team_resources(own), _team_resources(opponent),
-                               initial_shields[target_side], turns,
-                               knockouts[target_side][window.matchup[target_side]])
+                return outcome(winner, reason, turns, (_team_resources(a), _team_resources(b)))
             return BattleRecord(
                 winner, reason, turns, a, b, tuple(events), oracle_assumptions,
                 switch_timing_basis=("explicit_" + elapsed_clock_model.evidence_basis
@@ -1023,13 +1121,13 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 if other_delta != (0, 0):
                     defender_history.observe_stage_effect(*other_delta, turns)
 
-        def note_faints():
+        def note_faints(step=1):
             for index, side in enumerate((a, b)):
                 if knockouts[index][side.active] is None and not side.current.combatant.hp:
-                    knockouts[index][side.active] = turns + 1
+                    knockouts[index][side.active] = turns + step
 
         searching = window is not None
-        for _ in range(turns, max_events):
+        while turns < max_events:
             if not a.remaining or not b.remaining:
                 winner = "a" if a.remaining else "b" if b.remaining else None
                 return record(winner, "faint")
@@ -1050,29 +1148,48 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             phase("ready")
             if main and state_observer is not None:
                 state_observer(a, b, turns)
-            va = view_a() if policy_a.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} or policy_a.switch in {"revealed_matchup", "counterplay"} else None
-            vb = view_b() if policy_b.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} or policy_b.switch in {"revealed_matchup", "counterplay"} else None
-            key_a = (a.active, va.public_opponent.active_entry) if policy_a.charge in {'catch_guard', 'public_endgame', 'survival'} else None
-            key_b = (b.active, vb.public_opponent.active_entry) if policy_b.charge in {'catch_guard', 'public_endgame', 'survival'} else None
+            history_charges = {"catch_guard", "public_endgame", "survival"}
+            va = view_a() if policy_a.charge in history_charges or policy_a.switch in {"revealed_matchup", "counterplay"} else None
+            vb = view_b() if policy_b.charge in history_charges or policy_b.switch in {"revealed_matchup", "counterplay"} else None
+            key_a = (a.active, va.public_opponent.active_entry) if policy_a.charge in history_charges else None
+            key_b = (b.active, vb.public_opponent.active_entry) if policy_b.charge in history_charges else None
             decisions_a, decisions_b = [], []
             allowed_a, allowed_b = lists_a(), lists_b()
             if searching and (_matchup(a, b) != window.matchup or
                               any(count >= limit for count, limit in zip(counts, window.limits))):
                 searching = False
+            if not main and not searching and fixed_tails is not None:
+                key = (_fixed_side_key(a), _fixed_side_key(b), charged_last_turn,
+                       rng.index if rng is not None else 0)
+                tail = fixed_tails.get(key)
+                if tail is not None and turns + tail.turns_left <= max_turns and turns + tail.turns_left < max_events:
+                    for existing, offsets in zip(knockouts, tail.knockouts):
+                        for slot, offset in enumerate(offsets):
+                            if offset is not None:
+                                existing[slot] = turns + offset
+                    return outcome(tail.winner, "faint", turns + tail.turns_left, tail.resources)
+                tail_path.append((key, turns))
             if searching and turns != position.turns:
                 side, allow = (a, allowed_a) if window.player == 0 else (b, allowed_b)
                 if (ready := ready_moves(side, allow)):
                     return decision(checkpoint(), window, ready)
 
-            def fixed(side, policy, view, allowed, key, delayed, decisions):
+            def fixed(side, policy, view, view_factory, allowed, key, delayed, decisions):
                 if charged_last_turn or side.pending_fast:
                     return None
+                if view is None:
+                    if policy.charge == "counterplay":
+                        view = view_factory()
+                    elif policy.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure"}:
+                        if not ready_moves(side, allowed):
+                            return None
+                        view = view_factory()
                 return _charged_choice(side, policy, view,
                                        allowed[side.active] if allowed is not None else None,
                                        catch_delayed=key in delayed, decision_observer=decisions.append)
 
-            ca = choose(a, allowed_a, 0, lambda: fixed(a, policy_a, va, allowed_a, key_a, delayed_a, decisions_a))
-            cb = choose(b, allowed_b, 1, lambda: fixed(b, policy_b, vb, allowed_b, key_b, delayed_b, decisions_b))
+            ca = choose(a, allowed_a, 0, lambda: fixed(a, policy_a, va, view_a, allowed_a, key_a, delayed_a, decisions_a))
+            cb = choose(b, allowed_b, 1, lambda: fixed(b, policy_b, vb, view_b, allowed_b, key_b, delayed_b, decisions_b))
             if isinstance(ca, _BankFor):
                 bank_target = (a.active, ca.move)
                 ca = None
@@ -1279,6 +1396,17 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 continue
             if ta is None and tb is None:
                 phase("after_voluntary_swaps")
+            if not main and fast_spans_allowed and not charged_last_turn:
+                span = _quiet_fast_span(a, b, min(max_turns, max_events) - turns)
+                if span is not None:
+                    steps, a, b, hits = span
+                    if hits[0]:
+                        seen_by_b[a.current.combatant.species_id] = a.current.fast.move_type
+                    if hits[1]:
+                        seen_by_a[b.current.combatant.species_id] = b.current.fast.move_type
+                    note_faints(steps)
+                    turns += steps
+                    continue
             if charged_last_turn:
                 # PvPoke a8c8179 Battle.js:341,409,548. Both cooldowns reset,
                 # and queued Fast Attacks resolve even if more turns remained.

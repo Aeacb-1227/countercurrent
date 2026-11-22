@@ -56,8 +56,8 @@ def pack(seed, cases_path, pvpoke_path, out):
                     index[side["species_id"]] = len(pokemon)
                     pokemon.append(side)
             indexed.append([index[a["species_id"]], index[b["species_id"]], shields, hp])
-        result.update(seed=seed, charged_per_side=2, cp_cap=1500, pokemon=pokemon,
-                      gamemaster_sha256=cases["gamemaster_sha256"], cases=indexed)
+        result.update(seed=seed, charged_per_side=2, cp_cap=1500,
+                      gamemaster_sha256=cases["gamemaster_sha256"], pokemon=pokemon, cases=indexed)
     result["lines"] = packed_lines(raw)
     out.write_text(json.dumps(result, separators=(",", ":")) + "\n", encoding="utf-8")
 

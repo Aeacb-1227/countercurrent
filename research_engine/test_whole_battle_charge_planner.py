@@ -154,6 +154,12 @@ class WholeBattleChargePlannerTests(unittest.TestCase):
         a, b = self.timing_teams()
         self.assertEqual(run_battle(a, b), run_battle(a, b, switch_timing_model=self.timing_model("off")))
 
+    def test_compressed_fast_turns_preserve_the_selected_trajectory(self):
+        a, b = self.timing_teams()
+        expected = run_battle(a, b)
+        with patch(run_battle.__module__ + "._quiet_fast_span", return_value=None):
+            self.assertEqual(run_battle(a, b), expected)
+
     def assert_early_throw(self, model):
         a, b = self.timing_teams()
         pending = {}

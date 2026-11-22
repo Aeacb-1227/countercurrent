@@ -39,9 +39,11 @@ therefore change subsequent actions and the eventual winner.
 
 ## Search boundary
 
-Each decision starts a fresh window. Search branches until either side has
-resolved three Charged Attacks since the start of that window, or the active
-pair changes, whichever comes first. The engine advances forced turns between
+Search branches until either side has resolved three Charged Attacks since
+the start of the window, or the active pair changes, whichever comes first.
+Reusing the selected suffix preserves the same horizon for decisions within
+a window. A later decision can start a new window after either boundary.
+The engine advances forced turns between
 legal decisions. Conditional opponent replies use the chosen existing charge,
 shield, replacement and switch policies. In the team continuation, a planner
 slot uses fixed visible-type pressure for later charge choices. In the duel
@@ -49,8 +51,14 @@ continuation, the existing fixed charge chooser plays the remaining turns.
 Continuation calls use the same mechanics, team state and policy memory
 without nested planning. The planner memoizes identical decision states and
 remaining horizons for the battle, including elapsed time, move queues, shield
-counts and any relevant policy or RNG state. Exact objective ties use stable
-candidate order.
+counts and any relevant policy or RNG state. Time-independent resolved fixed
+continuations can be reused when they fit within the remaining caps. Exact
+objective ties use stable candidate order.
+
+When a fixed scenario can advance through consecutive forced Fast Attacks,
+the simulator stops that span at the next affordable charge, faint, or turn
+cap. Seeded stochastic branches read the same draw sequence at independent
+positions. Neither shortcut changes the declared action or chance policy.
 
 ## Switch timing and CMP
 

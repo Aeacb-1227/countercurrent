@@ -10,6 +10,7 @@ import argparse
 from collections import Counter, defaultdict
 from copy import deepcopy
 from dataclasses import asdict, dataclass
+from functools import lru_cache
 from itertools import combinations, permutations, product
 import json
 from math import factorial, isfinite
@@ -31,7 +32,7 @@ from .strategy_space import (battle_charge_moves, charge_masks, describe_commitm
 from .special_adapters import SUPPORTED_ENTRY_FORMS, form_configuration, special_state
 from .team_characteristics import describe_team
 from .public_knowledge import public_move_options, public_combat_options
-from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
+from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired, effect_probability
 from research_engine.elapsed_clock import ElapsedClockModel
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from research_engine.ordinary_team_battle import DEFAULT_PLAYER, Member, SideState, run_battle
@@ -68,6 +69,7 @@ POLICIES = {
 }
 DEFAULT_OWN_POLICIES = ("whole_battle",)
 _LOADED_ENGINE_SHA256 = engine_fingerprint()
+_cached_planned_battle = lru_cache(maxsize=128)(run_battle)
 
 
 def obj(value, allowed, required=()):
@@ -749,7 +751,21 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 options = public_combat_options(catalog, species_id, cpms, effective_rules)
                 if options is not None:
                     combat_knowledge[species_id] = options
-        trace = run_battle(a, b, replace(POLICIES[pa], cmp_tie=tie), POLICIES[pb],
+        own_policy, opponent_policy = POLICIES[pa], POLICIES[pb]
+        evaluate = run_battle
+        if "whole_battle" in (own_policy.charge, opponent_policy.charge) and knowledge is None and combat_knowledge is None:
+            # The battery still reports every declared cell. Reuse a trajectory
+            # when its RNG or CMP branch cannot change any legal resolution.
+            evaluate = _cached_planned_battle
+            members = a.members + b.members
+            if not any(move is not None and 0 < effect_probability(move) < 1
+                       for member in members for move in (*member.charged, member.aura_wheel_dark)):
+                seed = None
+            if (all(m.special_state is None for m in members)
+                    and {m.combatant.attack for m in a.members}.isdisjoint(
+                        m.combatant.attack for m in b.members)):
+                tie = "simultaneous"
+        trace = evaluate(a, b, replace(own_policy, cmp_tie=tie), opponent_policy,
                            chance_seed=seed, max_turns=cap, execution_a=execution_profile,
                            execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
                            charge_phases_a=charge_phases, public_moves=knowledge,
