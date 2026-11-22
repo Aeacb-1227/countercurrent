@@ -4,24 +4,16 @@ name: Battle form coverage
 on:
   push:
     branches: [main]
-    paths:
-      - 'countercurrent/**/*.py'
-      - 'research_engine/**/*.py'
-      - 'data/pvpoke/**'
-      - 'data/reference/**'
-      - 'data/cups/**'
-      - '.github/workflows/battle-coverage.yml'
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
   pull_request:
-    paths:
-      - 'countercurrent/**/*.py'
-      - 'research_engine/**/*.py'
-      - 'data/pvpoke/**'
-      - 'data/reference/**'
-      - 'data/cups/**'
-      - '.github/workflows/battle-coverage.yml'
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
   workflow_dispatch:
 concurrency:
-  group: coverage-${{ github.event.pull_request.number || github.ref }}
+  group: coverage-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 permissions:
   contents: read

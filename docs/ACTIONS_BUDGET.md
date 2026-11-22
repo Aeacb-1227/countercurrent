@@ -39,9 +39,9 @@ matrix); atlas 143 runs (2 jobs); the monitor 8 times a day.
 
 | Workflow | Before | After |
 | --- | --- | --- |
-| Tests (`ci.yml`) | every push to every branch, plus pull requests (a PR push ran it twice); `ubuntu-latest`; about 5.5 billed min → 5.5 std-min | main pushes and pull requests, skipped for docs/log-only changes; stale runs cancelled; `ubuntu-slim`, 14-minute timeout; 5–10 min → **1.7–3.3 std-min** |
-| Battle form coverage | 8-job matrix on main and every PR push; each job under 30 s but billed 1 min → 8 std-min | one job runs all 8 rulesets in sequence and still reports each failure; code/data paths only; `ubuntu-slim`; 2–3 min → **0.7–1 std-min** |
-| Exact moveset atlas | main and every PR push touching code; 2 × 2.3 min on `ubuntu-latest` → 4.7 std-min | main pushes and manual runs only; `ubuntu-slim`, 12-minute timeout; 2 × 3–5 min → **2–3.3 std-min** |
+| Tests (`ci.yml`) | every push to every branch, plus pull requests (a PR push ran it twice); `ubuntu-latest`; about 5.5 billed min → 5.5 std-min | main pushes and pull requests, skipped when only `docs/` or top-level Markdown changes; superseded PR runs cancelled (main runs never are); `ubuntu-slim`, 14-minute timeout; 5–10 min → **1.7–3.3 std-min** |
+| Battle form coverage | 8-job matrix on main and every PR push; each job under 30 s but billed 1 min → 8 std-min | one job runs all 8 rulesets in sequence and still reports each failure; same docs-only skip; `ubuntu-slim`; 2–3 min → **0.7–1 std-min** |
+| Exact moveset atlas | main and every PR push touching code; 2 × 2.3 min on `ubuntu-latest` → 4.7 std-min | every main push (except docs-only) and manual runs; `ubuntu-slim`, 12-minute timeout; 2 × 3–5 min → **2–3.3 std-min** |
 | Upstream data check (`monitor.yml`) | every 3 hours, 248 runs/month × 1.05 → **260 std-min/month** | 11:17 and 23:17 UTC daily, plus every 3 hours on December 1–3; `ubuntu-slim`; at most 80 runs × 1 min → **≤27 std-min/month** |
 | Branch-specific regression workflows | pushes to named old branches only | unchanged; those branches are inactive |
 
@@ -74,9 +74,11 @@ run the suites on the box.
 - Use `ubuntu-slim` for jobs under 15 minutes, and `ubuntu-latest` only when
   a job needs more than 1 vCPU or 5 GB RAM, or more than 14 minutes.
 - Never macOS or Windows.
-- Always set `timeout-minutes` and `concurrency` with `cancel-in-progress` for
-  push/PR workflows.
+- Always set `timeout-minutes` and `concurrency`.
 - Prefer one job with a loop over a matrix of sub-minute jobs.
-- Add path filters. Docs and battle logs must not trigger engine suites.
+- Skip only `docs/**` and top-level `*.md`. Tests read `data/battle_logs`,
+  `data/meta` and `research_engine/README.md`, so those must still trigger them.
+- Group concurrency by PR number for pull requests and by commit SHA otherwise,
+  so a newer main push never cancels an older main run.
 - Schedules only run from `main`. Recompute the monitor line above before
   changing its cron.

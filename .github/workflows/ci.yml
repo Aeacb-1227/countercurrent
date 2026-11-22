@@ -1,22 +1,21 @@
 name: Tests
 # Free-tier budget: see docs/ACTIONS_BUDGET.md before adding triggers or jobs.
+# Only docs/ and top-level Markdown are skipped; tests read data/battle_logs,
+# data/meta and research_engine/README.md. Superseded pull-request runs are
+# cancelled; every main commit gets its own group, so main runs are never cancelled.
 on:
   push:
     branches: [main]
     paths-ignore:
       - 'docs/**'
-      - '**/*.md'
-      - 'data/battle_logs/**'
-      - 'data/meta/**'
+      - '*.md'
   pull_request:
     paths-ignore:
       - 'docs/**'
-      - '**/*.md'
-      - 'data/battle_logs/**'
-      - 'data/meta/**'
+      - '*.md'
   workflow_dispatch:
 concurrency:
-  group: tests-${{ github.event.pull_request.number || github.ref }}
+  group: tests-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 permissions:
   contents: read
