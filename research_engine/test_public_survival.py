@@ -177,22 +177,26 @@ class SurvivalForecastTests(unittest.TestCase):
         self.assertGreater(disguised.hp_loss_upper, ordinary.hp_loss_upper)
 
 
-def team(prefix, *, own, hp, energy):
+def team(prefix, *, own, hp, energy, cheap_power=60):
     fast = replace(FAST, power=5) if own else replace(ENEMY_FAST, power=15, turns=3)
-    charged = (replace(CHEAP, power=60), NUKE) if own else (ENEMY_CHARGE,)
+    charged = (replace(CHEAP, power=cheap_power), NUKE) if own else (ENEMY_CHARGE,)
     return SideState(tuple(Member(Combatant(prefix + str(i), ('normal',), 100, 100,
         hp, hp, energy=energy), fast, charged) for i in range(3)), shields=0)
 
 
 class SurvivalBattleTests(unittest.TestCase):
     def test_throwing_before_a_lethal_bank_changes_a_complete_team_result(self):
-        a, b = team('a', own=True, hp=10, energy=30), team('b', own=False, hp=50, energy=0)
+        # PvPoke a8c8179 Battle.js:405–410 lands the queued lethal fast in
+        # the post-charge turn. Use a synthetic CHEAP that deals 50 damage
+        # (64 power) so the early throw KOs before the fast can land.
+        a, b = team('a', own=True, hp=10, energy=30, cheap_power=64), team('b', own=False, hp=50, energy=0)
         options = {m.combatant.species_id: PublicCombatOptions(m.combatant.species_id,
             (100., 100.), (100., 100.), (50, 100), (m.fast,), m.charged) for m in b.members}
         bank = run_battle(a, b, BANK, BASE, chance_seed=0)
         result = run_battle(a, b, SURVIVAL, BASE, chance_seed=0, public_combat=options)
         self.assertEqual((bank.winner, result.winner), ('b', 'a'))
         self.assertTrue(any(':survival:' in event for event in result.events))
+        self.assertTrue(any('throw_before_unsafe_or_unknown_bank' in event for event in result.events))
         self.assertFalse(result.eligible_for_strategic_ranking)
         self.assertEqual(result.oracle_assumptions, ())
 

@@ -1,12 +1,16 @@
 # PvPoke parity check
 
-Runs the same 1v1 cases through Countercurrent's shield duel and through
-PvPoke's own battle code (`Battle.simulate()` loaded in Node), then counts how
-often the final HP and the winner agree. PvPoke is a simulator, not the live
-game, so agreement is a cross-check, not proof.
+Counts final HP and winner matches for the shield duel and ordinary research
+battle against PvPoke's `Battle.simulate()`. The research battle uses the stay
+policy with one living member per side. Compare against the committed seed-7,
+one-Charged-Attack, 0-shield fixture with Python alone.
 
-Needs Node and a PvPoke checkout. Only `src/js` is read; the Game Master comes
-from this repo, so both sides use the same data.
+```
+python3 scripts/pvpoke_parity/parity.py compare data/reference/pvpoke_parity_2026-11-22.json
+```
+
+Generating fresh reference results needs Node and a PvPoke checkout. The Node
+harness reads PvPoke's `src/js` and this repo's pinned Game Master.
 
 ```
 git clone --depth 1 --filter=blob:none --sparse https://github.com/pvpoke/pvpoke.git /tmp/pvpoke
@@ -23,5 +27,6 @@ Attack, so differences come from timing, damage and energy, not from which
 attack the AI picks. With `--charged 2` and with shields, PvPoke's AI choices
 also differ from the shield duel's simple rules.
 
-`data/reference/pvpoke_parity_2026-11-22.json` is the seed-7, one-Charged-
-Attack, 0-shield run. `tests/test_pvpoke_parity.py` replays it without Node.
+`tests/test_pvpoke_parity.py` enforces the measured agreement on the committed
+fixture. See [turn mechanics parity](../../docs/2026_TURN_MECHANICS_PARITY.md)
+for the owner decision and the scope of this simulator comparison.

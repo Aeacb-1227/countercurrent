@@ -1,6 +1,6 @@
 """One-vs-one shield duel used by the exhaustive search.
 
-Damage, energy, typing, stat stages, and Charged Attack duration come from the
+Damage, energy, typing, and stat stages come from the
 same functions as the ordinary battle engine, which read the pinned Game
 Master. The choices below are a model, not a recording of human play:
 
@@ -191,12 +191,12 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
     en_a = en_b = 0
     st_a = st_b = (0, 0)  # attack stage, defense stage
     pending_a = pending_b = 0
-    busy_a = busy_b = 0
+    charged_last_turn = False
     shields = [shields_a, shields_b]
     ignored = False
     turns = 0
 
-    def fast_damage(attacker, defender, def_stage_index):
+    def fast_damage(attacker, defender):
         return hit_damage(
             attacker.fast_power, attacker.fast_stab, attacker.attack, defender.defense,
             effectiveness(attacker.fast_type, defender.types),
@@ -211,7 +211,7 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
             attacker, energy, stages[0], defender, hp_defender, opp_stages[1], shields[shield_index],
         )
         if move is None:
-            return energy, stages, opp_stages, hp_defender, 0
+            return energy, stages, opp_stages, hp_defender
         energy = max(0, energy - move.energy)
         if shields[shield_index] > 0:
             damage = 1
@@ -226,58 +226,38 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         stages = (stages[0], stages[1])
         new_atk, new_def, new_opp_atk, new_opp_def, ignored = _apply_stages(
             move, stages[0], stages[1], opp_stages[0], opp_stages[1], ignored)
-        return energy, (new_atk, new_def), (new_opp_atk, new_opp_def), hp_defender, move.turns
+        return energy, (new_atk, new_def), (new_opp_atk, new_opp_def), hp_defender
 
     while turns < turn_cap and hp_a > 0 and hp_b > 0:
-        throw_a = busy_a == 0 and pending_a == 0 and _choose(
-            a, en_a, st_a[0], b, hp_b, st_b[1], shields[1]) is not None
-        throw_b = busy_b == 0 and pending_b == 0 and _choose(
-            b, en_b, st_b[0], a, hp_a, st_a[1], shields[0]) is not None
-        if throw_a or throw_b:
-            if throw_a and not throw_b and pending_b == 0 and busy_b == 0:
+        if charged_last_turn:
+            # PvPoke a8c8179 Battle.js:341,409,548. Both cooldowns reset;
+            # this turn admits only Fast Attacks that are already queued.
+            pending_a = min(pending_a, 1)
+            pending_b = min(pending_b, 1)
+            charged_last_turn = False
+        else:
+            throw_a = pending_a == 0 and _choose(
+                a, en_a, st_a[0], b, hp_b, st_b[1], shields[1]) is not None
+            throw_b = pending_b == 0 and _choose(
+                b, en_b, st_b[0], a, hp_a, st_a[1], shields[0]) is not None
+            if not throw_b and pending_b == 0:
                 pending_b = b.fast_turns
-            if throw_b and not throw_a and pending_a == 0 and busy_a == 0:
+            if not throw_a and pending_a == 0:
                 pending_a = a.fast_turns
-            a_first = a.attack > b.attack or (a.attack == b.attack and a.species_id > b.species_id)
-            order = ("a", "b") if a_first else ("b", "a")
-            spent_a = spent_b = 0
-            for who in order:
-                if hp_a <= 0 or hp_b <= 0:
-                    break
-                if who == "a" and throw_a:
-                    en_a, st_a, st_b, hp_b, spent_a = throw(a, b, en_a, st_a, st_b, 1, hp_b)
-                elif who == "b" and throw_b:
-                    en_b, st_b, st_a, hp_a, spent_b = throw(b, a, en_b, st_b, st_a, 0, hp_a)
-            if hp_a > 0 and hp_b > 0 and (pending_a == 1 or pending_b == 1):
-                dmg_b = fast_damage(a, b, 1) if pending_a == 1 else 0
-                dmg_a = fast_damage(b, a, 0) if pending_b == 1 else 0
-                if pending_a == 1:
-                    en_a = min(ENERGY_CAP, en_a + a.fast_gain)
-                    hp_b = max(0, hp_b - dmg_b)
-                if pending_b == 1:
-                    en_b = min(ENERGY_CAP, en_b + b.fast_gain)
-                    hp_a = max(0, hp_a - dmg_a)
-            if pending_a:
-                pending_a -= 1
-            if pending_b:
-                pending_b -= 1
-            if spent_a > 1:
-                busy_a = spent_a - 1
-            elif busy_a:
-                busy_a -= 1
-            if spent_b > 1:
-                busy_b = spent_b - 1
-            elif busy_b:
-                busy_b -= 1
-            turns += 1
-            continue
-        if pending_a == 0 and busy_a == 0:
-            pending_a = a.fast_turns
-        if pending_b == 0 and busy_b == 0:
-            pending_b = b.fast_turns
+            if throw_a or throw_b:
+                a_first = a.attack > b.attack or (a.attack == b.attack and a.species_id > b.species_id)
+                order = ("a", "b") if a_first else ("b", "a")
+                for who in order:
+                    if hp_a <= 0 or hp_b <= 0:
+                        break
+                    if who == "a" and throw_a:
+                        en_a, st_a, st_b, hp_b = throw(a, b, en_a, st_a, st_b, 1, hp_b)
+                    elif who == "b" and throw_b:
+                        en_b, st_b, st_a, hp_a = throw(b, a, en_b, st_b, st_a, 0, hp_a)
+                charged_last_turn = True
         if hp_a > 0 and hp_b > 0 and (pending_a == 1 or pending_b == 1):
-            dmg_b = fast_damage(a, b, 1) if pending_a == 1 else 0
-            dmg_a = fast_damage(b, a, 0) if pending_b == 1 else 0
+            dmg_b = fast_damage(a, b) if pending_a == 1 else 0
+            dmg_a = fast_damage(b, a) if pending_b == 1 else 0
             if pending_a == 1:
                 en_a = min(ENERGY_CAP, en_a + a.fast_gain)
                 hp_b = max(0, hp_b - dmg_b)
@@ -288,10 +268,6 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
             pending_a -= 1
         if pending_b:
             pending_b -= 1
-        if busy_a:
-            busy_a -= 1
-        if busy_b:
-            busy_b -= 1
         turns += 1
 
     if hp_a > 0 and hp_b <= 0:
