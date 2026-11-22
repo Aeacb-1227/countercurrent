@@ -41,6 +41,11 @@ The research run used the stay policy with one living member per side.
 Shadow Ninetales with Ember and Solar Beam ends on 63 HP against Whimsicott
 with Razor Leaf and Hurricane. The sole HP difference is Aron versus
 Flamigo, with Aron on 64 HP in Countercurrent and 62 HP in PvPoke.
+That gap is PvPoke's move choice, not turn timing. Flamigo reaches 56
+energy (Brave Bird costs 55) on turn 14, the turn after Aron's Body Slam.
+On turn 15 PvPoke's `ActionLogic.decideAction` picks one more Wing Attack
+(2 damage) and throws Brave Bird on turn 17. The research engine throws it on
+turn 15 (event log); the shield duel ends on the same 64 HP. Measured with PvPoke `a8c8179` in debug mode on 22 November 2026.
 
 ## November 6 opt-in elapsed-clock increment
 
