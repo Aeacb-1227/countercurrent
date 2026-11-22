@@ -8,7 +8,7 @@ import unittest
 
 from countercurrent.catalog import Catalog, load_reference_cpm, representative_stats
 from countercurrent.experiments import (experiment_request, modeled_member, parse_team,
-                                        search_candidates, source_pool)
+                                        search_candidates)
 from countercurrent.rulesets import is_mega_form, ruleset_preflight
 from test_experiments import request
 

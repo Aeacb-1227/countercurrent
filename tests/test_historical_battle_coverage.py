@@ -1,7 +1,6 @@
 """Retained legal equipment must survive the full-team simulation boundary."""
 from copy import deepcopy
 from dataclasses import replace
-import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -9,7 +8,7 @@ import unittest
 from countercurrent.battle_catalog import expand_battle_catalog
 from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
 from countercurrent.candidate_universe import source_candidate_census
-from countercurrent.experiments import (Build, POLICIES, experiment_request, make_side,
+from countercurrent.experiments import (Build, POLICIES, make_side,
                                         modeled_member, parse_build, source_pool)
 from countercurrent.legality import move_access
 from countercurrent.loadout_atlas import LoadoutAtlas

@@ -1,5 +1,5 @@
 import unittest
-from datetime import date, timedelta
+from datetime import date
 
 from countercurrent.backline_evidence import backline_evidence
 from countercurrent.observations import Observation

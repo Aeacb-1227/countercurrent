@@ -8,14 +8,13 @@ bait counts, catches, farms, endgames, or optimal human play.
 from copy import deepcopy
 import json
 from pathlib import Path
-import tempfile
 import unittest
 from unittest.mock import patch
 
 from countercurrent.catalog import Catalog
 from countercurrent.charge_strategy import compare_charge_strategies
 from countercurrent.execution_sensitivity import evaluate_execution
-from countercurrent.experiment_cache import ExperimentCache, digest
+from countercurrent.experiment_cache import digest
 from countercurrent.experiments import experiment_request, parse_team, team_json
 from countercurrent.rulesets import ruleset_preflight
 from countercurrent.strategy_space import battle_charge_moves, charge_masks, mask_count_bound

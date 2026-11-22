@@ -2,8 +2,7 @@ import math
 import unittest
 
 from battle_state_core import (
-    CmpTieRequired, Combatant, DEEP_RESISTED, Move, PVP_BONUS, RESISTED, SHADOW_ATTACK,
-    STAB, SUPER_EFFECTIVE, SWITCH_CLOCK_TURNS, apply_move_effect, cmp_order, ordinary_damage,
+    CmpTieRequired, Combatant, DEEP_RESISTED, Move, PVP_BONUS, RESISTED, STAB, SUPER_EFFECTIVE, SWITCH_CLOCK_TURNS, cmp_order, ordinary_damage,
     resolve_charged_exchange, resolve_charged_move, resolve_simultaneous_fast_moves,
     stage_multiplier, type_effectiveness, voluntary_swap,
 )

@@ -1,7 +1,7 @@
 import json
 import unittest
 from datetime import date
-from countercurrent.observations import Observation, read_jsonl, lead_distribution
+from countercurrent.observations import read_jsonl, lead_distribution
 
 def row(battle, lead, *, source="personal-video", when="2026-10-08", kind="firsthand",
         fmt="great-league-mega", rating=2050, backline=("quagsire","altaria")):

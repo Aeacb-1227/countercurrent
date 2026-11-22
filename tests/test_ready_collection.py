@@ -10,7 +10,6 @@ from unittest.mock import patch
 
 from countercurrent.app import Application
 from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
-from countercurrent.experiments import experiment_request
 from countercurrent.ready_collection import ready_specimen_pool, search_ready_collection, main
 from countercurrent.run_search import run_request
 from countercurrent.validation import freeze_discovery

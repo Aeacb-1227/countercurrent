@@ -1,6 +1,6 @@
 # Audit coverage list, 22 November 2026
 
-Every file tracked on branch `audit/pre-season-2026-12` (469 files,
+Every file tracked on branch `audit/pre-season-2026-12` (470 files,
 including the new test). Generated from `git ls-files`, the combined coverage
 data of both test suites, and the audit notes in
 `docs/AUDIT_2026-11-22_PRE_SEASON.md`.
@@ -9,7 +9,7 @@ How to read the "Review" column, honestly:
 
 - **read in full** (12 files): every line read by hand.
 - **targeted read** (17 files): the named part read by hand.
-- **automated checks only** (440 files): not read line by line. Covered by
+- **automated checks only** (441 files): not read line by line. Covered by
   the checks in the "Checks" column and by running both test suites
   (830 + 345 tests, all passing) and `scripts/offline_smoke.py`.
 
@@ -74,7 +74,7 @@ Line coverage across both suites: 90% overall.
 | `countercurrent/loadout_atlas.py` | module | compiles; ruff F/E9/B/PLE; line coverage 82% | targeted read: version and partition ids | changed in PR #149 |
 | `countercurrent/loadout_tradeoffs.py` | module | compiles; ruff F/E9/B/PLE; line coverage 80% | targeted read: CLI for checklist | no issue found |
 | `countercurrent/matchup_ivs.py` | module | compiles; ruff F/E9/B/PLE; line coverage 91% | automated checks only | changed in PR #149 |
-| `countercurrent/meta_distribution.py` | module | compiles; ruff F/E9/B/PLE; line coverage 0% | automated checks only | finding: unused module (left in place) |
+| `countercurrent/meta_distribution.py` | module | compiles; ruff F/E9/B/PLE; line coverage 0% | automated checks only | not imported yet; owner: keep and use for usage weighting |
 | `countercurrent/meta_opponent_log.py` | module | compiles; ruff F/E9/B/PLE; line coverage 92% | automated checks only | no issue found |
 | `countercurrent/move_cast_evidence.py` | module | compiles; ruff F/E9/B/PLE; line coverage 90% | automated checks only | no issue found |
 | `countercurrent/move_cast_model.py` | module | compiles; ruff F/E9/B/PLE; line coverage 93% | automated checks only | no issue found |
@@ -187,6 +187,7 @@ Line coverage across both suites: 90% overall.
 | `docs/AUDIT_2026-10-09.md` | doc | relative links resolve; backtick paths checked | automated checks only | no issue found |
 | `docs/AUDIT_2026-10-10.md` | doc | relative links resolve; backtick paths checked | automated checks only | no issue found |
 | `docs/AUDIT_2026-10-11.md` | doc | relative links resolve; backtick paths checked | automated checks only | no issue found |
+| `docs/AUDIT_2026-11-22_COVERAGE.md` | doc | relative links resolve; backtick paths checked | automated checks only | changed in PR #149 |
 | `docs/AUDIT_2026-11-22_PRE_SEASON.md` | doc | relative links resolve; backtick paths checked | automated checks only | changed in PR #149 |
 | `docs/AUDIT_OBJECTIVE_CHAIN_DISCRETE_STATE_2026-10-10.md` | doc | relative links resolve; backtick paths checked | automated checks only | no issue found |
 | `docs/AUDIT_OBJECTIVE_CHAIN_FOLLOWUP_2026-10-10.md` | doc | relative links resolve; backtick paths checked | automated checks only | no issue found |
@@ -338,16 +339,16 @@ Line coverage across both suites: 90% overall.
 | `research_engine/test_2026_source_turn_boundaries.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | no issue found |
 | `research_engine/test_2026_turn_order_evidence.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | no issue found |
 | `research_engine/test_banked_coverage_policy.py` | module | compiles; ruff F/E9/B/PLE; line coverage 100% | automated checks only | no issue found |
-| `research_engine/test_battle_state_core.py` | module | compiles; ruff F/E9/B/PLE; line coverage 100% | automated checks only | no issue found |
+| `research_engine/test_battle_state_core.py` | module | compiles; ruff F/E9/B/PLE; line coverage 100% | automated checks only | changed in PR #149 |
 | `research_engine/test_charge_allowlists.py` | module | compiles; ruff F/E9/B/PLE; line coverage 98% | automated checks only | no issue found |
 | `research_engine/test_charge_phases.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | no issue found |
 | `research_engine/test_elapsed_clock.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | no issue found |
 | `research_engine/test_evidence_governance.py` | module | compiles; ruff F/E9/B/PLE; line coverage 100% | automated checks only | no issue found |
 | `research_engine/test_execution_inputs.py` | module | compiles; ruff F/E9/B/PLE; line coverage 94% | automated checks only | no issue found |
-| `research_engine/test_live_battle_data_adapter.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | no issue found |
+| `research_engine/test_live_battle_data_adapter.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | changed in PR #149 |
 | `research_engine/test_objective_chain_state_integrity.py` | module | compiles; ruff F/E9/B/PLE; line coverage 97% | automated checks only | no issue found |
 | `research_engine/test_observable_policy.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | no issue found |
-| `research_engine/test_observational_parity.py` | module | compiles; ruff F/E9/B/PLE; line coverage 100% | automated checks only | no issue found |
+| `research_engine/test_observational_parity.py` | module | compiles; ruff F/E9/B/PLE; line coverage 100% | automated checks only | changed in PR #149 |
 | `research_engine/test_ordinary_team_battle.py` | module | compiles; ruff F/E9/B/PLE; line coverage 100% | automated checks only | no issue found |
 | `research_engine/test_phase_trace_parity.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | no issue found |
 | `research_engine/test_public_battle_history.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | no issue found |
@@ -355,13 +356,13 @@ Line coverage across both suites: 90% overall.
 | `research_engine/test_public_endgame.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | no issue found |
 | `research_engine/test_public_shield_threat.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | no issue found |
 | `research_engine/test_public_survival.py` | module | compiles; ruff F/E9/B/PLE; line coverage 100% | automated checks only | no issue found |
-| `research_engine/test_recorded_action_integration.py` | module | compiles; ruff F/E9/B/PLE; line coverage 98% | automated checks only | no issue found |
-| `research_engine/test_recorded_action_replay.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | no issue found |
-| `research_engine/test_replay_initial_state_ensemble.py` | module | compiles; ruff F/E9/B/PLE; line coverage 98% | automated checks only | no issue found |
+| `research_engine/test_recorded_action_integration.py` | module | compiles; ruff F/E9/B/PLE; line coverage 98% | automated checks only | changed in PR #149 |
+| `research_engine/test_recorded_action_replay.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | changed in PR #149 |
+| `research_engine/test_replay_initial_state_ensemble.py` | module | compiles; ruff F/E9/B/PLE; line coverage 98% | automated checks only | changed in PR #149 |
 | `research_engine/test_revealed_matchup_policy.py` | module | compiles; ruff F/E9/B/PLE; line coverage 100% | automated checks only | no issue found |
 | `research_engine/test_reviewer_reconciliation.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | no issue found |
 | `research_engine/test_scenario_policy_battery.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | no issue found |
-| `research_engine/test_source_fact_chain.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | no issue found |
+| `research_engine/test_source_fact_chain.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | changed in PR #149 |
 | `research_engine/test_special_mechanics_state.py` | module | compiles; ruff F/E9/B/PLE; line coverage 100% | automated checks only | no issue found |
 | `research_engine/test_team_shield_reserve.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | no issue found |
 | `research_engine/test_timed_banking.py` | module | compiles; ruff F/E9/B/PLE; line coverage 99% | automated checks only | no issue found |
@@ -380,10 +381,10 @@ Line coverage across both suites: 90% overall.
 | `tests/test_alert_report.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_app.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_audit_regressions.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_backline_evidence.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_banked_policy_workflows.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_backline_evidence.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
+| `tests/test_banked_policy_workflows.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_battle_evaluation.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_battle_result_integrity.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_battle_result_integrity.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_benchmark.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_build_priorities.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_candidate_pipeline.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
@@ -397,50 +398,50 @@ Line coverage across both suites: 90% overall.
 | `tests/test_competitive_pipeline.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_composition_boundaries.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_coverage_history.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_cpm_source_monitor.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_cpm_source_monitor.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_cup_config.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | read in full | changed in PR #149 |
 | `tests/test_decision_evidence.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_decision_timeline.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_durable_jobs.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_dynamic_form_entries.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_durable_jobs.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
+| `tests/test_dynamic_form_entries.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_elapsed_clock_integration.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_engine_adapters.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_engine_contract.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_engine_input_snapshots.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_evidence_schema_shapes.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_evidence_schema_shapes.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_evidence_scope_integrity.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_evidence_search_workflow.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_evidence_vault.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_example_movesets.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_execution_sensitivity.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_exhaustive_search.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | read in full | changed in PR #149 |
-| `tests/test_experiments.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_explicit_build_levels.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_experiments.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
+| `tests/test_explicit_build_levels.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_frozen_validation.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_gamemaster_grounding.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_guided_search.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_high_end_team_lab.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_historical_battle_coverage.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_historical_battle_coverage.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_input_boundaries.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_iv_analysis.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_iv_scout_cli.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_job_history.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_job_history.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_joint_charge_search.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_joint_charge_workflows.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_legality.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_loadout_atlas.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_loadout_atlas.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_loadout_tradeoffs.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_matchup_ivs.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_mega_charge_strategies.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_mega_halloween.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_mega_halloween.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_mega_profile_coverage.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_mega_rulesets.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_meta_opponent_log.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_mega_rulesets.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
+| `tests/test_meta_opponent_log.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_move_cast_evidence.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_moveset_dominance.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_multileague.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_observations.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_official_formats.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_multileague.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
+| `tests/test_observations.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
+| `tests/test_official_formats.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_optimization_runner.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_owner_log_adapter.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_policy_and_scenarios.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
@@ -452,30 +453,30 @@ Line coverage across both suites: 90% overall.
 | `tests/test_public_shield_policy_integration.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_public_usage_snapshot.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_pvpoke_parity.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | targeted read: new | changed in PR #149 |
-| `tests/test_ready_collection.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_ready_collection.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_recommendation_feedback.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_refinement.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_revealed_policy_integration.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_reviewed_source_2026_10_31.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_reviewed_zoroark_source.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_roster.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_ruleset_preflight.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_ruleset_preflight.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_run_search.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_scenario_ensemble.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_scenario_ensemble.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_search_pipeline.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_search_primitive_boundaries.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_search_proposals.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_search_quality.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_shadow_iv_defaults.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_shield_duel.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_shield_phase_commitments.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_shield_duel.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
+| `tests/test_shield_phase_commitments.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_source_cup_filters.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_source_distinctiveness.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_source_monitor.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_special_adapters.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_special_adapters.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_species_coverage.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_stat_cache_numeric_boundaries.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
-| `tests/test_stat_precompute.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
+| `tests/test_stat_precompute.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | changed in PR #149 |
 | `tests/test_stat_trait_input_boundaries.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_strategy_intelligence.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |
 | `tests/test_survival_workflows.py` | test | compiles; ruff F/E9/B/PLE; run: pass; assertion scan | automated checks only | no issue found |

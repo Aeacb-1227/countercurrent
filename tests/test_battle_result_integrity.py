@@ -10,7 +10,7 @@ from unittest.mock import patch
 from countercurrent.catalog import Catalog, load_reference_cpm
 from countercurrent.charge_strategy import compare_charge_strategies
 from countercurrent.execution_sensitivity import evaluate_execution
-from countercurrent.experiment_cache import (ExperimentCache, cached_battle_result, dependencies,
+from countercurrent.experiment_cache import (ExperimentCache, dependencies,
                                            digest, validate_battle_result)
 from countercurrent.experiments import battle_cell, experiment_request, parse_team, team_json
 

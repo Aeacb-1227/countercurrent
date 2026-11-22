@@ -93,8 +93,9 @@ The pin is the 29 October snapshot. PvPoke's 20 November Game Master differs:
 
 - Kingambit gains Kowtow Cleave (elite).
 - Magnezone and Shadow Magnezone gain Magnet Bomb (elite).
-- Hisuian Sliggoo and Hisuian Goodra become `released: true`. Open Great
-  League searches currently leave both out.
+- PvPoke marks Hisuian Sliggoo and Hisuian Goodra `released: true`. The
+  owner reports they are not released in the game yet, so this is PvPoke's
+  flag, not a game fact.
 - Mega Clefable is added. Mega Chandelure is released with Defense 227
   (was 182). Mega Sableye gains the `supermega` tag.
 - New move entries: `MOONBLAST_PLUS`, `NIGHT_SHADE_PLUS`, `SOAK`.
@@ -113,6 +114,22 @@ updated here; the owner accepts a new pin (see PR #147 for the season data).
 - Teams are built from the top 36 species by mean duel rating, all trios,
   all orders, plus near-best alternate movesets. That part is exhaustive
   within the pool.
+
+## Owner decisions (22 November 2026)
+
+1. Adopt PvPoke's rule for the turn after a Charged Attack, in both engines.
+2. One Game Master update, when the Season 29 data ships. No interim update
+   to the 20 November file.
+3. Weight team scores by real usage, using `meta_distribution.py`. Usage
+   may only change ranking: every species and every legal moveset stays in
+   the search, and the equal-weight ranking stays available next to it.
+4. Charged Attack choice must beat PvPoke's, not copy it: never throw a
+   bigger attack when a smaller one KOs, prefer two cheaper attacks that KO
+   over one big attack that leaves the target alive, and bank energy when
+   that wins sooner. A switch-timing model is optional, labeled and off by
+   default.
+
+These are follow-up changes, not part of this pull request.
 
 ## Fixed in this audit
 
@@ -141,8 +158,8 @@ updated here; the owner accepts a new pin (see PR #147 for the season data).
 - **Example movesets checked against the Game Master.** New
   `tests/test_example_movesets.py` checks every species, Fast Attack and
   Charged Attack in `examples/*.json` (1,944 members, 0 problems today).
-- Dead code removed: 38 unused imports in non-test code (`ruff` F401) and 10
-  unused local variables. `MEGA_BONUS` stays exported from
+- Dead code removed: 38 unused imports in non-test code and 30 in test
+  files (`ruff` F401), and 10 unused local variables. `MEGA_BONUS` stays exported from
   `research_engine/battle_state_core.py` because tests import it from there.
 - Standing data-update checklist written into `AGENTS.md` and
   `docs/TODO_FOR_AGENTS.md`.
@@ -163,9 +180,9 @@ Coverage list for every tracked file: `docs/AUDIT_2026-11-22_COVERAGE.md`.
   `countercurrent/__main__.py`, `countercurrent/meta_distribution.py`,
   `scripts/high_end_discovery_20261010.py`, `scripts/offline_smoke.py` (run
   by hand in this audit: passes).
-- `countercurrent/meta_distribution.py` is not imported anywhere (29 lines,
-  added in `656a3a2`). Left in place: it may be meant for meta-weighted
-  scoring.
+- `countercurrent/meta_distribution.py` is not imported anywhere yet (29
+  lines, added in `656a3a2`). The owner decided to keep it and use it for
+  usage-weighted team scores.
 
 ## Smaller notes
 
@@ -176,7 +193,8 @@ Coverage list for every tracked file: `docs/AUDIT_2026-11-22_COVERAGE.md`.
 - Several tests open SQLite with `with sqlite3.connect(...)`, which commits
   but does not close; that is where the suite's `ResourceWarning` lines come
   from.
-- Backtick paths in docs that do not exist on `main`: `data/classification/`
-  (PR #137's branch) and `docs/FORMULAS.md` (a to-do item).
+- Two backtick paths in docs do not exist on `main`, both on purpose:
+  `data/classification/` (described as absent in `docs/EXHAUSTIVE_SEARCH.md`)
+  and `docs/FORMULAS.md` (a to-do item that asks for that file).
 - The full test suite needs a `python` command for one launcher test. On a
   machine with only `python3`, add a shim or that test fails.
