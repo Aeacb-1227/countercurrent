@@ -1,12 +1,15 @@
-// node run_pvpoke.js <pvpokeDir> <gamemaster.json> <cases.json> <out.json>
+// node run_pvpoke.js <pvpokeDir> <gamemaster.json> <cases.json> <out.json> [--bait]
 // Runs each case through PvPoke's Battle.simulate() and writes final HP.
 // Shield baiting and move-timing optimization are turned off so the run
 // tests battle mechanics, not PvPoke's AI preferences.
 const fs = require('fs');
 const vm = require('vm');
-const [pvpokeDir, gmPath, casesPath, outPath] = process.argv.slice(2);
+const [pvpokeDir, gmPath, casesPath, outPath, ...flags] = process.argv.slice(2);
+// --bait turns on PvPoke's default shield baiting for the shield fixtures.
+const BAIT = flags.includes('--bait');
 const ctx = require('./harness.js')(pvpokeDir, gmPath);
 ctx.CASES = JSON.parse(fs.readFileSync(casesPath, 'utf8')).cases;
+ctx.BAIT = BAIT;
 vm.runInContext(`
 var OUT = [];
 function mk(l, i, b, shields) {
@@ -21,7 +24,7 @@ function mk(l, i, b, shields) {
   if (l.charged_moves.length > 1) p.selectMove('charged', l.charged_moves[1], 1);
   else p.selectMove('charged', 'none', 1);
   p.setShields(shields);
-  p.baitShields = 0;
+  p.baitShields = BAIT ? 1 : 0;
   p.optimizeMoveTiming = false;
   return p;
 }

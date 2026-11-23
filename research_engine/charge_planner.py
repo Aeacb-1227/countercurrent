@@ -46,6 +46,17 @@ class ChargeReplay:
 
 
 @dataclass(frozen=True, slots=True)
+class ShieldReplay:
+    """A side's recorded shield uses through the recorded final turn.
+
+    Through that turn the side shields a Charged Attack only on a listed turn.
+    """
+
+    through_turn: int
+    turns: frozenset[int]
+
+
+@dataclass(frozen=True, slots=True)
 class Resources:
     hp: int
     energy: int
