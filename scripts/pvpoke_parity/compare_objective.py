@@ -26,6 +26,9 @@ REFERENCE = ROOT / "data/reference"
 PVP = "a8c817915e2978b433a38317b93dce267b64bde7"
 PLAYER = replace(DEFAULT_PLAYER, cmp_tie="a")
 FIXED_PLAYER = replace(STAY, charge="typed_pressure")
+# PvPoke's recorded lead charges on the planner's own shield, switch and
+# fixed continuation policy, for the same-opponent baseline.
+BASELINE_PLAYER = replace(PLAYER, charge="typed_pressure")
 OPPONENTS = {"default": DEFAULT_OPPONENT, PVPOKE_STYLE_REPLY: PVPOKE_STYLE_OPPONENT}
 CONTEXT = REFERENCE / "pvpoke_charge_team_context.json"
 LINE_FIELDS = ("turns", "energy_a", "energy_b", "shields_a", "shields_b", "charges")
@@ -185,6 +188,22 @@ def _first_opponent_divergence(ours_charges, reference_charges, *, ours_shields=
     return None
 
 
+def _tally_same_opponent(counts, number, a, b, ours, baseline):
+    """Grade every case against PvPoke's player line replayed versus our opponent.
+
+    PvPoke's own trace faces a different opponent in default mode, so it can
+    score better for reasons the planner does not control. This baseline uses
+    the same opponent and continuation as the planner and excludes no case.
+    """
+    own, ref = ours.outcome.levels(), baseline.outcome.levels()
+    grade = "better" if own > ref else "worse" if own < ref else "equal"
+    counts[grade] += 1
+    if grade == "worse":
+        counts["worse_cases"].append({"case": number, "a": a["species_id"], "b": b["species_id"],
+                                      "ours": {"hp": ours.hp, "objective": own},
+                                      "baseline": {"hp": baseline.hp, "objective": ref}})
+
+
 def _tally(counts, number, a, b, ours, theirs, divergence):
     own, ref = ours.outcome, theirs.outcome
     own_levels, ref_levels = own.levels(), ref.levels()
@@ -231,6 +250,7 @@ def compare(seed, engines, mode, opponent_policy="default"):
     reserves, context = load_reserves(catalog)
     results = {engine: dict(identical=0, better=0, equal=0, worse=0, opponent_divergence=0,
                             divergent_would_grade=dict(better=0, equal=0, worse=0),
+                            same_opponent=dict(better=0, equal=0, worse=0, worse_cases=[]),
                             better_by_level=Counter(), differing_cases=[], opponent_divergences=[],
                             winner_floor_violations=[]) for engine in engines}
     replay_issues = []
@@ -254,6 +274,11 @@ def compare(seed, engines, mode, opponent_policy="default"):
                                        opponent_policy=opponent_policy,
                                        _charge_replay=benchmark_policy), shields)
                 theirs = reference
+                if not matched:
+                    # PvPoke's recorded player charges against our own opponent.
+                    baseline = _from_duel(duel(left, right, *shields, plan_for=None, trace=True,
+                                               opponent_policy=opponent_policy,
+                                               _charge_replay=(tape[0], None)), shields)
             else:
                 ra, rb = (_research_side(catalog, row, count) for row, count in zip((a, b), shields))
                 ra, rb = (replace(side, members=(side.current, *reserves)) for side in (ra, rb))
@@ -270,6 +295,10 @@ def compare(seed, engines, mode, opponent_policy="default"):
 
                 theirs = _from_team(run_battle(ra, rb, FIXED_PLAYER, STAY,
                                                _lead_charge_replay=tape, phase_observer=observe), shields[1])
+                if not matched:
+                    # Same fixed continuation as the planner, against our own opponent.
+                    baseline = _from_team(run_battle(ra, rb, BASELINE_PLAYER, opponent, _plan_lead_only=True,
+                                                     _lead_charge_replay=(tape[0], None)), shields[1])
                 source = ((hp[0], line[1], line[3]), (hp[1], line[2], line[4]))
                 if lead_at_reference_end != [source]:
                     replay_issues.append({"engine": name, "case": i, "a": a["species_id"],
@@ -280,6 +309,8 @@ def compare(seed, engines, mode, opponent_policy="default"):
                 reference_shields=reference.shield_uses,
                 through_turn=min(ours.lead_end_turn, reference.lead_end_turn))
             _tally(result, i, a, b, ours, theirs, divergence)
+            if not matched:
+                _tally_same_opponent(result["same_opponent"], i, a, b, ours, baseline)
     return {"seed": seed, "pvpoke_commit": PVP, "mode": mode, "switch_timing_model": "off",
             "opponent_policy": "recorded_pvpoke" if matched else opponent_policy,
             "team_context": context, "wall_seconds": round(perf_counter() - start, 3),
@@ -315,8 +346,12 @@ def main(argv=None):
             for name, result in report["engines"].items()}}, indent=2))
     else:
         print(json.dumps(report, indent=2))
+    # Matched mode gates on PvPoke's trace. Default mode gates on the
+    # same-opponent baseline; PvPoke's trace there faces another opponent.
+    matched = args.mode == "matched"
     return int(bool(report["reference_replay_differences"]) or any(
-        row["worse"] or row["winner_floor_violations"] for row in report["engines"].values()))
+        (row["worse"] if matched else row["same_opponent"]["worse"]) or row["winner_floor_violations"]
+        for row in report["engines"].values()))
 
 
 if __name__ == "__main__":

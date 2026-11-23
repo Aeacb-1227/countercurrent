@@ -148,6 +148,64 @@ class DuelChargePlannerTests(unittest.TestCase):
         assert_team_policy_baselines(self, *teams, run_battle(*teams))
 
 
+def exhaustive_duel_best(a, b, shields):
+    """Best objective over every legal player charge choice and timing.
+
+    Independent of the planner: a memoized search over the duel turn rule
+    against the default opponent. Shields are automatic in shield_duel.
+    """
+    from countercurrent import shield_duel as engine
+
+    fighters, memo = (a, b), {}
+
+    def best(state):
+        if engine._finished(state, engine.TURN_CAP):
+            return engine._result(a, b, state).objective(
+                opponent_starting_shields=shields[1]).levels()
+        if state not in memo:
+            reply = engine._fixed_charge(fighters, state, 1)
+            options = [None]
+            if not state.after_charge and not state.pending[0]:
+                options += [move for move in a.charges if move.energy <= state.energy[0]]
+            memo[state] = max(best(engine._turn(fighters, state, (move, reply))) for move in options)
+        return memo[state]
+
+    return best(engine._DuelState((a.hp, b.hp), (0, 0), ((0, 0), (0, 0)), (0, 0), tuple(shields)))
+
+
+class DefaultOpponentOptimalityTests(unittest.TestCase):
+    def test_seed11_pvpoke_better_duels_are_optimal_against_the_default_opponent(self):
+        from scripts.pvpoke_parity.compare_objective import load_cases
+        from scripts.pvpoke_parity.parity import Catalog, _fighter
+
+        catalog = Catalog.pinned(source_only=True)
+        cases = list(load_cases(11))
+        for number in (148, 246, 256, 366, 380):
+            with self.subTest(case=number):
+                a, b, shields, _, _ = cases[number]
+                left, right = _fighter(catalog, a), _fighter(catalog, b)
+                planned = duel(left, right, *shields).objective(
+                    opponent_starting_shields=shields[1]).levels()
+                self.assertEqual(planned, exhaustive_duel_best(left, right, shields))
+
+    def test_same_opponent_baseline_grades_every_case(self):
+        from itertools import islice
+        from scripts.pvpoke_parity import compare_objective
+
+        for policy, number, engine in (("default", 18, "research_engine"),
+                                       ("default", 94, "research_engine"),
+                                       ("default", 366, "shield_duel"),
+                                       ("pvpoke_style_reply", 30, "research_engine")):
+            with self.subTest(policy=policy, case=number):
+                case = next(islice(compare_objective.load_cases(11), number, None))
+                with patch.object(compare_objective, "load_cases", return_value=(case,)):
+                    row = compare_objective.compare(11, (engine,), "default", policy)["engines"][engine]
+                same = row["same_opponent"]
+                self.assertEqual(same["better"] + same["equal"] + same["worse"], 1)
+                self.assertEqual(same["worse"], 0)
+                self.assertEqual(same["worse_cases"], [])
+
+
 class OpponentDivergenceTests(unittest.TestCase):
     def assert_seed11_case_is_comparable(self, case_number, engine, species):
         from itertools import islice

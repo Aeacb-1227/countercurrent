@@ -52,6 +52,9 @@ shield uses when both lines record them. Each `opponent_divergences` entry
 includes the turn, actions and final HP. The `divergent_would_grade` totals
 show how the objective would score those entries. Ordinary grades cover only
 comparable cases.
+Default mode also grades every case against `same_opponent`: PvPoke's
+recorded player charges replayed against our own opponent, with the planner's
+continuation. This is the default-mode exit gate, and no case is excluded.
 
 To regenerate a packed fixture, first check out the pinned PvPoke revision
 `a8c817915e2978b433a38317b93dce267b64bde7` in `/tmp/pvpoke`. Repeat these

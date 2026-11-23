@@ -143,6 +143,15 @@ a worse case, an unproven winner change or a failed reference replay.
   The `divergent_would_grade` totals show those cases' objective grades
   separately. Both 3v3 lines use the original fixed continuation after any
   lead change.
+- **Same-opponent baseline** is the default-mode gate. In default mode the
+  PvPoke trace faces a different opponent, so it can score better for reasons
+  the planner does not control. Every case, divergent or not, is also graded
+  against PvPoke's recorded player charges replayed against our own opponent.
+  The 3v3 baseline uses the planner's shield, switch and fixed continuation
+  policies with the same lead-only flag. `same_opponent` reports better,
+  equal and worse totals, and lists each worse case. Default mode exits
+  nonzero on a same-opponent worse case. The worse count against the PvPoke
+  trace is still reported there, but it does not gate.
 
 In seed-11 case 120, Shadow Vigoroth has 36 energy on turn 13 and its
 cheapest charge costs 45. The default Shadow Gengar throws Shadow Punch
