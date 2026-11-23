@@ -739,7 +739,7 @@ def policy_names(value, *, own=False):
 
 def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 execution_profile=None, execution_seed=0, charge_allowlists=None,
-                charge_phases=None, ruleset=None, elapsed_clock_model=None):
+                charge_phases=None, ruleset=None, elapsed_clock_model=None, own_replacement=None):
     from dataclasses import replace
     if charge_allowlists is not None and charge_phases is not None:
         raise ValueError('charge allowlists and shield-phase commitments cannot be combined')
@@ -761,6 +761,10 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 if options is not None:
                     combat_knowledge[species_id] = options
         own_policy, opponent_policy = POLICIES[pa], POLICIES[pb]
+        if own_replacement is not None:
+            # Explicit faint-replacement override (e.g. the lead-only team
+            # search's public back-line choice); validated by Policy.
+            own_policy = replace(own_policy, replacement=own_replacement)
         evaluate = run_battle
         if "whole_battle" in (own_policy.charge, opponent_policy.charge) and knowledge is None and combat_knowledge is None:
             # The battery still reports every declared cell. Reuse a trajectory

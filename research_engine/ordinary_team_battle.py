@@ -557,10 +557,14 @@ def _shield(side: SideState, policy: Policy, incoming: Move, target: Combatant, 
 
 
 def _forced(side: SideState, policy: Policy | None = None,
-            view: PolicyView | None = None) -> SideState:
+            view: PolicyView | None = None, other: SideState | None = None) -> SideState:
     if side.current.combatant.hp > 0:
         return side
     remaining = [i for i in side.remaining if i != side.active]
+    if remaining and policy is not None and policy.replacement == "public_rollout":
+        if view is None or view.public_opponent is None or other is None:
+            raise ValueError("public-rollout replacement requires a public battle history view")
+        return side.swap(public_rollout_replacement(side, other, view.public_opponent, policy), forced=True)
     if remaining and policy is not None and policy.replacement in {"typed_pressure", "revealed_matchup"}:
         if view is None:
             raise ValueError("typed-pressure replacement requires an observable policy view")
@@ -646,9 +650,16 @@ def public_opponent_side(other: SideState, public) -> SideState:
         members.append(replace(base, combatant=replace(base.combatant, hp=hp, energy=seen.energy_range[1],
                                                        attack_stage=attack, defense_stage=defense)))
     if not members:
-        return None
+        # Every revealed member has fainted (e.g. a double knockout): the
+        # remaining members are unseen stand-ins built on the last active one.
+        last = next((m for m in public.members if m.seen_index == public.active_seen_index), None)
+        if last is None or last.species_id not in by_species or public.remaining_count == 0:
+            return None
+        base = by_species[last.species_id]
+        lead = replace(base, combatant=replace(base.combatant, species_id=f"{PUBLIC_UNSEEN_PREFIX}template"))
+    else:
+        lead = members[0]
     unseen = max(0, min(3 - len(members), public.remaining_count - len(members)))
-    lead = members[0]
     for i in range(unseen):
         members.append(replace(lead, combatant=replace(
             lead.combatant, species_id=f"{PUBLIC_UNSEEN_PREFIX}{i}", hp=lead.combatant.max_hp,
@@ -664,6 +675,39 @@ def _public_rollout_levels(start: SideState, opponent: SideState, rollout: Polic
     record = run_battle(start, opponent, rollout, model,
                         max_turns=PUBLIC_ROLLOUT_TURNS, chance_seed=PUBLIC_ROLLOUT_SEED)
     return record.objective("a", opponent_starting_shields=opponent.shields).levels()
+
+
+def _rollout_policy(policy: Policy) -> Policy:
+    """Own continuation inside a public rollout: no voluntary switches and a
+    cheap public replacement, so rollouts never nest."""
+    return replace(policy, switch="stay",
+                   charge="typed_pressure" if policy.charge == "whole_battle" else policy.charge,
+                   replacement="typed_pressure" if policy.replacement == "public_rollout" else policy.replacement)
+
+
+def public_rollout_replacement(side: SideState, other: SideState, public, policy: Policy) -> int:
+    """Pick who comes in after a faint from public information only.
+
+    Each remaining member is scored by rollouts of the rest of the battle
+    against `public_opponent_side` (revealed opponents at their visible HP
+    bar, energy upper bound, public stages and visible shields; unseen
+    reserves as full-HP stand-ins), one per public opponent model, keeping
+    the worst full whole-battle objective (maximin). The best wins; exact
+    ties keep the earlier team slot. Without any public opponent model the
+    earlier slot comes in.
+    """
+    options = [i for i in side.remaining if i != side.active]
+    opponent = public_opponent_side(other, public)
+    if opponent is None or len(options) == 1:
+        return options[0]
+    rollout = _rollout_policy(policy)
+    best, best_levels = None, None
+    for option in options:
+        start = side.swap(option, forced=True)
+        levels = min(_public_rollout_levels(start, opponent, rollout, model) for model in PUBLIC_ROLLOUT_OPPONENTS)
+        if best_levels is None or levels > best_levels:
+            best, best_levels = option, levels
+    return best
 
 
 def public_rollout_switch(side: SideState, other: SideState, public, policy: Policy) -> Optional[int]:
@@ -682,7 +726,7 @@ def public_rollout_switch(side: SideState, other: SideState, public, policy: Pol
     opponent = public_opponent_side(other, public)
     if opponent is None:
         return None
-    rollout = replace(policy, switch="stay", charge="typed_pressure" if policy.charge == "whole_battle" else policy.charge)
+    rollout = _rollout_policy(policy)
     best, best_levels = None, None
     for option in (None, *options):
         start = side if option is None else side.swap(option)
@@ -1060,7 +1104,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
     track_public = public_observer is not None or any(
         p.charge in {'catch_guard', 'public_endgame', 'survival', 'counterplay'} or
         p.shield in {'public_threat', 'team_reserve', 'counterplay'} or
-        p.switch == 'public_rollout' for p in policies)
+        p.switch == 'public_rollout' or p.replacement == 'public_rollout' for p in policies)
     empty_history = _history_state(PublicHistory()) if track_public else None
     chance_source = Random(chance_seed) if chance_seed is not None else None
     chance_draws = []
@@ -1325,10 +1369,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 return record(winner, "faint")
             # Construct both views before either forced choice; otherwise the second
             # chooser would see an unrevealed simultaneous replacement.
-            va = view_a() if policy_a.replacement in {"typed_pressure", "revealed_matchup"} else None
-            vb = view_b() if policy_b.replacement in {"typed_pressure", "revealed_matchup"} else None
+            va = view_a() if policy_a.replacement in {"typed_pressure", "revealed_matchup", "public_rollout"} else None
+            vb = view_b() if policy_b.replacement in {"typed_pressure", "revealed_matchup", "public_rollout"} else None
             old_a, old_b = a.active, b.active
-            a, b = _forced(a, policy_a, va), _forced(b, policy_b, vb)
+            a, b = _forced(a, policy_a, va, b), _forced(b, policy_b, vb, a)
             if bank_target is not None and bank_target[0] != a.active:
                 bank_target = None
             if a.active != old_a:
