@@ -964,8 +964,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
     fixed_tails = {} if (
         not track_public
         and execution_a is None and execution_b is None
-        and switch_timing_model.mode == "off" and not any(_lead_charge_replay)
-        and not any(_lead_shield_replay)
+        and switch_timing_model.mode == "off"
         and all(p.switch == "stay" and p.replacement == "first" for p in fixed_policies)
     ) else None
     fast_spans_allowed = fixed_tails is not None and elapsed_clock_model is None
@@ -1024,7 +1023,13 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             # The planner chooses whether to shield on any turn the opponent
             # can throw a Charged Attack at a side with a shield left.
             own, other = (a, b) if player == 0 else (b, a)
-            return bool(own.shields) and bool(ready_moves(other, lists_b() if player == 0 else lists_a()))
+            if not own.shields:
+                return False
+            ready = ready_moves(other, lists_b() if player == 0 else lists_a())
+            if ready and replay_active(1 - player):
+                # A replayed opponent throws only on its recorded turns.
+                return replay_choice(1 - player, ready) is not None
+            return bool(ready)
 
         def decision(p, search, ready):
             # Prefer the reference move only on an exact tie in a paired test.
@@ -1240,7 +1245,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             if searching and (_matchup(a, b) != window.matchup or
                               any(count >= limit for count, limit in zip(counts, window.limits))):
                 searching = False
-            if not main and not searching and fixed_tails is not None:
+            # Lead replays end for good once the lead matchup changes or the
+            # recorded turn passes: stay policies never bring a lead back.
+            if (not main and not searching and fixed_tails is not None
+                    and not any(replay_active(p) or shield_replay_flag(p) is not None for p in (0, 1))):
                 key = (_fixed_side_key(a), _fixed_side_key(b), charged_last_turn,
                        rng.index if rng is not None else 0)
                 tail = fixed_tails.get(key)
@@ -1492,7 +1500,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 continue
             if ta is None and tb is None:
                 phase("after_voluntary_swaps")
-            if not main and fast_spans_allowed and not charged_last_turn:
+            if (not main and fast_spans_allowed and not charged_last_turn
+                    and not any(replay_active(p) or shield_replay_flag(p) is not None for p in (0, 1))):
                 span = _quiet_fast_span(a, b, min(max_turns, max_events) - turns)
                 if span is not None:
                     steps, a, b, hits = span
