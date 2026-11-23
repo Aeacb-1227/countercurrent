@@ -16,7 +16,7 @@ else:
 
 from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
 from countercurrent.shield_duel import duel
-from research_engine.charge_planner import ChargeReplay, Outcome, Resources
+from research_engine.charge_planner import ChargeReplay, Outcome, Resources, ShieldReplay
 from research_engine.charge_reply import PVPOKE_STYLE_REPLY
 from research_engine.ordinary_team_battle import (
     DEFAULT_OPPONENT, DEFAULT_PLAYER, PVPOKE_STYLE_OPPONENT, run_battle,
@@ -35,18 +35,27 @@ LINE_FIELDS = ("turns", "energy_a", "energy_b", "shields_a", "shields_b", "charg
 SHIELDED_LINE_FIELDS = (*LINE_FIELDS, "shield_uses")
 
 
-def pack(seed, cases_path, pvpoke_path, out):
+def shield_fixture(seed):
+    return REFERENCE / f"pvpoke_shield_lines_seed{seed}.json"
+
+
+def pack(seed, cases_path, pvpoke_path, out, shielded=False):
     """Pack fresh make-cases output and the pinned Node runner's measured lines."""
     cases = json.loads(cases_path.read_text())
     raw = json.loads(pvpoke_path.read_text())
-    if cases["seed"] != seed or cases["charged_per_side"] != (1 if seed == 7 else 2):
+    charged = 2 if shielded or seed == 11 else 1
+    if cases["seed"] != seed or cases["charged_per_side"] != charged:
         raise ValueError("Wrong seed or Charged Attack count")
     verified = tuple(_verified_cases(cases, raw))
-    if len(verified) != 435 or cases["gamemaster_sha256"] != sha256(GM.read_bytes()).hexdigest():
-        raise ValueError("Expected 435 cases on the pinned Game Master")
+    expected = 870 if shielded else 435
+    if len(verified) != expected or cases["gamemaster_sha256"] != sha256(GM.read_bytes()).hexdigest():
+        raise ValueError(f"Expected {expected} cases on the pinned Game Master")
+    if shielded and ({tuple(case[2]) for case in verified} != {(1, 1), (2, 2)}
+                     or not all("shield_uses" in row for row in raw)):
+        raise ValueError("Shield fixtures need 1-1 and 2-2 cases with recorded shield uses")
     fields = SHIELDED_LINE_FIELDS if any("shield_uses" in row for row in raw) else LINE_FIELDS
     result = dict(pvpoke_commit=PVP, line_fields=fields)
-    if seed == 7:
+    if seed == 7 and not shielded:
         original = REFERENCE / "pvpoke_parity_2026-11-22.json"
         fixture = json.loads(original.read_text())
         for (i, j, shields, hp), (a, b, ss, hh) in zip(fixture["cases"], verified, strict=True):
@@ -68,7 +77,18 @@ def pack(seed, cases_path, pvpoke_path, out):
     out.write_text(json.dumps(result, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
-def load_cases(seed):
+def load_cases(seed, shielded=False):
+    if shielded:
+        fixture = trace = json.loads(shield_fixture(seed).read_text())
+        if (trace["pvpoke_commit"] != PVP or tuple(trace["line_fields"]) != SHIELDED_LINE_FIELDS
+                or sha256(GM.read_bytes()).hexdigest() != fixture["gamemaster_sha256"]
+                or len(fixture["cases"]) != 870 or len(trace["lines"]) != 870):
+            raise ValueError("Wrong PvPoke revision, Game Master, or shield fixture length")
+        for (a, b, shields, hp), line in zip(fixture["cases"], trace["lines"], strict=True):
+            if len(line) != len(SHIELDED_LINE_FIELDS):
+                raise ValueError("Wrong PvPoke line length")
+            yield fixture["pokemon"][a], fixture["pokemon"][b], tuple(shields), tuple(hp), line
+        return
     if seed == 7:
         source = REFERENCE / "pvpoke_parity_2026-11-22.json"
         fixture = json.loads(source.read_text())
@@ -99,16 +119,8 @@ class Trace:
 
 
 def _from_duel(result, starting_shields):
-    # In shield_duel each resolved charge spends a shield if the target has one.
-    remaining = list(starting_shields)
-    shield_uses = []
-    for turn, actor, _ in result.charges:
-        defender = 1 if actor == "a" else 0
-        if remaining[defender]:
-            shield_uses.append((turn, "ab"[defender]))
-            remaining[defender] -= 1
     return Trace((result.hp_a, result.hp_b), result.objective(opponent_starting_shields=starting_shields[1]),
-                 result.charges, result.turns, tuple(shield_uses))
+                 result.charges, result.turns, tuple(result.shield_uses))
 
 
 def _from_team(record, opponent_shields):
@@ -130,6 +142,14 @@ def _replay(line):
     turns, _, _, _, _, charges, *_ = line
     return tuple(ChargeReplay(turns, tuple((t, move) for t, actor, move in charges if actor == who))
                  for who in "ab")
+
+
+def _shield_replay(line):
+    """Recorded shield uses, or no shield tape for an unshielded fixture."""
+    turns, *_, shields = line if len(line) == len(SHIELDED_LINE_FIELDS) else (*line, None)
+    if shields is None:
+        return None, None
+    return tuple(ShieldReplay(turns, frozenset(t for t, who in shields if who == side)) for side in "ab")
 
 
 def _reference(hp, line, opponent_shields):
@@ -239,7 +259,7 @@ def _tally(counts, number, a, b, ours, theirs, divergence):
     })
 
 
-def compare(seed, engines, mode, opponent_policy="default"):
+def compare(seed, engines, mode, opponent_policy="default", shielded=False):
     if mode not in {"default", "matched"} or opponent_policy not in OPPONENTS:
         raise ValueError("Unknown comparison mode or opponent policy")
     matched = mode == "matched"
@@ -254,16 +274,18 @@ def compare(seed, engines, mode, opponent_policy="default"):
                             better_by_level=Counter(), differing_cases=[], opponent_divergences=[],
                             winner_floor_violations=[]) for engine in engines}
     replay_issues = []
-    for i, (a, b, shields, hp, line) in enumerate(load_cases(seed)):
+    for i, (a, b, shields, hp, line) in enumerate(load_cases(seed, shielded)):
         reference = _reference(hp, line, shields[1])
         tape = _replay(line)
+        shield_tape = _shield_replay(line)
+        benchmark_shields = shield_tape if matched else (None, None)
         # In the matched comparison both engines give the planner the same
         # fixed opponent lead replies and fallback continuation as the baseline.
         benchmark_policy = tape if matched else (None, None)
         left = _fighter(catalog, a)
         right = _fighter(catalog, b)
         control = _from_duel(duel(left, right, *shields, plan_for=None, trace=True,
-                                  _charge_replay=tape), shields)
+                                  _charge_replay=tape, _shield_replay=shield_tape), shields)
         if control.hp != reference.hp or control.outcome.levels() != reference.outcome.levels():
             replay_issues.append({"engine": "shield_duel", "case": i, "a": a["species_id"], "b": b["species_id"],
                                   "reference": reference.outcome.levels(),
@@ -272,19 +294,22 @@ def compare(seed, engines, mode, opponent_policy="default"):
             if name == "shield_duel":
                 ours = _from_duel(duel(left, right, *shields, trace=True,
                                        opponent_policy=opponent_policy,
-                                       _charge_replay=benchmark_policy), shields)
+                                       _charge_replay=benchmark_policy,
+                                       _shield_replay=benchmark_shields), shields)
                 theirs = reference
                 if not matched:
                     # PvPoke's recorded player charges against our own opponent.
                     baseline = _from_duel(duel(left, right, *shields, plan_for=None, trace=True,
                                                opponent_policy=opponent_policy,
-                                               _charge_replay=(tape[0], None)), shields)
+                                               _charge_replay=(tape[0], None),
+                                               _shield_replay=(shield_tape[0], None)), shields)
             else:
                 ra, rb = (_research_side(catalog, row, count) for row, count in zip((a, b), shields))
                 ra, rb = (replace(side, members=(side.current, *reserves)) for side in (ra, rb))
                 opponent = STAY if matched else OPPONENTS[opponent_policy]
                 ours = _from_team(run_battle(ra, rb, PLAYER, opponent, _plan_lead_only=True,
-                                             _lead_charge_replay=benchmark_policy), shields[1])
+                                             _lead_charge_replay=benchmark_policy,
+                                             _lead_shield_replay=benchmark_shields), shields[1])
                 lead_at_reference_end = []
 
                 def observe(phase, left, right, turn):
@@ -294,11 +319,13 @@ def compare(seed, engines, mode, opponent_policy="default"):
                              side.members[0].combatant.energy, side.shields) for side in (left, right)))
 
                 theirs = _from_team(run_battle(ra, rb, FIXED_PLAYER, STAY,
-                                               _lead_charge_replay=tape, phase_observer=observe), shields[1])
+                                               _lead_charge_replay=tape, _lead_shield_replay=shield_tape,
+                                               phase_observer=observe), shields[1])
                 if not matched:
                     # Same fixed continuation as the planner, against our own opponent.
                     baseline = _from_team(run_battle(ra, rb, BASELINE_PLAYER, opponent, _plan_lead_only=True,
-                                                     _lead_charge_replay=(tape[0], None)), shields[1])
+                                                     _lead_charge_replay=(tape[0], None),
+                                                     _lead_shield_replay=(shield_tape[0], None)), shields[1])
                 source = ((hp[0], line[1], line[3]), (hp[1], line[2], line[4]))
                 if lead_at_reference_end != [source]:
                     replay_issues.append({"engine": name, "case": i, "a": a["species_id"],
@@ -311,7 +338,7 @@ def compare(seed, engines, mode, opponent_policy="default"):
             _tally(result, i, a, b, ours, theirs, divergence)
             if not matched:
                 _tally_same_opponent(result["same_opponent"], i, a, b, ours, baseline)
-    return {"seed": seed, "pvpoke_commit": PVP, "mode": mode, "switch_timing_model": "off",
+    return {"seed": seed, "shielded": shielded, "pvpoke_commit": PVP, "mode": mode, "switch_timing_model": "off",
             "opponent_policy": "recorded_pvpoke" if matched else opponent_policy,
             "team_context": context, "wall_seconds": round(perf_counter() - start, 3),
             "reference_replay_differences": replay_issues, "engines": results}
@@ -325,20 +352,22 @@ def main(argv=None):
     make.add_argument("cases", type=Path)
     make.add_argument("pvpoke_out", type=Path)
     make.add_argument("out", type=Path)
+    make.add_argument("--shielded", action="store_true", help="pack a 1-1 and 2-2 shield fixture")
     check = commands.add_parser("compare")
     check.add_argument("--seed", choices=(7, 11), type=int, required=True)
     check.add_argument("--mode", choices=("default", "matched"), default="default")
     check.add_argument("--opponent-policy", choices=tuple(OPPONENTS), default="default")
     check.add_argument("--engine", choices=("both", "shield_duel", "research_engine"), default="both")
+    check.add_argument("--shielded", action="store_true", help="use the 1-1 and 2-2 shield fixture")
     check.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
     if args.command == "pack":
-        pack(args.seed, args.cases, args.pvpoke_out, args.out)
+        pack(args.seed, args.cases, args.pvpoke_out, args.out, args.shielded)
         return 0
     engines = ("shield_duel", "research_engine") if args.engine == "both" else (args.engine,)
     if args.mode == "matched" and args.opponent_policy != "default":
         check.error("--opponent-policy selects an opponent for default mode only")
-    report = compare(args.seed, engines, args.mode, args.opponent_policy)
+    report = compare(args.seed, engines, args.mode, args.opponent_policy, args.shielded)
     if args.out:
         args.out.write_text(json.dumps(report, indent=2) + "\n")
         print(json.dumps({**report, "engines": {
