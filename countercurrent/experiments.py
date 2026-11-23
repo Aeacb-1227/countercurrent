@@ -10,6 +10,7 @@ import argparse
 from collections import Counter, defaultdict
 from copy import deepcopy
 from dataclasses import asdict, dataclass
+from functools import lru_cache
 from itertools import combinations, permutations, product
 import json
 from math import factorial, isfinite
@@ -31,14 +32,19 @@ from .strategy_space import (battle_charge_moves, charge_masks, describe_commitm
 from .special_adapters import SUPPORTED_ENTRY_FORMS, form_configuration, special_state
 from .team_characteristics import describe_team
 from .public_knowledge import public_move_options, public_combat_options
-from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
+from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired, effect_probability
 from research_engine.elapsed_clock import ElapsedClockModel
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
-from research_engine.ordinary_team_battle import Member, SideState, run_battle
+from research_engine.charge_reply import PVPOKE_STYLE_REPLY
+from research_engine.ordinary_team_battle import (
+    DEFAULT_PLAYER, PVPOKE_STYLE_OPPONENT, Member, SideState, run_battle,
+)
 from research_engine.scenario_policy_battery import Policy
 
 
 POLICIES = {
+    "whole_battle": DEFAULT_PLAYER,
+    PVPOKE_STYLE_REPLY: PVPOKE_STYLE_OPPONENT,
     "public_counterplay": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, "a", "revealed_matchup"),
     "team_reserve_pressure": Policy("team_reserve", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
     "team_reserve_bank": Policy("team_reserve", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
@@ -65,7 +71,9 @@ POLICIES = {
     "public_endgame_protect": Policy("protect", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),
     "public_endgame_preserve": Policy("preserve", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),
 }
+DEFAULT_OWN_POLICIES = ("whole_battle",)
 _LOADED_ENGINE_SHA256 = engine_fingerprint()
+_cached_planned_battle = lru_cache(maxsize=128)(run_battle)
 
 
 def obj(value, allowed, required=()):
@@ -717,10 +725,12 @@ def parse_scenarios(catalog, raw):
     return scenarios
 
 
-def policy_names(value):
+def policy_names(value, *, own=False):
     if (type(value) is not list or not 1 <= len(value) <= len(POLICIES) or
             any(type(x) is not str or x not in POLICIES for x in value) or len(set(value)) != len(value)):
         raise ValueError("Choose distinct named non-oracle research policies")
+    if own and PVPOKE_STYLE_REPLY in value:
+        raise ValueError("pvpoke_style_reply is an opponent policy")
     return value
 
 
@@ -747,7 +757,21 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 options = public_combat_options(catalog, species_id, cpms, effective_rules)
                 if options is not None:
                     combat_knowledge[species_id] = options
-        trace = run_battle(a, b, replace(POLICIES[pa], cmp_tie=tie), POLICIES[pb],
+        own_policy, opponent_policy = POLICIES[pa], POLICIES[pb]
+        evaluate = run_battle
+        if "whole_battle" in (own_policy.charge, opponent_policy.charge) and knowledge is None and combat_knowledge is None:
+            # The battery still reports every declared cell. Reuse a trajectory
+            # when its RNG or CMP branch cannot change any legal resolution.
+            evaluate = _cached_planned_battle
+            members = a.members + b.members
+            if not any(move is not None and 0 < effect_probability(move) < 1
+                       for member in members for move in (*member.charged, member.aura_wheel_dark)):
+                seed = None
+            if (all(m.special_state is None for m in members)
+                    and {m.combatant.attack for m in a.members}.isdisjoint(
+                        m.combatant.attack for m in b.members)):
+                tie = "simultaneous"
+        trace = evaluate(a, b, replace(own_policy, cmp_tie=tie), opponent_policy,
                            chance_seed=seed, max_turns=cap, execution_a=execution_profile,
                            execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
                            charge_phases_a=charge_phases, public_moves=knowledge,
@@ -804,7 +828,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     scenarios = parse_scenarios(catalog, request["scenarios"])
     require_format_forms(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset, context='Opponent scenarios')
     require_released(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset["eligibility_mode"], context="Opponent scenarios")
-    own_policies = policy_names(request.get("own_policies", ["protect_cheap", "bank_then_throw"]))
+    own_policies = policy_names(request.get("own_policies", list(DEFAULT_OWN_POLICIES)), own=True)
     opponent_policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
     seeds = request.get("seeds", [0, 1])
     if (type(seeds) is not list or not 1 <= len(seeds) <= 20 or
@@ -979,6 +1003,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         "contingent_strategy_space_exhausted": False,
         "scenario_weight_basis": "caller_declared_sensitivity_weights_not_GBL_population_probabilities",
         "human_behavior_model_used": False,
+        "switch_timing_model": {"mode": "off", "seed": None},
         "elapsed_clock_model": asdict(elapsed_clock_model) if elapsed_clock_model else None,
         "elapsed_clock_calibrated_to_live_play": False,
         "ownership_overlay_loaded": False,

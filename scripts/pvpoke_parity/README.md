@@ -30,3 +30,42 @@ also differ from the shield duel's simple rules.
 `tests/test_pvpoke_parity.py` enforces the measured agreement on the committed
 fixture. See [turn mechanics parity](../../docs/2026_TURN_MECHANICS_PARITY.md)
 for the owner decision and the scope of this simulator comparison.
+
+## Objective comparison for the charge planner
+
+The original seed-7 fixture remains the mechanical control. The planner
+compares final resources, winner and duration against the source action log.
+For each 3v3 case it replays the lead pair with the fixed reserves in
+`data/reference/pvpoke_charge_team_context.json`.
+
+```bash
+python scripts/pvpoke_parity/compare_objective.py compare --seed 7 --mode matched --out /tmp/seed7-matched.json
+python scripts/pvpoke_parity/compare_objective.py compare --seed 11 --mode default --out /tmp/seed11-default.json
+python scripts/pvpoke_parity/compare_objective.py compare --seed 11 --mode default --opponent-policy pvpoke_style_reply --out /tmp/seed11-pvpoke-style.json
+```
+
+Repeat each mode for both seeds. Matched is the primary planner gate. Default
+compares the planner's actual lead trace with the recorded PvPoke trace. The
+first difference qualifies as an opponent divergence if the player actions
+match through that turn. The comparison includes Charged Attacks and timed
+shield uses when both lines record them. Each `opponent_divergences` entry
+includes the turn, actions and final HP. The `divergent_would_grade` totals
+show how the objective would score those entries. Ordinary grades cover only
+comparable cases.
+Default mode also grades every case against `same_opponent`: PvPoke's
+recorded player charges replayed against our own opponent, with the planner's
+continuation. This is the default-mode exit gate, and no case is excluded.
+
+To regenerate a packed fixture, first check out the pinned PvPoke revision
+`a8c817915e2978b433a38317b93dce267b64bde7` in `/tmp/pvpoke`. Repeat these
+commands with `--seed 7 --charged 1` and
+`data/reference/pvpoke_charge_lines_seed7.json` for the companion fixture.
+
+```bash
+python scripts/pvpoke_parity/parity.py make-cases --seed 11 --charged 2 --species 30 --shields 0-0 --out /tmp/seed11-cases.json
+node scripts/pvpoke_parity/run_pvpoke.js /tmp/pvpoke data/pvpoke/gamemaster.json /tmp/seed11-cases.json /tmp/seed11-reference.json
+python scripts/pvpoke_parity/compare_objective.py pack --seed 11 /tmp/seed11-cases.json /tmp/seed11-reference.json data/reference/pvpoke_charge_parity_seed11.json
+```
+
+The [planner documentation](../../docs/CHARGE_PLANNER.md) defines the objective,
+modes and comparison limits.

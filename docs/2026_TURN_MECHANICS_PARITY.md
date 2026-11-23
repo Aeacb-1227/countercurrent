@@ -47,6 +47,9 @@ On turn 15 PvPoke's `ActionLogic.decideAction` picks one more Wing Attack
 (2 damage) and throws Brave Bird on turn 17. The research engine throws it on
 turn 15 (event log); the shield duel ends on the same 64 HP. Measured with PvPoke `a8c8179` in debug mode on 22 November 2026.
 
+[Whole-battle Charged Attack planning](CHARGE_PLANNER.md) documents the
+planner, the fixed-policy controls and the two objective comparisons.
+
 ## November 6 opt-in elapsed-clock increment
 
 [The implementation checkpoint](ELAPSED_SWITCH_CLOCK_2026-11-06.md) records

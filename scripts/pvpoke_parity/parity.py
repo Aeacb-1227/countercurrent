@@ -105,7 +105,8 @@ def _research_side(catalog, side, shields):
 
 
 def _duel_result(catalog, a, b, shields):
-    result = duel(_fighter(catalog, a), _fighter(catalog, b), *shields)
+    # Keep the original mechanical regression under its fixed decision policy.
+    result = duel(_fighter(catalog, a), _fighter(catalog, b), *shields, plan_for=None)
     return result.hp_a, result.hp_b, result.winner
 
 
