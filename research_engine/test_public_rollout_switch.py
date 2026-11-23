@@ -6,9 +6,9 @@ from unittest.mock import patch
 
 from battle_state_core import Combatant, Move
 import ordinary_team_battle as otb
-from ordinary_team_battle import (Member, SideState, PUBLIC_ROLLOUT_OPPONENT, PUBLIC_ROLLOUT_SEED,
-                                  PUBLIC_ROLLOUT_TURNS, public_opponent_side, public_rollout_switch,
-                                  run_battle)
+from ordinary_team_battle import (Member, SideState, PUBLIC_ROLLOUT_DECIDING_LEVELS, PUBLIC_ROLLOUT_OPPONENTS,
+                                  PUBLIC_ROLLOUT_SEED, PUBLIC_ROLLOUT_TURNS, public_opponent_side,
+                                  public_rollout_switch, run_battle)
 from scenario_policy_battery import Policy
 
 BASE = Policy('protect', 'cheap', 'throw_ready', 'stay', False, 'a')
@@ -50,9 +50,13 @@ def enumerate_options(side, other, public, policy):
     scores = {}
     for option in (None, *[i for i in side.remaining if i != side.active]):
         start = side if option is None else side.swap(option)
-        record = run_battle(start, opponent, rollout, PUBLIC_ROLLOUT_OPPONENT,
-                            max_turns=PUBLIC_ROLLOUT_TURNS, chance_seed=PUBLIC_ROLLOUT_SEED)
-        scores[option] = record.objective('a', opponent_starting_shields=opponent.shields).levels()
+        worst = None
+        for model in PUBLIC_ROLLOUT_OPPONENTS:
+            record = run_battle(start, opponent, rollout, model,
+                                max_turns=PUBLIC_ROLLOUT_TURNS, chance_seed=PUBLIC_ROLLOUT_SEED)
+            levels = record.objective('a', opponent_starting_shields=opponent.shields).levels()
+            worst = levels if worst is None else min(worst, levels)
+        scores[option] = worst[:PUBLIC_ROLLOUT_DECIDING_LEVELS]
     best = max(scores.values())
     return scores, [o for o, s in scores.items() if s == best]
 
@@ -65,7 +69,12 @@ class PublicRolloutSwitchTests(unittest.TestCase):
         for (_, o1, p1), (_, o2, p2) in zip(capture(a, b), capture(a, other)):
             m1, m2 = public_opponent_side(o1, p1), public_opponent_side(o2, p2)
             self.assertEqual(m1, m2)
-            self.assertEqual([m.combatant.species_id for m in m1.members if m.combatant.hp > 0], ['fire'])
+            alive = [m for m in m1.members if m.combatant.hp > 0]
+            self.assertEqual([m.combatant.species_id for m in alive], ['fire', 'unseen_reserve_0', 'unseen_reserve_1'])
+            for stand_in in alive[1:]:
+                self.assertEqual((stand_in.fast, stand_in.charged), (alive[0].fast, alive[0].charged))
+                self.assertEqual((stand_in.combatant.hp, stand_in.combatant.energy), (120, 0))
+            self.assertEqual(len({m.combatant.species_id for m in m1.members}), 3)
 
     def test_public_hp_and_energy_come_from_the_visible_estimate(self):
         a, b = own_team(), foe_team()
@@ -76,6 +85,17 @@ class PublicRolloutSwitchTests(unittest.TestCase):
         self.assertEqual(model.members[0].combatant.energy, seen.energy_range[1])
         self.assertEqual(model.members[0].combatant.hp, max(1, round(120 * (low + high) / 200)))
         self.assertEqual(model.shields, other.shields)
+        self.assertEqual(model.pending_fast, other.pending_fast)
+        staged = replace(public, members=tuple(replace(m, attack_stage_range=(1, 1), defense_stage_range=(-2, 0))
+                                               for m in public.members))
+        self.assertEqual((public_opponent_side(other, staged).members[0].combatant.attack_stage,
+                          public_opponent_side(other, staged).members[0].combatant.defense_stage), (1, -1))
+        unknown = replace(public, members=tuple(replace(m, attack_stage_range=(-4, 4)) for m in public.members))
+        self.assertEqual(public_opponent_side(other, unknown).members[0].combatant.attack_stage, 0)
+        busy = public_opponent_side(replace(other, pending_fast=1), public)
+        self.assertEqual(busy.pending_fast, 1)
+        fainted = replace(public, remaining_count=1)
+        self.assertEqual(sum(m.combatant.hp > 0 for m in public_opponent_side(other, fainted).members), 1)
 
     def test_switch_timer_and_pending_fast_block_the_choice(self):
         a, b = own_team(), foe_team()
@@ -105,9 +125,21 @@ class PublicRolloutSwitchTests(unittest.TestCase):
         self.assertGreater(checked, 50)
         self.assertGreater(switched, 0)
 
-    def test_policy_switches_out_of_a_losing_type_matchup(self):
+    def test_post_charge_switch_uses_the_same_choice(self):
+        a, b = own_team(), foe_team()
+        for side, other, public in capture(a, b, turns=3):
+            if not side.switch_ready or side.pending_fast:
+                continue
+            view = otb._policy_view(side, other, public_opponent=public)
+            expected = public_rollout_switch(side, other, public, SWITCHER)
+            moved, target = otb._post_charged_switch(side, SWITCHER, view, other)
+            self.assertEqual(target, expected)
+            self.assertEqual(moved, side if expected is None else side.swap(expected))
+        with self.assertRaises(ValueError):
+            otb._post_charged_switch(a, SWITCHER, None, b)
+
+    def test_full_battles_are_not_oracle(self):
         record = run_battle(own_team(), foe_team('fire'), SWITCHER, BASE, max_turns=600)
-        self.assertTrue(any(e.startswith('a:swap:1') for e in record.events))
         self.assertFalse(record.oracle_assumptions)
 
     def test_policy_is_opt_in(self):

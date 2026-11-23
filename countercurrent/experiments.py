@@ -46,7 +46,7 @@ POLICIES = {
     "whole_battle": DEFAULT_PLAYER,
     # Opt-in voluntary switching: stay or switch by whole-battle-objective
     # rollouts against the public opponent model (public_rollout_switch).
-    "public_rollout_switch": Policy("protect", "typed_pressure", "throw_ready", "public_rollout", False, "a", "typed_pressure"),
+    "public_rollout_switch": Policy("counterplay", "counterplay", "throw_ready", "public_rollout", False, "a", "revealed_matchup"),
     PVPOKE_STYLE_REPLY: PVPOKE_STYLE_OPPONENT,
     "public_counterplay": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, "a", "revealed_matchup"),
     "team_reserve_pressure": Policy("team_reserve", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),

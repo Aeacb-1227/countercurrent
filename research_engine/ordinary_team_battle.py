@@ -604,19 +604,34 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
 # The public model of the opponent in a switch rollout. A fixed policy keeps
 # the evaluator from recursing and needs no hidden intent.
 PUBLIC_ROLLOUT_OPPONENT = Policy("protect", "cheap", "throw_ready", "stay", False, "simultaneous")
+# A second public model that answers a switch with a revealed-type counter.
+# Each option is scored by its worst result across the models (maximin), so
+# a switch only wins if it still pays when the opponent switches back.
+PUBLIC_ROLLOUT_RESPONDER = Policy("protect", "cheap", "throw_ready", "revealed_matchup", False,
+                                  "simultaneous", "revealed_matchup")
+PUBLIC_ROLLOUT_OPPONENTS = (PUBLIC_ROLLOUT_OPPONENT, PUBLIC_ROLLOUT_RESPONDER)
 PUBLIC_ROLLOUT_TURNS = 600
 # Rollouts sample chance effects from their own fixed stream, never the
 # battle's live RNG, so the policy cannot see future rolls.
 PUBLIC_ROLLOUT_SEED = 0
+PUBLIC_UNSEEN_PREFIX = "unseen_reserve_"
+# Switching costs the timer and gives the opponent a free read, while the
+# rollouts are approximate. Only the first objective level (win/tie/loss)
+# decides, so a switch must change the predicted result, not just the margin.
+PUBLIC_ROLLOUT_DECIDING_LEVELS = 1
 
 
 def public_opponent_side(other: SideState, public) -> SideState:
     """The opponent as the player can know it.
 
-    Only revealed members exist: an unrevealed reserve is absent. Each
-    revealed member keeps its known build and moveset, with HP at the middle
-    of its visible bar and energy at the top of its public estimate. Shields
-    are visible. Nothing else crosses from the true opposing state.
+    Revealed, unfainted members keep their known build and moveset, with HP
+    at the middle of the visible bar, energy at the top of the public
+    estimate and stat stages at the middle of their public range (exact once
+    observed). The active member keeps its in-progress fast move, which is
+    visible on screen. Each never-seen reserve (from the public remaining
+    count) is a stand-in: a copy of the active member's build at full HP, no
+    energy and no stages, since an unseen member has never entered. Shields
+    are visible. No hidden state crosses from the true opposing side.
     """
     by_species = {m.combatant.species_id: m for m in other.members}
     revealed = [m for m in public.members if not m.fainted and m.species_id in by_species]
@@ -626,22 +641,40 @@ def public_opponent_side(other: SideState, public) -> SideState:
         base = by_species[seen.species_id]
         low, high = seen.hp_percent_range
         hp = max(1, min(base.combatant.max_hp, round(base.combatant.max_hp * (low + high) / 200)))
+        attack = round(sum(seen.attack_stage_range) / 2)
+        defense = round(sum(seen.defense_stage_range) / 2)
         members.append(replace(base, combatant=replace(base.combatant, hp=hp, energy=seen.energy_range[1],
-                                                       attack_stage=0, defense_stage=0)))
+                                                       attack_stage=attack, defense_stage=defense)))
     if not members:
         return None
-    filler = replace(members[0], combatant=replace(members[0].combatant, hp=0))
-    members += [filler] * (3 - len(members))
-    return SideState(tuple(members), 0, other.shields)
+    unseen = max(0, min(3 - len(members), public.remaining_count - len(members)))
+    lead = members[0]
+    for i in range(unseen):
+        members.append(replace(lead, combatant=replace(
+            lead.combatant, species_id=f"{PUBLIC_UNSEEN_PREFIX}{i}", hp=lead.combatant.max_hp,
+            energy=0, attack_stage=0, defense_stage=0)))
+    # Fainted slots get distinct names so revealed-move identity stays unique.
+    members += [replace(lead, combatant=replace(lead.combatant, species_id=f"{PUBLIC_UNSEEN_PREFIX}fainted_{i}", hp=0))
+                for i in range(3 - len(members))]
+    active_pending = other.pending_fast if public.active_seen_index is not None else 0
+    return SideState(tuple(members), 0, other.shields, pending_fast=active_pending)
+
+
+def _public_rollout_levels(start: SideState, opponent: SideState, rollout: Policy, model: Policy):
+    record = run_battle(start, opponent, rollout, model,
+                        max_turns=PUBLIC_ROLLOUT_TURNS, chance_seed=PUBLIC_ROLLOUT_SEED)
+    return record.objective("a", opponent_starting_shields=opponent.shields).levels()
 
 
 def public_rollout_switch(side: SideState, other: SideState, public, policy: Policy) -> Optional[int]:
     """Stay or switch by whole-battle rollouts against the public opponent.
 
-    Each option (stay first, then each reserve) starts a fixed-policy rollout
-    of the rest of the battle against `public_opponent_side`. The best
-    whole-battle objective wins; ties keep the earlier option, so staying
-    wins every tie.
+    Each option (stay first, then each reserve) starts fixed-policy rollouts
+    of the rest of the battle against `public_opponent_side`, one per public
+    opponent model; an option scores its worst whole-battle objective, cut to
+    PUBLIC_ROLLOUT_DECIDING_LEVELS. The best score wins; ties keep the earlier
+    option, so staying wins every tie. Also used for the zero-turn switch at
+    the end of a charged sequence.
     """
     options = [i for i in side.remaining if i != side.active]
     if not options or not side.switch_ready or side.pending_fast:
@@ -653,15 +686,16 @@ def public_rollout_switch(side: SideState, other: SideState, public, policy: Pol
     best, best_levels = None, None
     for option in (None, *options):
         start = side if option is None else side.swap(option)
-        record = run_battle(start, opponent, rollout, PUBLIC_ROLLOUT_OPPONENT,
-                            max_turns=PUBLIC_ROLLOUT_TURNS, chance_seed=PUBLIC_ROLLOUT_SEED)
-        levels = record.objective("a", opponent_starting_shields=opponent.shields).levels()
+        levels = min(_public_rollout_levels(start, opponent, rollout, model)
+                     for model in PUBLIC_ROLLOUT_OPPONENTS)
+        levels = levels[:PUBLIC_ROLLOUT_DECIDING_LEVELS]
         if best_levels is None or levels > best_levels:
             best, best_levels = option, levels
     return best
 
 
-def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | None = None) -> tuple[SideState, int | None]:
+def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | None = None,
+                         other: SideState | None = None) -> tuple[SideState, int | None]:
     """Model a voluntary swap at the *end* of the charged sequence.
 
     The 2026 official rule says this special swap costs zero PvP turns.
@@ -669,7 +703,7 @@ def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | Non
     fainted, or a Fast Attack remains pending. The latter is conservative
     until fast-leak/post-charge alignment is independently replay-verified.
     """
-    if (policy.switch not in {"after_charge_first", "revealed_matchup", "counterplay"} or not side.switch_ready
+    if (policy.switch not in {"after_charge_first", "revealed_matchup", "counterplay", "public_rollout"} or not side.switch_ready
             or side.pending_fast or side.current.combatant.hp <= 0):
         return side, None
     eligible = [i for i in side.remaining if i != side.active]
@@ -683,6 +717,12 @@ def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | Non
         if plan.action != "switch" or plan.target is None:
             return side, None
         target = plan.target
+    elif policy.switch == "public_rollout":
+        if view is None or view.public_opponent is None or other is None:
+            raise ValueError("public-rollout post-charge switch requires a public battle history view")
+        target = public_rollout_switch(side, other, view.public_opponent, policy)
+        if target is None:
+            return side, None
     elif policy.switch == "revealed_matchup":
         if view is None:
             raise ValueError("revealed-matchup post-charge switch requires an observable view")
@@ -1542,10 +1582,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 # Apply it *after* charged effects, Fast Attack leak/completion
                 # and elapsed-turn cooldown, without consuming another turn.
                 # Snapshot both views before either post-charge selection resolves.
-                va = view_a() if policy_a.switch in {"revealed_matchup", "counterplay"} else None
-                vb = view_b() if policy_b.switch in {"revealed_matchup", "counterplay"} else None
-                proposed_a, next_a = _post_charged_switch(a, policy_a, va)
-                proposed_b, next_b = _post_charged_switch(b, policy_b, vb)
+                va = view_a() if policy_a.switch in {"revealed_matchup", "counterplay", "public_rollout"} else None
+                vb = view_b() if policy_b.switch in {"revealed_matchup", "counterplay", "public_rollout"} else None
+                proposed_a, next_a = _post_charged_switch(a, policy_a, va, b)
+                proposed_b, next_b = _post_charged_switch(b, policy_b, vb, a)
                 if ea is not None and not ea.switch(next_a, turns):
                     next_a = None
                 else:
