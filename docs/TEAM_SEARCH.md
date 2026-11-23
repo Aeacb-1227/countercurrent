@@ -7,7 +7,7 @@
 
 ## Back line: chosen per battle from public information
 
-There is no fixed back-line order. After each own faint, the engine picks which of the remaining members comes in (`--replacement`, default `public_rollout`). For each candidate it plays out the rest of the battle with fixed policies against a public model of the opponent, under two public opponent models (a fixed stay model and a revealed-type switch responder). It keeps the candidate's worst result on the whole-battle objective (win > own value > opponent value > fewer turns); the best candidate comes in, and exact ties go to the earlier pool member.
+There is no fixed back-line order. After each own faint, the engine picks which of the remaining members comes in (`--replacement`, default `public_rollout`). For each candidate it plays out the rest of the battle with fixed policies under the fixed stay opponent model. Forced replacements do not use the worst-of-two rule; that stays for voluntary switching only. It does this against each of the top-k weighted public completions of the opponent (`--prior-k`, default 3). A candidate scores its expected win utility (win 1, tie 0.5, loss 0), then its expected own minus opponent remaining HP. The best candidate comes in; exact ties go to the earlier pool member.
 
 The opponent model uses only what is visible or already public:
 - opponent members seen so far and still alive, with their known build/moveset;
@@ -18,15 +18,20 @@ The opponent model uses only what is visible or already public:
 - the active's in-progress fast move;
 - the remaining-Pokémon count.
 
-Never-seen opponent members are full-HP, 0-energy stand-ins copied from the active (or, after a double knockout, the last seen) member; their real species, moves and IVs are not used.
+**Unseen members** come from a public usage prior (`countercurrent/reserve_prior.py`).
+- Source: the GO Battle Log aggregate captured 2026-11-06, `data/meta/2026-11-06-public-usage-snapshot.csv`, using the `meta` species counts and `top_cores` pair counts at rating floor 0.
+- That source is separate from the 2026-11-19 600-draw battery and never reads the battery files. Both come from the same site, and their underlying windows overlap on 2026-11-03..11-06.
+- Completion weight is the product of the species counts times (1 + core count / smaller species count) for each core pair it forms. Seen species are excluded, at most one Mega is allowed, and builds are the PvPoke recommended moveset at 15/15/15 level 50.
+- Only Master League (Mega) has both a snapshot and public builds in the repo; other leagues must use `--prior-k 0`, which falls back to copy-of-active stand-ins.
+- The prior sees only the seen species and the unseen count, never the opponent's real team.
 
-Inside those play-outs our own later replacements use the cheap public `typed_pressure` chooser, so play-outs never nest. If no public opponent model exists, the earlier pool member comes in. `--replacement first` restores fixed slot order (lead, then the back two in pool order). Voluntary switching still follows the own policy (for example `public_rollout_switch`).
+Inside the play-outs, our own later replacements use the cheap public `typed_pressure` chooser, so play-outs never nest. If no public opponent model exists, the earlier pool member comes in. `--replacement first` restores fixed slot order (lead, then the back two in pool order). Voluntary switching still follows the own policy (for example `public_rollout_switch`).
 
 Nothing is pruned. `report.json` holds every Stage A configuration score (`stage_a_all`), the movesets considered for each member (`movesets_considered`) and the planned counts (`plan`). The run fails if any configuration is left unscored. The report also records the effective policy fields (`own_policy_fields`, `opponent_policy_fields`, `own_replacement`).
 
 Draws are weighted by occurrence, and each distinct opponent is battled once per configuration. Score is W + 0.5·T; ties on score break by W, then by configuration key. Unresolved and rejected cells are counted as neither win nor loss and are reported. Exact Attack ties resolve the PvPoke way. Any POLICIES id is selectable, including the opt-in `public_rollout_switch`.
 
-Outputs and the cell cache (`cells.jsonl`, keyed by the full battle inputs including every policy field and the replacement) must sit outside the repository. Re-running the same command resumes from the cache.
+Outputs and the cell cache (`cells.jsonl`, keyed by the full battle inputs including every policy field, the replacement, the prior identity and a chooser version) must sit outside the repository. Re-running the same command resumes from the cache.
 
 ## Inputs
 
@@ -55,6 +60,6 @@ python -m countercurrent.two_stage_team_search search \
 
 Results are written to `out/summary.md` and `out/report.json`.
 
-Cost: Stage A runs (pool C 3) × 3 leads × (moveset combinations) × (distinct opponents in the prefix) battles. Print the `PLAN` line first with a small `--stage-a-draws` if unsure. There are half as many configurations as with 6 fixed orders, but each `public_rollout` replacement plays out the battle per candidate and model. On a 4-member Mega Master demo with fixed policies, a full run took 15 s against 2 s with `--replacement first`. `whole_battle` cells can take seconds each.
+Cost: Stage A runs (pool C 3) × 3 leads × (moveset combinations) × (distinct opponents in the prefix) battles. Print the `PLAN` line first with a small `--stage-a-draws` if unsure. There are half as many configurations as with 6 fixed orders, but each `public_rollout` replacement plays out the battle per candidate and model. Each forced replacement with two candidates now costs 2 × k play-outs (k = 3 by default). On the 4-member Mega Master demo (12 setups × 251 opponents, fixed policies, 8 workers) the battles took about 16 s. `whole_battle` cells can take seconds each.
 
 Limits: one fixed draw battery per run; the selection is exact for the declared pool, movesets and battery; no claim beyond them.

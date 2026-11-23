@@ -685,28 +685,82 @@ def _rollout_policy(policy: Policy) -> Policy:
                    replacement="typed_pressure" if policy.replacement == "public_rollout" else policy.replacement)
 
 
+# Optional public usage prior for unseen opponent members, installed by the
+# caller (countercurrent.reserve_prior). It maps (seen species ids, number of
+# unseen members) to [(weight, members)] completions built only from published
+# usage and public builds, never from the opponent's actual team. None keeps
+# the copy-of-active stand-in.
+PUBLIC_RESERVE_PRIOR = None
+PUBLIC_RESERVE_TOP_K = 3
+
+
+def public_opponent_completions(other: SideState, public) -> list:
+    """Weighted public models of the opponent for a forced replacement."""
+    base = public_opponent_side(other, public)
+    if base is None:
+        return []
+    alive = [m for m in base.members if m.combatant.hp > 0
+             and not m.combatant.species_id.startswith(PUBLIC_UNSEEN_PREFIX)]
+    unseen = sum(1 for m in base.members if m.combatant.hp > 0) - len(alive)
+    if PUBLIC_RESERVE_PRIOR is None or unseen == 0:
+        return [(1.0, base)]
+    seen = tuple(m.species_id for m in public.members)
+    completions = PUBLIC_RESERVE_PRIOR(seen, unseen)[:PUBLIC_RESERVE_TOP_K]
+    if not completions:
+        return [(1.0, base)]
+    total = sum(w for w, _ in completions)
+    models = []
+    for weight, extra in completions:
+        members = [*alive, *extra]
+        template = members[0]
+        members += [replace(template, combatant=replace(template.combatant, species_id=f"{PUBLIC_UNSEEN_PREFIX}fainted_{i}", hp=0))
+                    for i in range(3 - len(members))]
+        models.append((weight / total, SideState(tuple(members), 0, other.shields, pending_fast=base.pending_fast)))
+    return models
+
+
+def _rollout_value(record) -> tuple[float, float]:
+    """(win utility, own minus opponent remaining HP) of one rollout."""
+    utility = (1.0 if record.winner == "a" else 0.0 if record.winner == "b"
+               else 0.5 if record.reason == "faint" else 0.0)
+    own = sum(m.combatant.hp for m in record.a.members)
+    opp = sum(m.combatant.hp for m in record.b.members)
+    return utility, float(own - opp)
+
+
 def public_rollout_replacement(side: SideState, other: SideState, public, policy: Policy) -> int:
     """Pick who comes in after a faint from public information only.
 
     Each remaining member is scored by rollouts of the rest of the battle
-    against `public_opponent_side` (revealed opponents at their visible HP
-    bar, energy upper bound, public stages and visible shields; unseen
-    reserves as full-HP stand-ins), one per public opponent model, keeping
-    the worst full whole-battle objective (maximin). The best wins; exact
-    ties keep the earlier team slot. Without any public opponent model the
-    earlier slot comes in.
+    under the fixed stay opponent model (`PUBLIC_ROLLOUT_OPPONENT`; forced
+    replacements do not use the worst-of-two rule of voluntary switching),
+    against each weighted public completion of the opponent from
+    `public_opponent_completions`: revealed live members at their visible
+    HP bar, energy upper bound, public stages and visible shields, plus the
+    top-k unseen-member completions of the public usage prior (or the
+    copy-of-active stand-in without a prior). A candidate scores its
+    expected win utility (win 1, tie 0.5, loss 0), then expected own minus
+    opponent remaining HP. The best wins; exact ties keep the earlier slot.
+    Without any public opponent model the earlier slot comes in.
     """
     options = [i for i in side.remaining if i != side.active]
-    opponent = public_opponent_side(other, public)
-    if opponent is None or len(options) == 1:
+    models = public_opponent_completions(other, public)
+    if not models or len(options) == 1:
         return options[0]
     rollout = _rollout_policy(policy)
-    best, best_levels = None, None
+    best, best_value = None, None
     for option in options:
         start = side.swap(option, forced=True)
-        levels = min(_public_rollout_levels(start, opponent, rollout, model) for model in PUBLIC_ROLLOUT_OPPONENTS)
-        if best_levels is None or levels > best_levels:
-            best, best_levels = option, levels
+        value = [0.0, 0.0]
+        for weight, opponent in models:
+            record = run_battle(start, opponent, rollout, PUBLIC_ROLLOUT_OPPONENT,
+                                max_turns=PUBLIC_ROLLOUT_TURNS, chance_seed=PUBLIC_ROLLOUT_SEED)
+            u, d = _rollout_value(record)
+            value[0] += weight * u
+            value[1] += weight * d
+        value = (round(value[0], 12), round(value[1], 9))
+        if best_value is None or value > best_value:
+            best, best_value = option, value
     return best
 
 

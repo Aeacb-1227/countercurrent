@@ -40,6 +40,8 @@ class TwoStageTeamSearchTests(unittest.TestCase):
         cls.report = S.run(d / "pool.json", d / "draws.json", d / "out", own_policy="protect_cheap",
                            opponent_policy="protect_cheap", stage_a_draws=2, top=4, workers=1, log=lambda m: None)
         rules, cpms = ruleset_preflight(RULESET, catalog=c), load_reference_cpm()
+        from countercurrent.reserve_prior import ReservePrior
+        prior = ReservePrior(c, cpms, rules, k=3)
         cls.brute = {}
         for team in ((0, 1, 2), (0, 1, 3), (0, 2, 3), (1, 2, 3)):
             for lead in team:
@@ -48,7 +50,8 @@ class TwoStageTeamSearchTests(unittest.TestCase):
                     own = parse_team(c, [S.member_row(cls.members[i], cls.members[i]["movesets"][j]) for i, j in zip(order, combo)])
                     cls.brute[(order, combo)] = {o: battle_cell(c, own, parse_team(c, t), "protect_cheap", "protect_cheap",
                                                                 0, "a", 900, cpms, ruleset=rules,
-                                                                own_replacement="public_rollout")["winner"]
+                                                                own_replacement="public_rollout",
+                                                                reserve_prior=prior)["winner"]
                                                  for o, t in cls.teams.items()}
 
     @classmethod
@@ -74,6 +77,8 @@ class TwoStageTeamSearchTests(unittest.TestCase):
         self.assertEqual(r["plan"]["team_leads"], 12)
         self.assertEqual(r["own_replacement"], "public_rollout")
         self.assertEqual(r["own_policy_fields"]["replacement"], "public_rollout")
+        self.assertEqual(r["reserve_prior"]["top_k"], 3)
+        self.assertEqual(r["reserve_prior"]["source"], "2026-11-06-public-usage-snapshot.csv")
         self.assertEqual(r["stage_a_scored_configurations"], len(self.brute))
         self.assertEqual(r["stage_a_team_leads"], 12)
         self.assertEqual({k: len(v) for k, v in r["movesets_considered"].items()},

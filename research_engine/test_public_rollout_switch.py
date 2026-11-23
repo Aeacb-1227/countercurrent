@@ -157,10 +157,16 @@ class PublicRolloutSwitchTests(unittest.TestCase):
             if opponent is None or len(options) == 1:
                 self.assertEqual(choice, options[0]); continue
             rollout = otb._rollout_policy(policy)
-            scores = {o: min(run_battle(side.swap(o, forced=True), opponent, rollout, m,
-                                        max_turns=PUBLIC_ROLLOUT_TURNS, chance_seed=PUBLIC_ROLLOUT_SEED)
-                             .objective('a', opponent_starting_shields=opponent.shields).levels()
-                             for m in PUBLIC_ROLLOUT_OPPONENTS) for o in options}
+            scores = {}
+            for o in options:
+                total = [0.0, 0.0]
+                for w, model in otb.public_opponent_completions(other, public):
+                    rec = run_battle(side.swap(o, forced=True), model, rollout, otb.PUBLIC_ROLLOUT_OPPONENT,
+                                     max_turns=PUBLIC_ROLLOUT_TURNS, chance_seed=PUBLIC_ROLLOUT_SEED)
+                    u = 1.0 if rec.winner == 'a' else 0.0 if rec.winner == 'b' else 0.5 if rec.reason == 'faint' else 0.0
+                    total[0] += w * u
+                    total[1] += w * (sum(m.combatant.hp for m in rec.a.members) - sum(m.combatant.hp for m in rec.b.members))
+                scores[o] = (round(total[0], 12), round(total[1], 9))
             best = max(scores.values())
             self.assertEqual(choice, next(o for o in options if scores[o] == best))
             hidden = replace(other, members=tuple(
@@ -170,6 +176,29 @@ class PublicRolloutSwitchTests(unittest.TestCase):
             cases += 1
         self.assertGreater(cases, 0)
         self.assertEqual(otb._rollout_policy(replacer).replacement, 'typed_pressure')
+
+    def test_usage_prior_completions_are_weighted_and_never_see_hidden_members(self):
+        calls = []
+        def prior(seen, unseen):
+            calls.append((seen, unseen))
+            return [(3.0, tuple(member('p%d_%d' % (j, i), ('dragon',), 'dragon') for i in range(unseen))) for j in range(4)]
+        a, b = own_team(), foe_team()
+        side, other, public = capture(a, b)[-1]
+        hidden = replace(other, members=(other.members[0], member('secret', ('steel',), 'steel'),
+                                         member('secret2', ('ghost',), 'ghost')))
+        old = otb.PUBLIC_RESERVE_PRIOR
+        try:
+            otb.PUBLIC_RESERVE_PRIOR = prior
+            m1 = otb.public_opponent_completions(other, public)
+            m2 = otb.public_opponent_completions(hidden, public)
+        finally:
+            otb.PUBLIC_RESERVE_PRIOR = old
+        self.assertEqual(m1, m2)
+        self.assertEqual(len(m1), otb.PUBLIC_RESERVE_TOP_K)
+        self.assertAlmostEqual(sum(w for w, _ in m1), 1.0)
+        self.assertEqual(calls[0], (('fire',), 2))
+        self.assertEqual([m.combatant.species_id for m in m1[0][1].members], ['fire', 'p0_0', 'p0_1'])
+        self.assertEqual(otb.public_opponent_completions(other, public), [(1.0, public_opponent_side(other, public))])
 
     def test_double_knockout_uses_last_seen_template(self):
         a, b = own_team(), foe_team()

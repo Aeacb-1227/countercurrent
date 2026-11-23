@@ -36,12 +36,17 @@ ROOT = Path(__file__).resolve().parents[1]
 _STATE = {}
 
 
-def _init(ruleset):
+def _init(ruleset, prior_k=None):
     from countercurrent.catalog import Catalog, load_reference_cpm
     from countercurrent.rulesets import ruleset_preflight
     catalog = Catalog.pinned()
-    _STATE.update(catalog=catalog, cpms=load_reference_cpm(),
-                  rules=ruleset_preflight(ruleset, catalog=catalog) if ruleset else None)
+    cpms = load_reference_cpm()
+    rules = ruleset_preflight(ruleset, catalog=catalog) if ruleset else None
+    prior = None
+    if prior_k:
+        from countercurrent.reserve_prior import ReservePrior
+        prior = ReservePrior(catalog, cpms, rules, k=prior_k)
+    _STATE.update(catalog=catalog, cpms=cpms, rules=rules, prior=prior)
 
 
 def _battle(task):
@@ -50,7 +55,8 @@ def _battle(task):
     c = _STATE["catalog"]
     try:
         value = battle_cell(c, parse_team(c, own), parse_team(c, opponent), own_policy, opponent_policy,
-                            0, "a", cap, _STATE["cpms"], ruleset=_STATE["rules"], own_replacement=replacement)
+                            0, "a", cap, _STATE["cpms"], ruleset=_STATE["rules"], own_replacement=replacement,
+                            reserve_prior=_STATE["prior"] if replacement == "public_rollout" else None)
         return key, {k: value.get(k) for k in ("utility", "winner", "status", "reason")}
     except ValueError as exc:
         return key, {"utility": None, "winner": None, "status": "rejected", "reason": str(exc)}
@@ -119,18 +125,18 @@ class CellStore:
                     row = json.loads(line)
                     self.cells[row["key"]] = row["value"]
 
-    def fill(self, tasks, workers, ruleset):
+    def fill(self, tasks, workers, ruleset, prior_k=None):
         todo = [t for t in tasks if t[0] not in self.cells]
         if not todo:
             return 0
         with self.path.open("a") as out:
             if workers <= 1:
-                _init(ruleset)
+                _init(ruleset, prior_k)
                 results = map(_battle, todo)
                 for key, value in results:
                     self._put(out, key, value)
             else:
-                with ProcessPoolExecutor(workers, initializer=_init, initargs=(ruleset,)) as pool:
+                with ProcessPoolExecutor(workers, initializer=_init, initargs=(ruleset, prior_k)) as pool:
                     for key, value in pool.map(_battle, todo, chunksize=4):
                         self._put(out, key, value)
         return len(todo)
@@ -161,7 +167,11 @@ def rank_key(row):
     return (-row["score"], -row["W"], row["config"])
 
 
-def cell_key(own, opponent, own_policy, opponent_policy, cap, ruleset, replacement=None):
+# Bumped whenever the in-battle replacement/switch choosers change meaning.
+CHOOSER_VERSION = 2
+
+
+def cell_key(own, opponent, own_policy, opponent_policy, cap, ruleset, replacement=None, prior=None):
     """Cache identity: the full battle inputs, so a changed pool, draw team,
     policy (every field, after the replacement override), cap or ruleset can
     never reuse a stale cell."""
@@ -172,24 +182,25 @@ def cell_key(own, opponent, own_policy, opponent_policy, cap, ruleset, replaceme
         pa = _replace(pa, replacement=replacement)
     pb = POLICIES[opponent_policy] if opponent_policy in POLICIES else None
     raw = json.dumps([own, opponent, own_policy, opponent_policy, asdict(pa) if pa else None,
-                      asdict(pb) if pb else None, replacement, cap, ruleset], sort_keys=True)
+                      asdict(pb) if pb else None, replacement, cap, ruleset, prior, CHOOSER_VERSION], sort_keys=True)
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def _tasks(members, configs, opponent_ids, teams, own_policy, opponent_policy, cap, ruleset, index, replacement):
+def _tasks(members, configs, opponent_ids, teams, own_policy, opponent_policy, cap, ruleset, index, replacement,
+           prior=None):
     tasks = []
     for team, order, combo in configs:
         ckey = config_key(members, order, combo)
         own = own_team(members, order, combo)
         for oid in opponent_ids:
-            key = cell_key(own, teams[oid], own_policy, opponent_policy, cap, ruleset, replacement)
+            key = cell_key(own, teams[oid], own_policy, opponent_policy, cap, ruleset, replacement, prior)
             index[ckey + "#" + oid] = key
             tasks.append((key, own, teams[oid], own_policy, opponent_policy, cap, replacement))
     return tasks
 
 
 def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_policy="protect_cheap",
-        stage_a_draws=150, top=25, workers=8, cap=900, replacement="public_rollout", log=print):
+        stage_a_draws=150, top=25, workers=8, cap=900, replacement="public_rollout", prior_k=3, log=print):
     from dataclasses import replace as _replace
     from countercurrent.experiments import POLICIES
     if own_policy not in POLICIES or opponent_policy not in POLICIES:
@@ -203,6 +214,14 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
     draw_ids, teams = load_draws(draws_path)
     if not 1 <= stage_a_draws <= len(draw_ids) or top < 1:
         raise ValueError("Invalid stage sizes")
+    prior = None
+    if replacement == "public_rollout" and prior_k:
+        from countercurrent.catalog import Catalog, load_reference_cpm
+        from countercurrent.reserve_prior import ReservePrior
+        from countercurrent.rulesets import ruleset_preflight
+        catalog = Catalog.pinned()
+        prior = ReservePrior(catalog, load_reference_cpm(), ruleset_preflight(ruleset, catalog=catalog),
+                             k=prior_k).identity  # fails early if the league has no public prior
     configs = list(configurations(members))
     pairs = sorted({(team, order) for team, order, _ in configs})
     plan = dict(pool_members=len(members), teams=len({p[0] for p in pairs}), team_leads=len(pairs),
@@ -215,7 +234,7 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
     t0 = time.monotonic()
     index = {}
     new = store.fill(_tasks(members, configs, sorted(set(a_ids)), teams, own_policy, opponent_policy, cap,
-                            ruleset, index, replacement), workers, ruleset)
+                            ruleset, index, replacement, prior), workers, ruleset, prior_k if prior else None)
     log(f"STAGE_A new_cells={new} seconds={time.monotonic() - t0:.0f}")
     stage_a = []
     for team, order, combo in configs:
@@ -231,7 +250,7 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
                  if team_lead(members, o) in finalists]
     t0 = time.monotonic()
     new = store.fill(_tasks(members, b_configs, sorted(set(draw_ids)), teams, own_policy, opponent_policy, cap,
-                            ruleset, index, replacement), workers, ruleset)
+                            ruleset, index, replacement, prior), workers, ruleset, prior_k if prior else None)
     log(f"STAGE_B new_cells={new} seconds={time.monotonic() - t0:.0f}")
     stage_b = [dict(config=config_key(members, o, c),
                     team_lead=team_lead(members, o),
@@ -244,7 +263,7 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
     rejected = Counter(store.cells[k]["reason"] for k in used if store.cells[k]["status"] == "rejected")
     report = dict(
         plan=plan, own_policy=own_policy, opponent_policy=opponent_policy, cap=cap,
-        own_replacement=replacement,
+        own_replacement=replacement, reserve_prior=prior,
         own_policy_fields=asdict(_replace(POLICIES[own_policy], replacement=replacement)),
         opponent_policy_fields=asdict(POLICIES[opponent_policy]),
         movesets_considered={m["species_id"]: [dict(index=j, **ms) for j, ms in enumerate(m["movesets"])]
@@ -294,6 +313,8 @@ def main(argv=None):
     s.add_argument("--top", type=int, default=25)
     s.add_argument("--workers", type=int, default=8)
     s.add_argument("--cap", type=int, default=900)
+    s.add_argument("--prior-k", type=int, default=3,
+                   help="top-k unseen-member completions from the public usage prior (0 = copy-of-active stand-in)")
     s.add_argument("--replacement", default="public_rollout",
                    help="own faint-replacement policy (default public_rollout; 'first' = fixed slot order)")
     e = sub.add_parser("export-ml-draws", help="write the frozen 2026-11-19 ML 600-draw battery")
@@ -303,7 +324,7 @@ def main(argv=None):
         print(export_ml_20261119(a.out), "draws")
         return 0
     run(a.pool, a.draws, a.out_dir, own_policy=a.own_policy, opponent_policy=a.opponent_policy,
-        stage_a_draws=a.stage_a_draws, top=a.top, workers=a.workers, cap=a.cap, replacement=a.replacement,
+        stage_a_draws=a.stage_a_draws, top=a.top, workers=a.workers, cap=a.cap, replacement=a.replacement, prior_k=a.prior_k,
         log=lambda m: print(m, flush=True))
     return 0
 
