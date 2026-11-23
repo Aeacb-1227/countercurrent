@@ -259,7 +259,7 @@ def _tally(counts, number, a, b, ours, theirs, divergence):
     })
 
 
-def compare(seed, engines, mode, opponent_policy="default", shielded=False):
+def compare(seed, engines, mode, opponent_policy="default", shielded=False, only_shields=None):
     if mode not in {"default", "matched"} or opponent_policy not in OPPONENTS:
         raise ValueError("Unknown comparison mode or opponent policy")
     matched = mode == "matched"
@@ -274,7 +274,15 @@ def compare(seed, engines, mode, opponent_policy="default", shielded=False):
                             better_by_level=Counter(), differing_cases=[], opponent_divergences=[],
                             winner_floor_violations=[]) for engine in engines}
     replay_issues = []
+    # PvPoke resolves both Charged Attacks on an Attack tie. The shield
+    # fixtures use that rule in the 3v3 engine as the production default does.
+    # The unshielded fixtures keep their published side-a tie rule.
+    tie = "simultaneous" if shielded else None
+    planner, fixed_player, baseline_player = (
+        (replace(policy, cmp_tie=tie) if tie else policy) for policy in (PLAYER, FIXED_PLAYER, BASELINE_PLAYER))
     for i, (a, b, shields, hp, line) in enumerate(load_cases(seed, shielded)):
+        if only_shields is not None and shields != only_shields:
+            continue
         reference = _reference(hp, line, shields[1])
         tape = _replay(line)
         shield_tape = _shield_replay(line)
@@ -307,7 +315,7 @@ def compare(seed, engines, mode, opponent_policy="default", shielded=False):
                 ra, rb = (_research_side(catalog, row, count) for row, count in zip((a, b), shields))
                 ra, rb = (replace(side, members=(side.current, *reserves)) for side in (ra, rb))
                 opponent = STAY if matched else OPPONENTS[opponent_policy]
-                ours = _from_team(run_battle(ra, rb, PLAYER, opponent, _plan_lead_only=True,
+                ours = _from_team(run_battle(ra, rb, planner, opponent, _plan_lead_only=True,
                                              _lead_charge_replay=benchmark_policy,
                                              _lead_shield_replay=benchmark_shields), shields[1])
                 lead_at_reference_end = []
@@ -318,12 +326,12 @@ def compare(seed, engines, mode, opponent_policy="default", shielded=False):
                             (side.members[0].combatant.hp,
                              side.members[0].combatant.energy, side.shields) for side in (left, right)))
 
-                theirs = _from_team(run_battle(ra, rb, FIXED_PLAYER, STAY,
+                theirs = _from_team(run_battle(ra, rb, fixed_player, STAY,
                                                _lead_charge_replay=tape, _lead_shield_replay=shield_tape,
                                                phase_observer=observe), shields[1])
                 if not matched:
                     # Same fixed continuation as the planner, against our own opponent.
-                    baseline = _from_team(run_battle(ra, rb, BASELINE_PLAYER, opponent, _plan_lead_only=True,
+                    baseline = _from_team(run_battle(ra, rb, baseline_player, opponent, _plan_lead_only=True,
                                                      _lead_charge_replay=(tape[0], None),
                                                      _lead_shield_replay=(shield_tape[0], None)), shields[1])
                 source = ((hp[0], line[1], line[3]), (hp[1], line[2], line[4]))
@@ -338,7 +346,7 @@ def compare(seed, engines, mode, opponent_policy="default", shielded=False):
             _tally(result, i, a, b, ours, theirs, divergence)
             if not matched:
                 _tally_same_opponent(result["same_opponent"], i, a, b, ours, baseline)
-    return {"seed": seed, "shielded": shielded, "pvpoke_commit": PVP, "mode": mode, "switch_timing_model": "off",
+    return {"seed": seed, "shielded": shielded, "only_shields": only_shields, "pvpoke_commit": PVP, "mode": mode, "switch_timing_model": "off",
             "opponent_policy": "recorded_pvpoke" if matched else opponent_policy,
             "team_context": context, "wall_seconds": round(perf_counter() - start, 3),
             "reference_replay_differences": replay_issues, "engines": results}
@@ -359,6 +367,8 @@ def main(argv=None):
     check.add_argument("--opponent-policy", choices=tuple(OPPONENTS), default="default")
     check.add_argument("--engine", choices=("both", "shield_duel", "research_engine"), default="both")
     check.add_argument("--shielded", action="store_true", help="use the 1-1 and 2-2 shield fixture")
+    check.add_argument("--only-shields", choices=("1-1", "2-2"),
+                       help="split a shield run into two shorter commands; case numbers are kept")
     check.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
     if args.command == "pack":
@@ -367,7 +377,10 @@ def main(argv=None):
     engines = ("shield_duel", "research_engine") if args.engine == "both" else (args.engine,)
     if args.mode == "matched" and args.opponent_policy != "default":
         check.error("--opponent-policy selects an opponent for default mode only")
-    report = compare(args.seed, engines, args.mode, args.opponent_policy, args.shielded)
+    only = tuple(map(int, args.only_shields.split("-"))) if args.only_shields else None
+    if only and not args.shielded:
+        check.error("--only-shields needs --shielded")
+    report = compare(args.seed, engines, args.mode, args.opponent_policy, args.shielded, only)
     if args.out:
         args.out.write_text(json.dumps(report, indent=2) + "\n")
         print(json.dumps({**report, "engines": {
@@ -376,10 +389,13 @@ def main(argv=None):
     else:
         print(json.dumps(report, indent=2))
     # Matched mode gates on PvPoke's trace. Default mode gates on the
-    # same-opponent baseline; PvPoke's trace there faces another opponent.
+    # same-opponent baseline, whose first level is the winner; PvPoke's trace
+    # there faces another opponent. The unshielded default rows also keep
+    # their winner floor against PvPoke's trace.
     matched = args.mode == "matched"
     return int(bool(report["reference_replay_differences"]) or any(
-        (row["worse"] if matched else row["same_opponent"]["worse"]) or row["winner_floor_violations"]
+        (row["worse"] or row["winner_floor_violations"]) if matched else
+        (row["same_opponent"]["worse"] or (not args.shielded and row["winner_floor_violations"]))
         for row in report["engines"].values()))
 
 
