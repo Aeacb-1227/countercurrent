@@ -131,7 +131,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     require_released(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset["eligibility_mode"], context="Opponent scenarios")
     if mode == "review":
         require_released(catalog, [b.species_id for b in parse_team(catalog, request["team"])], ruleset["eligibility_mode"], context="Submitted team")
-    own = policy_names(request.get("own_policies", list(DEFAULT_OWN_POLICIES)))
+    own = policy_names(request.get("own_policies", list(DEFAULT_OWN_POLICIES)), own=True)
     opposing = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
     seeds = request.get("seeds", [0, 1])
     if (type(seeds) is not list or not 1 <= len(seeds) <= 20 or

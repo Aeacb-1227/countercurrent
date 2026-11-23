@@ -1,18 +1,20 @@
 import os
 import unittest
+from dataclasses import replace
 from unittest.mock import patch
 
 if __package__:
     from .battle_state_core import Combatant, Move
-    from .ordinary_team_battle import Member, SideState, run_battle
+    from . import ordinary_team_battle as engine
     from .scenario_policy_battery import Policy
 else:
     from battle_state_core import Combatant, Move
-    from ordinary_team_battle import Member, SideState, run_battle
+    import ordinary_team_battle as engine
     from scenario_policy_battery import Policy
 
 
 OLD_GREEDY = Policy("protect", "cheap", "throw_ready", "stay", False, "a")
+Member, SideState, run_battle = engine.Member, engine.SideState, engine.run_battle
 
 
 def soonest_ko(outcome):
@@ -21,18 +23,28 @@ def soonest_ko(outcome):
     return (turn is not None, -(turn or 0))
 
 
-def battle(a, b, **kwargs):
-    baseline = os.environ.get("COUNTERCURRENT_CHARGE_TEST_BASELINE")
-    if baseline == "greedy":
-        return run_battle(a, b, OLD_GREEDY, OLD_GREEDY, **kwargs)
-    # Keep the original opponent fixed when comparing candidate objectives.
-    # The default opponent now changes its reply in response to the position.
-    if baseline == "soonest-ko":
-        module = run_battle.__module__.rpartition(".")[0]
-        prefix = module + "." if module else ""
-        with patch(prefix + "charge_planner._objective", soonest_ko):
-            return run_battle(a, b, policy_b=OLD_GREEDY, **kwargs)
-    return run_battle(a, b, policy_b=OLD_GREEDY, **kwargs)
+def earliest_battle(a, b, opponent, **kwargs):
+    module = run_battle.__module__.rpartition(".")[0]
+    prefix = module + "." if module else ""
+    with patch(prefix + "charge_planner._objective", soonest_ko):
+        return run_battle(a, b, policy_b=opponent, **kwargs)
+
+
+def assert_team_policy_baselines(test, a, b, planned, **kwargs):
+    # Compare with both baselines while holding each scenario's CMP and
+    # switch settings fixed.
+    greedy_policy = replace(engine.DEFAULT_PLAYER, charge=OLD_GREEDY.charge)
+    for opponent in (engine.DEFAULT_OPPONENT, engine.PVPOKE_STYLE_OPPONENT):
+        candidate = planned if opponent == engine.DEFAULT_OPPONENT else run_battle(
+            a, b, policy_b=opponent, **kwargs)
+        greedy = run_battle(a, b, greedy_policy, opponent, **kwargs)
+        earliest = earliest_battle(a, b, opponent, **kwargs)
+        test.assertEqual(candidate.opponent_charge_policy, opponent.charge)
+        score = candidate.objective(opponent_starting_shields=b.shields).levels()
+        for name, baseline in (("greedy", greedy), ("soonest_ko", earliest)):
+            with test.subTest(opponent=opponent.charge, baseline=name):
+                test.assertGreaterEqual(score, baseline.objective(
+                    opponent_starting_shields=b.shields).levels())
 
 
 def fast(power, gain=1, turns=1):
@@ -63,6 +75,16 @@ def charge_events(record, who="a"):
 
 
 class WholeBattleChargePlannerTests(unittest.TestCase):
+    def battle(self, a, b, *, phase_observer=None):
+        baseline = os.environ.get("COUNTERCURRENT_CHARGE_TEST_BASELINE")
+        if baseline == "greedy":
+            return run_battle(a, b, OLD_GREEDY, OLD_GREEDY, phase_observer=phase_observer)
+        if baseline == "soonest-ko":
+            return earliest_battle(a, b, OLD_GREEDY, phase_observer=phase_observer)
+        result = run_battle(a, b, policy_b=OLD_GREEDY, phase_observer=phase_observer)
+        assert_team_policy_baselines(self, a, b, result)
+        return result
+
     def test_farm_the_lead_and_take_energy_into_next_matchup(self):
         a = side(member("a1", 100, 120, fast(10, 5), charge("NUKE", 100, 50), energy=50),
                  tiny("a2"), tiny("a3"))
@@ -71,7 +93,7 @@ class WholeBattleChargePlannerTests(unittest.TestCase):
         # Three 8-damage Fast Attacks KO 20 HP and raise energy to 65. Against
         # the next opponent 78 damage KOs 55 before its 118-damage Fast Attack.
         # The two greedy policies spend the initial 50 energy on the 20 HP lead.
-        result = battle(a, b)
+        result = self.battle(a, b)
         self.assertEqual((result.winner, result.turns), ("a", 6))
         self.assertEqual(charge_events(result), ["a:charge:NUKE:damage=78:shield=0:effect=0:turn=4"])
 
@@ -85,7 +107,7 @@ class WholeBattleChargePlannerTests(unittest.TestCase):
         # Two 4-damage fasts finish the lead and bank 65 energy for 78 damage
         # into the next 60 HP foe. Farming straight away KOs on turn two but
         # leaves a shield for that foe. Repeating BAIT spends 25 more energy.
-        result = battle(a, b)
+        result = self.battle(a, b)
         self.assertEqual((result.winner, result.turns), ("a", 7))
         self.assertEqual(charge_events(result), [
             "a:charge:BAIT:damage=1:shield=1:effect=0:turn=1",
@@ -103,7 +125,7 @@ class WholeBattleChargePlannerTests(unittest.TestCase):
         # CHIP leaves 65 - 51 = 14 HP. A's lead faints to a 30-damage fast.
         # The teammate's 19-damage fast KOs and reaches 45 + 5 = 50 energy.
         # It now has lethal damage and 140 > 130 Attack for CMP against B2.
-        result = battle(a, b)
+        result = self.battle(a, b)
         self.assertEqual((result.winner, result.turns), ("a", 6))
         self.assertEqual(result.first_ko_turn, (1, 3))
         self.assertEqual(charge_events(result), [
@@ -124,7 +146,7 @@ class WholeBattleChargePlannerTests(unittest.TestCase):
         # against the lead. A2 wins the next CMP and KOs 55 HP with 146 damage.
         # The early fast KO saves B's shield. LOW doubles incoming damage to 47.
         observed = {}
-        result = battle(a, b, phase_observer=lambda phase, x, y, n:
+        result = self.battle(a, b, phase_observer=lambda phase, x, y, n:
                         observed.update({n: x.current.combatant.hp}) if phase == "after_tick" else None)
         self.assertEqual((result.winner, result.turns), ("a", 10))
         self.assertEqual((observed[2], result.b.shields), (16, 0))
@@ -139,6 +161,8 @@ class WholeBattleChargePlannerTests(unittest.TestCase):
         result, mirror = run_battle(a, b), run_battle(b, a)
         self.assertEqual((result.winner, result.turns), (None, 5))
         self.assertEqual((result.a, result.b), (mirror.b, mirror.a))
+        assert_team_policy_baselines(self, a, b, result)
+        assert_team_policy_baselines(self, b, a, mirror)
 
     def timing_teams(self):
         a = side(member("a1", 80, 120, fast(1, 30, 2), charge("HIT", 120, 30)),
@@ -154,13 +178,17 @@ class WholeBattleChargePlannerTests(unittest.TestCase):
 
     def test_switch_timing_off_preserves_the_no_model_result(self):
         a, b = self.timing_teams()
-        self.assertEqual(run_battle(a, b), run_battle(a, b, switch_timing_model=self.timing_model("off")))
+        model = self.timing_model("off")
+        default = run_battle(a, b)
+        self.assertEqual(default, run_battle(a, b, switch_timing_model=model))
+        assert_team_policy_baselines(self, a, b, default, switch_timing_model=model)
 
     def test_compressed_fast_turns_preserve_the_selected_trajectory(self):
         a, b = self.timing_teams()
         expected = run_battle(a, b)
         with patch(run_battle.__module__ + "._quiet_fast_span", return_value=None):
             self.assertEqual(run_battle(a, b), expected)
+        assert_team_policy_baselines(self, a, b, expected)
 
     def assert_early_throw(self, model):
         a, b = self.timing_teams()
@@ -175,6 +203,7 @@ class WholeBattleChargePlannerTests(unittest.TestCase):
         switches = [event for event in result.events if event.startswith("b:modeled_switch:")]
         self.assertTrue(switches)
         self.assertTrue(all(int(e.rsplit("=", 1)[1]) > 3 for e in switches))
+        assert_team_policy_baselines(self, a, b, result, switch_timing_model=model)
 
     def test_skilled_switch_model_throws_during_long_fast(self):
         self.assert_early_throw(self.timing_model("skilled"))

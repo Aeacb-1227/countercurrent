@@ -88,7 +88,7 @@ def benchmark_request(catalog, request, *, candidate_budgets=None, search_seeds=
     if not coverage["exhaustive_in_declared_modelable_pool"]:
         raise ValueError("Declared modelable team space exceeds 200; choose an explicit tractable pool/core for benchmarking")
     scenarios = parse_scenarios(catalog, experiment["scenarios"])
-    own = policy_names(experiment.get("own_policies", list(DEFAULT_OWN_POLICIES)))
+    own = policy_names(experiment.get("own_policies", list(DEFAULT_OWN_POLICIES)), own=True)
     opposing = policy_names(experiment.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
     chance = _controls(experiment.get("seeds", [0, 1]), "chance seeds", 0, 2**31 - 1, maximum=20)
     unit = len(scenarios) * len(own) * len(opposing) * len(chance) * 2

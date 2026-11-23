@@ -41,7 +41,7 @@ else:
     )
 if __package__:
     from .charge_planner import ChargeReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, SwitchTiming, maximize
-    from .charge_reply import ReplyMove, ReplyOffense, ReplySide, choose_reply
+    from .charge_reply import PVPOKE_STYLE_REPLY, ReplyMove, ReplyOffense, ReplySide, choose_reply
     from .scenario_policy_battery import Policy
     from .public_energy import PublicMoveOptions
     from .public_endgame import analyze_public_endgame
@@ -55,7 +55,7 @@ if __package__:
     from .public_battle_history import PublicHistory
 else:
     from charge_planner import ChargeReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, SwitchTiming, maximize
-    from charge_reply import ReplyMove, ReplyOffense, ReplySide, choose_reply
+    from charge_reply import PVPOKE_STYLE_REPLY, ReplyMove, ReplyOffense, ReplySide, choose_reply
     from scenario_policy_battery import Policy
     from public_energy import PublicMoveOptions
     from public_endgame import analyze_public_endgame
@@ -219,7 +219,8 @@ class SideState:
 
 
 DEFAULT_PLAYER = Policy("protect", "whole_battle", "throw_ready", "stay", False, "simultaneous")
-DEFAULT_OPPONENT = replace(DEFAULT_PLAYER, charge="timed_reply")
+DEFAULT_OPPONENT = replace(DEFAULT_PLAYER, charge="cheap")
+PVPOKE_STYLE_OPPONENT = replace(DEFAULT_OPPONENT, charge=PVPOKE_STYLE_REPLY)
 
 
 @dataclass(frozen=True, slots=True)
@@ -343,6 +344,7 @@ class BattleRecord:
     elapsed_real_ms: int | None = None
     switch_timing_model: SwitchTiming = SwitchTiming()
     first_ko_turn: tuple[int | None, int | None] = (None, None)
+    opponent_charge_policy: str | None = None
 
     def objective(self, player="a", *, opponent_starting_shields=0):
         a, b = _team_resources(self.a), _team_resources(self.b)
@@ -887,6 +889,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
     The switch/charge timing here is a deliberately bounded ordinary trajectory. Dynamic
     routes and chance effects raise, so callers cannot silently count their outcomes.
     """
+    if policy_a.charge == PVPOKE_STYLE_REPLY:
+        raise ValueError("pvpoke_style_reply is an opponent policy")
     if (type(max_turns) is not int or max_turns < 0 or
             type(max_events) is not int or max_events < 1):
         raise ValueError("turn/event caps must be integer counts")
@@ -1020,7 +1024,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                          if (allowed is None or move.move_id in allowed[side.active])
                          and _current_charge_move(side, move).energy_cost <= side.current.combatant.energy)
 
-        def timed_reply(player, allowed, other_allowed):
+        def pvpoke_style_reply(player, allowed, other_allowed):
             sides = (a, b) if player == 0 else (b, a)
             policies_in_order = fixed_policies if player == 0 else fixed_policies[::-1]
             move_lists = tuple(tuple(move for move in side.current.charged
@@ -1097,6 +1101,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 elapsed_real_ms=elapsed_real_ms, switch_timing_model=switch_timing_model,
                 first_ko_turn=tuple(min((turn for turn in row if turn is not None), default=None)
                                     for row in knockouts),
+                opponent_charge_policy=policies[1].charge,
             )
 
         # Existing engine continues from the same pre-action state in both
@@ -1224,12 +1229,12 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             def fixed(side, policy, view, view_factory, allowed, key, delayed, decisions, player):
                 if charged_last_turn or side.pending_fast:
                     return None
-                if policy.charge == "timed_reply":
+                if policy.charge == PVPOKE_STYLE_REPLY:
                     if not ready_moves(side, allowed):
                         return None
                     if ((not _plan_lead_only or _matchup(a, b) == initial_matchup)
                             and not any(s.current.special_state or s.current.mega_third_enabled for s in (a, b))):
-                        return timed_reply(player, allowed, allowed_b if player == 0 else allowed_a)
+                        return pvpoke_style_reply(player, allowed, allowed_b if player == 0 else allowed_a)
                     # Dedicated form policies and paired post-lead rollouts
                     # keep their existing fixed charge choices.
                     policy = replace(policy, charge="cheap")

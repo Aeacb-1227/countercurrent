@@ -16,8 +16,10 @@ if __package__:
 else:
     pass
 if __package__:
+    from .charge_reply import PVPOKE_STYLE_REPLY
     from .meta_response_model import MetaResponseModel
 else:
+    from charge_reply import PVPOKE_STYLE_REPLY
     from meta_response_model import MetaResponseModel
 
 
@@ -34,7 +36,7 @@ class Policy:
     def __post_init__(self):
         allowed = {
             "shield": {"preserve", "lethal", "protect", "disguise_first", "public_threat", "team_reserve", "counterplay"},
-            "charge": {"whole_battle", "timed_reply", "cheap", "expensive", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"},
+            "charge": {"whole_battle", PVPOKE_STYLE_REPLY, "cheap", "expensive", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"},
             "farm": {"throw_ready", "overfarm_one"},
             "switch": {"stay", "swap_first", "catch", "sacrifice",
                        "after_charge_first", "revealed_matchup", "counterplay"},

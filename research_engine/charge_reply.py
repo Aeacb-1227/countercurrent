@@ -14,6 +14,9 @@ else:
     from battle_state_core import ENERGY_CAP
 
 
+PVPOKE_STYLE_REPLY = "pvpoke_style_reply"
+
+
 @dataclass(frozen=True, slots=True)
 class ReplyMove:
     move: object

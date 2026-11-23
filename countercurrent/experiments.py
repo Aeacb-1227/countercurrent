@@ -35,12 +35,16 @@ from .public_knowledge import public_move_options, public_combat_options
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired, effect_probability
 from research_engine.elapsed_clock import ElapsedClockModel
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
-from research_engine.ordinary_team_battle import DEFAULT_PLAYER, Member, SideState, run_battle
+from research_engine.charge_reply import PVPOKE_STYLE_REPLY
+from research_engine.ordinary_team_battle import (
+    DEFAULT_PLAYER, PVPOKE_STYLE_OPPONENT, Member, SideState, run_battle,
+)
 from research_engine.scenario_policy_battery import Policy
 
 
 POLICIES = {
     "whole_battle": DEFAULT_PLAYER,
+    PVPOKE_STYLE_REPLY: PVPOKE_STYLE_OPPONENT,
     "public_counterplay": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, "a", "revealed_matchup"),
     "team_reserve_pressure": Policy("team_reserve", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
     "team_reserve_bank": Policy("team_reserve", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
@@ -721,10 +725,12 @@ def parse_scenarios(catalog, raw):
     return scenarios
 
 
-def policy_names(value):
+def policy_names(value, *, own=False):
     if (type(value) is not list or not 1 <= len(value) <= len(POLICIES) or
             any(type(x) is not str or x not in POLICIES for x in value) or len(set(value)) != len(value)):
         raise ValueError("Choose distinct named non-oracle research policies")
+    if own and PVPOKE_STYLE_REPLY in value:
+        raise ValueError("pvpoke_style_reply is an opponent policy")
     return value
 
 
@@ -822,7 +828,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     scenarios = parse_scenarios(catalog, request["scenarios"])
     require_format_forms(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset, context='Opponent scenarios')
     require_released(catalog, [b.species_id for _, t, *_ in scenarios for b in t], ruleset["eligibility_mode"], context="Opponent scenarios")
-    own_policies = policy_names(request.get("own_policies", list(DEFAULT_OWN_POLICIES)))
+    own_policies = policy_names(request.get("own_policies", list(DEFAULT_OWN_POLICIES)), own=True)
     opponent_policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
     seeds = request.get("seeds", [0, 1])
     if (type(seeds) is not list or not 1 <= len(seeds) <= 20 or

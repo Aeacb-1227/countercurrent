@@ -6,10 +6,10 @@ equipped Charged Attack. Choosing a Fast Attack can bank energy through a
 charge turn, farm down the current opponent, or set up a teammate. Shield,
 replacement and voluntary switch decisions still follow the selected policies.
 
-The default shield duel plans for side A. The default ordinary team battle
-and experiment policy plan for the candidate team. Both engines use a shared
-state-based opponent reply when called with their default opponent. Ordinary
-team experiments can specify a named fixed policy.
+The default shield duel plans for side A against the original damage/energy
+chooser. The default ordinary team battle plans for the candidate team
+against the existing `cheap` charge policy. Experiments can select a named
+opponent policy explicitly.
 Team rollouts know the two supplied simulated builds and the declared opponent
 policy. They measure outcomes for those inputs.
 
@@ -47,8 +47,9 @@ a window. A later decision can start a new window after either boundary.
 The engine advances forced turns between
 legal decisions. Conditional opponent replies use the chosen charge, shield,
 replacement and switch policies. In the team continuation, a planner slot
-uses fixed visible-type pressure for later charge choices. In the default
-duel continuation both sides use the state-based reply for later charge choices.
+uses fixed visible-type pressure for later charge choices. The duel
+continuation uses the player's damage/energy chooser and the selected
+opponent policy.
 Continuation calls use the same mechanics, team state and policy memory
 without nested planning. The planner memoizes identical decision states and
 remaining horizons for the battle, including elapsed time, move queues, shield
@@ -61,10 +62,13 @@ the simulator stops that span at the next affordable charge, faint, or turn
 cap. Seeded stochastic branches read the same draw sequence at independent
 positions. Neither shortcut changes the declared action or chance policy.
 
-## Default reply model
+## Optional PvPoke-style reply
 
-Both engines forecast the reply from the current simulated matchup. The
-reply weighs a pending Fast Attack, the energy it earns, accessible Charged
+Select `pvpoke_style_reply` explicitly for a state-based reply. Use
+`duel(..., opponent_policy="pvpoke_style_reply")`, pass
+`PVPOKE_STYLE_OPPONENT` as `run_battle`'s `policy_b`, or include
+`pvpoke_style_reply` in an experiment's `opponent_policies`.
+The reply weighs a pending Fast Attack, the energy it earns, accessible Charged
 Attacks and attack priority over the next Fast Attack's duration. It can
 farm down, bank for a stronger move, hold a self-debuffing move, or spend
 energy before being knocked out. It uses the two simulated builds and the
@@ -122,29 +126,39 @@ level, objective ties, and worse traces. All differences list HP, actions,
 the objective, and the deciding level. The parity command exits nonzero on
 a worse case, an unproven winner change or a failed reference replay.
 
-- **Matched replies** hold the PvPoke opponent's lead charge tape fixed through
+- **Matched replies** are the primary planner gate. They hold the PvPoke
+  opponent's lead charge tape fixed through
   its recorded final turn. The planner can change the player's legal actions.
   The player's fixed continuation in that window is the reference tape. After
   any lead change, both sides use the declared continuation policies.
   Precommitted charges that become illegal stay unexecuted.
-- **Default replies** use the candidate engine's state-based opponent policy.
-  The PvPoke control uses the independently recorded lead actions. This
-  comparison also measures differences caused by opponent decisions. Both
-  3v3 lines use the original fixed continuation after any lead change.
+- **Default replies** test the original engine opponent or the optional
+  `pvpoke_style_reply`. Before scoring the optimized line, replay the
+  recorded player inputs against the selected opponent and compare its lead
+  replies to the PvPoke trace. This holds the player inputs fixed through
+  the first different opponent action, even when the optimized line
+  would have taken a different action earlier. With the stay policy and
+  the same equipped Fast Attack, the charge tape and turn rules determine
+  the implicit fast actions through that point. Report the case, turn,
+  and two actions under `opponent_divergences` and leave the case outside
+  the objective grades. Both 3v3 lines use the original fixed continuation
+  after any lead change.
 
 In seed-11 case 120, Shadow Vigoroth has 36 energy on turn 13 and its
-cheapest charge costs 45. The former opponent policy threw Shadow Punch
-before Vigoroth had a move choice, reducing it from 123 to 90 HP and leaving
-86 at battle end. The state-based reply weighs a Fast Attack or banking for
-Sludge Wave. Vigoroth wins with 115 HP in both engines, matching the fixture.
+cheapest charge costs 45. The default Shadow Gengar throws Shadow Punch
+and the reference opponent continues farming. The default row reports the
+opponent divergence on turn 13. With the recorded opponent reply, Vigoroth
+wins with 115 HP in both engines.
 
-Reproduce the two comparisons, one seed at a time.
+Reproduce the comparisons, one seed and opponent at a time.
 
 ```bash
 python scripts/pvpoke_parity/compare_objective.py compare --seed 7 --mode matched
 python scripts/pvpoke_parity/compare_objective.py compare --seed 11 --mode matched
 python scripts/pvpoke_parity/compare_objective.py compare --seed 7 --mode default
 python scripts/pvpoke_parity/compare_objective.py compare --seed 11 --mode default
+python scripts/pvpoke_parity/compare_objective.py compare --seed 7 --mode default --opponent-policy pvpoke_style_reply
+python scripts/pvpoke_parity/compare_objective.py compare --seed 11 --mode default --opponent-policy pvpoke_style_reply
 ```
 
 See the [reference harness](../scripts/pvpoke_parity/README.md) to rebuild the

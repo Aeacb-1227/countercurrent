@@ -1,6 +1,6 @@
 """One-vs-one shield duel used by the exhaustive search.
 
-Side A plans against a state-based Fast Attack and Charged Attack reply.
+Side A plans against the existing damage/energy-based opponent policy.
 Shields protect the earliest attacks. Guaranteed stage changes are applied,
 chance effects are reported but not sampled, and the 360-turn cap is a
 simulation limit. An exact CMP tie resolves both charges simultaneously.
@@ -16,7 +16,7 @@ from research_engine.battle_state_core import (
 from research_engine.charge_planner import (
     ChargeReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, maximize,
 )
-from research_engine.charge_reply import ReplyMove, ReplyOffense, ReplySide, choose_reply
+from research_engine.charge_reply import PVPOKE_STYLE_REPLY, ReplyMove, ReplyOffense, ReplySide, choose_reply
 from research_engine.pinned_pvpoke_scalars import (
     DAMAGE_WINDOW, PVP_BONUS, SHADOW_ATTACK, SHADOW_DEFENSE, STAB,
 )
@@ -124,6 +124,7 @@ class DuelResult:
     shields_b: int = 0
     switch_timing_model: str = "off"
     charges: tuple[tuple[int, str, str], ...] = ()
+    opponent_policy: str = "default"
 
     def objective(self, player="a", *, opponent_starting_shields=0):
         a = Resources(self.hp_a, self.energy_a if self.hp_a else 0, self.shields_a)
@@ -194,13 +195,13 @@ def _finished(state, turn_cap):
     return not all(state.hp) or state.turns >= turn_cap
 
 
-def _result(a, b, state, charges=()):
+def _result(a, b, state, charges=(), *, opponent_policy="default"):
     hp_a, hp_b = state.hp
     reason = "faint" if not all(state.hp) else "turn_cap"
     winner = "a" if hp_a and not hp_b else "b" if hp_b and not hp_a else None
     return DuelResult(winner, battle_rating(hp_a, a.hp, hp_b, b.hp, winner),
                       state.turns, hp_a, hp_b, reason, state.ignored,
-                      *state.energy, *state.shields, charges=charges)
+                      *state.energy, *state.shields, charges=charges, opponent_policy=opponent_policy)
 
 
 def _damage(attacker, defender, stages, move=None):
@@ -299,21 +300,23 @@ def _turn(fighters, state, choices, trace=None, cmp_tie=None):
 def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
          turn_cap: int = TURN_CAP, *, plan_for: str | None = "a",
          energy_a: int = 0, energy_b: int = 0, trace: bool = False,
-         cmp_tie: str | None = None,
+         cmp_tie: str | None = None, opponent_policy: str = "default",
          _charge_replay: tuple[ChargeReplay | None, ChargeReplay | None] = (None, None),
          ) -> DuelResult:
-    """Run the shared planner for one side against a state-based duel opponent."""
+    """Run the shared planner for one side against the selected duel opponent."""
     if plan_for not in (None, "a", "b") or cmp_tie not in (None, "a", "b"):
         raise ValueError("Expected side a, side b, or None")
     if any(type(energy) is not int or not 0 <= energy <= ENERGY_CAP for energy in (energy_a, energy_b)):
         raise ValueError("Starting energy must be an integer in 0..100")
+    if opponent_policy not in ("default", PVPOKE_STYLE_REPLY):
+        raise ValueError("Expected default or pvpoke_style_reply opponent policy")
     fighters = a, b
     initial_shields = shields_a, shields_b
     position = _DuelState((a.hp, b.hp), (energy_a, energy_b), ((0, 0), (0, 0)), (0, 0), initial_shields)
-    player = 0 if plan_for == "a" else 1
+    player = 1 if plan_for == "b" else 0
     reply = 1 - player
     cache = {}
-    timed_replies = plan_for is not None and a.fast_gain > 0 and b.fast_gain > 0
+    use_pvpoke_reply = opponent_policy == PVPOKE_STYLE_REPLY and a.fast_gain > 0 and b.fast_gain > 0
     reply_profiles, reply_choices = {}, {}
     limits = None
     charges = [] if trace else None
@@ -326,7 +329,7 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
     def fixed(state, actor):
         replay = _charge_replay[actor]
         if replay is None or state.turns >= replay.through_turn:
-            if not timed_replies or replay is not None:
+            if not use_pvpoke_reply or actor != reply or replay is not None:
                 return _fixed_charge(fighters, state, actor)
             if state.after_charge or state.pending[actor] or not any(
                     move.energy <= state.energy[actor] for move in fighters[actor].charges):
@@ -374,4 +377,4 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
                 cache.clear()
             choices[player] = maximize(decision(position, limits, ready), advance, cache).action
         position = _turn(fighters, position, choices, charges, cmp_tie)
-    return _result(a, b, position, tuple(charges or ()))
+    return _result(a, b, position, tuple(charges or ()), opponent_policy=opponent_policy)

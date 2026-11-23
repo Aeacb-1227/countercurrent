@@ -41,7 +41,7 @@ def _prepare(catalog, request):
             raise ValueError('Restricted moves must be equipped in their corresponding member slot')
     scenarios = parse_scenarios(catalog, request['scenarios'])
     require_released(catalog, [b.species_id for b in (*team, *(b for _, t, *_ in scenarios for b in t))], ruleset['eligibility_mode'], context='Charge-strategy battery')
-    own_policies = policy_names(request.get('own_policies', ['protect_cheap', 'bank_then_throw']))
+    own_policies = policy_names(request.get('own_policies', ['protect_cheap', 'bank_then_throw']), own=True)
     opponent_policies = policy_names(request.get('opponent_policies', ['protect_cheap', 'preserve_expensive']))
     seeds = request.get('seeds', [0, 1])
     if (type(seeds) is not list or not 1 <= len(seeds) <= 20 or

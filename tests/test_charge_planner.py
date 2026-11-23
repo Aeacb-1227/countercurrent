@@ -1,7 +1,9 @@
 import unittest
+from unittest.mock import patch
 
 from countercurrent.shield_duel import duel, make_fighter
 from research_engine.battle_state_core import Move
+from research_engine.test_whole_battle_charge_planner import assert_team_policy_baselines, soonest_ko
 
 
 def fighter(species, hp, attack, fast_power, gain, fast_turns, *charges):
@@ -16,6 +18,21 @@ def charge(name, power, cost, *, stages=(0, 0)):
 
 
 class DuelChargePlannerTests(unittest.TestCase):
+    def assert_duel_baselines(self, a, b, default, shields=(0, 0)):
+        self.assertEqual(default.opponent_policy, "default")
+        for opponent in ("default", "pvpoke_style_reply"):
+            with self.subTest(opponent=opponent):
+                planned = default if opponent == "default" else duel(
+                    a, b, *shields, opponent_policy=opponent)
+                greedy = duel(a, b, *shields, plan_for=None, opponent_policy=opponent)
+                with patch("research_engine.charge_planner._objective", soonest_ko):
+                    earliest = duel(a, b, *shields, opponent_policy=opponent)
+                self.assertEqual(planned.opponent_policy, opponent)
+                score = planned.objective(opponent_starting_shields=shields[1]).levels()
+                for name, baseline in (("greedy", greedy), ("soonest_ko", earliest)):
+                    self.assertGreaterEqual(score, baseline.objective(
+                        opponent_starting_shields=shields[1]).levels(), name)
+
     def test_two_cheap_charges_beat_two_big_charges(self):
         a = fighter("a", 55, 120, 1, 60, 1, charge("CHEAP", 40, 30), charge("BIG", 60, 55))
         b = fighter("b", 60, 100, 1, 60, 1, charge("REPLY", 55, 30))
@@ -24,6 +41,7 @@ class DuelChargePlannerTests(unittest.TestCase):
         # 55 - 1 - 36 = 18. CMP prevents the second REPLY on turn four.
         result = duel(a, b)
         self.assertEqual((result.winner, result.hp_a, result.hp_b, result.turns), ("a", 18, 0, 4))
+        self.assert_duel_baselines(a, b, result)
 
     def test_cheap_then_fast_kos_sooner_with_more_hp(self):
         a = fighter("a", 120, 120, 17, 45, 1,
@@ -35,6 +53,7 @@ class DuelChargePlannerTests(unittest.TestCase):
         # BIG would do 51 but weaken both stats, leaving 42 HP at turn six.
         result = duel(a, b)
         self.assertEqual((result.winner, result.hp_a, result.hp_b, result.turns), ("a", 93, 0, 4))
+        self.assert_duel_baselines(a, b, result)
 
     def test_mirror_cmp_both_charges_resolve(self):
         attack = charge("FINISH", 100, 35)
@@ -45,6 +64,7 @@ class DuelChargePlannerTests(unittest.TestCase):
             result = duel(left, right)
             self.assertEqual((result.winner, result.hp_a, result.hp_b, result.turns),
                              (None, 0, 0, 2))
+            self.assert_duel_baselines(left, right, result)
 
     def test_alolan_grimer_wins_with_at_least_reference_hp(self):
         from pathlib import Path
@@ -58,21 +78,25 @@ class DuelChargePlannerTests(unittest.TestCase):
         result = duel(a, b)
         self.assertEqual(result.winner, "a")
         self.assertGreaterEqual(result.hp_a, 107)
+        self.assert_duel_baselines(a, b, result)
 
-    def test_case_120_default_reply_preserves_vigoroths_reference_hp(self):
+    def test_case_120_recorded_reply_preserves_vigoroths_reference_hp(self):
         from itertools import islice
 
         from research_engine.ordinary_team_battle import run_battle
-        from scripts.pvpoke_parity.compare_objective import load_cases
+        from scripts.pvpoke_parity.compare_objective import _replay, load_cases
         from scripts.pvpoke_parity.parity import Catalog, _fighter, _research_side
 
-        a, b, shields, reference_hp, _ = next(islice(load_cases(11), 120, None))
+        a, b, shields, reference_hp, line = next(islice(load_cases(11), 120, None))
         self.assertEqual((a["species_id"], b["species_id"], shields),
                          ("vigoroth_shadow", "gengar_shadow", (0, 0)))
         catalog = Catalog.pinned(source_only=True)
-        duel_result = duel(_fighter(catalog, a), _fighter(catalog, b), *shields, trace=True)
-        team_result = run_battle(_research_side(catalog, a, shields[0]),
-                                 _research_side(catalog, b, shields[1]))
+        replay = (None, _replay(line)[1])
+        self.assertEqual(reference_hp, (115, 0))
+        left, right = _fighter(catalog, a), _fighter(catalog, b)
+        duel_result = duel(left, right, *shields, trace=True, _charge_replay=replay)
+        teams = (_research_side(catalog, a, shields[0]), _research_side(catalog, b, shields[1]))
+        team_result = run_battle(*teams, _lead_charge_replay=replay)
         outcomes = {
             "shield_duel": (duel_result.winner, duel_result.hp_a, duel_result.charges),
             "research_engine": (team_result.winner, team_result.a.current.combatant.hp,
@@ -82,6 +106,66 @@ class DuelChargePlannerTests(unittest.TestCase):
             with self.subTest(engine=engine):
                 self.assertEqual(winner, "a")
                 self.assertGreaterEqual(hp, reference_hp[0], charges)
+
+    def test_case_120_default_is_an_opponent_divergence_on_turn_13(self):
+        from itertools import islice
+        from scripts.pvpoke_parity import compare_objective
+
+        case = next(islice(compare_objective.load_cases(11), 120, None))
+        with patch.object(compare_objective, "load_cases", return_value=(case,)):
+            report = compare_objective.compare(11, ("shield_duel", "research_engine"), "default")
+        self.assertEqual(report["reference_replay_differences"], [])
+        for engine, row in report["engines"].items():
+            with self.subTest(engine=engine):
+                self.assertEqual(row.get("opponent_divergence", 0), 1)
+                self.assertEqual(report["opponent_policy"], "default")
+                self.assertEqual([row[key] for key in ("identical", "better", "equal", "worse")],
+                                 [0, 0, 0, 0])
+                self.assertEqual(row["differing_cases"], [])
+                self.assertEqual(row["winner_floor_violations"], [])
+                divergence, = row["opponent_divergences"]
+                self.assertEqual(divergence["comparison"], "opponent_divergence")
+                self.assertEqual(divergence["divergence_turn"], 13)
+                self.assertEqual(divergence["probe_opponent_charge"], "SHADOW_PUNCH")
+                self.assertIsNone(divergence["pvpoke_opponent_charge"])
+
+    def test_recorded_matchup_plans_at_least_as_well_as_both_baselines(self):
+        from itertools import islice
+
+        from research_engine.ordinary_team_battle import run_battle
+        from scripts.pvpoke_parity.compare_objective import load_cases
+        from scripts.pvpoke_parity.parity import Catalog, _fighter, _research_side
+
+        a, b, shields, _, _ = next(islice(load_cases(11), 120, None))
+        catalog = Catalog.pinned(source_only=True)
+        left, right = _fighter(catalog, a), _fighter(catalog, b)
+        self.assert_duel_baselines(left, right, duel(left, right, *shields), shields)
+        teams = (_research_side(catalog, a, shields[0]), _research_side(catalog, b, shields[1]))
+        assert_team_policy_baselines(self, *teams, run_battle(*teams))
+
+
+class OpponentDivergenceTests(unittest.TestCase):
+    def test_detects_opponent_charge_that_cancels_recorded_player_charge(self):
+        from scripts.pvpoke_parity.compare_objective import _first_opponent_divergence
+
+        self.assertEqual(_first_opponent_divergence(
+            ((5, "b", "KO"),), ((5, "a", "HIT"),)), (5, "KO", None))
+
+    def test_does_not_attribute_later_differences_after_player_deviates(self):
+        from scripts.pvpoke_parity.compare_objective import _first_opponent_divergence
+
+        self.assertIsNone(_first_opponent_divergence(
+            ((5, "a", "EARLY"), (6, "b", "REPLY")), ((6, "a", "HIT"),)))
+
+    def test_pvpoke_style_reply_is_an_explicit_opponent_policy(self):
+        from countercurrent.experiments import DEFAULT_OWN_POLICIES, POLICIES, policy_names
+
+        name = "pvpoke_style_reply"
+        self.assertEqual(policy_names([name]), [name])
+        self.assertEqual(POLICIES[name].charge, name)
+        self.assertNotIn(name, DEFAULT_OWN_POLICIES)
+        with self.assertRaisesRegex(ValueError, "opponent policy"):
+            policy_names([name], own=True)
 
 
 class PlannerObjectiveTests(unittest.TestCase):

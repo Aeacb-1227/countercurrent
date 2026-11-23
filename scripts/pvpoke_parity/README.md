@@ -41,7 +41,13 @@ For each 3v3 case it replays the lead pair with the fixed reserves in
 ```bash
 python scripts/pvpoke_parity/compare_objective.py compare --seed 7 --mode matched --out /tmp/seed7-matched.json
 python scripts/pvpoke_parity/compare_objective.py compare --seed 11 --mode default --out /tmp/seed11-default.json
+python scripts/pvpoke_parity/compare_objective.py compare --seed 11 --mode default --opponent-policy pvpoke_style_reply --out /tmp/seed11-pvpoke-style.json
 ```
+
+Repeat each mode for both seeds. Matched is the planner gate. Default reports
+the opponent model and the first changed reply to the recorded player inputs
+in a separate `opponent_divergences` list. Each entry includes the turn, both
+actions and final HP. Only comparable cases enter the objective grades.
 
 To regenerate a packed fixture, first check out the pinned PvPoke revision
 `a8c817915e2978b433a38317b93dce267b64bde7` in `/tmp/pvpoke`. Repeat these

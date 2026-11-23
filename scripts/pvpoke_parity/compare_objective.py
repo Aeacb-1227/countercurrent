@@ -17,12 +17,16 @@ else:
 from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
 from countercurrent.shield_duel import duel
 from research_engine.charge_planner import ChargeReplay, Outcome, Resources
-from research_engine.ordinary_team_battle import DEFAULT_OPPONENT, DEFAULT_PLAYER, run_battle
+from research_engine.charge_reply import PVPOKE_STYLE_REPLY
+from research_engine.ordinary_team_battle import (
+    DEFAULT_OPPONENT, DEFAULT_PLAYER, PVPOKE_STYLE_OPPONENT, run_battle,
+)
 
 REFERENCE = ROOT / "data/reference"
 PVP = "a8c817915e2978b433a38317b93dce267b64bde7"
 PLAYER = replace(DEFAULT_PLAYER, cmp_tie="a")
 FIXED_PLAYER = replace(STAY, charge="typed_pressure")
+OPPONENTS = {"default": DEFAULT_OPPONENT, PVPOKE_STYLE_REPLY: PVPOKE_STYLE_OPPONENT}
 CONTEXT = REFERENCE / "pvpoke_charge_team_context.json"
 LINE_FIELDS = ("turns", "energy_a", "energy_b", "shields_a", "shields_b", "charges")
 
@@ -135,37 +139,77 @@ def load_reserves(catalog):
     return tuple(members), context["context_id"]
 
 
-def _tally(counts, different, number, a, b, ours, theirs):
+def _first_opponent_divergence(probe_charges, reference_charges):
+    """Find the first opponent difference on a still-matching player tape.
+
+    In this stay-policy lead matchup each side has the same equipped fast
+    move as the reference. Until either side's first different charge, the
+    engines infer all other fast starts and cooldowns from the same actions.
+    An absent charge on a turn is represented by None.
+    """
+    observed = {(turn, actor): move for turn, actor, move in probe_charges}
+    recorded = {(turn, actor): move for turn, actor, move in reference_charges}
+    for turn in sorted({t for t, _ in observed.keys() | recorded.keys()}):
+        actual, expected = observed.get((turn, "b")), recorded.get((turn, "b"))
+        if actual != expected:
+            # The probe fixes the player's input. A different opposing charge
+            # can cancel the recorded player charge on this very turn.
+            return turn, actual, expected
+        if observed.get((turn, "a")) != recorded.get((turn, "a")):
+            break
+    return None
+
+
+def _tally(counts, number, a, b, ours, theirs, divergence):
     own, ref = ours.outcome, theirs.outcome
-    level = own.deciding_level(ref)
-    if level is None and (ours.hp, ours.charges) == (theirs.hp, theirs.charges):
-        counts["identical"] += 1
-        return
-    verdict = ("equal" if level is None else "better" if own.levels() > ref.levels() else "worse")
+    if divergence is not None:
+        turn, actual, expected = divergence
+        verdict, level = "opponent_divergence", None
+        evidence = dict(divergence_turn=turn, probe_opponent_charge=actual,
+                        pvpoke_opponent_charge=expected)
+    else:
+        level = own.deciding_level(ref)
+        if level is None and (ours.hp, ours.charges) == (theirs.hp, theirs.charges):
+            counts["identical"] += 1
+            return
+        verdict = "equal" if level is None else "better" if own.levels() > ref.levels() else "worse"
+        evidence = {}
+        if verdict == "better":
+            counts["better_by_level"][level] += 1
+        if own.winner != ref.winner and own.levels() <= ref.levels():
+            counts["winner_floor_violations"].append(number)
     counts[verdict] += 1
-    if verdict == "better":
-        counts["better_by_level"][level] += 1
-    different.append({
+    entries = counts["opponent_divergences"] if divergence is not None else counts["differing_cases"]
+    entries.append({
         "case": number, "a": a["species_id"], "b": b["species_id"], "comparison": verdict,
-        "deciding_level": level, "same_winner": own.winner == ref.winner,
+        "deciding_level": level, "same_winner": own.winner == ref.winner, **evidence,
         "ours": {"hp": ours.hp, "objective": own.levels(), "charges": ours.charges},
         "pvpoke": {"hp": theirs.hp, "objective": ref.levels(), "charges": theirs.charges},
     })
 
 
-def compare(seed, engines, mode):
+def compare(seed, engines, mode, opponent_policy="default"):
+    if mode not in {"default", "matched"} or opponent_policy not in OPPONENTS:
+        raise ValueError("Unknown comparison mode or opponent policy")
+    matched = mode == "matched"
+    if matched and opponent_policy != "default":
+        raise ValueError("A matched comparison uses the recorded opponent")
     start = perf_counter()
     catalog = Catalog.pinned(source_only=True)
     reserves, context = load_reserves(catalog)
-    results = {engine: dict(identical=0, better=0, equal=0, worse=0, better_by_level=Counter(),
-                            differing_cases=[], winner_floor_violations=[]) for engine in engines}
+    results = {engine: dict(identical=0, better=0, equal=0, worse=0, opponent_divergence=0,
+                            better_by_level=Counter(), differing_cases=[], opponent_divergences=[],
+                            winner_floor_violations=[]) for engine in engines}
     replay_issues = []
     for i, (a, b, shields, hp, line) in enumerate(load_cases(seed)):
         reference = _reference(hp, line, shields[1])
         tape = _replay(line)
         # In the matched comparison both engines give the planner the same
         # fixed opponent lead replies and fallback continuation as the baseline.
-        benchmark_policy = tape if mode == "matched" else (None, None)
+        benchmark_policy = tape if matched else (None, None)
+        # A free candidate's earlier choices can alter the opponent's reply.
+        # Probe with the recorded player actions to isolate the policy change.
+        player_tape = (tape[0], None)
         left = _fighter(catalog, a)
         right = _fighter(catalog, b)
         control = _from_duel(duel(left, right, *shields, plan_for=None, trace=True,
@@ -175,14 +219,21 @@ def compare(seed, engines, mode):
                                   "reference": reference.outcome.levels(),
                                   "replayed": control.outcome.levels()})
         for name, result in results.items():
+            divergence = None
             if name == "shield_duel":
                 ours = _from_duel(duel(left, right, *shields, trace=True,
+                                       opponent_policy=opponent_policy,
                                        _charge_replay=benchmark_policy), shields[1])
                 theirs = reference
+                if not matched:
+                    probe = duel(left, right, *shields, turn_cap=line[0], plan_for=None,
+                                 trace=True, opponent_policy=opponent_policy,
+                                 _charge_replay=player_tape)
+                    divergence = _first_opponent_divergence(probe.charges, reference.charges)
             else:
                 ra, rb = (_research_side(catalog, row, count) for row, count in zip((a, b), shields))
                 ra, rb = (replace(side, members=(side.current, *reserves)) for side in (ra, rb))
-                opponent = DEFAULT_OPPONENT if mode == "default" else STAY
+                opponent = STAY if matched else OPPONENTS[opponent_policy]
                 ours = _from_team(run_battle(ra, rb, PLAYER, opponent, _plan_lead_only=True,
                                              _lead_charge_replay=benchmark_policy), shields[1])
                 lead_at_reference_end = []
@@ -200,11 +251,14 @@ def compare(seed, engines, mode):
                     replay_issues.append({"engine": name, "case": i, "a": a["species_id"],
                                           "b": b["species_id"], "reference": source,
                                           "replayed": lead_at_reference_end})
-            diffs = result["differing_cases"]
-            _tally(result, diffs, i, a, b, ours, theirs)
-            if ours.outcome.winner != theirs.outcome.winner and ours.outcome.levels() <= theirs.outcome.levels():
-                result["winner_floor_violations"].append(i)
+                if not matched:
+                    probe = run_battle(ra, rb, FIXED_PLAYER, opponent, max_turns=line[0],
+                                       _plan_lead_only=True, _lead_charge_replay=player_tape)
+                    divergence = _first_opponent_divergence(
+                        _from_team(probe, shields[1]).charges, reference.charges)
+            _tally(result, i, a, b, ours, theirs, divergence)
     return {"seed": seed, "pvpoke_commit": PVP, "mode": mode, "switch_timing_model": "off",
+            "opponent_policy": "recorded_pvpoke" if matched else opponent_policy,
             "team_context": context, "wall_seconds": round(perf_counter() - start, 3),
             "reference_replay_differences": replay_issues, "engines": results}
 
@@ -220,6 +274,7 @@ def main(argv=None):
     check = commands.add_parser("compare")
     check.add_argument("--seed", choices=(7, 11), type=int, required=True)
     check.add_argument("--mode", choices=("default", "matched"), default="default")
+    check.add_argument("--opponent-policy", choices=tuple(OPPONENTS), default="default")
     check.add_argument("--engine", choices=("both", "shield_duel", "research_engine"), default="both")
     check.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
@@ -227,11 +282,13 @@ def main(argv=None):
         pack(args.seed, args.cases, args.pvpoke_out, args.out)
         return 0
     engines = ("shield_duel", "research_engine") if args.engine == "both" else (args.engine,)
-    report = compare(args.seed, engines, args.mode)
+    if args.mode == "matched" and args.opponent_policy != "default":
+        check.error("--opponent-policy selects an opponent for default mode only")
+    report = compare(args.seed, engines, args.mode, args.opponent_policy)
     if args.out:
         args.out.write_text(json.dumps(report, indent=2) + "\n")
         print(json.dumps({**report, "engines": {
-            name: {k: v for k, v in result.items() if k != "differing_cases"}
+            name: {k: v for k, v in result.items() if k not in {"differing_cases", "opponent_divergences"}}
             for name, result in report["engines"].items()}}, indent=2))
     else:
         print(json.dumps(report, indent=2))
