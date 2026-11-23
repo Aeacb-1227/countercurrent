@@ -1302,13 +1302,15 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 bank_target = None
             for decisions, memory, key, label in ((decisions_a, delayed_a, key_a, 'a'),
                                                    (decisions_b, delayed_b, key_b, 'b')):
-                for decision in decisions:
-                    if decision.catch_delay:
+                # Not named `decision`: that would rebind the planner's
+                # decision builder for the rest of this simulation.
+                for plan in decisions:
+                    if plan.catch_delay:
                         memory.add(key)
                     charge_mode = (policy_a if label == 'a' else policy_b).charge
                     name = ('counterplay' if charge_mode == 'counterplay' else
                             'survival' if charge_mode == 'survival' else 'public_endgame')
-                    events.append(f'{label}:{name}:turn={turns}:' + decision.event())
+                    events.append(f'{label}:{name}:turn={turns}:' + plan.event())
             for side, policy, view, choice, key, memory, label in (
                     (a, policy_a, va, ca, key_a, delayed_a, 'a'),
                     (b, policy_b, vb, cb, key_b, delayed_b, 'b')):
