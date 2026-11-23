@@ -30,3 +30,17 @@ class TeamOrderEvalTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlannerAgainstPublicPolicyTests(unittest.TestCase):
+    def test_planner_runs_against_a_public_counterplay_opponent(self):
+        # Regression: an opponent policy decision loop rebound the planner's
+        # decision builder and raised TypeError on the next planned turn.
+        from countercurrent.experiments import team_json
+        T._init()
+        sample = T.sample600()
+        opponents, _ = T.opponent_teams(T.CATALOG, sample)
+        sid = sample[0]["id"]
+        _, value = T._cell(("x", T.ORDERS["1_WK_MM_PO"], team_json(opponents[sid]),
+                            "whole_battle", "public_counterplay"))
+        self.assertEqual(value["status"], "resolved")
