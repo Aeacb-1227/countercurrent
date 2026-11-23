@@ -770,10 +770,9 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
             if not any(move is not None and 0 < effect_probability(move) < 1
                        for member in members for move in (*member.charged, member.aura_wheel_dark)):
                 seed = None
-            if (all(m.special_state is None for m in members)
-                    and {m.combatant.attack for m in a.members}.isdisjoint(
-                        m.combatant.attack for m in b.members)):
-                tie = "simultaneous"
+        # PvPoke resolves both Charged Attacks on an exact Attack tie. The
+        # declared a/b cells stay for reporting; both use that rule.
+        tie = "simultaneous"
         trace = evaluate(a, b, replace(own_policy, cmp_tie=tie), opponent_policy,
                            chance_seed=seed, max_turns=cap, execution_a=execution_profile,
                            execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
