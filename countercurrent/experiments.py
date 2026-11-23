@@ -739,7 +739,8 @@ def policy_names(value, *, own=False):
 
 def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 execution_profile=None, execution_seed=0, charge_allowlists=None,
-                charge_phases=None, ruleset=None, elapsed_clock_model=None, own_replacement=None):
+                charge_phases=None, ruleset=None, elapsed_clock_model=None, own_replacement=None,
+                reserve_prior=None):
     from dataclasses import replace
     if charge_allowlists is not None and charge_phases is not None:
         raise ValueError('charge allowlists and shield-phase commitments cannot be combined')
@@ -777,12 +778,22 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
         # PvPoke resolves both Charged Attacks on an exact Attack tie. The
         # declared a/b cells stay for reporting; both use that rule.
         tie = "simultaneous"
-        trace = evaluate(a, b, replace(own_policy, cmp_tie=tie), opponent_policy,
-                           chance_seed=seed, max_turns=cap, execution_a=execution_profile,
-                           execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
-                           charge_phases_a=charge_phases, public_moves=knowledge,
-                           public_combat=combat_knowledge, fresh_battle=True,
-                           elapsed_clock_model=elapsed_clock_model)
+        import research_engine.ordinary_team_battle as _otb
+        _otb.PUBLIC_RESERVE_PRIOR = reserve_prior
+        if reserve_prior is not None:
+            # The trajectory cache keys only run_battle's arguments, not the
+            # installed prior, so prior-backed cells always run fresh.
+            _otb.PUBLIC_RESERVE_TOP_K = reserve_prior.k
+            evaluate = run_battle
+        try:
+            trace = evaluate(a, b, replace(own_policy, cmp_tie=tie), opponent_policy,
+                               chance_seed=seed, max_turns=cap, execution_a=execution_profile,
+                               execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
+                               charge_phases_a=charge_phases, public_moves=knowledge,
+                               public_combat=combat_knowledge, fresh_battle=True,
+                               elapsed_clock_model=elapsed_clock_model)
+        finally:
+            _otb.PUBLIC_RESERVE_PRIOR = None
     except SpecialMechanicRequired as exc:
         return {"status": "unsupported", "reason": str(exc), "utility": None,
                 "events": [], "eligible_for_strategic_ranking": False}
