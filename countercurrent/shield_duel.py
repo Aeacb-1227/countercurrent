@@ -1,6 +1,6 @@
 """One-vs-one shield duel used by the exhaustive search.
 
-Side A plans against the existing damage/energy-based opponent policy.
+Side A plans against a state-based Fast Attack and Charged Attack reply.
 Shields protect the earliest attacks. Guaranteed stage changes are applied,
 chance effects are reported but not sampled, and the 360-turn cap is a
 simulation limit. An exact CMP tie resolves both charges simultaneously.
@@ -16,6 +16,7 @@ from research_engine.battle_state_core import (
 from research_engine.charge_planner import (
     ChargeReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, maximize,
 )
+from research_engine.charge_reply import ReplyMove, ReplyOffense, ReplySide, choose_reply
 from research_engine.pinned_pvpoke_scalars import (
     DAMAGE_WINDOW, PVP_BONUS, SHADOW_ATTACK, SHADOW_DEFENSE, STAB,
 )
@@ -218,6 +219,21 @@ def _fixed_charge(fighters, state, actor):
                    fighters[other], state.hp[other], state.stages[other][1], state.shields[other])
 
 
+def _reply_offense(attacker, defender, stages):
+    attack_stage, defense_stage = stages[0]
+
+    def damages(move=None):
+        return tuple(_damage(attacker, defender, ((_clamp(attack_stage + delta), defense_stage),
+                                                  stages[1]), move) for delta in range(-4, 5))
+
+    neutral = ((0, 0), (0, 0))
+    moves = tuple(ReplyMove(move, move.energy, damages(move), _damage(attacker, defender, neutral, move),
+                            move.self_attack, move.self_defense, move.opp_attack, move.opp_defense,
+                            move.chance) for move in attacker.charges)
+    return ReplyOffense(attacker.attack, attacker.hp, attacker.fast_turns, attacker.fast_gain,
+                        damages(), _damage(attacker, defender, neutral), moves)
+
+
 def _turn(fighters, state, choices, trace=None, cmp_tie=None):
     hp, energy, pending, shields, spent = map(list, (
         state.hp, state.energy, state.pending, state.shields, state.spent))
@@ -286,7 +302,7 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
          cmp_tie: str | None = None,
          _charge_replay: tuple[ChargeReplay | None, ChargeReplay | None] = (None, None),
          ) -> DuelResult:
-    """Run the shared planner for one side against the fixed duel opponent."""
+    """Run the shared planner for one side against a state-based duel opponent."""
     if plan_for not in (None, "a", "b") or cmp_tie not in (None, "a", "b"):
         raise ValueError("Expected side a, side b, or None")
     if any(type(energy) is not int or not 0 <= energy <= ENERGY_CAP for energy in (energy_a, energy_b)):
@@ -297,6 +313,8 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
     player = 0 if plan_for == "a" else 1
     reply = 1 - player
     cache = {}
+    timed_replies = plan_for is not None and a.fast_gain > 0 and b.fast_gain > 0
+    reply_profiles, reply_choices = {}, {}
     limits = None
     charges = [] if trace else None
 
@@ -308,7 +326,20 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
     def fixed(state, actor):
         replay = _charge_replay[actor]
         if replay is None or state.turns >= replay.through_turn:
-            return _fixed_charge(fighters, state, actor)
+            if not timed_replies or replay is not None:
+                return _fixed_charge(fighters, state, actor)
+            if state.after_charge or state.pending[actor] or not any(
+                    move.energy <= state.energy[actor] for move in fighters[actor].charges):
+                return None
+            key = actor, state.stages, state.hp, state.energy, state.pending, state.shields
+            if key not in reply_choices:
+                if state.stages not in reply_profiles:
+                    reply_profiles[state.stages] = (
+                        _reply_offense(a, b, state.stages), _reply_offense(b, a, state.stages[::-1]))
+                sides = tuple(ReplySide(*values) for values in zip(
+                    reply_profiles[state.stages], state.hp, state.energy, state.pending, state.shields))
+                reply_choices[key] = choose_reply(sides[actor], sides[1 - actor])
+            return reply_choices[key]
         if state.after_charge or state.pending[actor]:
             return None
         mid = replay.move_at(state.turns + 1)

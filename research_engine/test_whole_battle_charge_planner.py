@@ -25,12 +25,14 @@ def battle(a, b, **kwargs):
     baseline = os.environ.get("COUNTERCURRENT_CHARGE_TEST_BASELINE")
     if baseline == "greedy":
         return run_battle(a, b, OLD_GREEDY, OLD_GREEDY, **kwargs)
+    # Keep the original opponent fixed when comparing candidate objectives.
+    # The default opponent now changes its reply in response to the position.
     if baseline == "soonest-ko":
         module = run_battle.__module__.rpartition(".")[0]
         prefix = module + "." if module else ""
         with patch(prefix + "charge_planner._objective", soonest_ko):
-            return run_battle(a, b, **kwargs)
-    return run_battle(a, b, **kwargs)
+            return run_battle(a, b, policy_b=OLD_GREEDY, **kwargs)
+    return run_battle(a, b, policy_b=OLD_GREEDY, **kwargs)
 
 
 def fast(power, gain=1, turns=1):

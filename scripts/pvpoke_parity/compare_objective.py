@@ -17,7 +17,7 @@ else:
 from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
 from countercurrent.shield_duel import duel
 from research_engine.charge_planner import ChargeReplay, Outcome, Resources
-from research_engine.ordinary_team_battle import DEFAULT_PLAYER, run_battle
+from research_engine.ordinary_team_battle import DEFAULT_OPPONENT, DEFAULT_PLAYER, run_battle
 
 REFERENCE = ROOT / "data/reference"
 PVP = "a8c817915e2978b433a38317b93dce267b64bde7"
@@ -182,7 +182,8 @@ def compare(seed, engines, mode):
             else:
                 ra, rb = (_research_side(catalog, row, count) for row, count in zip((a, b), shields))
                 ra, rb = (replace(side, members=(side.current, *reserves)) for side in (ra, rb))
-                ours = _from_team(run_battle(ra, rb, PLAYER, STAY, _plan_lead_only=True,
+                opponent = DEFAULT_OPPONENT if mode == "default" else STAY
+                ours = _from_team(run_battle(ra, rb, PLAYER, opponent, _plan_lead_only=True,
                                              _lead_charge_replay=benchmark_policy), shields[1])
                 lead_at_reference_end = []
 

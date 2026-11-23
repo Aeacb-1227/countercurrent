@@ -41,6 +41,7 @@ else:
     )
 if __package__:
     from .charge_planner import ChargeReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, SwitchTiming, maximize
+    from .charge_reply import ReplyMove, ReplyOffense, ReplySide, choose_reply
     from .scenario_policy_battery import Policy
     from .public_energy import PublicMoveOptions
     from .public_endgame import analyze_public_endgame
@@ -54,6 +55,7 @@ if __package__:
     from .public_battle_history import PublicHistory
 else:
     from charge_planner import ChargeReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, SwitchTiming, maximize
+    from charge_reply import ReplyMove, ReplyOffense, ReplySide, choose_reply
     from scenario_policy_battery import Policy
     from public_energy import PublicMoveOptions
     from public_endgame import analyze_public_endgame
@@ -217,7 +219,7 @@ class SideState:
 
 
 DEFAULT_PLAYER = Policy("protect", "whole_battle", "throw_ready", "stay", False, "simultaneous")
-DEFAULT_OPPONENT = replace(DEFAULT_PLAYER, charge="cheap")
+DEFAULT_OPPONENT = replace(DEFAULT_PLAYER, charge="timed_reply")
 
 
 @dataclass(frozen=True, slots=True)
@@ -480,6 +482,26 @@ def _member_fast(member: Member) -> Move:
             raise SpecialMechanicRequired("Aegislash Blade fast move missing")
         return member.blade_fast
     return member.fast
+
+
+def _reply_offense(attacker, defender, fast, charged, undercharge):
+    neutral_a = replace(attacker, attack_stage=0)
+    neutral_b = replace(defender, defense_stage=0)
+    attack = tuple(replace(attacker, attack_stage=min(4, max(-4, attacker.attack_stage + delta)))
+                   for delta in range(-4, 5))
+
+    def damage(move):
+        multiplier = .5 if undercharge and move.is_charged else 1.0
+        return (tuple(ordinary_damage(a, defender, move, charge_multiplier=multiplier) for a in attack),
+                ordinary_damage(neutral_a, neutral_b, move, charge_multiplier=multiplier))
+
+    moves = []
+    for move in charged:
+        self_stages, target_stages = _effect_vectors(move)
+        moves.append(ReplyMove(move, move.energy_cost, *damage(move), *self_stages, *target_stages,
+                               move.buff_apply_chance))
+    return ReplyOffense(attacker.attack, attacker.max_hp, fast.turns, fast.energy_gain,
+                        *damage(fast), tuple(moves))
 
 
 def _execute_charge(side: SideState, intended: Move | None,
@@ -921,6 +943,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
     initial_matchup = _matchup(a, b)
     planning_cache = ({}, {})
     live_windows = [None, None]
+    reply_profiles, reply_choices = {}, {}
     track_public = public_observer is not None or any(
         p.charge in {'catch_guard', 'public_endgame', 'survival', 'counterplay'} or
         p.shield in {'public_threat', 'team_reserve', 'counterplay'} for p in policies)
@@ -996,6 +1019,30 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             return tuple(move for move in side.current.charged
                          if (allowed is None or move.move_id in allowed[side.active])
                          and _current_charge_move(side, move).energy_cost <= side.current.combatant.energy)
+
+        def timed_reply(player, allowed, other_allowed):
+            sides = (a, b) if player == 0 else (b, a)
+            policies_in_order = fixed_policies if player == 0 else fixed_policies[::-1]
+            move_lists = tuple(tuple(move for move in side.current.charged
+                                     if allow is None or move.move_id in allow[side.active])
+                               for side, allow in zip(sides, (allowed, other_allowed)))
+            combatants = tuple(side.current.combatant for side in sides)
+            profile_key = tuple((c.types, c.attack, c.defense, c.max_hp, c.shadow, c.attack_stage,
+                                 c.defense_stage, side.current.fast, moves, policy.undercharge)
+                                for c, side, moves, policy in zip(combatants, sides, move_lists, policies_in_order))
+            position_key = tuple((c.hp, c.energy, side.pending_fast, side.shields)
+                                 for c, side in zip(combatants, sides))
+            key = profile_key, position_key
+            if key not in reply_choices:
+                if profile_key not in reply_profiles:
+                    reply_profiles[profile_key] = tuple(
+                        _reply_offense(combatants[i], combatants[1 - i], side.current.fast,
+                                       move_lists[i], policies_in_order[i].undercharge)
+                        for i, side in enumerate(sides))
+                player_view, other_view = (ReplySide(profile, *state)
+                                           for profile, state in zip(reply_profiles[profile_key], position_key))
+                reply_choices[key] = choose_reply(player_view, other_view)
+            return reply_choices[key]
 
         def replay_active(player):
             replay = _lead_charge_replay[player]
@@ -1174,9 +1221,18 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 if (ready := ready_moves(side, allow)):
                     return decision(checkpoint(), window, ready)
 
-            def fixed(side, policy, view, view_factory, allowed, key, delayed, decisions):
+            def fixed(side, policy, view, view_factory, allowed, key, delayed, decisions, player):
                 if charged_last_turn or side.pending_fast:
                     return None
+                if policy.charge == "timed_reply":
+                    if not ready_moves(side, allowed):
+                        return None
+                    if ((not _plan_lead_only or _matchup(a, b) == initial_matchup)
+                            and not any(s.current.special_state or s.current.mega_third_enabled for s in (a, b))):
+                        return timed_reply(player, allowed, allowed_b if player == 0 else allowed_a)
+                    # Dedicated form policies and paired post-lead rollouts
+                    # keep their existing fixed charge choices.
+                    policy = replace(policy, charge="cheap")
                 if view is None:
                     if policy.charge == "counterplay":
                         view = view_factory()
@@ -1188,8 +1244,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                                        allowed[side.active] if allowed is not None else None,
                                        catch_delayed=key in delayed, decision_observer=decisions.append)
 
-            ca = choose(a, allowed_a, 0, lambda: fixed(a, policy_a, va, view_a, allowed_a, key_a, delayed_a, decisions_a))
-            cb = choose(b, allowed_b, 1, lambda: fixed(b, policy_b, vb, view_b, allowed_b, key_b, delayed_b, decisions_b))
+            ca = choose(a, allowed_a, 0, lambda: fixed(
+                a, policy_a, va, view_a, allowed_a, key_a, delayed_a, decisions_a, 0))
+            cb = choose(b, allowed_b, 1, lambda: fixed(
+                b, policy_b, vb, view_b, allowed_b, key_b, delayed_b, decisions_b, 1))
             if isinstance(ca, _BankFor):
                 bank_target = (a.active, ca.move)
                 ca = None

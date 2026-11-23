@@ -6,9 +6,10 @@ equipped Charged Attack. Choosing a Fast Attack can bank energy through a
 charge turn, farm down the current opponent, or set up a teammate. Shield,
 replacement and voluntary switch decisions still follow the selected policies.
 
-The default shield duel plans for side A against its existing opponent policy.
-The default team battle and experiment policy plan for the candidate team.
-Named fixed policies remain available to reproduce earlier policy comparisons.
+The default shield duel plans for side A. The default ordinary team battle
+and experiment policy plan for the candidate team. Both engines use a shared
+state-based opponent reply when called with their default opponent. Ordinary
+team experiments can specify a named fixed policy.
 Team rollouts know the two supplied simulated builds and the declared opponent
 policy. They measure outcomes for those inputs.
 
@@ -44,10 +45,10 @@ the start of the window, or the active pair changes, whichever comes first.
 Reusing the selected suffix preserves the same horizon for decisions within
 a window. A later decision can start a new window after either boundary.
 The engine advances forced turns between
-legal decisions. Conditional opponent replies use the chosen existing charge,
-shield, replacement and switch policies. In the team continuation, a planner
-slot uses fixed visible-type pressure for later charge choices. In the duel
-continuation, the existing fixed charge chooser plays the remaining turns.
+legal decisions. Conditional opponent replies use the chosen charge, shield,
+replacement and switch policies. In the team continuation, a planner slot
+uses fixed visible-type pressure for later charge choices. In the default
+duel continuation both sides use the state-based reply for later charge choices.
 Continuation calls use the same mechanics, team state and policy memory
 without nested planning. The planner memoizes identical decision states and
 remaining horizons for the battle, including elapsed time, move queues, shield
@@ -59,6 +60,24 @@ When a fixed scenario can advance through consecutive forced Fast Attacks,
 the simulator stops that span at the next affordable charge, faint, or turn
 cap. Seeded stochastic branches read the same draw sequence at independent
 positions. Neither shortcut changes the declared action or chance policy.
+
+## Default reply model
+
+Both engines forecast the reply from the current simulated matchup. The
+reply weighs a pending Fast Attack, the energy it earns, accessible Charged
+Attacks and attack priority over the next Fast Attack's duration. It can
+farm down, bank for a stronger move, hold a self-debuffing move, or spend
+energy before being knocked out. It uses the two simulated builds and the
+current state, with no access to the candidate's chosen input or action tapes.
+The forecast makes a decision and the existing engine resolves the action.
+The 3v3 objective reads the resulting HP and energy across all surviving
+slots at battle end.
+
+The reply is a deterministic policy derived from the ordinary no-bait race
+heuristics in [PvPoke `ActionLogic.js` at `a8c8179`](https://github.com/pvpoke/pvpoke/blob/a8c817915e2978b433a38317b93dce267b64bde7/src/js/battle/actions/ActionLogic.js#L20-L243)
+and its [outgoing race estimates](https://github.com/pvpoke/pvpoke/blob/a8c817915e2978b433a38317b93dce267b64bde7/src/js/battle/actions/ActionLogic.js#L398-L810).
+It is an ordinary matchup model. Explicit fixed policies and specialized
+form routes keep their own decision rules.
 
 ## Switch timing and CMP
 
@@ -108,17 +127,16 @@ a worse case, an unproven winner change or a failed reference replay.
   The player's fixed continuation in that window is the reference tape. After
   any lead change, both sides use the declared continuation policies.
   Precommitted charges that become illegal stay unexecuted.
-- **Default replies** use the candidate engine's existing opponent policy.
+- **Default replies** use the candidate engine's state-based opponent policy.
   The PvPoke control uses the independently recorded lead actions. This
-  comparison also measures differences caused by opponent decisions.
+  comparison also measures differences caused by opponent decisions. Both
+  3v3 lines use the original fixed continuation after any lead change.
 
-For example, seed-11 case 120 starts Shadow Vigoroth against Shadow Gengar.
-At turn 13, Vigoroth has 36 energy and Rock Slide requires 45. Every player
-line has been forced to Fast Attack up to this point. Gengar's default reply,
-Shadow Punch, reduces Vigoroth from 123 to 90 HP. Neither move can heal it.
-The best default-reply line wins with 86 HP. PvPoke's Gengar withholds Shadow
-Punch, and Vigoroth wins with 115 HP. Adjusting the player's planner alone
-cannot reach 115 HP in this case.
+In seed-11 case 120, Shadow Vigoroth has 36 energy on turn 13 and its
+cheapest charge costs 45. The former opponent policy threw Shadow Punch
+before Vigoroth had a move choice, reducing it from 123 to 90 HP and leaving
+86 at battle end. The state-based reply weighs a Fast Attack or banking for
+Sludge Wave. Vigoroth wins with 115 HP in both engines, matching the fixture.
 
 Reproduce the two comparisons, one seed at a time.
 

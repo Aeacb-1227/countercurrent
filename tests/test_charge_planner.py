@@ -59,6 +59,30 @@ class DuelChargePlannerTests(unittest.TestCase):
         self.assertEqual(result.winner, "a")
         self.assertGreaterEqual(result.hp_a, 107)
 
+    def test_case_120_default_reply_preserves_vigoroths_reference_hp(self):
+        from itertools import islice
+
+        from research_engine.ordinary_team_battle import run_battle
+        from scripts.pvpoke_parity.compare_objective import load_cases
+        from scripts.pvpoke_parity.parity import Catalog, _fighter, _research_side
+
+        a, b, shields, reference_hp, _ = next(islice(load_cases(11), 120, None))
+        self.assertEqual((a["species_id"], b["species_id"], shields),
+                         ("vigoroth_shadow", "gengar_shadow", (0, 0)))
+        catalog = Catalog.pinned(source_only=True)
+        duel_result = duel(_fighter(catalog, a), _fighter(catalog, b), *shields, trace=True)
+        team_result = run_battle(_research_side(catalog, a, shields[0]),
+                                 _research_side(catalog, b, shields[1]))
+        outcomes = {
+            "shield_duel": (duel_result.winner, duel_result.hp_a, duel_result.charges),
+            "research_engine": (team_result.winner, team_result.a.current.combatant.hp,
+                                tuple(e for e in team_result.events if ":charge:" in e)),
+        }
+        for engine, (winner, hp, charges) in outcomes.items():
+            with self.subTest(engine=engine):
+                self.assertEqual(winner, "a")
+                self.assertGreaterEqual(hp, reference_hp[0], charges)
+
 
 class PlannerObjectiveTests(unittest.TestCase):
     def setUp(self):
