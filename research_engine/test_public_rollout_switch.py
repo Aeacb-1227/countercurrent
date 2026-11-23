@@ -138,6 +138,49 @@ class PublicRolloutSwitchTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             otb._post_charged_switch(a, SWITCHER, None, b)
 
+    def test_replacement_matches_brute_force_and_ignores_hidden_reserves(self):
+        replacer = replace(BASE, replacement='public_rollout')
+        seen = []
+        real = otb.public_rollout_replacement
+        def spy(side, other, public, policy):
+            choice = real(side, other, public, policy)
+            seen.append((side, other, public, policy, choice))
+            return choice
+        cases = 0
+        for lead, hp in product(('fire', 'water', 'grass', 'normal'), (30, 120)):
+            a, b = own_team(hp), foe_team(lead)
+            with patch('ordinary_team_battle.public_rollout_replacement', side_effect=spy):
+                run_battle(a, b, replacer, BASE, max_turns=600)
+        for side, other, public, policy, choice in seen:
+            options = [i for i in side.remaining if i != side.active]
+            opponent = public_opponent_side(other, public)
+            if opponent is None or len(options) == 1:
+                self.assertEqual(choice, options[0]); continue
+            rollout = otb._rollout_policy(policy)
+            scores = {o: min(run_battle(side.swap(o, forced=True), opponent, rollout, m,
+                                        max_turns=PUBLIC_ROLLOUT_TURNS, chance_seed=PUBLIC_ROLLOUT_SEED)
+                             .objective('a', opponent_starting_shields=opponent.shields).levels()
+                             for m in PUBLIC_ROLLOUT_OPPONENTS) for o in options}
+            best = max(scores.values())
+            self.assertEqual(choice, next(o for o in options if scores[o] == best))
+            hidden = replace(other, members=tuple(
+                m if any(p.species_id == m.combatant.species_id for p in public.members)
+                else member('secret%d' % i, ('steel',), 'steel') for i, m in enumerate(other.members)))
+            self.assertEqual(public_opponent_side(hidden, public), opponent)
+            cases += 1
+        self.assertGreater(cases, 0)
+        self.assertEqual(otb._rollout_policy(replacer).replacement, 'typed_pressure')
+
+    def test_double_knockout_uses_last_seen_template(self):
+        a, b = own_team(), foe_team()
+        side, other, public = capture(a, b)[-1]
+        gone = replace(public, members=tuple(replace(m, hp_percent_range=(0, 0), fainted=True) for m in public.members),
+                       remaining_count=2)
+        model = public_opponent_side(other, gone)
+        self.assertEqual([m.combatant.species_id for m in model.members if m.combatant.hp > 0],
+                         ['unseen_reserve_0', 'unseen_reserve_1'])
+        self.assertIsNone(public_opponent_side(other, replace(gone, remaining_count=0)))
+
     def test_full_battles_are_not_oracle(self):
         record = run_battle(own_team(), foe_team('fire'), SWITCHER, BASE, max_turns=600)
         self.assertFalse(record.oracle_assumptions)
