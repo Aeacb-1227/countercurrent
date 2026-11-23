@@ -24,7 +24,7 @@ from research_engine.ordinary_team_battle import (
 
 REFERENCE = ROOT / "data/reference"
 PVP = "a8c817915e2978b433a38317b93dce267b64bde7"
-PLAYER = replace(DEFAULT_PLAYER, cmp_tie="a")
+PLAYER = DEFAULT_PLAYER
 FIXED_PLAYER = replace(STAY, charge="typed_pressure")
 # PvPoke's recorded lead charges on the planner's own shield, switch and
 # fixed continuation policy, for the same-opponent baseline.
@@ -274,12 +274,9 @@ def compare(seed, engines, mode, opponent_policy="default", shielded=False, only
                             better_by_level=Counter(), differing_cases=[], opponent_divergences=[],
                             winner_floor_violations=[]) for engine in engines}
     replay_issues = []
-    # PvPoke resolves both Charged Attacks on an Attack tie. The shield
-    # fixtures use that rule in the 3v3 engine as the production default does.
-    # The unshielded fixtures keep their published side-a tie rule.
-    tie = "simultaneous" if shielded else None
-    planner, fixed_player, baseline_player = (
-        (replace(policy, cmp_tie=tie) if tie else policy) for policy in (PLAYER, FIXED_PLAYER, BASELINE_PLAYER))
+    # PvPoke resolves both Charged Attacks on an exact Attack tie; every
+    # fixture uses that rule, as the production default does.
+    planner, fixed_player, baseline_player = PLAYER, FIXED_PLAYER, BASELINE_PLAYER
     for i, (a, b, shields, hp, line) in enumerate(load_cases(seed, shielded)):
         if only_shields is not None and shields != only_shields:
             continue

@@ -38,7 +38,8 @@ from research_engine.ordinary_team_battle import Member, SideState, run_battle  
 from research_engine.scenario_policy_battery import Policy  # noqa: E402
 
 GM = ROOT / "data" / "pvpoke" / "gamemaster.json"
-STAY = Policy("protect", "cheap", "throw_ready", "stay", False, "a")
+# PvPoke resolves both Charged Attacks on an exact Attack tie.
+STAY = Policy("protect", "cheap", "throw_ready", "stay", False, "simultaneous")
 
 
 def _plain(catalog, move_id):

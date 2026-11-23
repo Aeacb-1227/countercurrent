@@ -38,15 +38,15 @@
   ],
   "scenarios": [
     {
-      "id": "fictional-mirror",
+      "id": "fictional-amoonguss-lead",
       "basis": "hypothesis",
       "team": [
         {
-          "species_id": "quagsire",
-          "fast_move": "MUD_SHOT",
+          "species_id": "amoonguss",
+          "fast_move": "FEINT_ATTACK",
           "charged_moves": [
-            "ACID_SPRAY",
-            "EARTHQUAKE"
+            "GRASS_KNOT",
+            "SLUDGE_BOMB"
           ]
         },
         {
