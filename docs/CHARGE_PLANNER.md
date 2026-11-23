@@ -133,16 +133,16 @@ a worse case, an unproven winner change or a failed reference replay.
   any lead change, both sides use the declared continuation policies.
   Precommitted charges that become illegal stay unexecuted.
 - **Default replies** test the original engine opponent or the optional
-  `pvpoke_style_reply`. Before scoring the optimized line, replay the
-  recorded player inputs against the selected opponent and compare its lead
-  replies to the PvPoke trace. This holds the player inputs fixed through
-  the first different opponent action, even when the optimized line
-  would have taken a different action earlier. With the stay policy and
-  the same equipped Fast Attack, the charge tape and turn rules determine
-  the implicit fast actions through that point. Report the case, turn,
-  and two actions under `opponent_divergences` and leave the case outside
-  the objective grades. Both 3v3 lines use the original fixed continuation
-  after any lead change.
+  `pvpoke_style_reply`. Compare the planner's actual lead actions with
+  the PvPoke trace. With the stay policy and the same equipped Fast Attack,
+  the charge tape and turn rules determine the implicit fast actions until
+  the first difference. Compare shield uses when both traces record them.
+  A player difference on or before the first different opponent action
+  keeps the case in the ordinary objective grades. An opponent difference
+  while the player actions still match goes in `opponent_divergences`.
+  The `divergent_would_grade` totals show those cases' objective grades
+  separately. Both 3v3 lines use the original fixed continuation after any
+  lead change.
 
 In seed-11 case 120, Shadow Vigoroth has 36 energy on turn 13 and its
 cheapest charge costs 45. The default Shadow Gengar throws Shadow Punch

@@ -29,10 +29,7 @@ FIXED_PLAYER = replace(STAY, charge="typed_pressure")
 OPPONENTS = {"default": DEFAULT_OPPONENT, PVPOKE_STYLE_REPLY: PVPOKE_STYLE_OPPONENT}
 CONTEXT = REFERENCE / "pvpoke_charge_team_context.json"
 LINE_FIELDS = ("turns", "energy_a", "energy_b", "shields_a", "shields_b", "charges")
-
-
-def packed_lines(rows):
-    return [tuple(row[field] for field in LINE_FIELDS) for row in rows]
+SHIELDED_LINE_FIELDS = (*LINE_FIELDS, "shield_uses")
 
 
 def pack(seed, cases_path, pvpoke_path, out):
@@ -44,7 +41,8 @@ def pack(seed, cases_path, pvpoke_path, out):
     verified = tuple(_verified_cases(cases, raw))
     if len(verified) != 435 or cases["gamemaster_sha256"] != sha256(GM.read_bytes()).hexdigest():
         raise ValueError("Expected 435 cases on the pinned Game Master")
-    result = dict(pvpoke_commit=PVP, line_fields=LINE_FIELDS)
+    fields = SHIELDED_LINE_FIELDS if any("shield_uses" in row for row in raw) else LINE_FIELDS
+    result = dict(pvpoke_commit=PVP, line_fields=fields)
     if seed == 7:
         original = REFERENCE / "pvpoke_parity_2026-11-22.json"
         fixture = json.loads(original.read_text())
@@ -62,7 +60,8 @@ def pack(seed, cases_path, pvpoke_path, out):
             indexed.append([index[a["species_id"]], index[b["species_id"]], shields, hp])
         result.update(seed=seed, charged_per_side=2, cp_cap=1500,
                       gamemaster_sha256=cases["gamemaster_sha256"], pokemon=pokemon, cases=indexed)
-    result["lines"] = packed_lines(raw)
+    result["lines"] = [tuple(row.get(field) if field == "shield_uses" else row[field]
+                             for field in fields) for row in raw]
     out.write_text(json.dumps(result, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
@@ -75,12 +74,15 @@ def load_cases(seed):
             raise ValueError("PvPoke line trace does not match the seed-7 fixture")
     else:
         fixture = trace = json.loads((REFERENCE / "pvpoke_charge_parity_seed11.json").read_text())
+    fields = tuple(trace["line_fields"])
     if (fixture["pvpoke_commit"] != PVP or trace["pvpoke_commit"] != PVP
-            or tuple(trace["line_fields"]) != LINE_FIELDS
+            or fields not in (LINE_FIELDS, SHIELDED_LINE_FIELDS)
             or sha256(GM.read_bytes()).hexdigest() != fixture["gamemaster_sha256"]
             or len(fixture["cases"]) != 435 or len(trace["lines"]) != 435):
         raise ValueError("Wrong PvPoke revision, Game Master, or fixture length")
     for (a, b, shields, hp), line in zip(fixture["cases"], trace["lines"], strict=True):
+        if len(line) != len(fields):
+            raise ValueError("Wrong PvPoke line length")
         yield fixture["pokemon"][a], fixture["pokemon"][b], tuple(shields), tuple(hp), line
 
 
@@ -88,37 +90,54 @@ def load_cases(seed):
 class Trace:
     hp: tuple
     outcome: Outcome
-    charges: tuple
+    charges: tuple[tuple[int, str, str], ...]
+    lead_end_turn: int
+    shield_uses: tuple[tuple[int, str], ...] | None = None
 
 
-def _from_duel(result, opponent_shields):
-    return Trace((result.hp_a, result.hp_b), result.objective(opponent_starting_shields=opponent_shields),
-                 result.charges)
+def _from_duel(result, starting_shields):
+    # In shield_duel each resolved charge spends a shield if the target has one.
+    remaining = list(starting_shields)
+    shield_uses = []
+    for turn, actor, _ in result.charges:
+        defender = 1 if actor == "a" else 0
+        if remaining[defender]:
+            shield_uses.append((turn, "ab"[defender]))
+            remaining[defender] -= 1
+    return Trace((result.hp_a, result.hp_b), result.objective(opponent_starting_shields=starting_shields[1]),
+                 result.charges, result.turns, tuple(shield_uses))
 
 
 def _from_team(record, opponent_shields):
-    charges = []
+    charges, shield_uses = [], []
     for event in record.events:
         fields = event.split(":")
         if len(fields) > 3 and fields[1] == "charge":
-            charges.append((int(fields[-1].removeprefix("turn=")), fields[0], fields[2]))
+            turn, actor = int(fields[-1].removeprefix("turn=")), fields[0]
+            charges.append((turn, actor, fields[2]))
+            if "shield=1" in fields[3:-1]:
+                shield_uses.append((turn, "b" if actor == "a" else "a"))
+    lead_end_turn = min((t for t in record.first_ko_turn if t is not None), default=record.turns)
     return Trace(tuple(tuple(m.combatant.hp for m in side.members) for side in (record.a, record.b)),
-                 record.objective(opponent_starting_shields=opponent_shields), tuple(charges))
+                 record.objective(opponent_starting_shields=opponent_shields),
+                 tuple(charges), lead_end_turn, tuple(shield_uses))
 
 
 def _replay(line):
-    turns, _, _, _, _, charges = line
+    turns, _, _, _, _, charges, *_ = line
     return tuple(ChargeReplay(turns, tuple((t, move) for t, actor, move in charges if actor == who))
                  for who in "ab")
 
 
 def _reference(hp, line, opponent_shields):
-    turns, ea, eb, sa, sb, charges = line
+    turns, ea, eb, sa, sb, charges, *shield_column = line
     winner = _winner(*hp)
     own = Resources(hp[0], ea if hp[0] else 0, sa)
     opp = Resources(hp[1], eb if hp[1] else 0, sb)
+    shields = shield_column[0] if shield_column else None
     return Trace(hp, Outcome(winner, "a", True, own, opp, opponent_shields, turns),
-                 tuple(tuple(c) for c in charges))
+                 tuple(tuple(c) for c in charges), turns,
+                 None if shields is None else tuple(tuple(s) for s in shields))
 
 
 def load_reserves(catalog):
@@ -139,52 +158,65 @@ def load_reserves(catalog):
     return tuple(members), context["context_id"]
 
 
-def _first_opponent_divergence(probe_charges, reference_charges):
-    """Find the first opponent difference on a still-matching player tape.
+def _first_opponent_divergence(ours_charges, reference_charges, *, ours_shields=None,
+                               reference_shields=None, through_turn=None):
+    """Find the first actual opponent difference before any player difference.
 
     In this stay-policy lead matchup each side has the same equipped fast
-    move as the reference. Until either side's first different charge, the
-    engines infer all other fast starts and cooldowns from the same actions.
-    An absent charge on a turn is represented by None.
+    move as the reference. The recorded charges and turn rules determine the
+    implicit fast actions up to the first difference. If both lines record
+    timed shield uses, compare those as actions of the defending side.
     """
-    observed = {(turn, actor): move for turn, actor, move in probe_charges}
+    observed = {(turn, actor): move for turn, actor, move in ours_charges}
     recorded = {(turn, actor): move for turn, actor, move in reference_charges}
-    for turn in sorted({t for t, _ in observed.keys() | recorded.keys()}):
-        actual, expected = observed.get((turn, "b")), recorded.get((turn, "b"))
-        if actual != expected:
-            # The probe fixes the player's input. A different opposing charge
-            # can cancel the recorded player charge on this very turn.
-            return turn, actual, expected
-        if observed.get((turn, "a")) != recorded.get((turn, "a")):
+    compare_shields = ours_shields is not None and reference_shields is not None
+    actual_shields = set(ours_shields) if compare_shields else set()
+    expected_shields = set(reference_shields) if compare_shields else set()
+    turns = {t for t, _ in observed.keys() | recorded.keys() | actual_shields | expected_shields}
+    for turn in sorted(turns):
+        if through_turn is not None and turn > through_turn:
             break
+        player, opponent = (turn, "a"), (turn, "b")
+        if (observed.get(player), player in actual_shields) != (recorded.get(player), player in expected_shields):
+            return None
+        actual, expected = observed.get(opponent), recorded.get(opponent)
+        if (actual, opponent in actual_shields) != (expected, opponent in expected_shields):
+            return turn, actual, expected
     return None
 
 
 def _tally(counts, number, a, b, ours, theirs, divergence):
     own, ref = ours.outcome, theirs.outcome
+    own_levels, ref_levels = own.levels(), ref.levels()
+    grade = "better" if own_levels > ref_levels else "worse" if own_levels < ref_levels else "equal"
     if divergence is not None:
         turn, actual, expected = divergence
         verdict, level = "opponent_divergence", None
-        evidence = dict(divergence_turn=turn, probe_opponent_charge=actual,
-                        pvpoke_opponent_charge=expected)
+        counts["divergent_would_grade"][grade] += 1
+        evidence = dict(divergence_turn=turn, planner_opponent_charge=actual,
+                        pvpoke_opponent_charge=expected, comparison_if_graded=grade)
     else:
         level = own.deciding_level(ref)
-        if level is None and (ours.hp, ours.charges) == (theirs.hp, theirs.charges):
+        same_shields = (ours.shield_uses is None or theirs.shield_uses is None
+                        or ours.shield_uses == theirs.shield_uses)
+        if grade == "equal" and same_shields and (ours.hp, ours.charges) == (theirs.hp, theirs.charges):
             counts["identical"] += 1
             return
-        verdict = "equal" if level is None else "better" if own.levels() > ref.levels() else "worse"
+        verdict = grade
         evidence = {}
         if verdict == "better":
             counts["better_by_level"][level] += 1
-        if own.winner != ref.winner and own.levels() <= ref.levels():
+        if own.winner != ref.winner and grade != "better":
             counts["winner_floor_violations"].append(number)
     counts[verdict] += 1
     entries = counts["opponent_divergences"] if divergence is not None else counts["differing_cases"]
     entries.append({
         "case": number, "a": a["species_id"], "b": b["species_id"], "comparison": verdict,
         "deciding_level": level, "same_winner": own.winner == ref.winner, **evidence,
-        "ours": {"hp": ours.hp, "objective": own.levels(), "charges": ours.charges},
-        "pvpoke": {"hp": theirs.hp, "objective": ref.levels(), "charges": theirs.charges},
+        "ours": {"hp": ours.hp, "objective": own_levels, "charges": ours.charges,
+                 "shield_uses": ours.shield_uses},
+        "pvpoke": {"hp": theirs.hp, "objective": ref_levels, "charges": theirs.charges,
+                   "shield_uses": theirs.shield_uses},
     })
 
 
@@ -198,6 +230,7 @@ def compare(seed, engines, mode, opponent_policy="default"):
     catalog = Catalog.pinned(source_only=True)
     reserves, context = load_reserves(catalog)
     results = {engine: dict(identical=0, better=0, equal=0, worse=0, opponent_divergence=0,
+                            divergent_would_grade=dict(better=0, equal=0, worse=0),
                             better_by_level=Counter(), differing_cases=[], opponent_divergences=[],
                             winner_floor_violations=[]) for engine in engines}
     replay_issues = []
@@ -207,29 +240,20 @@ def compare(seed, engines, mode, opponent_policy="default"):
         # In the matched comparison both engines give the planner the same
         # fixed opponent lead replies and fallback continuation as the baseline.
         benchmark_policy = tape if matched else (None, None)
-        # A free candidate's earlier choices can alter the opponent's reply.
-        # Probe with the recorded player actions to isolate the policy change.
-        player_tape = (tape[0], None)
         left = _fighter(catalog, a)
         right = _fighter(catalog, b)
         control = _from_duel(duel(left, right, *shields, plan_for=None, trace=True,
-                                  _charge_replay=tape), shields[1])
+                                  _charge_replay=tape), shields)
         if control.hp != reference.hp or control.outcome.levels() != reference.outcome.levels():
             replay_issues.append({"engine": "shield_duel", "case": i, "a": a["species_id"], "b": b["species_id"],
                                   "reference": reference.outcome.levels(),
                                   "replayed": control.outcome.levels()})
         for name, result in results.items():
-            divergence = None
             if name == "shield_duel":
                 ours = _from_duel(duel(left, right, *shields, trace=True,
                                        opponent_policy=opponent_policy,
-                                       _charge_replay=benchmark_policy), shields[1])
+                                       _charge_replay=benchmark_policy), shields)
                 theirs = reference
-                if not matched:
-                    probe = duel(left, right, *shields, turn_cap=line[0], plan_for=None,
-                                 trace=True, opponent_policy=opponent_policy,
-                                 _charge_replay=player_tape)
-                    divergence = _first_opponent_divergence(probe.charges, reference.charges)
             else:
                 ra, rb = (_research_side(catalog, row, count) for row, count in zip((a, b), shields))
                 ra, rb = (replace(side, members=(side.current, *reserves)) for side in (ra, rb))
@@ -251,11 +275,10 @@ def compare(seed, engines, mode, opponent_policy="default"):
                     replay_issues.append({"engine": name, "case": i, "a": a["species_id"],
                                           "b": b["species_id"], "reference": source,
                                           "replayed": lead_at_reference_end})
-                if not matched:
-                    probe = run_battle(ra, rb, FIXED_PLAYER, opponent, max_turns=line[0],
-                                       _plan_lead_only=True, _lead_charge_replay=player_tape)
-                    divergence = _first_opponent_divergence(
-                        _from_team(probe, shields[1]).charges, reference.charges)
+            divergence = None if matched else _first_opponent_divergence(
+                ours.charges, reference.charges, ours_shields=ours.shield_uses,
+                reference_shields=reference.shield_uses,
+                through_turn=min(ours.lead_end_turn, reference.lead_end_turn))
             _tally(result, i, a, b, ours, theirs, divergence)
     return {"seed": seed, "pvpoke_commit": PVP, "mode": mode, "switch_timing_model": "off",
             "opponent_policy": "recorded_pvpoke" if matched else opponent_policy,

@@ -31,17 +31,22 @@ for (var c of CASES) {
   b.setNewPokemon(p1, 0, false); b.setNewPokemon(p2, 1, false);
   b.simulate();
   var pokemon = [p1, p2];
-  var charges = b.getTimeline().filter(e => e.type.startsWith('charged ')).map(e => {
+  var timeline = b.getTimeline();
+  var charges = timeline.filter(e => e.type.startsWith('charged ')).map(e => {
     var move = pokemon[e.actor].chargedMoves.find(m => m.name === e.name);
     if (!move) throw new Error('Unknown timeline Charged Attack: ' + e.name);
     return [e.turn, 'ab'[e.actor], move.moveId];
   });
-  OUT.push({ hp_a: p1.hp, hp_b: p2.hp, attack_a: p1.stats.atk, hp_max_a: p1.stats.hp,
-             attack_b: p2.stats.atk, hp_max_b: p2.stats.hp,
-             energy_a: p1.energy, energy_b: p2.energy, shields_a: p1.shields, shields_b: p2.shields,
-             turns: b.getTurns() - 1, charges,
-             moves_a: [p1.fastMove.moveId].concat(p1.chargedMoves.map(m => m.moveId)),
-             moves_b: [p2.fastMove.moveId].concat(p2.chargedMoves.map(m => m.moveId)) });
+  var row = { hp_a: p1.hp, hp_b: p2.hp, attack_a: p1.stats.atk, hp_max_a: p1.stats.hp,
+              attack_b: p2.stats.atk, hp_max_b: p2.stats.hp,
+              energy_a: p1.energy, energy_b: p2.energy, shields_a: p1.shields, shields_b: p2.shields,
+              turns: b.getTurns() - 1, charges,
+              moves_a: [p1.fastMove.moveId].concat(p1.chargedMoves.map(m => m.moveId)),
+              moves_b: [p2.fastMove.moveId].concat(p2.chargedMoves.map(m => m.moveId)) };
+  if (c.shields.some(Boolean)) {
+    row.shield_uses = timeline.filter(e => e.type === 'shield').map(e => [e.turn, 'ab'[e.actor]]);
+  }
+  OUT.push(row);
 }
 `, ctx);
 fs.writeFileSync(outPath, JSON.stringify(ctx.OUT));

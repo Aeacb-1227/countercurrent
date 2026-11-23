@@ -126,8 +126,12 @@ class DuelChargePlannerTests(unittest.TestCase):
                 divergence, = row["opponent_divergences"]
                 self.assertEqual(divergence["comparison"], "opponent_divergence")
                 self.assertEqual(divergence["divergence_turn"], 13)
-                self.assertEqual(divergence["probe_opponent_charge"], "SHADOW_PUNCH")
+                self.assertEqual(divergence["planner_opponent_charge"], "SHADOW_PUNCH")
                 self.assertIsNone(divergence["pvpoke_opponent_charge"])
+                grade = "worse" if engine == "shield_duel" else "equal"
+                self.assertEqual(divergence["comparison_if_graded"], grade)
+                self.assertEqual(row["divergent_would_grade"],
+                                 {key: int(key == grade) for key in ("better", "equal", "worse")})
 
     def test_recorded_matchup_plans_at_least_as_well_as_both_baselines(self):
         from itertools import islice
@@ -145,17 +149,66 @@ class DuelChargePlannerTests(unittest.TestCase):
 
 
 class OpponentDivergenceTests(unittest.TestCase):
-    def test_detects_opponent_charge_that_cancels_recorded_player_charge(self):
+    def assert_seed11_case_is_comparable(self, case_number, engine, species):
+        from itertools import islice
+        from scripts.pvpoke_parity import compare_objective
+
+        case = next(islice(compare_objective.load_cases(11), case_number, None))
+        self.assertEqual(tuple(row["species_id"] for row in case[:2]), species)
+        with patch.object(compare_objective, "load_cases", return_value=(case,)):
+            report = compare_objective.compare(11, (engine,), "default")
+        self.assertEqual(report["opponent_policy"], "default")
+        self.assertEqual(report["reference_replay_differences"], [])
+        row = report["engines"][engine]
+        self.assertEqual(row["opponent_divergence"], 0)
+        self.assertEqual(row["opponent_divergences"], [])
+        self.assertEqual(sum(row[key] for key in ("identical", "better", "equal", "worse")), 1)
+
+    def test_seed11_case_366_sneasel_delcatty_is_comparable(self):
+        self.assert_seed11_case_is_comparable(366, "shield_duel", ("sneasel", "delcatty"))
+
+    def test_seed11_case_380_binacle_shadow_prinplup_is_comparable(self):
+        self.assert_seed11_case_is_comparable(380, "shield_duel", ("binacle", "prinplup_shadow"))
+
+    def test_seed11_case_94_grimer_celesteela_is_comparable(self):
+        self.assert_seed11_case_is_comparable(94, "research_engine", ("grimer_alolan", "celesteela"))
+
+    def test_player_charge_difference_on_the_same_turn_takes_precedence(self):
         from scripts.pvpoke_parity.compare_objective import _first_opponent_divergence
 
-        self.assertEqual(_first_opponent_divergence(
-            ((5, "b", "KO"),), ((5, "a", "HIT"),)), (5, "KO", None))
+        self.assertIsNone(_first_opponent_divergence(
+            ((5, "b", "KO"),), ((5, "a", "HIT"),)))
 
     def test_does_not_attribute_later_differences_after_player_deviates(self):
         from scripts.pvpoke_parity.compare_objective import _first_opponent_divergence
 
         self.assertIsNone(_first_opponent_divergence(
             ((5, "a", "EARLY"), (6, "b", "REPLY")), ((6, "a", "HIT"),)))
+
+    def test_identical_player_charge_allows_an_opponent_difference_on_the_same_turn(self):
+        from scripts.pvpoke_parity.compare_objective import _first_opponent_divergence
+
+        self.assertEqual(_first_opponent_divergence(
+            ((5, "a", "HIT"), (5, "b", "REPLY")), ((5, "a", "HIT"),)),
+            (5, "REPLY", None))
+
+    def test_earlier_player_shield_difference_blocks_opponent_divergence(self):
+        from scripts.pvpoke_parity.compare_objective import _first_opponent_divergence
+
+        ours = ((3, "b", "HIT"), (5, "b", "REPLY"))
+        recorded = ((3, "b", "HIT"),)
+        self.assertIsNone(_first_opponent_divergence(
+            ours, recorded, ours_shields=((3, "a"),), reference_shields=()))
+        self.assertEqual(_first_opponent_divergence(
+            ours, recorded, ours_shields=((3, "a"),)), (5, "REPLY", None))
+
+    def test_recorded_opponent_shield_can_be_the_first_difference(self):
+        from scripts.pvpoke_parity.compare_objective import _first_opponent_divergence
+
+        charges = ((5, "a", "HIT"),)
+        self.assertEqual(_first_opponent_divergence(
+            charges, charges, ours_shields=((5, "b"),), reference_shields=()),
+            (5, None, None))
 
     def test_pvpoke_style_reply_is_an_explicit_opponent_policy(self):
         from countercurrent.experiments import DEFAULT_OWN_POLICIES, POLICIES, policy_names

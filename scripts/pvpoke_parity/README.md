@@ -44,10 +44,14 @@ python scripts/pvpoke_parity/compare_objective.py compare --seed 11 --mode defau
 python scripts/pvpoke_parity/compare_objective.py compare --seed 11 --mode default --opponent-policy pvpoke_style_reply --out /tmp/seed11-pvpoke-style.json
 ```
 
-Repeat each mode for both seeds. Matched is the planner gate. Default reports
-the opponent model and the first changed reply to the recorded player inputs
-in a separate `opponent_divergences` list. Each entry includes the turn, both
-actions and final HP. Only comparable cases enter the objective grades.
+Repeat each mode for both seeds. Matched is the primary planner gate. Default
+compares the planner's actual lead trace with the recorded PvPoke trace. The
+first difference qualifies as an opponent divergence if the player actions
+match through that turn. The comparison includes Charged Attacks and timed
+shield uses when both lines record them. Each `opponent_divergences` entry
+includes the turn, actions and final HP. The `divergent_would_grade` totals
+show how the objective would score those entries. Ordinary grades cover only
+comparable cases.
 
 To regenerate a packed fixture, first check out the pinned PvPoke revision
 `a8c817915e2978b433a38317b93dce267b64bde7` in `/tmp/pvpoke`. Repeat these
