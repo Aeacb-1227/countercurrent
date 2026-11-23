@@ -584,6 +584,10 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
         if view is None:
             raise ValueError("revealed-matchup switch requires an observable view")
         return choose_matchup_switch(view)
+    if policy.switch == "public_rollout":
+        if view is None or view.public_opponent is None:
+            raise ValueError("public-rollout switch requires a public battle history view")
+        return public_rollout_switch(side, other, view.public_opponent, policy)
     if policy.switch == "swap_first" and turns == 0 and side.swaps_used == 0:
         return options[0]
     if policy.switch == "catch" and _charged_choice(
@@ -595,6 +599,66 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
     if policy.switch == "sacrifice" and side.shields == 0:
         return min(options, key=lambda i: side.members[i].combatant.hp)
     return None
+
+
+# The public model of the opponent in a switch rollout. A fixed policy keeps
+# the evaluator from recursing and needs no hidden intent.
+PUBLIC_ROLLOUT_OPPONENT = Policy("protect", "cheap", "throw_ready", "stay", False, "simultaneous")
+PUBLIC_ROLLOUT_TURNS = 600
+# Rollouts sample chance effects from their own fixed stream, never the
+# battle's live RNG, so the policy cannot see future rolls.
+PUBLIC_ROLLOUT_SEED = 0
+
+
+def public_opponent_side(other: SideState, public) -> SideState:
+    """The opponent as the player can know it.
+
+    Only revealed members exist: an unrevealed reserve is absent. Each
+    revealed member keeps its known build and moveset, with HP at the middle
+    of its visible bar and energy at the top of its public estimate. Shields
+    are visible. Nothing else crosses from the true opposing state.
+    """
+    by_species = {m.combatant.species_id: m for m in other.members}
+    revealed = [m for m in public.members if not m.fainted and m.species_id in by_species]
+    revealed.sort(key=lambda m: m.seen_index != public.active_seen_index)
+    members = []
+    for seen in revealed:
+        base = by_species[seen.species_id]
+        low, high = seen.hp_percent_range
+        hp = max(1, min(base.combatant.max_hp, round(base.combatant.max_hp * (low + high) / 200)))
+        members.append(replace(base, combatant=replace(base.combatant, hp=hp, energy=seen.energy_range[1],
+                                                       attack_stage=0, defense_stage=0)))
+    if not members:
+        return None
+    filler = replace(members[0], combatant=replace(members[0].combatant, hp=0))
+    members += [filler] * (3 - len(members))
+    return SideState(tuple(members), 0, other.shields)
+
+
+def public_rollout_switch(side: SideState, other: SideState, public, policy: Policy) -> Optional[int]:
+    """Stay or switch by whole-battle rollouts against the public opponent.
+
+    Each option (stay first, then each reserve) starts a fixed-policy rollout
+    of the rest of the battle against `public_opponent_side`. The best
+    whole-battle objective wins; ties keep the earlier option, so staying
+    wins every tie.
+    """
+    options = [i for i in side.remaining if i != side.active]
+    if not options or not side.switch_ready or side.pending_fast:
+        return None
+    opponent = public_opponent_side(other, public)
+    if opponent is None:
+        return None
+    rollout = replace(policy, switch="stay", charge="typed_pressure" if policy.charge == "whole_battle" else policy.charge)
+    best, best_levels = None, None
+    for option in (None, *options):
+        start = side if option is None else side.swap(option)
+        record = run_battle(start, opponent, rollout, PUBLIC_ROLLOUT_OPPONENT,
+                            max_turns=PUBLIC_ROLLOUT_TURNS, chance_seed=PUBLIC_ROLLOUT_SEED)
+        levels = record.objective("a", opponent_starting_shields=opponent.shields).levels()
+        if best_levels is None or levels > best_levels:
+            best, best_levels = option, levels
+    return best
 
 
 def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | None = None) -> tuple[SideState, int | None]:
@@ -955,7 +1019,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
     reply_profiles, reply_choices = {}, {}
     track_public = public_observer is not None or any(
         p.charge in {'catch_guard', 'public_endgame', 'survival', 'counterplay'} or
-        p.shield in {'public_threat', 'team_reserve', 'counterplay'} for p in policies)
+        p.shield in {'public_threat', 'team_reserve', 'counterplay'} or
+        p.switch == 'public_rollout' for p in policies)
     empty_history = _history_state(PublicHistory()) if track_public else None
     chance_source = Random(chance_seed) if chance_seed is not None else None
     chance_draws = []
@@ -1236,8 +1301,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             if main and state_observer is not None:
                 state_observer(a, b, turns)
             history_charges = {"catch_guard", "public_endgame", "survival"}
-            va = view_a() if policy_a.charge in history_charges or policy_a.switch in {"revealed_matchup", "counterplay"} else None
-            vb = view_b() if policy_b.charge in history_charges or policy_b.switch in {"revealed_matchup", "counterplay"} else None
+            va = view_a() if policy_a.charge in history_charges or policy_a.switch in {"revealed_matchup", "counterplay", "public_rollout"} else None
+            vb = view_b() if policy_b.charge in history_charges or policy_b.switch in {"revealed_matchup", "counterplay", "public_rollout"} else None
             key_a = (a.active, va.public_opponent.active_entry) if policy_a.charge in history_charges else None
             key_b = (b.active, vb.public_opponent.active_entry) if policy_b.charge in history_charges else None
             decisions_a, decisions_b = [], []
