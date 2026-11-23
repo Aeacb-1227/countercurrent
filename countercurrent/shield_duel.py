@@ -14,7 +14,7 @@ from research_engine.battle_state_core import (
     ENERGY_CAP, Move, _effect_vectors, stage_multiplier, type_effectiveness,
 )
 from research_engine.charge_planner import (
-    ChargeReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, maximize,
+    ChargeReplay, Decision, ShieldReplay, Outcome, Resources, maximize,
 )
 from research_engine.charge_reply import PVPOKE_STYLE_REPLY, ReplyMove, ReplyOffense, ReplySide, choose_reply
 from research_engine.pinned_pvpoke_scalars import (
@@ -125,6 +125,7 @@ class DuelResult:
     switch_timing_model: str = "off"
     charges: tuple[tuple[int, str, str], ...] = ()
     opponent_policy: str = "default"
+    shield_uses: tuple[tuple[int, str], ...] = ()
 
     def objective(self, player="a", *, opponent_starting_shields=0):
         a = Resources(self.hp_a, self.energy_a if self.hp_a else 0, self.shields_a)
@@ -195,13 +196,14 @@ def _finished(state, turn_cap):
     return not all(state.hp) or state.turns >= turn_cap
 
 
-def _result(a, b, state, charges=(), *, opponent_policy="default"):
+def _result(a, b, state, charges=(), *, opponent_policy="default", shield_uses=()):
     hp_a, hp_b = state.hp
     reason = "faint" if not all(state.hp) else "turn_cap"
     winner = "a" if hp_a and not hp_b else "b" if hp_b and not hp_a else None
     return DuelResult(winner, battle_rating(hp_a, a.hp, hp_b, b.hp, winner),
                       state.turns, hp_a, hp_b, reason, state.ignored,
-                      *state.energy, *state.shields, charges=charges, opponent_policy=opponent_policy)
+                      *state.energy, *state.shields, charges=charges, opponent_policy=opponent_policy,
+                      shield_uses=shield_uses)
 
 
 def _damage(attacker, defender, stages, move=None):
@@ -235,7 +237,7 @@ def _reply_offense(attacker, defender, stages):
                         damages(), _damage(attacker, defender, neutral), moves)
 
 
-def _turn(fighters, state, choices, trace=None, cmp_tie=None):
+def _turn(fighters, state, choices, trace=None, cmp_tie=None, shield=(True, True), shield_trace=None):
     hp, energy, pending, shields, spent = map(list, (
         state.hp, state.energy, state.pending, state.shields, state.spent))
     stages = list(state.stages)
@@ -257,9 +259,11 @@ def _turn(fighters, state, choices, trace=None, cmp_tie=None):
             if move is None or (not simultaneous and not all(hp)):
                 continue
             attack_stages = state.stages if simultaneous else stages
-            if shields[other]:
+            if shields[other] and shield[other]:
                 damage = 1
                 shields[other] -= 1
+                if shield_trace is not None:
+                    shield_trace.append((state.turns + 1, "ab"[other]))
             else:
                 damage = _damage(fighters[side], fighters[other],
                                  (attack_stages[side], attack_stages[other]), move)
@@ -297,13 +301,24 @@ def _turn(fighters, state, choices, trace=None, cmp_tie=None):
                       tuple(spent), state.turns + 1, any(choices), ignored)
 
 
+# A 1v1 duel's state space is small, so the planner searches every charge to
+# the end of the duel. The 3v3 engine keeps the shared three-charge window.
+DUEL_HORIZON = TURN_CAP
+
+
 def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
          turn_cap: int = TURN_CAP, *, plan_for: str | None = "a",
          energy_a: int = 0, energy_b: int = 0, trace: bool = False,
          cmp_tie: str | None = None, opponent_policy: str = "default",
          _charge_replay: tuple[ChargeReplay | None, ChargeReplay | None] = (None, None),
+         _shield_replay: tuple[ShieldReplay | None, ShieldReplay | None] = (None, None),
          ) -> DuelResult:
-    """Run the shared planner for one side against the selected duel opponent."""
+    """Run the shared planner for one side against the selected duel opponent.
+
+    The planner chooses the player's Charged Attacks and, on each turn the
+    opponent throws one, whether to shield it. The opponent shields every
+    Charged Attack while it has shields, which uses only public information.
+    """
     if plan_for not in (None, "a", "b") or cmp_tie not in (None, "a", "b"):
         raise ValueError("Expected side a, side b, or None")
     if any(type(energy) is not int or not 0 <= energy <= ENERGY_CAP for energy in (energy_a, energy_b)):
@@ -320,6 +335,17 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
     reply_profiles, reply_choices = {}, {}
     limits = None
     charges = [] if trace else None
+    shield_uses = [] if trace else None
+
+    def fixed_shield(state, side):
+        replay = _shield_replay[side]
+        if replay is None or state.turns >= replay.through_turn:
+            return True
+        return (state.turns + 1) in replay.turns
+
+    def shieldable(state):
+        # The player sees the opponent's Charged Attack before choosing.
+        return state.shields[player] > 0 and fixed(state, reply) is not None
 
     def actions(state):
         if state.after_charge or state.pending[player]:
@@ -351,30 +377,40 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
 
     def decision(state, limits, ready):
         preferred = fixed(state, player)
-        candidates = (preferred, *(move for move in (*ready, None) if move != preferred))
-        return Decision((state, limits), candidates)
+        moves = (preferred, *(move for move in (*ready, None) if move != preferred))
+        default = fixed_shield(state, player)
+        flags = (default, not default) if shieldable(state) else (default,)
+        return Decision((state, limits), tuple((move, flag) for move in moves for flag in flags))
 
-    def step(state, move):
+    def shield_flags(state, flag):
+        return (flag, fixed_shield(state, reply)) if player == 0 else (fixed_shield(state, reply), flag)
+
+    def step(state, action):
+        move, flag = action
         other = fixed(state, reply)
         return _turn(fighters, state, (move, other) if player == 0 else (other, move),
-                     cmp_tie=cmp_tie)
+                     cmp_tie=cmp_tie, shield=shield_flags(state, flag))
 
     def advance(key, move):
         state, limits = key
         state = step(state, move)
         while not _finished(state, turn_cap):
             searched = all(count < limit for count, limit in zip(state.spent, limits))
-            if searched and (ready := actions(state)):
+            ready = actions(state) if searched else ()
+            if searched and (ready or shieldable(state)):
                 return decision(state, limits, ready)
-            state = step(state, None if searched else fixed(state, player))
+            state = step(state, (None if searched else fixed(state, player), fixed_shield(state, player)))
         return _result(a, b, state).objective(plan_for, opponent_starting_shields=initial_shields[reply])
 
     while not _finished(position, turn_cap):
         choices = [fixed(position, side) for side in (0, 1)]
-        if plan_for is not None and (ready := actions(position)):
+        shield = [fixed_shield(position, side) for side in (0, 1)]
+        ready = actions(position) if plan_for is not None else ()
+        if plan_for is not None and (ready or shieldable(position)):
             if limits is None or any(count >= limit for count, limit in zip(position.spent, limits)):
-                limits = tuple(count + MAX_CHARGES_PER_SIDE for count in position.spent)
+                limits = tuple(count + DUEL_HORIZON for count in position.spent)
                 cache.clear()
-            choices[player] = maximize(decision(position, limits, ready), advance, cache).action
-        position = _turn(fighters, position, choices, charges, cmp_tie)
-    return _result(a, b, position, tuple(charges or ()), opponent_policy=opponent_policy)
+            choices[player], shield[player] = maximize(decision(position, limits, ready), advance, cache).action
+        position = _turn(fighters, position, choices, charges, cmp_tie, tuple(shield), shield_uses)
+    return _result(a, b, position, tuple(charges or ()), opponent_policy=opponent_policy,
+                   shield_uses=tuple(shield_uses or ()))

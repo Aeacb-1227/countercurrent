@@ -5,7 +5,9 @@ from random import Random
 from typing import Generic, Hashable, TypeVar
 
 
-MAX_CHARGES_PER_SIDE = 3
+# Per-hit shield choices make the third opposing charge a frequent window
+# edge, so the 3v3 window looks four resolved charges ahead per side.
+MAX_CHARGES_PER_SIDE = 4
 LEVELS = ("winner", "own_resources", "opponent_resources", "ko_turn")
 
 
@@ -43,6 +45,17 @@ class ChargeReplay:
 
     def move_at(self, turn):
         return next((move_id for t, move_id in self.charges if turn == t), None)
+
+
+@dataclass(frozen=True, slots=True)
+class ShieldReplay:
+    """A side's recorded shield uses through the recorded final turn.
+
+    Through that turn the side shields a Charged Attack only on a listed turn.
+    """
+
+    through_turn: int
+    turns: frozenset[int]
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,7 +116,7 @@ def maximize(root, advance, cache):
     """Explore all legal branches until the engine returns a fixed rollout.
 
     The adapter compresses forced turns and ends the search at a matchup
-    boundary or at three resolved charges for either side. A fresh search may
+    boundary or at four resolved charges for either side. A fresh search may
     reuse a suffix only if the state and remaining horizon are identical.
     """
     # Iterative depth first search also supports long chains of Fast Attacks

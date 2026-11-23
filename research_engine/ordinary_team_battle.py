@@ -40,7 +40,7 @@ else:
         MEGA_BONUS, _effect_vectors,
     )
 if __package__:
-    from .charge_planner import ChargeReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, SwitchTiming, maximize
+    from .charge_planner import ChargeReplay, ShieldReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, SwitchTiming, maximize
     from .charge_reply import PVPOKE_STYLE_REPLY, ReplyMove, ReplyOffense, ReplySide, choose_reply
     from .scenario_policy_battery import Policy
     from .public_energy import PublicMoveOptions
@@ -54,7 +54,7 @@ if __package__:
     from .observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_disguise_pressure, choose_catch_guard, choose_replacement, choose_matchup_replacement, choose_matchup_switch
     from .public_battle_history import PublicHistory
 else:
-    from charge_planner import ChargeReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, SwitchTiming, maximize
+    from charge_planner import ChargeReplay, ShieldReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, SwitchTiming, maximize
     from charge_reply import PVPOKE_STYLE_REPLY, ReplyMove, ReplyOffense, ReplySide, choose_reply
     from scenario_policy_battery import Policy
     from public_energy import PublicMoveOptions
@@ -641,7 +641,8 @@ def _current_charge_move(side: SideState, move: Move) -> Move:
 def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Policy,
             policy_defender: Policy, rng: Random | _ChanceCursor | None, *,
             execution_defender: ExecutionInputs | None = None, turn: int = 0,
-            public_stage_observer=None, defender_view: PolicyView | None = None
+            public_stage_observer=None, defender_view: PolicyView | None = None,
+            shield_override: bool | None = None,
             ) -> tuple[SideState, SideState, str]:
     attacking = actor.current.combatant
     defending = replace(defender.current.combatant, shields=defender.shields)
@@ -662,6 +663,9 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
                           if policy_defender.shield == "team_reserve" else
                           assess_public_shield(defender_view)).event()
                          if policy_defender.shield in {"public_threat", "team_reserve", "counterplay"} else None)
+    if shield_override is not None:
+        # A planned or replayed per-hit shield choice replaces the fixed policy.
+        shield = bool(defender.shields) and shield_override
     if execution_defender is not None:
         shield = execution_defender.shield(shield, turn)
     chance = effect_probability(move)
@@ -883,6 +887,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                switch_timing_model: SwitchTiming = SwitchTiming(),
                _lead_charge_replay: tuple[ChargeReplay | None, ChargeReplay | None] = (None, None),
                _plan_lead_only: bool = False,
+               _lead_shield_replay: tuple[ShieldReplay | None, ShieldReplay | None] = (None, None),
                ) -> BattleRecord:
     """Run one explicit policy pairing, returning incomplete on event/turn cap.
 
@@ -959,7 +964,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
     fixed_tails = {} if (
         not track_public
         and execution_a is None and execution_b is None
-        and switch_timing_model.mode == "off" and not any(_lead_charge_replay)
+        and switch_timing_model.mode == "off"
         and all(p.switch == "stay" and p.replacement == "first" for p in fixed_policies)
     ) else None
     fast_spans_allowed = fixed_tails is not None and elapsed_clock_model is None
@@ -972,11 +977,12 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
         histories=(empty_history, empty_history),
     )
 
-    def advance(key, move):
+    def advance(key, action):
         position, window = key
-        return simulate(position, window=window, first_move=move)
+        move, shield = action
+        return simulate(position, window=window, first_move=move, first_shield=shield)
 
-    def simulate(position, *, window=None, first_move=None):
+    def simulate(position, *, window=None, first_move=None, first_shield=None):
         a, b, turns = position.a, position.b, position.turns
         elapsed_real_ms = position.elapsed_ms
         charged_last_turn = position.after_charge
@@ -1007,15 +1013,40 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 bank_target,
             )
 
+        def shield_replay_flag(player):
+            replay = _lead_shield_replay[player]
+            if replay is None or _matchup(a, b) != initial_matchup or turns >= replay.through_turn:
+                return None
+            return (turns + 1) in replay.turns
+
+        def shield_option(player):
+            # The planner chooses whether to shield on any turn the opponent
+            # can throw a Charged Attack at a side with a shield left.
+            own, other = (a, b) if player == 0 else (b, a)
+            if not own.shields:
+                return False
+            ready = ready_moves(other, lists_b() if player == 0 else lists_a())
+            if ready and replay_active(1 - player):
+                # A replayed opponent throws only on its recorded turns.
+                return replay_choice(1 - player, ready) is not None
+            return bool(ready)
+
         def decision(p, search, ready):
             # Prefer the reference move only on an exact tie in a paired test.
-            preferred = replay_choice(search.player, ready) if replay_active(search.player) else ready[0]
-            actions = (preferred, *(m for m in (*ready, None) if m != preferred))
+            if ready:
+                preferred = replay_choice(search.player, ready) if replay_active(search.player) else ready[0]
+                moves = (preferred, *(m for m in (*ready, None) if m != preferred))
+            else:
+                moves = (None,)
             if search.player == 0 and switch_timing_model.mode == "skilled":
                 allowed = lists_a()
-                actions += tuple(_BankFor(move) for move in a.current.charged
-                                 if allowed is None or move.move_id in allowed[a.active])
-            return Decision((p, search), actions)
+                moves += tuple(_BankFor(move) for move in a.current.charged
+                               if allowed is None or move.move_id in allowed[a.active])
+            default = shield_replay_flag(search.player)
+            if default is None:
+                default = policies[search.player].shield != "preserve"
+            flags = (default, not default) if shield_option(search.player) else (default,)
+            return Decision((p, search), tuple((move, flag) for move in moves for flag in flags))
 
         def ready_moves(side, allowed):
             if charged_last_turn or side.pending_fast:
@@ -1061,11 +1092,14 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             matchup = _matchup(a, b)
             if not main:
                 if player == window.player and searching:
-                    return first_move if turns == position.turns else None
+                    if turns == position.turns:
+                        planned_shield[player] = first_shield
+                        return first_move
+                    return None
                 return replay_choice(player, eligible) if replay_active(player) else fixed()
             if policies[player].charge == "whole_battle" and (
                     not _plan_lead_only or matchup == initial_matchup):
-                if not eligible:
+                if not eligible and not shield_option(player):
                     return None
                 search = live_windows[player]
                 if (search is None or search.matchup != matchup
@@ -1074,8 +1108,9 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                                            tuple(count + MAX_CHARGES_PER_SIDE for count in counts))
                     live_windows[player] = search
                     planning_cache[player].clear()
-                return maximize(decision(checkpoint(), search, eligible), advance,
-                                planning_cache[player]).action
+                move, planned_shield[player] = maximize(decision(checkpoint(), search, eligible), advance,
+                                                        planning_cache[player]).action
+                return move
             return replay_choice(player, eligible) if replay_active(player) else fixed()
 
         def outcome(winner, reason, end, resources):
@@ -1210,7 +1245,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             if searching and (_matchup(a, b) != window.matchup or
                               any(count >= limit for count, limit in zip(counts, window.limits))):
                 searching = False
-            if not main and not searching and fixed_tails is not None:
+            # Lead replays end for good once the lead matchup changes or the
+            # recorded turn passes: stay policies never bring a lead back.
+            if (not main and not searching and fixed_tails is not None
+                    and not any(replay_active(p) or shield_replay_flag(p) is not None for p in (0, 1))):
                 key = (_fixed_side_key(a), _fixed_side_key(b), charged_last_turn,
                        rng.index if rng is not None else 0)
                 tail = fixed_tails.get(key)
@@ -1221,9 +1259,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                                 existing[slot] = turns + offset
                     return outcome(tail.winner, "faint", turns + tail.turns_left, tail.resources)
                 tail_path.append((key, turns))
+            planned_shield = [None, None]
             if searching and turns != position.turns:
                 side, allow = (a, allowed_a) if window.player == 0 else (b, allowed_b)
-                if (ready := ready_moves(side, allow)):
+                if (ready := ready_moves(side, allow)) or shield_option(window.player):
                     return decision(checkpoint(), window, ready)
 
             def fixed(side, policy, view, view_factory, allowed, key, delayed, decisions, player):
@@ -1392,11 +1431,13 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                     revealed = _current_charge_move(actor, move)
                     dv = (simultaneous_views[1 - index] if simultaneous else defending_view()
                           if defender_policy.shield in {"public_threat", "team_reserve", "counterplay"} else None)
+                    replayed = shield_replay_flag(1 - index)
                     actor, defender, event = _charge(
                         actor, defender, move, actor_policy, defender_policy, rng,
                         execution_defender=defender_controller, turn=turns,
                         public_stage_observer=lambda x, y: changes.append((x, y)),
                         defender_view=dv,
+                        shield_override=replayed if replayed is not None else planned_shield[1 - index],
                     )
                     if simultaneous:
                         simultaneous_results[who] = actor, defender, changes
@@ -1459,7 +1500,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 continue
             if ta is None and tb is None:
                 phase("after_voluntary_swaps")
-            if not main and fast_spans_allowed and not charged_last_turn:
+            if (not main and fast_spans_allowed and not charged_last_turn
+                    and not any(replay_active(p) or shield_replay_flag(p) is not None for p in (0, 1))):
                 span = _quiet_fast_span(a, b, min(max_turns, max_events) - turns)
                 if span is not None:
                     steps, a, b, hits = span

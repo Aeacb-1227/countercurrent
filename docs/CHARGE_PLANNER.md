@@ -3,8 +3,10 @@
 Countercurrent uses one bounded planner in the exhaustive shield duel and the
 ordinary team simulator. It chooses a legal Fast Attack or one affordable,
 equipped Charged Attack. Choosing a Fast Attack can bank energy through a
-charge turn, farm down the current opponent, or set up a teammate. Shield,
-replacement and voluntary switch decisions still follow the selected policies.
+charge turn, farm down the current opponent, or set up a teammate. On each
+turn the opponent can throw a Charged Attack at a side with shields left, it
+also chooses whether to shield that hit. See [SHIELD_PLANNER.md](SHIELD_PLANNER.md).
+Replacement and voluntary switch decisions still follow the selected policies.
 
 The default shield duel plans for side A against the original damage/energy
 chooser. The default ordinary team battle plans for the candidate team
@@ -40,8 +42,10 @@ therefore change subsequent actions and the eventual winner.
 
 ## Search boundary
 
-Search branches until either side has resolved three Charged Attacks since
-the start of the window, or the active pair changes, whichever comes first.
+The shield duel searches every legal charge and shield choice to the end of
+the duel. In the team simulator, search branches until either side has resolved
+four Charged Attacks since the start of the window, or the active pair changes,
+whichever comes first.
 Reusing the selected suffix preserves the same horizon for decisions within
 a window. A later decision can start a new window after either boundary.
 The engine advances forced turns between
