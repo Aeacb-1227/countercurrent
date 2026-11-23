@@ -84,9 +84,10 @@ Explicit all-equipped masks preserve full events and states; source-backed
 single-move comparisons preserve all battle-cell outputs.
 
 The saved source fixture completed nine strategies and 72 cell visits, with
-all cells resolved. Under its fictional mirror/opponent-policy battery, adding
-Acid Spray alongside Quagsire's Earthquake changed `protect_cheap` utility by
-−0.25 and `typed_pressure_protect` by −0.5. The best restricted and expanded
+all cells resolved. Under its fictional Amoonguss-lead battery (exact Attack
+ties resolve both Charged Attacks, as in PvPoke), adding Acid Spray alongside
+Quagsire's Earthquake changed `protect_cheap` utility by −0.5 and
+`typed_pressure_protect` and `bank_then_throw` by 0. The best restricted and expanded
 objectives were both `(1.0, 1.0)`. These demonstrate a policy artifact and
 feasible inherited options; they are not real-meta performance measurements.
 

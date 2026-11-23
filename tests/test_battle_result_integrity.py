@@ -50,7 +50,9 @@ class BattleResultIntegrityTests(unittest.TestCase):
             self.assertEqual(cache.connection.execute('SELECT payload,sha256 FROM experiments WHERE key=?', (identity,)).fetchone(), before)
 
     def test_shape_terminal_consistency_flags_and_numeric_types_are_checked(self):
-        mutations = [('utility', True), ('utility', .5), ('status', []), ('reason', 'turn_cap'),
+        # A utility that contradicts the recorded winner (a tie is .5).
+        wrong_utility = .5 if self.valid['winner'] is not None else 1
+        mutations = [('utility', True), ('utility', wrong_utility), ('status', []), ('reason', 'turn_cap'),
                      ('winner', 'b'), ('turns', True), ('turns', 901), ('events', [True]),
                      ('eligible_for_strategic_ranking', True), ('remaining_hp', {'a': [1, 2], 'b': [0, 0, 0]}),
                      ('remaining_hp', {'a': [1.0, 0, 0], 'b': [0, 0, 0]})]
