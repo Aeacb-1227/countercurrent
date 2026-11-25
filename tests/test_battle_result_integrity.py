@@ -12,7 +12,7 @@ from countercurrent.charge_strategy import compare_charge_strategies
 from countercurrent.execution_sensitivity import evaluate_execution
 from countercurrent.experiment_cache import (ExperimentCache, dependencies,
                                            digest, validate_battle_result)
-from countercurrent.experiments import battle_cell, experiment_request, parse_team, team_json
+from countercurrent.experiments import BATTLE_CMP_TIE, battle_cell, experiment_request, parse_team, team_json
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -25,7 +25,7 @@ def request():
 
 def key(catalog, own, opponent, *, pa='protect_cheap', pb='protect_cheap', allowlists=None):
     raw = {'dependencies': dependencies(catalog), 'own': team_json(own), 'opponent': team_json(opponent),
-           'pa': pa, 'pb': pb, 'seed': 0, 'tie': 'a', 'cap': 900, 'ruleset_id': 'ordinary_great_1500_v1'}
+           'pa': pa, 'pb': pb, 'seed': 0, 'tie': BATTLE_CMP_TIE, 'cap': 900, 'ruleset_id': 'ordinary_great_1500_v1'}
     if allowlists is not None:
         raw['charge_allowlists'] = allowlists
     return digest(raw)

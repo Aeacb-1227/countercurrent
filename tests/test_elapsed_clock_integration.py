@@ -129,6 +129,16 @@ class ExperimentElapsedClockTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exact discovery opponent"):
             evaluate_frozen(self.catalog, discovery, {"format_id": "master", "scenarios": [renamed]})
 
+    def test_native_public_switch_rollout_accepts_an_elapsed_clock(self):
+        raw = request()
+        raw["elapsed_clock_model"] = {"extra_ms_per_charge": 9501}
+        raw["own_policies"] = ["public_rollout_switch"]
+        result = experiment_request(self.catalog, raw)
+        self.assertEqual(result["elapsed_clock_model"]["extra_ms_per_charge"], 9501)
+        cells = result["results"][0]["cells"]
+        self.assertEqual(len(cells), 1)
+        self.assertEqual(cells[0]["result"]["reason"], "turn_cap")
+
 
 if __name__ == "__main__":
     unittest.main()
