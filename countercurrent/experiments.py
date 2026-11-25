@@ -190,7 +190,8 @@ def team_json(team):
 def modeled_stats(p, build, cpms, ruleset):
     """Effective battle stats for an explicit or reference specimen."""
     cp_cap = ruleset['cp_cap']
-    bonus = 2 if is_mega_form(p) and build.mega_level == 4 else 0
+    bonus = (ruleset["mega_supermax_battle_level_bonus"]
+             if ruleset["mega_allowed"] and is_mega_form(p) and build.mega_level == 4 else 0)
     if build.level is not None:
         # Mega-specific temporary CP reduction in capped Mega leagues: retain
         # the owner's level/IVs as the input specimen, and use the highest

@@ -4,9 +4,9 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from countercurrent.catalog import Catalog, load_reference_cpm
+from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
 from countercurrent.experiment_cache import ExperimentCache
-from countercurrent.experiments import experiment_request, modeled_member, parse_build, source_pool
+from countercurrent.experiments import experiment_request, modeled_member, modeled_stats, parse_build, source_pool
 from countercurrent.rulesets import ruleset_preflight
 from countercurrent.run_search import summarize
 from countercurrent.validation import evaluate_frozen
@@ -74,6 +74,19 @@ class MegaProfileCoverageTests(unittest.TestCase):
         self.assertTrue(all(row['resolved_cells'] == row['total_cells'] for row in report['results']))
         for level in (1, 2, 3, 4):
             self.assertIn(f'Mega Level: {level}', summarize(self.catalog, report, top=4))
+
+    def test_master_super_max_keeps_mega_plus_boost_without_bonus_battle_levels(self):
+        rules = ruleset_preflight(request('mega_master_uncapped_v1'), catalog=self.catalog)
+        self.assertEqual(rules['mega_supermax_battle_level_bonus'], 0)
+        p = self.catalog.species[MEGA['species_id']]
+        for supplied, expected in ((None, 50), (50, 50), (51, 51)):
+            with self.subTest(supplied_level=supplied):
+                specimen = {} if supplied is None else {'level': supplied, 'ivs': [15, 15, 15]}
+                build = parse_build(self.catalog, {**MEGA, **specimen, 'mega_level': 4})
+                stats = modeled_stats(p, build, self.cpms, rules)
+                self.assertEqual(stats, battle_stats(p, (15, 15, 15), expected, self.cpms))
+                member = modeled_member(self.catalog, build, self.cpms, ruleset=rules)
+                self.assertEqual(member.mega_move_multiplier, MEGA_BONUS[3])
 
     def test_explicit_levels_keep_distinct_multipliers_and_frozen_cache_identity(self):
         for name, identity in FORMATS:
