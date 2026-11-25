@@ -64,7 +64,8 @@ tradeoffs, hindsight-free replay, reviewed human-evidence evaluation and a
 private battle journal. Nothing is inferred about the owner's collection.
 
 The Team Lab runs actual full 3v3 experimental trajectories across exact
-opponents, diverse named policies, chance seeds and both CMP tie branches.
+opponents, diverse named policies and chance seeds. It resolves exact Attack
+ties with the simultaneous PvPoke model.
 It retains the submitted team, compares edits using the same battery, records
 unsupported/incomplete trajectories as uncertainty, and provides a resumable,
 dependency-hashed cell cache. Large searches explicitly disclose their budget;

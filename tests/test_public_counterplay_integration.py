@@ -56,9 +56,9 @@ class CounterplayExperimentTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             with ExperimentCache(Path(work) / "counterplay.sqlite") as cache:
                 first = experiment_request(self.catalog, raw, cache=cache)
-                self.assertEqual(first["battery_cells"], 16)
+                self.assertEqual(first["battery_cells"], 8)
                 row = first["results"][0]
-                self.assertEqual(row["total_cells"], 16)
+                self.assertEqual(row["total_cells"], 8)
                 self.assertIn("public_counterplay", row["policy_results"])
                 self.assertFalse(first["eligible_for_strategic_ranking"])
                 self.assertFalse(first["human_behavior_model_used"])

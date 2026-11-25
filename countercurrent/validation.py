@@ -8,15 +8,18 @@ from __future__ import annotations
 
 import argparse
 from copy import deepcopy
+from dataclasses import asdict
 from datetime import date
 import json
 from pathlib import Path
 
-from .catalog import Catalog
+from .catalog import Catalog, load_reference_cpm
 from .experiment_cache import ExperimentCache, dependencies, digest
-from .experiments import DEFAULT_OWN_POLICIES, count, experiment_request, obj, parse_scenarios, parse_team, policy_names, team_json, text_id
+from .experiments import (DEFAULT_OWN_POLICIES, count, experiment_request, make_side, obj,
+                          parse_elapsed_clock, parse_scenarios, parse_team, policy_names, text_id)
 from .rulesets import ruleset_preflight
 from .strategy_space import battle_charge_moves, mask_json, phase_json, validate_allowlists, validate_phases
+from research_engine.battle_state_core import SpecialMechanicRequired
 
 
 def freeze_discovery(catalog, discovery):
@@ -28,6 +31,7 @@ def freeze_discovery(catalog, discovery):
     if type(request) is not dict or discovery.get("run_id") != digest({"request": request, "dependencies": discovery["dependencies"]}):
         raise ValueError("Discovery request fingerprint does not match")
     ruleset = ruleset_preflight(request, catalog=catalog)
+    clock = parse_elapsed_clock(request.get("elapsed_clock_model"))
     if type(discovery.get("results")) is not list or not discovery["results"]:
         raise ValueError("Discovery contains no candidate results")
     frozen = []
@@ -67,6 +71,7 @@ def freeze_discovery(catalog, discovery):
             "teams": frozen, "original_team_id": discovery.get("original_team_id"),
             "training_scenarios": request["scenarios"], "format_id": request["format_id"],
             "ruleset_id": ruleset["ruleset_id"], 'cp_cap': ruleset['cp_cap'], "eligibility_mode": ruleset["eligibility_mode"],
+            "elapsed_clock_model": asdict(clock) if clock is not None else None,
             "caller_supplied_report_not_independently_authenticated": True}
 
 
@@ -107,7 +112,8 @@ def _evidence_split(training, test):
 def evaluate_frozen(catalog, discovery, request, *, cache=None, progress=None, cancelled=None):
     catalog = Catalog.snapshot(catalog)
     discovery, request = deepcopy(discovery), deepcopy(request)
-    obj(request, {"format_id", "scenarios", "opponent_policies", "seeds", "max_turns", "max_battles", "ruleset_id", "cp_cap", "eligibility_mode"},
+    obj(request, {"format_id", "scenarios", "opponent_policies", "seeds", "max_turns", "max_battles", "ruleset_id", "cp_cap",
+                  "eligibility_mode", "elapsed_clock_model"},
         {"format_id", "scenarios"})
     original_request = deepcopy(request)
     frozen = freeze_discovery(catalog, discovery)
@@ -117,14 +123,31 @@ def evaluate_frozen(catalog, discovery, request, *, cache=None, progress=None, c
         request[field] = frozen[field]
     if request["format_id"] != frozen["format_id"]:
         raise ValueError("Holdout format must match discovery format")
+    clock = frozen["elapsed_clock_model"]
+    if "elapsed_clock_model" in request:
+        declared = parse_elapsed_clock(request["elapsed_clock_model"])
+        if (asdict(declared) if declared is not None else None) != clock:
+            raise ValueError("Holdout elapsed clock model must match discovery")
+    if clock is not None:
+        request["elapsed_clock_model"] = clock
     training = parse_scenarios(catalog, frozen["training_scenarios"])
     testing = parse_scenarios(catalog, request["scenarios"])
     train_ids = {s["id"] for s in frozen["training_scenarios"]}
     if train_ids & {s["id"] for s in request["scenarios"]}:
         raise ValueError("Holdout scenario IDs overlap discovery")
-    training_teams = {digest(team_json(team)) for _, team, *_ in training}
-    if training_teams & {digest(team_json(team)) for _, team, *_ in testing}:
-        raise ValueError("Holdout repeats an exact discovery opponent team; renaming a scenario is not a new case")
+    rules = ruleset_preflight(request, catalog=catalog)
+    cpms = load_reference_cpm()
+
+    def opponent_key(team):
+        try:
+            return make_side(catalog, team, cpms, ruleset=rules).members
+        except SpecialMechanicRequired:
+            # Unmodeled builds retain their input identity and remain unscored.
+            return team
+
+    training_teams = {opponent_key(team) for _, team, *_ in training}
+    if any(opponent_key(team) in training_teams for _, team, *_ in testing):
+        raise ValueError("Holdout repeats an exact discovery opponent team under the effective battle rules. renaming a scenario does not change it")
     split = _evidence_split(frozen["training_scenarios"], request["scenarios"])
     policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
     seeds = request.get("seeds", [0, 1])
@@ -132,7 +155,7 @@ def evaluate_frozen(catalog, discovery, request, *, cache=None, progress=None, c
         raise ValueError("Holdout seeds must be an array of 1..20 distinct integers")
     for seed in seeds:
         count(seed, 0, 2**31 - 1, "chance seed")
-    planned = len(frozen["teams"]) * len(request["scenarios"]) * len(policies) * len(seeds) * 2
+    planned = len(frozen["teams"]) * len(request["scenarios"]) * len(policies) * len(seeds)
     budget = count(request.get("max_battles", 5000), 1, 100000, "max_battles")
     if planned > budget:
         raise ValueError(f"Complete frozen battery requires {planned} cells, exceeding max_battles={budget}")

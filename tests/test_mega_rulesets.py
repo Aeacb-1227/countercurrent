@@ -114,8 +114,8 @@ class MegaRulesetTests(unittest.TestCase):
         raw = self.halloween()
         result = experiment_request(self.catalog, raw)
         self.assertEqual(result["ruleset"]["ruleset_id"], "mega_halloween_1500_v1")
-        self.assertEqual(result["results"][0]["total_cells"], 2)
-        self.assertEqual(result["results"][0]["resolved_cells"], 2)
+        self.assertEqual(result["results"][0]["total_cells"], 1)
+        self.assertEqual(result["results"][0]["resolved_cells"], 1)
         self.assertFalse(result["eligible_for_strategic_ranking"])
 
     def test_high_level_mega_is_temporarily_scaled_without_raising_owner_level(self):

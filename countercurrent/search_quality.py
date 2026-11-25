@@ -91,7 +91,7 @@ def benchmark_request(catalog, request, *, candidate_budgets=None, search_seeds=
     own = policy_names(experiment.get("own_policies", list(DEFAULT_OWN_POLICIES)), own=True)
     opposing = policy_names(experiment.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
     chance = _controls(experiment.get("seeds", [0, 1]), "chance seeds", 0, 2**31 - 1, maximum=20)
-    unit = len(scenarios) * len(own) * len(opposing) * len(chance) * 2
+    unit = len(scenarios) * len(own) * len(opposing) * len(chance)
     per_run_cap = count(experiment.get("max_battles", 5000), 1, 100000, "max_battles")
     reference_cells = sum(len(charge_masks(t, charge_mode,
         equipped=battle_charge_moves(catalog, t, ruleset=ruleset))) for t in teams) * unit

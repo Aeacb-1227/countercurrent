@@ -40,7 +40,7 @@ class MegaChargeStrategyTests(unittest.TestCase):
         row = experiment_request(self.catalog, raw)['results'][0]
         strategies = row['strategy_results']
         self.assertEqual(len(strategies), 7 * 3 * 3)
-        self.assertEqual(row['total_cells'], 126)
+        self.assertEqual(row['total_cells'], 63)
         mega_masks = {tuple(s['charge_allowlists'][0]) for s in strategies}
         self.assertIn(('SURF_PLUS',), mega_masks)
         self.assertIn(('AERIAL_ACE', 'HYDRO_CANNON', 'SURF_PLUS'), mega_masks)
@@ -77,9 +77,9 @@ class MegaChargeStrategyTests(unittest.TestCase):
         self.assertTrue(any(e.startswith('a:charge:SURF_PLUS:') for c in expected for e in c['events']))
 
     def test_real_mega_strategy_workload_is_checked_before_battles(self):
-        raw = {**request(), 'charge_strategy_mode': 'all_subsets', 'max_battles': 125}
+        raw = {**request(), 'charge_strategy_mode': 'all_subsets', 'max_battles': 62}
         with patch('countercurrent.experiments.battle_cell') as battle:
-            with self.assertRaisesRegex(ValueError, '126 cells'):
+            with self.assertRaisesRegex(ValueError, '63 cells'):
                 experiment_request(self.catalog, raw)
             battle.assert_not_called()
 
@@ -92,7 +92,7 @@ class MegaChargeStrategyTests(unittest.TestCase):
             restricted_charged_moves=[list(b['charged_moves']) for b in raw['team']])
         compared = compare_charge_strategies(self.catalog, standalone)
         self.assertEqual(compared['equipped_move_subsets'], 63)
-        self.assertEqual(compared['cell_visits_including_cache_reuse'], 126)
+        self.assertEqual(compared['cell_visits_including_cache_reuse'], 63)
         full = next(s for s in compared['strategy_results'] if s['all_equipped_moves_available_to_policy'])
         self.assertIn('SURF_PLUS', full['allowed_charged_moves'][0])
         best = next(s for s in compared['strategy_results'] if s['strategy_id'] == compared['expanded_best_strategy_id'])
@@ -105,8 +105,8 @@ class MegaChargeStrategyTests(unittest.TestCase):
                    charge_strategy_mode='all_subsets',
                    anchors=[{**b, 'lock_moves': True} for b in team])
         report = optimize_request(self.catalog, {'experiment': raw, 'rounds': 3})
-        self.assertEqual(report['battery_cells'], 756)
-        self.assertEqual(report['optimization']['unique_declared_cells'], 756)
+        self.assertEqual(report['battery_cells'], 378)
+        self.assertEqual(report['optimization']['unique_declared_cells'], 378)
         self.assertTrue(report['coverage']['exhaustive_in_declared_modelable_pool'])
 
 

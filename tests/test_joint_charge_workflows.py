@@ -63,6 +63,6 @@ class JointChargeWorkflowTests(unittest.TestCase):
         raw=request();raw.pop('alternatives');raw.update(mode='search',max_candidates=6,max_battles=36)
         raw['anchors']=[{**b,'lock_moves':True} for b in raw.pop('team')]
         report=benchmark_request(self.catalog,raw,candidate_budgets=[6],search_seeds=[0],max_cell_visits=72)
-        self.assertEqual(report['reference_report']['battery_cells'],36)
-        self.assertEqual(report['cell_visits'],72)
+        self.assertEqual(report['reference_report']['battery_cells'],18)
+        self.assertEqual(report['cell_visits'],36)
         self.assertTrue(report['trials'][0]['metrics']['best_lower_bound_objective_recovered'])

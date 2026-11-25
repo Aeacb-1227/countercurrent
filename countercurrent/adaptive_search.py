@@ -139,7 +139,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         raise ValueError("seeds must be 1..20 distinct integers")
     for s in seeds:
         count(s, 0, 2**31 - 1, "chance seed")
-    unit = len(scenarios) * len(own) * len(opposing) * len(seeds) * 2
+    unit = len(scenarios) * len(own) * len(opposing) * len(seeds)
     # Cumulative reevaluations hit the cell cache but still count against the
     # workload budget. Never silently shrink the requested scenario/policy set.
     targets = sorted({max(1, (limit * i + rounds - 1) // rounds) for i in range(1, rounds + 1)})

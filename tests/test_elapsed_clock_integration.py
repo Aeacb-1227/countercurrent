@@ -4,11 +4,15 @@ Synthetic durations are scenario assumptions, not calibrated animation lengths.
 """
 import tempfile
 import unittest
+from copy import deepcopy
 from pathlib import Path
+from unittest.mock import patch
 
 from countercurrent.catalog import Catalog
 from countercurrent.experiment_cache import ExperimentCache
-from countercurrent.experiments import experiment_request
+from countercurrent.experiments import battle_cell, experiment_request
+from countercurrent.execution_sensitivity import evaluate_execution
+from countercurrent.validation import evaluate_frozen
 
 
 def member(species_id, fast, a, b):
@@ -40,6 +44,7 @@ class ExperimentElapsedClockTests(unittest.TestCase):
 
     def test_opt_in_research_input_preserved_and_uncertified(self):
         raw = request()
+        raw["max_battles"] = 1
         raw["elapsed_clock_model"] = {
             "extra_ms_per_charge": 9000,
             "evidence_basis": "synthetic_sensitivity",
@@ -50,7 +55,8 @@ class ExperimentElapsedClockTests(unittest.TestCase):
         self.assertIsNone(out["elapsed_clock_model"]["source_id"])
         self.assertFalse(out["elapsed_clock_calibrated_to_live_play"])
         self.assertFalse(out["eligible_for_strategic_ranking"])
-        self.assertEqual(out["battery_cells"], 2)
+        self.assertEqual(out["battery_cells"], 1)
+        self.assertEqual([c["cmp_tie"] for c in out["results"][0]["cells"]], ["simultaneous"])
 
     def test_time_model_isolated_in_cache_and_default_keeps_existing_path(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -70,7 +76,7 @@ class ExperimentElapsedClockTests(unittest.TestCase):
                 another = request()
                 another["elapsed_clock_model"] = {"extra_ms_per_charge": 10_000}
                 experiment_request(self.catalog, another, cache=cache)
-                self.assertGreater(cache.misses, prior_misses + 2)
+                self.assertEqual(cache.misses, prior_misses + 2)
 
     def test_invalid_animation_assumptions_rejected_before_battles(self):
         cases = [
@@ -88,6 +94,40 @@ class ExperimentElapsedClockTests(unittest.TestCase):
                 bad["elapsed_clock_model"] = case
                 with self.assertRaises(ValueError):
                     experiment_request(self.catalog, bad)
+
+    def test_frozen_runners_inherit_the_clock_and_reject_a_different_holdout_clock(self):
+        raw = request()
+        raw["elapsed_clock_model"] = {"extra_ms_per_charge": 9500}
+        discovery = experiment_request(self.catalog, raw)
+        holdout = dict(format_id=raw["format_id"], seeds=[0], max_battles=1,
+                       opponent_policies=raw["opponent_policies"],
+                       scenarios=[dict(id="other-order", team=list(reversed(TEAM)), basis="hypothesis")])
+        with patch("countercurrent.experiments.battle_cell", wraps=battle_cell) as actual:
+            result = evaluate_frozen(self.catalog, discovery, holdout)
+        self.assertEqual(actual.call_count, 1)
+        self.assertEqual(actual.call_args.kwargs["elapsed_clock_model"].extra_ms_per_charge, 9500)
+        self.assertEqual(result["effective_holdout_request"]["elapsed_clock_model"], discovery["elapsed_clock_model"])
+        evaluate_frozen(self.catalog, discovery, dict(holdout, elapsed_clock_model=raw["elapsed_clock_model"]))
+        with self.assertRaisesRegex(ValueError, "clock model must match"):
+            evaluate_frozen(self.catalog, discovery, dict(holdout, elapsed_clock_model={"extra_ms_per_charge": 0}))
+        execution = {"profiles": [{"id": "ideal-inputs"}], "execution_seeds": [0], "max_cells": 2}
+        with patch("countercurrent.execution_sensitivity.battle_cell", wraps=battle_cell) as actual:
+            result = evaluate_execution(self.catalog, discovery, execution)
+        self.assertEqual(actual.call_count, 2)
+        self.assertTrue(all(call.kwargs["elapsed_clock_model"].extra_ms_per_charge == 9500
+                            for call in actual.call_args_list))
+        self.assertEqual(result["elapsed_clock_model"], discovery["elapsed_clock_model"])
+
+    def test_frozen_holdout_rejects_explicit_copies_of_the_master_defaults(self):
+        raw = request()
+        raw.update(format_id="master", ruleset_id="ordinary_master_uncapped_v1")
+        discovery = experiment_request(self.catalog, raw)
+        renamed = deepcopy(raw["scenarios"][0])
+        renamed["id"] = "restated-defaults"
+        for row in renamed["team"]:
+            row.update(ivs=[15, 15, 15], level=50)
+        with self.assertRaisesRegex(ValueError, "exact discovery opponent"):
+            evaluate_frozen(self.catalog, discovery, {"format_id": "master", "scenarios": [renamed]})
 
 
 if __name__ == "__main__":

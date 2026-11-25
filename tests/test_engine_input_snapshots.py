@@ -43,8 +43,8 @@ class EngineInputSnapshotTests(unittest.TestCase):
                 record['baseStats']['hp'] = original_hp
             reused = experiment_request(self.catalog, raw, cache=cache)
             self.assertEqual(reused['results'], base['results'])
-            self.assertEqual(reused['cache']['hits'], 2)
-            self.assertEqual(reused['results'][0]['resolved_cells'], 2)
+            self.assertEqual(reused['cache']['hits'], 1)
+            self.assertEqual(reused['results'][0]['resolved_cells'], 1)
 
     def test_request_and_returned_fingerprint_are_independent_of_caller_edits(self):
         raw = request(); original = deepcopy(raw)

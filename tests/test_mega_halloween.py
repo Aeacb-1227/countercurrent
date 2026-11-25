@@ -175,7 +175,7 @@ class MegaHalloweenTests(unittest.TestCase):
         }
         report = experiment_request(self.catalog, request)
         self.assertEqual(report["ruleset"]["ruleset_id"], RULES["ruleset_id"])
-        self.assertEqual(report["results"][0]["resolved_cells"], 2)
+        self.assertEqual(report["results"][0]["resolved_cells"], 1)
         self.assertFalse(report["eligible_for_strategic_ranking"])
 
     def test_dst_boundaries_for_published_rotation(self):

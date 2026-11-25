@@ -14,7 +14,7 @@ class HighEndGreatMegaBattery(unittest.TestCase):
         report = experiment_request(Catalog.pinned(), request)
         self.assertEqual(report["status"], "experimental_full_team_comparison")
         self.assertEqual(len(report["results"]), 8)
-        self.assertEqual(report["battery_cells"], 768)
+        self.assertEqual(report["battery_cells"], 384)
         self.assertFalse(report["eligible_for_strategic_ranking"])
         self.assertFalse(report["live_format_legality_verified"])
         print("HIGH_END_MEGA_BATTERY_BEGIN", flush=True)

@@ -42,37 +42,38 @@ from research_engine.ordinary_team_battle import (
 from research_engine.scenario_policy_battery import Policy
 
 
+BATTLE_CMP_TIE = DEFAULT_PLAYER.cmp_tie
 POLICIES = {
     "whole_battle": DEFAULT_PLAYER,
     # Opt-in voluntary switching: stay or switch by whole-battle-objective
     # rollouts against the public opponent model (public_rollout_switch).
-    "public_rollout_switch": Policy("counterplay", "counterplay", "throw_ready", "public_rollout", False, "a", "revealed_matchup"),
+    "public_rollout_switch": Policy("counterplay", "counterplay", "throw_ready", "public_rollout", False, BATTLE_CMP_TIE, "revealed_matchup"),
     PVPOKE_STYLE_REPLY: PVPOKE_STYLE_OPPONENT,
-    "public_counterplay": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, "a", "revealed_matchup"),
-    "team_reserve_pressure": Policy("team_reserve", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "team_reserve_bank": Policy("team_reserve", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "public_threat_pressure": Policy("public_threat", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "public_threat_bank": Policy("public_threat", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "survival_protect": Policy("protect", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "survival_preserve": Policy("preserve", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "protect_cheap": Policy("protect", "cheap", "throw_ready", "stay", False, "a"),
-    "preserve_expensive": Policy("preserve", "expensive", "throw_ready", "stay", False, "a"),
-    "bank_then_throw": Policy("protect", "expensive", "overfarm_one", "stay", False, "a"),
-    "pivot_first": Policy("protect", "cheap", "throw_ready", "swap_first", False, "a"),
-    "post_charge_pivot": Policy("protect", "cheap", "throw_ready", "after_charge_first", False, "a"),
-    "sacrifice": Policy("preserve", "cheap", "throw_ready", "sacrifice", False, "a"),
-    "revealed_matchup_protect": Policy("protect", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "revealed_matchup_preserve": Policy("preserve", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "disguise_first_protect": Policy("disguise_first", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "disguise_fast_pressure": Policy("disguise_first", "disguise_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "typed_pressure_protect": Policy("protect", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "typed_pressure_preserve": Policy("preserve", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "bank_for_coverage_protect": Policy("protect", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "bank_for_coverage_preserve": Policy("preserve", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "catch_guard_protect": Policy("protect", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "catch_guard_preserve": Policy("preserve", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "public_endgame_protect": Policy("protect", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "public_endgame_preserve": Policy("preserve", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "public_counterplay": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "team_reserve_pressure": Policy("team_reserve", "typed_pressure", "throw_ready", "revealed_matchup", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "team_reserve_bank": Policy("team_reserve", "bank_for_coverage", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "public_threat_pressure": Policy("public_threat", "typed_pressure", "throw_ready", "revealed_matchup", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "public_threat_bank": Policy("public_threat", "bank_for_coverage", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "survival_protect": Policy("protect", "survival", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "survival_preserve": Policy("preserve", "survival", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "protect_cheap": Policy("protect", "cheap", "throw_ready", "stay", False, BATTLE_CMP_TIE),
+    "preserve_expensive": Policy("preserve", "expensive", "throw_ready", "stay", False, BATTLE_CMP_TIE),
+    "bank_then_throw": Policy("protect", "expensive", "overfarm_one", "stay", False, BATTLE_CMP_TIE),
+    "pivot_first": Policy("protect", "cheap", "throw_ready", "swap_first", False, BATTLE_CMP_TIE),
+    "post_charge_pivot": Policy("protect", "cheap", "throw_ready", "after_charge_first", False, BATTLE_CMP_TIE),
+    "sacrifice": Policy("preserve", "cheap", "throw_ready", "sacrifice", False, BATTLE_CMP_TIE),
+    "revealed_matchup_protect": Policy("protect", "typed_pressure", "throw_ready", "revealed_matchup", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "revealed_matchup_preserve": Policy("preserve", "typed_pressure", "throw_ready", "revealed_matchup", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "disguise_first_protect": Policy("disguise_first", "typed_pressure", "throw_ready", "revealed_matchup", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "disguise_fast_pressure": Policy("disguise_first", "disguise_pressure", "throw_ready", "revealed_matchup", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "typed_pressure_protect": Policy("protect", "typed_pressure", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "typed_pressure_preserve": Policy("preserve", "typed_pressure", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "bank_for_coverage_protect": Policy("protect", "bank_for_coverage", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "bank_for_coverage_preserve": Policy("preserve", "bank_for_coverage", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "catch_guard_protect": Policy("protect", "catch_guard", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "catch_guard_preserve": Policy("preserve", "catch_guard", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "public_endgame_protect": Policy("protect", "public_endgame", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "public_endgame_preserve": Policy("preserve", "public_endgame", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
 }
 DEFAULT_OWN_POLICIES = ("whole_battle",)
 _LOADED_ENGINE_SHA256 = engine_fingerprint()
@@ -782,9 +783,8 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
             if not any(move is not None and 0 < effect_probability(move) < 1
                        for member in members for move in (*member.charged, member.aura_wheel_dark)):
                 seed = None
-        # PvPoke resolves both Charged Attacks on an exact Attack tie. The
-        # declared a/b cells stay for reporting; both use that rule.
-        tie = "simultaneous"
+        # The battle API still accepts the legacy tie argument.
+        tie = BATTLE_CMP_TIE
         import research_engine.ordinary_team_battle as _otb
         _otb.PUBLIC_RESERVE_PRIOR = reserve_prior
         if reserve_prior is not None:
@@ -820,6 +820,13 @@ def _bounds(cells):
                 for c in cells) / total for edge in (0, 1)]
 
 
+def parse_elapsed_clock(raw):
+    if raw is None:
+        return None
+    obj(raw, {"extra_ms_per_charge", "evidence_basis", "source_id"}, {"extra_ms_per_charge"})
+    return ElapsedClockModel(**raw)
+
+
 def experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None, prepared_pool=None):
     """Run an auditable finite experimental comparison. No roster or human prior."""
     if engine_fingerprint() != _LOADED_ENGINE_SHA256:
@@ -833,12 +840,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     ruleset = ruleset_preflight(request, catalog=catalog)
     preflight_own_forms(catalog, request)
     charge_mode = strategy_mode(request)
-    raw_elapsed = request.get("elapsed_clock_model")
-    elapsed_clock_model = None
-    if raw_elapsed is not None:
-        obj(raw_elapsed, {"extra_ms_per_charge", "evidence_basis", "source_id"},
-            {"extra_ms_per_charge"})
-        elapsed_clock_model = ElapsedClockModel(**raw_elapsed)
+    elapsed_clock_model = parse_elapsed_clock(request.get("elapsed_clock_model"))
     if type(request["mode"]) is not str or request["mode"] not in {"search", "review"}:
         raise ValueError("mode must be search or review")
     if request["mode"] == "search" and any(k in request for k in ("team", "alternatives", "locked_slots")):
@@ -868,25 +870,25 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     masks_by_team = [charge_masks(team, charge_mode, request.get("charge_allowlists"), equipped=full,
                                   fixed_phases=request.get("charge_phases"))
                      for team, full in zip(candidates, full_masks)]
-    estimated = sum(len(masks) for masks in masks_by_team) * len(scenarios) * len(own_policies) * len(opponent_policies) * len(seeds) * 2
+    estimated = sum(len(masks) for masks in masks_by_team) * len(scenarios) * len(own_policies) * len(opponent_policies) * len(seeds)
     if estimated > budget:
         raise ValueError(f"Battery requires {estimated} cells, exceeding max_battles={budget}; reduce the declared battery")
     deps = dependencies(catalog)
     cpms = load_reference_cpm()
     scenario_total = sum(s[2] for s in scenarios)
-    cells_per_scenario = len(own_policies) * len(opponent_policies) * len(seeds) * 2
+    cells_per_scenario = len(own_policies) * len(opponent_policies) * len(seeds)
     all_cells, rows = [], []
     done = 0
     record_labels = (charge_mode in ("all_subsets", "shield_phases") or
                      "charge_allowlists" in request or "charge_phases" in request)
     for team, masks, full_mask in zip(candidates, masks_by_team, full_masks):
         cells = []
-        for (sid, opponent, weight, basis), pa, pb, seed, tie, mask in product(
-                scenarios, own_policies, opponent_policies, seeds, ("a", "b"), masks):
+        for (sid, opponent, weight, basis), pa, pb, seed, mask in product(
+                scenarios, own_policies, opponent_policies, seeds, masks):
             check_cancelled(cancelled)
             described = describe_commitment(mask, full_mask)
             key_data = {"dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
-                        "pa": pa, "pb": pb, "seed": seed, "tie": tie, "cap": cap,
+                        "pa": pa, "pb": pb, "seed": seed, "tie": BATTLE_CMP_TIE, "cap": cap,
                         'ruleset_id': ruleset['ruleset_id'],
                         **({'elapsed_clock_model': asdict(elapsed_clock_model)}
                            if elapsed_clock_model is not None else {}),
@@ -894,14 +896,14 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
             key = digest(key_data)
             result = cached_battle_result(cache, key, max_turns=cap)
             if result is None:
-                result = battle_cell(catalog, team, opponent, pa, pb, seed, tie, cap, cpms,
+                result = battle_cell(catalog, team, opponent, pa, pb, seed, BATTLE_CMP_TIE, cap, cpms,
                                      ruleset=ruleset, elapsed_clock_model=elapsed_clock_model,
                                      **described["kwargs"])
                 validate_battle_result(result, max_turns=cap)
                 if cache is not None:
                     cache.put(key, result)
             cells.append({"scenario_id": sid, "own_policy": pa, "opponent_policy": pb,
-                          "seed": seed, "cmp_tie": tie, "weight": weight / scenario_total / cells_per_scenario,
+                          "seed": seed, "cmp_tie": BATTLE_CMP_TIE, "weight": weight / scenario_total / cells_per_scenario,
                           "result": result, **(described["label"] if record_labels else {})})
             done += 1
             if progress is not None:
