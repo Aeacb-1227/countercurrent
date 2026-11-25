@@ -23,7 +23,8 @@ from research_engine.ordinary_team_battle import (
 )
 
 REFERENCE = ROOT / "data/reference"
-PVP = "a8c817915e2978b433a38317b93dce267b64bde7"
+PVP = "797820327642f49deb8e9706492090ccac680bc7"
+MECHANICAL_FIXTURE = REFERENCE / "pvpoke_parity_2026-11-25.json"
 PLAYER = DEFAULT_PLAYER
 FIXED_PLAYER = replace(STAY, charge="typed_pressure")
 # PvPoke's recorded lead charges on the planner's own shield, switch and
@@ -56,12 +57,11 @@ def pack(seed, cases_path, pvpoke_path, out, shielded=False):
     fields = SHIELDED_LINE_FIELDS if any("shield_uses" in row for row in raw) else LINE_FIELDS
     result = dict(pvpoke_commit=PVP, line_fields=fields)
     if seed == 7 and not shielded:
-        original = REFERENCE / "pvpoke_parity_2026-11-22.json"
-        fixture = json.loads(original.read_text())
+        fixture = json.loads(MECHANICAL_FIXTURE.read_text())
         for (i, j, shields, hp), (a, b, ss, hh) in zip(fixture["cases"], verified, strict=True):
             if (fixture["pokemon"][i], fixture["pokemon"][j], shields, hp) != (a, b, ss, list(hh)):
                 raise ValueError("Regeneration did not match the untouched seed-7 fixture")
-        result["fixture_sha256"] = sha256(original.read_bytes()).hexdigest()
+        result["fixture_sha256"] = sha256(MECHANICAL_FIXTURE.read_bytes()).hexdigest()
     else:
         pokemon, index, indexed = [], {}, []
         for a, b, shields, hp in verified:
@@ -90,10 +90,9 @@ def load_cases(seed, shielded=False):
             yield fixture["pokemon"][a], fixture["pokemon"][b], tuple(shields), tuple(hp), line
         return
     if seed == 7:
-        source = REFERENCE / "pvpoke_parity_2026-11-22.json"
-        fixture = json.loads(source.read_text())
+        fixture = json.loads(MECHANICAL_FIXTURE.read_text())
         trace = json.loads((REFERENCE / "pvpoke_charge_lines_seed7.json").read_text())
-        if trace["fixture_sha256"] != sha256(source.read_bytes()).hexdigest():
+        if trace["fixture_sha256"] != sha256(MECHANICAL_FIXTURE.read_bytes()).hexdigest():
             raise ValueError("PvPoke line trace does not match the seed-7 fixture")
     else:
         fixture = trace = json.loads((REFERENCE / "pvpoke_charge_parity_seed11.json").read_text())

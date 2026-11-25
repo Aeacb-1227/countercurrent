@@ -126,7 +126,8 @@ class MegaHalloweenTests(unittest.TestCase):
                          census[0]['modelable_loadouts'] + sum(census[0]['exceptions'].values()))
         buddy = next(b for b in builds if b.level == 51 and b.mega_level == 4)
         member = modeled_member(self.catalog, buddy, self.cpms, ruleset=rules)
-        expected = battle_stats(self.catalog.species['greninja_mega'], (15, 15, 15), 53, self.cpms)
+        # Master League excludes the Super Max battle-level bonus.
+        expected = battle_stats(self.catalog.species['greninja_mega'], (15, 15, 15), 51, self.cpms)
         self.assertEqual(member.combatant.attack, expected.attack)
         self.assertEqual(buddy.level, 51)
 

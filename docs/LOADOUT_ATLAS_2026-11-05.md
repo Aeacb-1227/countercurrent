@@ -2,7 +2,7 @@
 
 The [historical coverage supplement](HISTORICAL_BATTLE_COVERAGE_2026-11-05.md)
 now expands the default battle catalog and profiles one-charge Smeargle facts.
-The raw-source counts and deferred two-charge union below describe the original
+The raw-source counts and deferred two-charge union below describe the November 5
 source-only checkpoint; they are not the current complete battle-catalog counts.
 
 The factual/index layer of #115 is now implemented in `countercurrent/loadout_atlas.py`.

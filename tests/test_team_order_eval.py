@@ -18,7 +18,7 @@ class TeamOrderEvalTests(unittest.TestCase):
     def test_every_draw_has_a_legal_opponent(self):
         self.assertEqual(set(self.opponents), {s["id"] for s in self.sample})
         self.assertTrue(all(len(team) == 3 for team in self.opponents.values()))
-        self.assertEqual({e["species_id"] for e in self.exceptions}, {"magnezone_shadow"})
+        self.assertEqual(self.exceptions, [])
 
     def test_cell_reports_a_resolved_outcome(self):
         from countercurrent.experiments import team_json

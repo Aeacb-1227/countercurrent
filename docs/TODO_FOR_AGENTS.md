@@ -75,7 +75,7 @@ value is checked against its source and the commit message says so.
    longer exists; fix the example, do not delete the check.
 6. **Re-run PvPoke parity.** Follow `scripts/pvpoke_parity/README.md` with the
    new pin and a PvPoke checkout at the matching commit. Replace
-   `data/reference/pvpoke_parity_2026-11-22.json` with a new dated fixture
+   the active dated fixture named in `tests/test_pvpoke_parity.py` with a new fixture
    (same seed and settings), update `FIXTURE` and the floors in
    `tests/test_pvpoke_parity.py` only if agreement did not drop, and record
    the counts in the commit message.
