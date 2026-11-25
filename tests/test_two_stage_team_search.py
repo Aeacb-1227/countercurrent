@@ -1,10 +1,12 @@
 """End-to-end two-stage search checked against brute-force scoring of every team."""
 from collections import Counter
+from copy import deepcopy
 from itertools import product
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from countercurrent import two_stage_team_search as S
 from countercurrent.catalog import Catalog, load_reference_cpm
@@ -127,6 +129,100 @@ class TwoStageTeamSearchTests(unittest.TestCase):
                   opponent_policy="protect_cheap", stage_a_draws=1, top=1, workers=1, log=lambda m: None)
         self.assertEqual(r["own_policy"], "public_rollout_switch")
         self.assertEqual(len(r["final_ranking"]), 1)
+
+
+class TwoStageAuditRegressions(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = Catalog.pinned()
+
+    def setUp(self):
+        self.directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.pool = self.directory / "pool.json"
+        self.draws = self.directory / "draws.json"
+        self.members = [_member(self.catalog, sid, 1) for sid in ("kyurem_white", "palkia_origin", "dialga_origin")]
+        self.foes = [S.member_row(member, member["movesets"][0]) for member in
+                     (_member(self.catalog, sid, 1) for sid in ("groudon", "kyogre", "dialga"))]
+        self.write_pool()
+        self.write_draws()
+
+    def write_pool(self, **options):
+        self.pool.write_text(json.dumps(dict(ruleset=dict(RULESET, **options), members=self.members)))
+
+    def write_draws(self, ids=("one",), **metadata):
+        self.draws.write_text(json.dumps(dict(draws=[dict(id=sid, team=self.foes) for sid in ids], **metadata)))
+
+    def search(self, directory="out", **options):
+        defaults = dict(own_policy="protect_cheap", replacement="first", stage_a_draws=1, workers=1, log=self.logs.append)
+        return S.run(self.pool, self.draws, self.directory / directory, **(defaults | options))
+
+    def test_resume_uses_actual_loaded_catalog(self):
+        self.logs = []
+        before = self.search()
+        changed = deepcopy(self.catalog)
+        for row in self.members:
+            changed.species[row["species_id"]]["baseStats"] = {"atk": 5, "def": 5, "hp": 10}
+        with patch.object(Catalog, "pinned", return_value=changed):
+            resumed = self.search()
+            fresh = self.search("fresh")
+        self.assertNotEqual(before["dependencies"]["catalog_sha256"], resumed["dependencies"]["catalog_sha256"])
+        self.assertEqual(resumed["final_ranking"], fresh["final_ranking"])
+        self.assertNotEqual(before["final_ranking"], fresh["final_ranking"])
+
+    def test_resume_repairs_torn_tail_and_deduplicates_calls_not_draws(self):
+        self.logs = []
+        self.write_draws(("first", "duplicate"))
+        before = self.search(stage_a_draws=2, workers=2)
+        path = self.directory / "out" / "cells.jsonl"
+        complete = path.read_bytes()
+        self.assertEqual(len(complete.splitlines()), 3)
+        self.assertTrue(all(row["W"] + row["L"] + row["T"] == 2 for row in before["final_ranking"]))
+        path.write_bytes(complete + b'{"key":"partial')
+        resumed = self.search(stage_a_draws=2)
+        self.assertTrue(resumed["recovered_partial_cache_tail"])
+        self.assertEqual(complete, path.read_bytes())
+        self.assertEqual(before["final_ranking"], resumed["final_ranking"])
+        self.assertIn("STAGE_A new_cells=0", "\n".join(self.logs))
+        with S.CellStore(path):
+            with self.assertRaisesRegex(ValueError, "lock"):
+                with S.CellStore(path):
+                    self.fail("concurrent writer acquired the journal")
+        path.write_bytes(b'{"broken":\n' + complete)
+        with self.assertRaisesRegex(ValueError, "Corrupt"):
+            self.search(stage_a_draws=2)
+
+    def test_unresolved_and_illegal_teams_are_not_ranked(self):
+        self.logs = []
+        for case in ("turn_cap", "duplicate_dex"):
+            if case == "duplicate_dex":
+                self.members[-1] = _member(self.catalog, "kyurem_black", 1)
+                self.write_pool()
+            report = self.search(case, cap=1 if case == "turn_cap" else 900)
+            self.assertEqual(report["status"], "no_resolved_battles")
+            self.assertEqual(report["final_ranking"], [])
+            self.assertEqual(len(report["stage_a_all"]), 3)
+            self.assertEqual(report["stage_a_ranked_team_leads"], 0)
+            self.assertTrue(all(row["unresolved"] == 1 for row in report["stage_a_all"]))
+
+    def test_draw_scope_and_both_sides_release_checks(self):
+        self.logs = []
+        wrong = dict(format_id="great", ruleset_id="ordinary_great_1500_v1")
+        self.write_draws(ruleset=wrong)
+        with self.assertRaisesRegex(ValueError, "ruleset_id"):
+            self.search()
+        self.write_draws(ruleset=RULESET, source="fixture", exceptions=[])
+        admitted = self.search()
+        self.assertEqual(admitted["draw_provenance"]["source"], "fixture")
+        self.assertEqual(admitted["ruleset"]["ruleset_id"], RULESET["ruleset_id"])
+        for index, (row, label) in enumerate(((self.members[0], "Candidate pool"), (self.foes[0], "Opponent draws"))):
+            changed = deepcopy(self.catalog)
+            changed.species[row["species_id"]]["released"] = False
+            self.write_pool()
+            with patch.object(Catalog, "pinned", return_value=changed):
+                with self.assertRaisesRegex(ValueError, label + " contains source-unreleased"):
+                    self.search()
+                self.write_pool(eligibility_mode="source_all")
+                self.assertEqual(self.search("explicit-" + str(index))["status"], "ranked")
 
 
 if __name__ == "__main__":

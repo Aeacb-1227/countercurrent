@@ -27,11 +27,11 @@ The opponent model uses only what is visible or already public:
 
 Inside the play-outs, our own later replacements use the cheap public `typed_pressure` chooser, so play-outs never nest. If no public opponent model exists, the earlier pool member comes in. `--replacement first` restores fixed slot order (lead, then the back two in pool order). Voluntary switching still follows the own policy (for example `public_rollout_switch`).
 
-Nothing is pruned. `report.json` holds every Stage A configuration score (`stage_a_all`), the movesets considered for each member (`movesets_considered`) and the planned counts (`plan`). The run fails if any configuration is left unscored. The report also records the effective policy fields (`own_policy_fields`, `opponent_policy_fields`, `own_replacement`).
+`report.json` holds every Stage A configuration's result (`stage_a_all`), the movesets considered for each member (`movesets_considered`), the planned counts (`plan`) and the effective policies. A configuration needs at least one resolved battle to enter a ranking. If every battle is unresolved or rejected, the CLI saves diagnostics and exits with an error.
 
 Draws are weighted by occurrence, and each distinct opponent is battled once per configuration. Score is W + 0.5·T; ties on score break by W, then by configuration key. Unresolved and rejected cells are counted as neither win nor loss and are reported. Exact Attack ties resolve the PvPoke way. Any POLICIES id is selectable, including the opt-in `public_rollout_switch`.
 
-Outputs and the cell cache (`cells.jsonl`, keyed by the full battle inputs including every policy field, the replacement, the prior identity and a chooser version) must sit outside the repository. Re-running the same command resumes from the cache.
+Outputs and the cell cache (`cells.jsonl`) must sit outside the repository. Cache keys include the loaded catalog and CPMs, engine fingerprint, effective rules, policies, and both source files used by an optional prior. Re-running with matching dependencies resumes completed cells. A single writer owns the journal. The reader recovers a torn final JSON record and reports corruption in earlier records.
 
 ## Inputs
 
@@ -43,7 +43,9 @@ Pool file (any league):
               "movesets": [{"fast_move": "DRAGON_BREATH", "charged_moves": ["FUSION_FLARE", "ICE_BURN"]}]}]}
 ```
 
-Draws file: `{"draws": [{"id": "...", "team": [three member rows]}, ...]}`, in draw order. To get the frozen 2026-11-19 Mega Master seed-0 600-draw battery:
+Draws supply IDs and teams in draw order. When present, the draw file's ruleset must match the pool. The report records the effective rules, draw source metadata, and any mapping exceptions supplied in the input. Both sides use source-released forms by default. Set the pool ruleset's `eligibility_mode` to `source_all` for explicit source-wide research.
+
+To get the frozen 2026-11-19 Mega Master seed-0 600-draw battery:
 
 ```bash
 python -m countercurrent.two_stage_team_search export-ml-draws /workspace/search/ml600.json
