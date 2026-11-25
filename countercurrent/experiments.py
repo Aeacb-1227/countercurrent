@@ -32,6 +32,7 @@ from .strategy_space import (battle_charge_moves, charge_masks, describe_commitm
 from .special_adapters import SUPPORTED_ENTRY_FORMS, form_configuration, special_state
 from .team_characteristics import describe_team
 from .public_knowledge import public_move_options, public_combat_options
+from .moveset_dominance import static_panel_score
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired, effect_probability
 from research_engine.elapsed_clock import ElapsedClockModel
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
@@ -277,6 +278,35 @@ def make_side(catalog, team, cpms, *, ruleset=None):
     if sum('mega' in catalog.species[b.species_id].get('tags', ()) for b in team) > 1:
         raise SpecialMechanicRequired("Only one Mega may participate on a team")
     return SideState(tuple(modeled_member(catalog, b, cpms, ruleset=ruleset) for b in team))
+
+
+def public_rollout_builder(catalog, cpms, ruleset):
+    """Public reference stats and a legal source kit consistent with revealed moves."""
+    @lru_cache(maxsize=512)
+    def build_member(species_id, observed_fast, observed_charged):
+        pokemon = catalog.species.get(species_id)
+        if pokemon is None or pokemon.get("formChange") or pokemon.get("nativeStatBuffs"):
+            return None
+        observed_charged = set(observed_charged) - set(pokemon.get("extraChargedMoves", ()))
+        candidates = [
+            kit for kit in catalog.move_sets(species_id)
+            if (not observed_fast or observed_fast == (kit.fast_move,)) and
+            observed_charged <= set(kit.charged_moves)
+        ]
+        if not candidates:
+            return None
+        kit = max(candidates, key=lambda k: (
+            static_panel_score(catalog.moves[k.fast_move], [catalog.moves[m] for m in k.charged_moves], pokemon["types"]),
+            k.fast_move, k.charged_moves))
+        try:
+            return modeled_member(catalog, Build(species_id, kit.fast_move, kit.charged_moves), cpms, ruleset=ruleset)
+        except (ValueError, SpecialMechanicRequired):
+            return None
+
+    def from_public_history(seen):
+        return build_member(seen.species_id, seen.fast_moves_seen, seen.charged_moves_seen)
+
+    return from_public_history
 
 
 def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_released", ruleset=None):
@@ -785,22 +815,17 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 seed = None
         # The battle API still accepts the legacy tie argument.
         tie = BATTLE_CMP_TIE
-        import research_engine.ordinary_team_battle as _otb
-        _otb.PUBLIC_RESERVE_PRIOR = reserve_prior
-        if reserve_prior is not None:
-            # The trajectory cache keys only run_battle's arguments, not the
-            # installed prior, so prior-backed cells always run fresh.
-            _otb.PUBLIC_RESERVE_TOP_K = reserve_prior.k
+        projected_member = None
+        if any("public_rollout" in (policy.switch, policy.replacement) for policy in (own_policy, opponent_policy)):
+            effective_rules = ruleset or ruleset_preflight({"format_id": "great-hypothesis"}, catalog=catalog)
+            projected_member = public_rollout_builder(catalog, cpms, effective_rules)
             evaluate = run_battle
-        try:
-            trace = evaluate(a, b, replace(own_policy, cmp_tie=tie), opponent_policy,
-                               chance_seed=seed, max_turns=cap, execution_a=execution_profile,
-                               execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
-                               charge_phases_a=charge_phases, public_moves=knowledge,
-                               public_combat=combat_knowledge, fresh_battle=True,
-                               elapsed_clock_model=elapsed_clock_model)
-        finally:
-            _otb.PUBLIC_RESERVE_PRIOR = None
+        trace = evaluate(a, b, replace(own_policy, cmp_tie=tie), opponent_policy,
+                         chance_seed=seed, max_turns=cap, execution_a=execution_profile,
+                         execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
+                         charge_phases_a=charge_phases, public_moves=knowledge,
+                         public_combat=combat_knowledge, fresh_battle=True, elapsed_clock_model=elapsed_clock_model,
+                         public_rollout_member=projected_member, reserve_prior=reserve_prior)
     except SpecialMechanicRequired as exc:
         return {"status": "unsupported", "reason": str(exc), "utility": None,
                 "events": [], "eligible_for_strategic_ranking": False}

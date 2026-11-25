@@ -63,8 +63,10 @@ objective ties use stable candidate order.
 
 When a fixed scenario can advance through consecutive forced Fast Attacks,
 the simulator stops that span at the next affordable charge, faint, or turn
-cap. Seeded stochastic branches read the same draw sequence at independent
-positions. Neither shortcut changes the declared action or chance policy.
+cap. Stochastic planning branches share a reproducible forecast sample at
+independent positions. The executed battle uses its own separately seeded draw
+sequence to resolve effects. Changing only an unseen live draw can change a
+resolved outcome while the opening choice still uses the same forecast.
 
 ## Optional PvPoke-style reply
 

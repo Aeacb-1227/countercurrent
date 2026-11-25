@@ -10,12 +10,12 @@
 There is no fixed back-line order. After each own faint, the engine picks which of the remaining members comes in (`--replacement`, default `public_rollout`). For each candidate it plays out the rest of the battle with fixed policies under the fixed stay opponent model. Forced replacements do not use the worst-of-two rule; that stays for voluntary switching only. It does this against each of the top-k weighted public completions of the opponent (`--prior-k`, default 3). A candidate scores its expected win utility (win 1, tie 0.5, loss 0), then its expected own minus opponent remaining HP. The best candidate comes in; exact ties go to the earlier pool member.
 
 The opponent model uses only what is visible or already public:
-- opponent members seen so far and still alive, with their known build/moveset;
+- living revealed species, with public source reference stats and a source-declared kit consistent with observed attacks;
 - HP at the middle of the visible bar;
 - energy at the top of the estimate from moves seen;
 - stat stages from the middle of the public stage range;
 - shields left;
-- the active's in-progress fast move;
+- the earliest switch time allowed by observed cooldowns;
 - the remaining-Pokémon count.
 
 **Unseen members** come from a public usage prior (`countercurrent/reserve_prior.py`).
@@ -25,7 +25,7 @@ The opponent model uses only what is visible or already public:
 - Only Master League (Mega) has both a snapshot and public builds in the repo; other leagues must use `--prior-k 0`, which falls back to copy-of-active stand-ins.
 - The prior sees only the seen species and the unseen count, never the opponent's real team.
 
-Inside the play-outs, our own later replacements use the cheap public `typed_pressure` chooser, so play-outs never nest. If no public opponent model exists, the earlier pool member comes in. `--replacement first` restores fixed slot order (lead, then the back two in pool order). Voluntary switching still follows the own policy (for example `public_rollout_switch`).
+Inside the play-outs, our own later replacements use the public `typed_pressure` chooser. Missing public build profiles use visible-matchup replacement or stay. The forecast uses reference moves for unrevealed slots and assumes the opposing fast queue begins ready. Ordinary quick swaps spend a turn in the action resolver. End-of-charge swaps use the zero-turn transition. `--replacement first` restores fixed slot order (lead, then the back two in pool order). Voluntary switching still follows the own policy.
 
 `report.json` holds every Stage A configuration's result (`stage_a_all`), the movesets considered for each member (`movesets_considered`), the planned counts (`plan`) and the effective policies. A configuration needs at least one resolved battle to enter a ranking. If every battle is unresolved or rejected, the CLI saves diagnostics and exits with an error.
 

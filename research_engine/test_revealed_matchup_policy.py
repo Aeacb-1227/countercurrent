@@ -74,7 +74,7 @@ class RevealedMatchupTests(unittest.TestCase):
     def test_observations_persist_for_returning_opponent_but_do_not_transfer(self):
         a,b=sides()
         captured=[]
-        def target(side,other,policy,other_policy,turns,view=None,other_charge_allowlists=None):
+        def target(side,other,policy,other_policy,turns,view=None,other_charge_allowlists=None,*,forecast=None):
             self.assertIsNone(other_charge_allowlists)
             if side.current.combatant.species_id.startswith('enemy') or side.current.combatant.species_id=='hidden':
                 if turns==4:return 1
