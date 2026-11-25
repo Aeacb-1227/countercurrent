@@ -7,6 +7,7 @@ from pathlib import Path
 from countercurrent.catalog import Catalog
 from countercurrent import exhaustive_search
 from countercurrent.exhaustive_search import run_exhaustive
+from countercurrent.rulesets import is_mega_form
 
 
 def _tiny_cup():
@@ -85,6 +86,20 @@ class ExhaustiveSearchTests(unittest.TestCase):
             with mock.patch.object(exhaustive_search, "engine_fingerprint", return_value="edited-engine"):
                 with self.assertRaisesRegex(ValueError, "different cup, moveset list, or Game Master"):
                     run_exhaustive(cup_path, root / "out", workers=1, meta_dir=meta)
+
+    def test_custom_mega_cup_ranks_only_legal_trios(self):
+        cup = _tiny_cup()
+        cup["allow_megas"] = True
+        cup["rules"][0]["ids"] = ["abomasnow_mega", "charizard_mega_y", "venomoth", "sandslash"]
+        cup["team_model"]["strong_pool_size"] = 4
+        catalog = Catalog.pinned()
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        cup_path = root / "cup.json"
+        cup_path.write_text(json.dumps(cup), encoding="utf-8")
+        result = run_exhaustive(cup_path, root / "out", catalog=catalog)
+        self.assertEqual(len(result["best_teams"]), 2)
+        for row in result["best_teams"] + result["surprise_teams"]:
+            self.assertEqual(sum(is_mega_form(catalog.species[m["species_id"]]) for m in row["order"]), 1)
 
 
 if __name__ == "__main__":

@@ -9,9 +9,9 @@ from pathlib import Path
 from .catalog import Catalog, battle_stats, load_reference_cpm
 from .experiment_cache import ExperimentCache, digest
 from .experiments import (check_cancelled, experiment_request, modeled_member,
-                          obj, parse_build, parse_team, text_id)
+                          modeled_stats, obj, parse_build, parse_team, text_id)
 from .team_roster_overlay import validate_roster
-from .rulesets import ruleset_preflight
+from .rulesets import is_mega_form, ruleset_preflight
 from research_engine.battle_state_core import SpecialMechanicRequired
 
 
@@ -43,7 +43,8 @@ def ready_specimen_pool(catalog, roster_data, *, cancelled=None, ruleset=None):
         if source is None:
             checks.append({**descriptor, 'status': 'unknown_exact_source_form'})
             continue
-        if ruleset['cp_cap'] is not None and specimen.cp > ruleset['cp_cap']:
+        scales_in_battle = ruleset['mega_allowed'] and is_mega_form(source)
+        if ruleset['cp_cap'] is not None and specimen.cp > ruleset['cp_cap'] and not scales_in_battle:
             checks.append({**descriptor, 'status': f"outside_{ruleset['cp_cap']}_cp_cap", 'supplied_cp': specimen.cp})
             continue
         if specimen.level is not None and specimen.level > ruleset['maximum_level']:
@@ -149,7 +150,6 @@ def search_ready_collection(catalog, request, roster_data, *, cache=None, progre
     obj(request, {'schema_version', 'experiment'}, {'schema_version', 'experiment'})
     if type(request['schema_version']) is not int or request['schema_version'] != 1:
         raise ValueError('Ready-collection request schema_version must be 1')
-    from .rulesets import ruleset_preflight
     ruleset = ruleset_preflight(request['experiment'], catalog=catalog)
     groups, matching, checks = ready_specimen_pool(catalog, roster_data, cancelled=cancelled, ruleset=ruleset)
     effective, pool = _pool_constraints(catalog, request['experiment'], groups)
@@ -160,7 +160,7 @@ def search_ready_collection(catalog, request, roster_data, *, cache=None, progre
         if any(build not in matching for build in team):
             raise RuntimeError('Ready-collection engine escaped the supplied stat/equipment pool')
         row['supplied_ready_specimens_by_slot'] = [matching[build] for build in team]
-        row['modeled_cp_by_slot'] = [battle_stats(catalog.species[b.species_id], b.ivs, b.level, cpms).cp for b in team]
+        row['modeled_cp_by_slot'] = [modeled_stats(catalog.species[b.species_id], b, cpms, ruleset).cp for b in team]
     report['collection_scope'] = {'mode': 'explicit_supplied_ready_specimens_only',
         'source_pool_basis': 'actual_equipped_moves_ivs_current_cp_and_effective_level',
         'candidate_species': effective['candidate_species'],

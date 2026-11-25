@@ -178,31 +178,10 @@ def team_json(team):
     return [b.json() for b in team]
 
 
-def modeled_member(catalog, build, cpms, *, ruleset=None):
-    ruleset = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
+def modeled_stats(p, build, cpms, ruleset):
+    """Effective battle stats for an explicit or reference specimen."""
     cp_cap = ruleset['cp_cap']
-    require_format_forms(catalog, [build.species_id], ruleset, context='Battle member')
-    p = catalog.species[build.species_id]
-    validate_source_team_member(catalog, TeamMember(build.species_id, build.fast_move, build.charged_moves))
-    state = special_state(catalog, build.species_id)
-    is_mega = 'mega' in p.get('tags', ())
-    if is_mega and not ruleset.get('mega_forms_supported'):
-        raise SpecialMechanicRequired("Mega forms require an explicit Mega ruleset")
-    if build.mega_level is not None and (
-            not is_mega or type(build.mega_level) is not int or build.mega_level not in (1, 2, 3, 4)):
-        raise ValueError("mega_level must be 1..4 on a Mega form")
-    copy_entry = (build.species_id == 'smeargle' and p.get('maximumChargedSlots') == 1
-                  and bool(p.get('copyAcquisition')))
-    if state is None and not copy_entry and (build.species_id in SPECIAL_STATE_FORMS or p.get("formChange") or
-            (p.get("extraChargedMoves") and not is_mega_form(p)) or
-            p.get("nativeStatBuffs")):
-        raise SpecialMechanicRequired("Special form requires independently verified state adapter")
-    if build.level is not None and build.ivs is None:
-        raise ValueError("An explicit level requires explicit IVs")
-    super_max = is_mega and build.mega_level == 4
-    if super_max and ('supermega' not in p.get('tags', ()) or len(p.get('extraChargedMoves', ())) != 1):
-        raise SpecialMechanicRequired("Super Max extra move is unverified in the source")
-    bonus = 2 if super_max else 0
+    bonus = 2 if is_mega_form(p) and build.mega_level == 4 else 0
     if build.level is not None:
         # Mega-specific temporary CP reduction in capped Mega leagues: retain
         # the owner's level/IVs as the input specimen, and use the highest
@@ -230,6 +209,34 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
     if (stats is None or cp_cap is not None and stats.cp > cp_cap or stats.level > ruleset['maximum_level'] + bonus or
             stats.level < p.get("levelFloor", 1)):
         raise SpecialMechanicRequired(f"No valid CP-cap {cp_cap}, <=level-{ruleset['maximum_level']} build")
+    return stats
+
+
+def modeled_member(catalog, build, cpms, *, ruleset=None):
+    ruleset = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
+    cp_cap = ruleset['cp_cap']
+    require_format_forms(catalog, [build.species_id], ruleset, context='Battle member')
+    p = catalog.species[build.species_id]
+    validate_source_team_member(catalog, TeamMember(build.species_id, build.fast_move, build.charged_moves))
+    state = special_state(catalog, build.species_id)
+    is_mega = 'mega' in p.get('tags', ())
+    if is_mega and not ruleset.get('mega_forms_supported'):
+        raise SpecialMechanicRequired("Mega forms require an explicit Mega ruleset")
+    if build.mega_level is not None and (
+            not is_mega or type(build.mega_level) is not int or build.mega_level not in (1, 2, 3, 4)):
+        raise ValueError("mega_level must be 1..4 on a Mega form")
+    copy_entry = (build.species_id == 'smeargle' and p.get('maximumChargedSlots') == 1
+                  and bool(p.get('copyAcquisition')))
+    if state is None and not copy_entry and (build.species_id in SPECIAL_STATE_FORMS or p.get("formChange") or
+            (p.get("extraChargedMoves") and not is_mega_form(p)) or
+            p.get("nativeStatBuffs")):
+        raise SpecialMechanicRequired("Special form requires independently verified state adapter")
+    if build.level is not None and build.ivs is None:
+        raise ValueError("An explicit level requires explicit IVs")
+    super_max = is_mega and build.mega_level == 4
+    if super_max and ('supermega' not in p.get('tags', ()) or len(p.get('extraChargedMoves', ())) != 1):
+        raise SpecialMechanicRequired("Super Max extra move is unverified in the source")
+    stats = modeled_stats(p, build, cpms, ruleset)
     fighter = Combatant(build.species_id, tuple(p["types"]), stats.attack,
                         stats.defense, stats.hp, stats.hp,
                         shadow="shadow" in p.get("tags", ()))
