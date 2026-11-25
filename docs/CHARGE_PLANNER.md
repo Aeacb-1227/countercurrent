@@ -112,6 +112,20 @@ energy and shield changes to both sides and merge stage deltas. For simultaneous
 form reactions that both change the same form, the defensive reaction takes
 precedence. Explicit priority branches remain available for scenario batteries.
 
+## Runtime and cancellation
+
+The native planner checks for cancellation during the live battle and each
+simulated continuation. A cancelled cell is left incomplete so completed
+cells can be reused. The public counterplay resolver reuses identical damage
+calculations within a decision and skips duplicate observations at the same
+turn. It keeps the full decision window and the same action order.
+
+On the November 24 audit pin, the first frozen November 19 Master League
+opponent against `1_WK_MM_PO` took 72.0 seconds before these changes and 37.0
+seconds afterward. The complete result, including all 77 events, was
+byte-identical when serialized with sorted JSON keys. Individual cells can
+still vary in runtime with the number of legal choices.
+
 ## PvPoke comparison
 
 The independent reference is PvPoke revision

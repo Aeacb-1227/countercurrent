@@ -9,7 +9,7 @@ the declared resource utility. Both shields may rationally be preserved.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 import json
 from math import ceil
 
@@ -144,6 +144,7 @@ class PublicCounterplayContext:
     # opponent active. Never resurrect its pre-projection HP or energy
     # when it is moved to the known bench.
     sidelined_resources: tuple[tuple[int, int, int], ...] = ()
+    _damage: dict = field(default_factory=dict, init=False, repr=False, compare=False)
 
     @classmethod
     def from_view(cls, view):
@@ -236,21 +237,27 @@ class PublicCounterplayContext:
             pub.attack_stage_range[1], pub.defense_stage_range[1],
         )
 
-    def _combatant(self, pos):
-        own = self.view.own[pos.active]
-        return replace(own.combatant, hp=pos.hp[pos.active], energy=pos.energy[pos.active],
-                       attack_stage=pos.own_attack_stages[pos.active],
-                       defense_stage=pos.own_defense_stages[pos.active])
-
     def outgoing_damage(self, pos, move):
-        return ordinary_damage(
-            self._combatant(pos), replace(self.target, defense_stage=pos.foe_defense_stage),
-            move, charge_multiplier=(self.view.own[pos.active].charge_multiplier
-                                     if move.is_charged else 1.0))
+        # The context fixes each member's stats and typing. HP, energy and the
+        # other two stat stages do not enter the ordinary damage calculation.
+        attack, defense = pos.own_attack_stages[pos.active], pos.foe_defense_stage
+        key = "outgoing", pos.active, move, attack, defense
+        if key not in self._damage:
+            own = self.view.own[pos.active]
+            self._damage[key] = ordinary_damage(
+                replace(own.combatant, attack_stage=attack),
+                replace(self.target, defense_stage=defense), move,
+                charge_multiplier=own.charge_multiplier if move.is_charged else 1.0)
+        return self._damage[key]
 
     def incoming_damage(self, pos, move):
-        return ordinary_damage(replace(self.enemy, attack_stage=pos.foe_attack_stage),
-                               self._combatant(pos), move)
+        attack, defense = pos.foe_attack_stage, pos.own_defense_stages[pos.active]
+        key = "incoming", pos.active, move, attack, defense
+        if key not in self._damage:
+            self._damage[key] = ordinary_damage(
+                replace(self.enemy, attack_stage=attack),
+                replace(self.view.own[pos.active].combatant, defense_stage=defense), move)
+        return self._damage[key]
 
     def effect_options(self, pos, move, *, own_attacking):
         """Branch publicly possible stage outcomes, including shielded debuffs.

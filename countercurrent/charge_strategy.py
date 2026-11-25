@@ -100,7 +100,7 @@ def compare_charge_strategies(catalog, request, *, cache=None, progress=None, ca
             result = cached_battle_result(cache, identity, max_turns=cap)
             if result is None:
                 result = battle_cell(catalog, team, opponent, policy, opponent_policy, seed, BATTLE_CMP_TIE, cap, cpms,
-                                     ruleset=ruleset, **described['kwargs'])
+                                     ruleset=ruleset, cancelled=cancelled, **described['kwargs'])
                 validate_battle_result(result, max_turns=cap)
                 if cache is not None:
                     cache.put(identity, result)

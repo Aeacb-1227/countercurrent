@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import asdict, dataclass
 from functools import lru_cache
@@ -78,7 +79,13 @@ POLICIES = {
 }
 DEFAULT_OWN_POLICIES = ("whole_battle",)
 _LOADED_ENGINE_SHA256 = engine_fingerprint()
-_cached_planned_battle = lru_cache(maxsize=128)(run_battle)
+_planned_battle_interrupt = ContextVar("planned_battle_interrupt", default=None)
+
+
+@lru_cache(maxsize=128)
+def _cached_planned_battle(*args, **kwargs):
+    # Interruption belongs to the caller, not the trajectory's cache key.
+    return run_battle(*args, **kwargs, check_interrupt=_planned_battle_interrupt.get())
 
 
 def obj(value, allowed, required=()):
@@ -778,8 +785,9 @@ def policy_names(value, *, own=False):
 def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 execution_profile=None, execution_seed=0, charge_allowlists=None,
                 charge_phases=None, ruleset=None, elapsed_clock_model=None, own_replacement=None,
-                reserve_prior=None):
+                reserve_prior=None, cancelled=None):
     from dataclasses import replace
+    check_cancelled(cancelled)
     if charge_allowlists is not None and charge_phases is not None:
         raise ValueError('charge allowlists and shield-phase commitments cannot be combined')
     try:
@@ -820,12 +828,19 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
             effective_rules = ruleset or ruleset_preflight({"format_id": "great-hypothesis"}, catalog=catalog)
             projected_member = public_rollout_builder(catalog, cpms, effective_rules)
             evaluate = run_battle
-        trace = evaluate(a, b, replace(own_policy, cmp_tie=tie), opponent_policy,
-                         chance_seed=seed, max_turns=cap, execution_a=execution_profile,
-                         execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
-                         charge_phases_a=charge_phases, public_moves=knowledge,
-                         public_combat=combat_knowledge, fresh_battle=True, elapsed_clock_model=elapsed_clock_model,
-                         public_rollout_member=projected_member, reserve_prior=reserve_prior)
+        interrupt = (lambda: check_cancelled(cancelled)) if cancelled is not None else None
+        token = _planned_battle_interrupt.set(interrupt) if evaluate is _cached_planned_battle else None
+        try:
+            trace = evaluate(a, b, replace(own_policy, cmp_tie=tie), opponent_policy,
+                             chance_seed=seed, max_turns=cap, execution_a=execution_profile,
+                             execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
+                             charge_phases_a=charge_phases, public_moves=knowledge,
+                             public_combat=combat_knowledge, fresh_battle=True, elapsed_clock_model=elapsed_clock_model,
+                             public_rollout_member=projected_member, reserve_prior=reserve_prior,
+                             **({'check_interrupt': interrupt} if token is None else {}))
+        finally:
+            if token is not None:
+                _planned_battle_interrupt.reset(token)
     except SpecialMechanicRequired as exc:
         return {"status": "unsupported", "reason": str(exc), "utility": None,
                 "events": [], "eligible_for_strategic_ranking": False}
@@ -923,6 +938,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
             if result is None:
                 result = battle_cell(catalog, team, opponent, pa, pb, seed, BATTLE_CMP_TIE, cap, cpms,
                                      ruleset=ruleset, elapsed_clock_model=elapsed_clock_model,
+                                     cancelled=cancelled,
                                      **described["kwargs"])
                 validate_battle_result(result, max_turns=cap)
                 if cache is not None:

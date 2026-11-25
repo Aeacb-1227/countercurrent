@@ -112,7 +112,7 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
                                      {'charge_allowlists': tuple(tuple(moves) for moves in allowed)} if restricted else {})
                     value = battle_cell(catalog, own, opponent, policy, opponent_policy,
                         game_seed, BATTLE_CMP_TIE, cap, cpms, execution_profile=profile, execution_seed=execution_seed,
-                        ruleset=ruleset, elapsed_clock_model=clock,
+                        ruleset=ruleset, elapsed_clock_model=clock, cancelled=cancelled,
                         **battle_kwargs)
                     validate_battle_result(value, max_turns=cap)
                     if cache is not None:

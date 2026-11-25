@@ -630,6 +630,7 @@ class PublicRolloutInputs:
     member: Callable[[PublicMember], Member | None] | None = None
     reserve_prior: Callable | None = None
     elapsed_clock_model: ElapsedClockModel | None = None
+    check_interrupt: Callable[[], None] | None = None
 
 
 def public_opponent_side(public: PublicSnapshot, shields: int, forecast: PublicRolloutInputs) -> SideState | None:
@@ -676,6 +677,7 @@ def public_opponent_side(public: PublicSnapshot, shields: int, forecast: PublicR
 def _public_rollout_levels(start, opponent, rollout, model, forecast, *, opening_switch=None, after_charge=False):
     record = run_battle(start, opponent, rollout, model, max_turns=PUBLIC_ROLLOUT_TURNS,
                         chance_seed=PUBLIC_ROLLOUT_SEED, elapsed_clock_model=forecast.elapsed_clock_model,
+                        check_interrupt=forecast.check_interrupt,
                         _opening_switch=opening_switch, _start_after_charge=after_charge)
     return record.objective("a", opponent_starting_shields=opponent.shields).levels()
 
@@ -731,7 +733,8 @@ def public_rollout_replacement(side, view, policy, forecast, *, after_charge=Fal
         for weight, opponent in models:
             record = run_battle(start, opponent, rollout, PUBLIC_ROLLOUT_OPPONENT,
                                 max_turns=PUBLIC_ROLLOUT_TURNS, chance_seed=PUBLIC_ROLLOUT_SEED,
-                                elapsed_clock_model=forecast.elapsed_clock_model, _start_after_charge=after_charge)
+                                elapsed_clock_model=forecast.elapsed_clock_model, _start_after_charge=after_charge,
+                                check_interrupt=forecast.check_interrupt)
             u, d = _rollout_value(record)
             value[0] += weight * u
             value[1] += weight * d
@@ -1061,6 +1064,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                elapsed_clock_model: ElapsedClockModel | None = None,
                public_rollout_member=None, reserve_prior=None,
                switch_timing_model: SwitchTiming = SwitchTiming(),
+               check_interrupt: Callable[[], None] | None = None,
                _lead_charge_replay: tuple[ChargeReplay | None, ChargeReplay | None] = (None, None),
                _plan_lead_only: bool = False,
                _lead_shield_replay: tuple[ShieldReplay | None, ShieldReplay | None] = (None, None),
@@ -1123,7 +1127,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
     if type(switch_timing_model) is not SwitchTiming:
         raise ValueError("Switch timing requires an explicit SwitchTiming")
     policies = policy_a, policy_b
-    forecast = PublicRolloutInputs(public_rollout_member, reserve_prior, elapsed_clock_model)
+    forecast = PublicRolloutInputs(public_rollout_member, reserve_prior, elapsed_clock_model, check_interrupt)
     fixed_policies = tuple(replace(p, charge="typed_pressure") if p.charge == "whole_battle" else p
                            for p in policies)
     initial_shields = a.shields, b.shields
@@ -1324,14 +1328,21 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
 
         # Existing engine continues from the same pre-action state in both
         # the live run and all hypothetical branches.
+        last_public_state = [None, None]
+
         def observe_public_states():
             if not track_public:
                 return
-            for history, opposing in ((history_a, b), (history_b, a)):
+            for index, (history, opposing) in enumerate(((history_a, b), (history_b, a))):
                 active = opposing.current.combatant
+                remaining = len(opposing.remaining)
+                state = turns, active.species_id, active.types, active.hp, active.max_hp, remaining
+                if state == last_public_state[index]:
+                    continue
+                last_public_state[index] = state
                 percent = active.hp * 100 // active.max_hp
                 hp_range = (percent, percent if active.hp in (0, active.max_hp) else min(100, percent + 1))
-                history.observe_active(active.species_id, active.types, hp_range, len(opposing.remaining), turns)
+                history.observe_active(active.species_id, active.types, hp_range, remaining, turns)
 
         observe_public_states()
         if any(p.switch == "revealed_matchup" or p.replacement == "revealed_matchup" for p in (policy_a, policy_b)):
@@ -1398,6 +1409,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
 
         searching = window is not None
         while turns < max_events:
+            if check_interrupt is not None:
+                check_interrupt()
             if not a.remaining or not b.remaining:
                 winner = "a" if a.remaining else "b" if b.remaining else None
                 return record(winner, "faint")
@@ -1452,6 +1465,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             def fixed(side, policy, view, view_factory, allowed, key, delayed, decisions, player):
                 if charged_last_turn or side.pending_fast:
                     return None
+                if not main and policy.charge == "counterplay" and not ready_moves(side, allowed):
+                    # A charge cannot be selected here. The switch resolver
+                    # still evaluates counterplay when a swap is available.
+                    return None
                 if policy.charge == PVPOKE_STYLE_REPLY:
                     if not ready_moves(side, allowed):
                         return None
@@ -1492,6 +1509,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 for plan in decisions:
                     if plan.catch_delay:
                         memory.add(key)
+                    if not main:
+                        continue
                     charge_mode = (policy_a if label == 'a' else policy_b).charge
                     name = ('counterplay' if charge_mode == 'counterplay' else
                             'survival' if charge_mode == 'survival' else 'public_endgame')

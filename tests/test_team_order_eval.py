@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from scripts import team_order_eval_20261119 as T
 
@@ -33,6 +34,29 @@ if __name__ == "__main__":
 
 
 class PlannerAgainstPublicPolicyTests(unittest.TestCase):
+    def test_cancel_during_counterfactual_planning(self):
+        from countercurrent.experiments import battle_cell, parse_team
+        from research_engine import ordinary_team_battle
+
+        T._init()
+        sample = T.sample600()[:1]
+        opponents, _ = T.opponent_teams(T.CATALOG, sample)
+        own = parse_team(T.CATALOG, T.ORDERS["1_WK_MM_PO"])
+        planning = False
+        maximize = ordinary_team_battle.maximize
+
+        def mark_planning(*args):
+            nonlocal planning
+            planning = True
+            return maximize(*args)
+
+        with patch.object(ordinary_team_battle, "maximize", mark_planning):
+            with self.assertRaisesRegex(InterruptedError, "completed cells remain reusable"):
+                battle_cell(T.CATALOG, own, opponents[sample[0]["id"]],
+                            "whole_battle", "public_counterplay", 0, "a", 900, T.CPMS,
+                            ruleset=T.RULES, cancelled=lambda: planning)
+        self.assertTrue(planning)
+
     def test_planner_runs_against_a_public_counterplay_opponent(self):
         # Regression: an opponent policy decision loop rebound the planner's
         # decision builder and raised TypeError on the next planned turn.
