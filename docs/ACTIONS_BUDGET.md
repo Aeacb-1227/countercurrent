@@ -35,6 +35,28 @@ The November events were: Tests 312 pushes to non-main branches, 152
 pull-request runs and 27 main pushes; coverage 140 runs (each an 8-job
 matrix); atlas 143 runs (2 jobs); the monitor 8 times a day.
 
+## November 25 audit follow-up
+
+[PR #148](https://github.com/Aeacb-1227/countercurrent/pull/148) merged the
+reduced-cost workflows on November 22. The existing November exhaustion
+still fits the observed failures. Both November 25 validation jobs and the
+latest main monitor had no runner assignment and recorded zero steps. The
+exact later job annotation was unavailable to the audit.
+[Tests](https://github.com/Aeacb-1227/countercurrent/actions/runs/45561464874) · [Coverage](https://github.com/Aeacb-1227/countercurrent/actions/runs/45561464879) · [Monitor](https://github.com/Aeacb-1227/countercurrent/actions/runs/45488167628)
+
+The November allowance resets at December 1 00:00 UTC, which is November 30
+at 7:00 p.m. Eastern. Check a post-reset Tests and Battle form coverage run
+for runner assignment and completion, and a main-branch monitor run for its
+source review artifact. If any still fail before assigning a runner, inspect
+the job annotation and account Actions usage before editing the workflow.
+[GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+
+During an outage, the local unit and coverage commands in
+[TODO_FOR_AGENTS.md](TODO_FOR_AGENTS.md) verify the checkout. For the upstream
+monitor use `python -m countercurrent.source_monitor --output build/source-monitor`
+and `python -m countercurrent.alert_report`. They produce the same diff and
+review status used by the workflow.
+
 ## Per-workflow cost
 
 | Workflow | Before | After |

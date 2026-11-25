@@ -15,11 +15,12 @@ Mega CP scaling and special mechanics are correctly simulated.
   November and 21:00 UTC afterward. [Season announcement](https://pokemongo.com/news/go-battle-league-twilight-trails) · [November 3 rotation](https://leekduck.com/events/gbl-twilight-trails_great-league-mega-edition_ultra-league-mega-edition_master-league-mega-edition-split-3/)
 - Niantic lists November 10–17, November 18–25, and November 24–December 1
   in adjacent rows. The reviewed middle window is November 17–24 at 21:00 UTC.
-  PokéEvent's November 24 update lists the Ultra, Mega Master and LAIC rotation
-  under November 17 and identifies the Catch Cup rotation as current. Digancy
-  gives November 17 at 1:00 p.m. PST for the earlier change. Leek Duck gives
+  Serebii records November 17–24. PokéEvent's November 24 update lists that
+  Ultra, Mega Master and LAIC rotation under November 17 and identifies the
+  Catch Cup rotation as current. Digancy gives November 17 at 1:00 p.m. PST
+  for the earlier change. Leek Duck gives
   November 24 at 1:00 p.m. PST for the later change, and players reported already
-  entering Catch Cup that day. [PokéEvent](https://pokemongoevents.com/events/go-battle-league) · [November 17 report](https://digancy.com/pokemon-go-weekly-update-nov-16-22/) · [November 24 calendar](https://leekduck.com/events/gbl-twilight-trails_master-league_mega-catch-cup-great-league-edition/) · [Player reports](https://www.reddit.com/r/PokemonGOBattleLeague/comments/1y4prnh/mega_great_league/)
+  entering Catch Cup that day. [Serebii](https://www.serebii.net/pokemongo/battleleague/season28.shtml) · [PokéEvent](https://pokemongoevents.com/events/go-battle-league) · [November 17 report](https://digancy.com/pokemon-go-weekly-update-nov-16-22/) · [November 24 calendar](https://leekduck.com/events/gbl-twilight-trails_master-league_mega-catch-cup-great-league-edition/) · [Player reports](https://www.reddit.com/r/PokemonGOBattleLeague/comments/1y4prnh/mega_great_league/)
 - The published Mega Catch Cup is capped at 1,500 CP, allows Mega Evolution,
   excludes Mythicals, and requires a Twilight Trails catch. The schedule
   gate does not inspect specimen catch dates. [Cup rules](https://pokemongo.com/news/go-battle-league-twilight-trails)
