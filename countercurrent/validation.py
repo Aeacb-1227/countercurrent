@@ -147,7 +147,7 @@ def evaluate_frozen(catalog, discovery, request, *, cache=None, progress=None, c
 
     training_teams = {opponent_key(team) for _, team, *_ in training}
     if any(opponent_key(team) in training_teams for _, team, *_ in testing):
-        raise ValueError("Holdout repeats an exact discovery opponent team under the effective battle rules. renaming a scenario does not change it")
+        raise ValueError("Holdout repeats an exact discovery opponent team under the effective battle rules; renaming a scenario does not change the modeled fight")
     split = _evidence_split(frozen["training_scenarios"], request["scenarios"])
     policies = policy_names(request.get("opponent_policies", ["protect_cheap", "preserve_expensive"]))
     seeds = request.get("seeds", [0, 1])

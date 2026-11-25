@@ -147,23 +147,12 @@ and Return are added).
 and uses the same IVs as the normal form. A purified form with Return, or with
 different IVs, still appears and is labeled. A test covers both cases.
 
-### CMP: higher Attack first, exact ties unverified
+### Verify exact Attack ties in live play
 
-**What.** Charged-move priority must follow higher Attack. An exact Attack tie
-is not decided by species-id spelling. Record the tie as unverified or random.
-
-**Why.** The real game gives CMP to the higher Attack. The exhaustive duel in
-`countercurrent/shield_duel.py` already does that, then breaks a remaining tie
-by alphabetical species id (`species_id >`). That spelling rule is not a game
-rule. The ordinary battle core already refuses a silent tie
-(`research_engine/battle_state_core.py`, `cmp_order`).
-
-**Where.** `countercurrent/shield_duel.py` (the `a.attack > b.attack` line)
-and `research_engine/battle_state_core.py` (`cmp_order`).
-
-**Done when.** Higher Attack always throws first. Equal Attack does not pick a
-winner from the species id. The result says the tie is unverified or uses an
-explicit random branch. A test covers a higher-Attack win and an exact tie.
+Both engines apply higher underlying Attack priority. The native and exhaustive
+defaults resolve both Charged Attacks on an exact tie, matching the pinned PvPoke
+model and the regression fixtures. Check exact ties independently in live play
+before claiming that this default reproduces the game.
 
 ### Apply sub-100% move effects as a labeled model
 
@@ -174,7 +163,7 @@ labeled sample. Say in the report that this is a model.
 **Why.** The Game Master stores chances such as 0.5 and 0.1. Ignoring them
 makes debuff and boost moves look like plain damage.
 
-**Where.** `countercurrent/shield_duel.py` (`_apply_stages`,
+**Where.** `countercurrent/shield_duel.py` (`_turn`,
 `chance_effects_ignored`) and `research_engine/battle_state_core.py`
 (`effect_probability`, `resolve_charged_move`).
 
@@ -198,24 +187,17 @@ Popularity must not decide which sets are kept.
 rule that picks them is written down and does not use usage. A test shows two
 kept sets for a species that has two non-dominated options.
 
-### Replace the crude shield and bait model
+### Calibrate shield and bait decisions against game observations
 
-**What.** Stop shielding the earliest Charged Attacks and always throwing the
-cheapest move while shields remain. Shield from the threat's damage against
-remaining HP, how many shields are left, and whether a bait is plausible.
-Use shield or bait behavior from `data/meta` or `data/battle_logs/` when a row
-actually contains it. Otherwise label the rule as a model.
+The whole-battle planner already chooses whether to shield each incoming charge
+and can wait, bait, or use a stronger attack. The fixed protect opponent still
+spends its earliest shields and uses its configured charge policy. Keep this
+baseline available for controlled comparisons.
 
-**Why.** Spending every shield on the first throws, and always baiting, is not
-how counted games play. Those rows usually do not record shields or moves, so
-do not invent frequencies from species names.
-
-**Where.** `countercurrent/shield_duel.py` (`_choose` and the shield branch in
-`duel`). Notes on what the logs contain: `data/meta/README.md`.
-
-**Done when.** A big hit into low HP is shielded when a shield remains, and a
-small hit is not always shielded. The report names the rule and whether any
-log row supplied a rate. A test covers a lethal hit and a cheap bait.
+Use dated shield and throw observations from the battle logs only when the
+recorded actions support the comparison. Track threat, remaining HP and shields,
+and credible bait energy. Name the tested policy and describe the evidence
+behind its decisions. See [per-hit shield planning](SHIELD_PLANNER.md).
 
 ### Refresh the pinned Game Master and check moves
 
