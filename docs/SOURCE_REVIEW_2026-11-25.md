@@ -42,6 +42,27 @@ unchanged across the four fixtures. Both Countercurrent engines matched
 The new fixture retains the seed-7 specimens and settings for comparison.
 [Active parity procedure](../scripts/pvpoke_parity/README.md)
 
+## November 29 coverage recheck
+
+The expanded catalog contains 2,288 entries. All eight ledgers classified
+every entry and exercised the following modelable forms with zero coverage
+gaps.
+
+| Ruleset | Modelable forms exercised |
+| --- | ---: |
+| Ordinary Little | 708 |
+| Ordinary Great | 2,037 |
+| Ordinary Ultra | 2,044 |
+| Ordinary Master | 2,044 |
+| Mega Great | 2,148 |
+| Mega Ultra | 2,157 |
+| Mega Master | 2,159 |
+| Mega Halloween | 687 |
+
+The cup opponent-name loader found zero unresolved names in the bundled
+LAIC and Open Great League inputs. The full cup rankings require separate
+exhaustive runs on this pin.
+
 The [October review](SOURCE_REVIEW_2026-10-31.md) and the
 [November 10 LAIC results](LAIC_2026_EXHAUSTIVE_TOP.md) describe their
 original data. Rerun saved team selections before using them as current advice.
