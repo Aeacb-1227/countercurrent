@@ -61,6 +61,10 @@ Pool file (any league):
 
 Draws supply IDs and teams in draw order. When present, the draw file's ruleset must match the pool. The report records the effective rules, draw source metadata, and any mapping exceptions supplied in the input. Both sides use source-released forms by default. Set the pool ruleset's `eligibility_mode` to `source_all` for explicit source-wide research.
 
+In a CP-capped search, each opponent with omitted IVs uses one specimen at rank
+1 of the public forecast's 98% stat-product band. This rank-1 choice is a
+modeling assumption independent of usage data and population averages.
+
 To get the frozen 2026-11-19 Mega Master seed-0 600-draw battery:
 
 ```bash

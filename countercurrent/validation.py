@@ -140,7 +140,7 @@ def evaluate_frozen(catalog, discovery, request, *, cache=None, progress=None, c
 
     def opponent_key(team):
         try:
-            return make_side(catalog, team, cpms, ruleset=rules).members
+            return make_side(catalog, team, cpms, ruleset=rules, opponent=True).members
         except SpecialMechanicRequired:
             # Unmodeled builds retain their input identity and remain unscored.
             return team

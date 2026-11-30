@@ -187,7 +187,7 @@ def team_json(team):
     return [b.json() for b in team]
 
 
-def modeled_stats(p, build, cpms, ruleset):
+def modeled_stats(p, build, cpms, ruleset, *, opponent=False):
     """Effective battle stats for an explicit or reference specimen."""
     cp_cap = ruleset['cp_cap']
     bonus = (ruleset["mega_supermax_battle_level_bonus"]
@@ -204,6 +204,12 @@ def modeled_stats(p, build, cpms, ruleset):
                                   max_level=effective_level)
                  if is_mega_form(p) and ruleset['mega_allowed'] and
                     cp_cap is not None and natural.cp > cp_cap else natural)
+    elif opponent and build.ivs is None and cp_cap is not None:
+        # Rank 1 is a modeling assumption independent of usage data and population averages.
+        base_stats = tuple(p["baseStats"][stat] for stat in ("atk", "def", "hp"))
+        band = _public_specimen_band(p["speciesId"], base_stats, float(p.get("levelFloor", 1)),
+                                     cp_cap, ruleset["maximum_level"], tuple(cpms))
+        stats = band[0] if band else None
     else:
         stats = (battle_stats(p, build.ivs or (15, 15, 15), 50 + bonus, cpms) if cp_cap is None else
                  best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap) if build.ivs is not None else
@@ -222,7 +228,7 @@ def modeled_stats(p, build, cpms, ruleset):
     return stats
 
 
-def modeled_member(catalog, build, cpms, *, ruleset=None):
+def modeled_member(catalog, build, cpms, *, ruleset=None, opponent=False):
     ruleset = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
     cp_cap = ruleset['cp_cap']
     require_format_forms(catalog, [build.species_id], ruleset, context='Battle member')
@@ -246,7 +252,7 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
     super_max = is_mega and build.mega_level == 4
     if super_max and ('supermega' not in p.get('tags', ()) or len(p.get('extraChargedMoves', ())) != 1):
         raise SpecialMechanicRequired("Super Max extra move is unverified in the source")
-    stats = modeled_stats(p, build, cpms, ruleset)
+    stats = modeled_stats(p, build, cpms, ruleset, opponent=opponent)
     fighter = Combatant(build.species_id, tuple(p["types"]), stats.attack,
                         stats.defense, stats.hp, stats.hp,
                         shadow="shadow" in p.get("tags", ()))
@@ -282,10 +288,10 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
                   mega_third_enabled=mega_extra, mega_move_multiplier=multiplier, **form_options)
 
 
-def make_side(catalog, team, cpms, *, ruleset=None):
+def make_side(catalog, team, cpms, *, ruleset=None, opponent=False):
     if sum('mega' in catalog.species[b.species_id].get('tags', ()) for b in team) > 1:
         raise SpecialMechanicRequired("Only one Mega may participate on a team")
-    return SideState(tuple(modeled_member(catalog, b, cpms, ruleset=ruleset) for b in team))
+    return SideState(tuple(modeled_member(catalog, b, cpms, ruleset=ruleset, opponent=opponent) for b in team))
 
 
 @lru_cache(maxsize=512)
@@ -881,7 +887,8 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
     if charge_allowlists is not None and charge_phases is not None:
         raise ValueError('charge allowlists and shield-phase commitments cannot be combined')
     try:
-        a, b = make_side(catalog, own, cpms, ruleset=ruleset), make_side(catalog, opponent, cpms, ruleset=ruleset)
+        a = make_side(catalog, own, cpms, ruleset=ruleset)
+        b = make_side(catalog, opponent, cpms, ruleset=ruleset, opponent=True)
         knowledge = None
         if any(POLICIES[p].charge in {'public_endgame', 'survival'} for p in (pa, pb)):
             knowledge = {}
