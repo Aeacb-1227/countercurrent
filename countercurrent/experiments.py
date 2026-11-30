@@ -33,7 +33,6 @@ from .strategy_space import (battle_charge_moves, charge_masks, describe_commitm
 from .special_adapters import SUPPORTED_ENTRY_FORMS, form_configuration, special_state
 from .team_characteristics import describe_team
 from .public_knowledge import public_move_options, public_combat_options
-from .moveset_dominance import static_panel_score
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired, effect_probability
 from research_engine.elapsed_clock import ElapsedClockModel
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
@@ -289,30 +288,35 @@ def make_side(catalog, team, cpms, *, ruleset=None):
 
 
 def public_rollout_builder(catalog, cpms, ruleset):
-    """Public reference stats and a legal source kit consistent with revealed moves."""
+    """Project observed attacks against the public upper endpoints for battle stats."""
     @lru_cache(maxsize=512)
-    def build_member(species_id, observed_fast, observed_charged):
+    def build_member(species_id, types, observed_fast, observed_charged):
+        if len(observed_fast) != 1 or not observed_charged:
+            return None
         pokemon = catalog.species.get(species_id)
-        if pokemon is None or pokemon.get("formChange") or pokemon.get("nativeStatBuffs"):
+        if (pokemon is None or species_id in SPECIAL_STATE_FORMS or
+                pokemon.get("formChange") or pokemon.get("nativeStatBuffs")):
             return None
-        observed_charged = set(observed_charged) - set(pokemon.get("extraChargedMoves", ()))
-        candidates = [
-            kit for kit in catalog.move_sets(species_id)
-            if (not observed_fast or observed_fast == (kit.fast_move,)) and
-            observed_charged <= set(kit.charged_moves)
-        ]
-        if not candidates:
+        source = public_combat_options(catalog, species_id, cpms, ruleset)
+        if source is None:
             return None
-        kit = max(candidates, key=lambda k: (
-            static_panel_score(catalog.moves[k.fast_move], [catalog.moves[m] for m in k.charged_moves], pokemon["types"]),
-            k.fast_move, k.charged_moves))
+        fast = next((move for move in source.fast if move.move_id == observed_fast[0]), None)
+        charged = tuple(sorted((move for move in source.charged if move.move_id in observed_charged),
+                               key=lambda move: move.is_mega_move))
+        if fast is None or len(charged) != len(observed_charged):
+            return None
+        max_hp = source.max_hp_range[1]
+        mega_move_seen = charged[-1].is_mega_move
         try:
-            return modeled_member(catalog, Build(species_id, kit.fast_move, kit.charged_moves), cpms, ruleset=ruleset)
+            fighter = Combatant(species_id, types, source.attack_range[1], source.defense_range[1],
+                                max_hp, max_hp, shadow=source.shadow)
+            return Member(fighter, fast, charged, mega_third_enabled=mega_move_seen,
+                          mega_move_multiplier=source.mega_multiplier_range[1] if mega_move_seen else None)
         except (ValueError, SpecialMechanicRequired):
             return None
 
     def from_public_history(seen):
-        return build_member(seen.species_id, seen.fast_moves_seen, seen.charged_moves_seen)
+        return build_member(seen.species_id, seen.types, seen.fast_moves_seen, seen.charged_moves_seen)
 
     return from_public_history
 

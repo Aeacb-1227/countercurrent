@@ -47,11 +47,10 @@ def _init(state):
 def _battle(task, *, state=None):
     from countercurrent.experiments import battle_cell, parse_team
     key, own, opponent, own_policy, opponent_policy, cap, replacement = task
-    c, cpms, rules, prior = _WORKER_STATE if state is None else state
+    c, cpms, rules = _WORKER_STATE if state is None else state
     try:
         value = battle_cell(c, parse_team(c, own), parse_team(c, opponent), own_policy, opponent_policy,
-                            0, "simultaneous", cap, cpms, ruleset=rules, own_replacement=replacement,
-                            reserve_prior=prior)
+                            0, "simultaneous", cap, cpms, ruleset=rules, own_replacement=replacement)
         return key, {k: value.get(k) for k in ("utility", "winner", "status", "reason")}
     except ValueError as exc:
         return key, {"utility": None, "winner": None, "status": "rejected", "reason": str(exc)}
@@ -273,8 +272,8 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
     if replacement == "public_rollout" and prior_k:
         from .reserve_prior import ReservePrior
         prior_model = ReservePrior(catalog, cpms, ruleset, k=prior_k)
-    prior = prior_model.identity if prior_model is not None else None
-    state = catalog, cpms, ruleset, prior_model
+    prior = dict(prior_model.identity, used_for_public_forecast=False) if prior_model is not None else None
+    state = catalog, cpms, ruleset
     configs = list(configurations(members))
     pairs = sorted({(team, order) for team, order, _ in configs})
     plan = dict(pool_members=len(members), teams=len({p[0] for p in pairs}), team_leads=len(pairs),
@@ -373,7 +372,7 @@ def main(argv=None):
     s.add_argument("--workers", type=int, default=8)
     s.add_argument("--cap", type=int, default=900)
     s.add_argument("--prior-k", type=int, default=3,
-                   help="top-k unseen-member completions from the public usage prior (0 = copy-of-active stand-in)")
+                   help="legacy usage-prior provenance for Master League (0 omits it)")
     s.add_argument("--replacement", default="public_rollout",
                    help="own faint-replacement policy (default public_rollout; 'first' = fixed slot order)")
     e = sub.add_parser("export-ml-draws", help="write the frozen 2026-11-19 ML 600-draw battery")
