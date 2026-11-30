@@ -288,9 +288,43 @@ def make_side(catalog, team, cpms, *, ruleset=None):
 
 
 def public_rollout_builder(catalog, cpms, ruleset):
-    """Project observed attacks against the public upper endpoints for battle stats."""
+    """Project observed attacks on a bounded set of legal joint stat profiles."""
+    cp_cap = ruleset["cp_cap"]
+    max_level = ruleset["maximum_level"]
+
     @lru_cache(maxsize=512)
-    def build_member(species_id, types, observed_fast, observed_charged):
+    def specimen_stats(species_id):
+        pokemon = catalog.species[species_id]
+        floor = float(pokemon.get("levelFloor", 1))
+        if floor > max_level:
+            return ()
+
+        def highest_legal_stats(ivs):
+            if cp_cap is None:
+                return battle_stats(pokemon, ivs, max_level, cpms)
+            return best_legal_level(pokemon, ivs, cpms, cp_cap=cp_cap, max_level=max_level)
+
+        zero = highest_legal_stats((0, 0, 0))
+        if zero is None:
+            return ()
+        profiles = {}
+        for axis, stat in enumerate(("attack", "defense", "hp")):
+            # Holding the other IVs at zero maximizes the headroom for this stat.
+            candidates = [zero]
+            for value in range(1, 16):
+                ivs = tuple(value if index == axis else 0 for index in range(3))
+                stats = highest_legal_stats(ivs)
+                if stats is not None:
+                    candidates.append(stats)
+            best = max(candidates, key=lambda s: (getattr(s, stat), s.level, s.ivs))
+            profiles.setdefault((best.attack, best.defense, best.hp), best)
+        if len(profiles) == 1:
+            low = battle_stats(pokemon, (0, 0, 0), floor, cpms)
+            profiles.setdefault((low.attack, low.defense, low.hp), low)
+        return tuple(profiles.values())
+
+    @lru_cache(maxsize=512)
+    def build_members(species_id, types, observed_fast, observed_charged):
         if len(observed_fast) != 1 or not observed_charged:
             return None
         pokemon = catalog.species.get(species_id)
@@ -305,18 +339,20 @@ def public_rollout_builder(catalog, cpms, ruleset):
                                key=lambda move: move.is_mega_move))
         if fast is None or len(charged) != len(observed_charged):
             return None
-        max_hp = source.max_hp_range[1]
         mega_move_seen = charged[-1].is_mega_move
         try:
-            fighter = Combatant(species_id, types, source.attack_range[1], source.defense_range[1],
-                                max_hp, max_hp, shadow=source.shadow)
-            return Member(fighter, fast, charged, mega_third_enabled=mega_move_seen,
-                          mega_move_multiplier=source.mega_multiplier_range[1] if mega_move_seen else None)
+            return tuple(
+                Member(Combatant(species_id, types, stats.attack, stats.defense,
+                                 stats.hp, stats.hp, shadow=source.shadow),
+                       fast, charged, mega_third_enabled=mega_move_seen,
+                       mega_move_multiplier=source.mega_multiplier_range[1] if mega_move_seen else None)
+                for stats in specimen_stats(species_id)
+            ) or None
         except (ValueError, SpecialMechanicRequired):
             return None
 
     def from_public_history(seen):
-        return build_member(seen.species_id, seen.types, seen.fast_moves_seen, seen.charged_moves_seen)
+        return build_members(seen.species_id, seen.types, seen.fast_moves_seen, seen.charged_moves_seen)
 
     return from_public_history
 

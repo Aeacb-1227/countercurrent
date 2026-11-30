@@ -7,10 +7,10 @@
 
 ## Back line: chosen per battle from public information
 
-After each own faint, the engine picks a remaining member to bring in (`--replacement`, default `public_rollout`). When a rollout is possible, it plays out each candidate against the fixed stay opponent policy across the possible Fast Attack queues. It compares each candidate's worst outcome by win utility (win 1, tie 0.5, loss 0), then by own minus opponent remaining HP. Exact ties go to the earlier pool member.
+After each own faint, the engine picks a remaining member to bring in (`--replacement`, default `public_rollout`). When a rollout is possible, it plays out each candidate against the fixed stay opponent policy across the specimen scenarios and possible Fast Attack queues. It compares each candidate's worst outcome by win utility (win 1, tie 0.5, loss 0), then by own minus opponent remaining HP. Exact ties go to the earlier pool member.
 
 The opponent model uses only what is visible or already public:
-- a fully revealed living roster, with observed attacks and the upper endpoints of the public source stat ranges;
+- a fully revealed living roster, with observed attacks and a sample of legal specimens;
 - HP at the middle of the visible bar;
 - energy at the top of the estimate from moves seen;
 - stat stages from the middle of the public stage range;
@@ -18,7 +18,25 @@ The opponent model uses only what is visible or already public:
 - the earliest switch time allowed by observed cooldowns;
 - the remaining-Pokémon count and possible active Fast Attack queues.
 
-Each living member needs an observed Fast Attack and at least one observed Charged Attack. The stat endpoints describe a forecast scenario. When the active could be mid-attack, the planner evaluates each possible time to completion alongside the ready case. Missing roster, move, or source data leads to visible-matchup replacement or staying in for voluntary decisions.
+Each living member needs an observed Fast Attack and at least one observed Charged Attack. When the active could be mid-attack, the planner evaluates each possible time to completion alongside the ready case. Missing roster, move, or source data leads to visible-matchup replacement or staying in for voluntary decisions.
+
+The specimen sample assumes one legal profile chosen for each of Attack, Defense,
+and HP. For each profile, vary that stat's IV from 0 to 15 with the other two
+IVs at zero and place each spread at its highest legal half-level under the CP
+cap and ruleset maximum. Select the highest value of that stat, breaking ties
+by higher level and then higher IV. Deduplicate by the resulting Attack,
+Defense, and max HP. If a single profile remains, also include 0/0/0 at the
+species level floor when it has different stats. These profiles are a bounded
+assumption about unknown IVs and levels. Each rollout action is scored by its
+worst outcome across the sampled roster combinations and possible queues.
+
+For Altaria in `great-hypothesis`, the sampled profiles are
+
+| Profile | IVs (Attack/Defense/Stamina) | Level | CP |
+| --- | --- | ---: | ---: |
+| Attack | 15/0/0 | 28 | 1486 |
+| Defense | 0/15/0 | 30 | 1492 |
+| HP | 0/0/15 | 30 | 1498 |
 
 Master League reports can record the legacy public usage prior (`--prior-k`, default 3) with `used_for_public_forecast: false`. Use `--prior-k 0` to omit this provenance and for leagues without the prior's data.
 
@@ -59,6 +77,6 @@ python -m countercurrent.two_stage_team_search search \
 
 Results are written to `out/summary.md` and `out/report.json`.
 
-Stage A runs (pool C 3) × 3 leads × (moveset combinations) × (distinct opponents in the prefix) battles. Print the `PLAN` line first with a small `--stage-a-draws` if unsure. When the full roster is revealed, each `public_rollout` replacement plays out the battle per candidate and per possible active Fast Attack queue. `whole_battle` cells can take seconds each.
+Stage A runs (pool C 3) × 3 leads × (moveset combinations) × (distinct opponents in the prefix) battles. Print the `PLAN` line first with a small `--stage-a-draws` if unsure. When the full roster is revealed, each `public_rollout` replacement plays out the battle per candidate, specimen combination, and possible active Fast Attack queue. `whole_battle` cells can take seconds each.
 
 Limits: one fixed draw battery per run; the selection is exact for the declared pool, movesets and battery; no claim beyond them.

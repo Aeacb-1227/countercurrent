@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import dataclass, replace
+from itertools import product
 from random import Random
 from typing import Callable, Optional
 
@@ -626,7 +627,7 @@ PUBLIC_ROLLOUT_DECIDING_LEVELS = 1
 
 @dataclass(frozen=True)
 class PublicRolloutInputs:
-    member: Callable[[PublicMember], Member | None] | None = None
+    member: Callable[[PublicMember], Member | tuple[Member, ...] | None] | None = None
     # Retained for compatibility with callers that supply a usage prior.
     reserve_prior: Callable | None = None
     elapsed_clock_model: ElapsedClockModel | None = None
@@ -635,7 +636,7 @@ class PublicRolloutInputs:
 
 def public_opponent_completions(public: PublicSnapshot, shields: int,
                                 forecast: PublicRolloutInputs) -> tuple[SideState, ...]:
-    """Project a revealed living roster across its possible active fast queues."""
+    """Project a revealed living roster across specimen and active queue scenarios."""
     if public.active_seen_index is None or forecast.member is None:
         return ()
     active = public.members[public.active_seen_index]
@@ -643,23 +644,30 @@ def public_opponent_completions(public: PublicSnapshot, shields: int,
                       key=lambda m: m.seen_index != public.active_seen_index)
     if active.fainted or len(revealed) != public.remaining_count:
         return ()
-    members = []
+    member_options = []
     for seen in revealed:
-        base = forecast.member(seen)
-        if (base is None or seen.fast_moves_seen != (base.fast.move_id,) or
-                set(seen.charged_moves_seen) != {move.move_id for move in base.charged}):
+        bases = forecast.member(seen)
+        if not bases:
             return ()
+        if isinstance(bases, Member):
+            bases = (bases,)
         low, high = seen.hp_percent_range
-        hp = max(1, min(base.combatant.max_hp, round(base.combatant.max_hp * (low + high) / 200)))
-        members.append(replace(base, combatant=replace(
-            base.combatant, hp=hp, energy=seen.energy_range[1], attack_stage=round(sum(seen.attack_stage_range) / 2),
-            defense_stage=round(sum(seen.defense_stage_range) / 2))))
+        charges = set(seen.charged_moves_seen)
+        projections = []
+        for base in bases:
+            if seen.fast_moves_seen != (base.fast.move_id,) or charges != {move.move_id for move in base.charged}:
+                return ()
+            hp = max(1, min(base.combatant.max_hp, round(base.combatant.max_hp * (low + high) / 200)))
+            projections.append(replace(base, combatant=replace(
+                base.combatant, hp=hp, energy=seen.energy_range[1], attack_stage=round(sum(seen.attack_stage_range) / 2),
+                defense_stage=round(sum(seen.defense_stage_range) / 2))))
+        member_options.append(projections)
     # SideState has three slots. The remaining slots are publicly fainted.
-    template = members[0]
-    for i in range(3 - len(members)):
-        members.append(replace(template, combatant=replace(
+    template = member_options[0][0]
+    fainted = tuple(replace(template, combatant=replace(
             template.combatant, species_id=f"fainted_rollout_slot_{i}", hp=0,
-            energy=0, attack_stage=0, defense_stage=0)))
+            energy=0, attack_stage=0, defense_stage=0))
+        for i in range(3 - len(member_options)))
     # The earliest permitted switch represents adversarial counterplay when
     # the cooldown has a range. Observed lockouts remain in force.
     clock = public.switch_remaining_range[0]
@@ -671,9 +679,10 @@ def public_opponent_completions(public: PublicSnapshot, shields: int,
     # Otherwise a multi-turn Fast Attack may already be underway.
     acted_last_turn = any(event.seen_index == active.seen_index and event.turn == public.turn - 1
                           and event.kind in {"fast", "charged"} for event in public.recent_observations)
-    queues = (0,) if acted_last_turn else range(template.fast.turns)
-    return tuple(SideState(tuple(members), 0, shields, switch_clock=clock,
-                           switch_remaining_ms=remaining_ms, pending_fast=pending) for pending in queues)
+    return tuple(SideState((*members, *fainted), 0, shields, switch_clock=clock,
+                           switch_remaining_ms=remaining_ms, pending_fast=pending)
+                 for members in product(*member_options)
+                 for pending in ((0,) if acted_last_turn else range(members[0].fast.turns)))
 
 
 def _run_public_rollout(start, opponent, rollout, model, forecast, *, opening_switch=None, after_charge=False):
@@ -701,7 +710,7 @@ def _rollout_value(record) -> tuple[float, float]:
 
 
 def public_rollout_replacement(side, view, policy, forecast, *, after_charge=False):
-    """Choose a forced entry by its worst outcome across possible queues."""
+    """Choose a forced entry by its worst outcome across public forecasts."""
     options = tuple(i for i in side.remaining if i != side.active)
     if len(options) == 1:
         return options[0]
