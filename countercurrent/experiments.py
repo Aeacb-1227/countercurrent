@@ -10,7 +10,7 @@ import argparse
 from collections import Counter, defaultdict
 from contextvars import ContextVar
 from copy import deepcopy
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from functools import lru_cache
 from itertools import combinations, permutations, product
 import json
@@ -33,12 +33,13 @@ from .strategy_space import (battle_charge_moves, charge_masks, describe_commitm
 from .special_adapters import SUPPORTED_ENTRY_FORMS, form_configuration, special_state
 from .team_characteristics import describe_team
 from .public_knowledge import public_move_options, public_combat_options
-from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired, effect_probability
+from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired, effect_probability, ordinary_damage
 from research_engine.elapsed_clock import ElapsedClockModel
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from research_engine.charge_reply import PVPOKE_STYLE_REPLY
 from research_engine.ordinary_team_battle import (
-    DEFAULT_PLAYER, PVPOKE_STYLE_OPPONENT, Member, SideState, run_battle,
+    DEFAULT_PLAYER, PVPOKE_STYLE_OPPONENT, Member, PublicRolloutMemberBuilder, SideState,
+    public_rollout_stat_state, run_battle,
 )
 from research_engine.scenario_policy_battery import Policy
 
@@ -287,44 +288,64 @@ def make_side(catalog, team, cpms, *, ruleset=None):
     return SideState(tuple(modeled_member(catalog, b, cpms, ruleset=ruleset) for b in team))
 
 
+@lru_cache(maxsize=512)
+def _public_specimen_band(species_id, base_stats, level_floor, cp_cap, max_level, cpms):
+    """Rank highest legal levels under the public forecast's IV-band assumption."""
+    if level_floor > max_level:
+        return ()
+    pokemon = {"speciesId": species_id, "baseStats": dict(zip(("atk", "def", "hp"), base_stats)),
+               "levelFloor": level_floor}
+    spreads = product(range(16), repeat=3)
+    if cp_cap is None:
+        ranked = [battle_stats(pokemon, ivs, max_level, cpms) for ivs in spreads]
+    else:
+        ranked = [stats for ivs in spreads
+                  if (stats := best_legal_level(pokemon, ivs, cpms, cp_cap=cp_cap, max_level=max_level)) is not None]
+    ranked.sort(key=lambda s: (s.stat_product, s.level, s.ivs), reverse=True)
+    # Take ranks 1 through 100, excluding the last rank even in a short list.
+    return tuple(ranked[:min(100, len(ranked) - 1)])
+
+
+def _matchup_specimen_indices(opponents, their_moves, their_mega, own, own_moves, own_mega):
+    selected = {0}
+
+    def keep_splits(values):
+        low = high = next(values)
+        for index, value in enumerate(values, 1):
+            # The band is rank-ordered. A new extreme is the best-ranked
+            # specimen across each newly reached line from rank 1.
+            if not low <= value <= high:
+                selected.add(index)
+                low = min(low, value)
+                high = max(high, value)
+
+    rank_one = opponents[0]
+    # CMP uses underlying Attack, with strict sides on either side of a tie.
+    if rank_one.attack <= own.attack:
+        keep_splits(opponent.attack > own.attack for opponent in opponents)
+    if rank_one.attack >= own.attack:
+        keep_splits(opponent.attack < own.attack for opponent in opponents)
+    for move in their_moves:
+        multiplier = their_mega if move.is_mega_move else None
+        keep_splits(ordinary_damage(opponent, own, move, mega_move_multiplier=multiplier)
+                    for opponent in opponents)
+    for move in own_moves:
+        multiplier = own_mega if move.is_mega_move else None
+        # With integer HP, taking exactly HP damage faints the specimen.
+        keep_splits((opponent.hp - 1) // ordinary_damage(own, opponent, move, mega_move_multiplier=multiplier)
+                    for opponent in opponents)
+    return sorted(selected)
+
+
 def public_rollout_builder(catalog, cpms, ruleset):
     """Project observed attacks on a bounded set of legal joint stat profiles."""
     cp_cap = ruleset["cp_cap"]
     max_level = ruleset["maximum_level"]
+    cpms = tuple(cpms)
 
     @lru_cache(maxsize=512)
-    def specimen_stats(species_id):
-        pokemon = catalog.species[species_id]
-        floor = float(pokemon.get("levelFloor", 1))
-        if floor > max_level:
-            return ()
-
-        def highest_legal_stats(ivs):
-            if cp_cap is None:
-                return battle_stats(pokemon, ivs, max_level, cpms)
-            return best_legal_level(pokemon, ivs, cpms, cp_cap=cp_cap, max_level=max_level)
-
-        zero = highest_legal_stats((0, 0, 0))
-        if zero is None:
-            return ()
-        profiles = {}
-        for axis, stat in enumerate(("attack", "defense", "hp")):
-            # Holding the other IVs at zero maximizes the headroom for this stat.
-            candidates = [zero]
-            for value in range(1, 16):
-                ivs = tuple(value if index == axis else 0 for index in range(3))
-                stats = highest_legal_stats(ivs)
-                if stats is not None:
-                    candidates.append(stats)
-            best = max(candidates, key=lambda s: (getattr(s, stat), s.level, s.ivs))
-            profiles.setdefault((best.attack, best.defense, best.hp), best)
-        if len(profiles) == 1:
-            low = battle_stats(pokemon, (0, 0, 0), floor, cpms)
-            profiles.setdefault((low.attack, low.defense, low.hp), low)
-        return tuple(profiles.values())
-
-    @lru_cache(maxsize=512)
-    def build_members(species_id, types, observed_fast, observed_charged):
+    def build_members(species_id, types, observed_fast, observed_charged, conditions,
+                      own_stats, own_moves, own_mega):
         if len(observed_fast) != 1 or not observed_charged:
             return None
         pokemon = catalog.species.get(species_id)
@@ -340,21 +361,46 @@ def public_rollout_builder(catalog, cpms, ruleset):
         if fast is None or len(charged) != len(observed_charged):
             return None
         mega_move_seen = charged[-1].is_mega_move
+        multiplier = source.mega_multiplier_range[1] if mega_move_seen else None
         try:
+            base_stats = tuple(pokemon["baseStats"][stat] for stat in ("atk", "def", "hp"))
+            band = _public_specimen_band(species_id, base_stats, float(pokemon.get("levelFloor", 1)),
+                                         cp_cap, max_level, cpms)
+            if not band:
+                return None
+            specimens = band[:1]
+            if own_stats is not None:
+                opponents = tuple(
+                    Combatant(species_id, types, s.attack, s.defense, s.hp, shadow=source.shadow,
+                              **public_rollout_stat_state(s.hp, *conditions))
+                    for s in band
+                )
+                selected = _matchup_specimen_indices(opponents, (fast, *charged), multiplier,
+                                                     own_stats, own_moves, own_mega)
+                specimens = tuple(band[i] for i in selected)
+            profiles = dict.fromkeys((s.attack, s.defense, s.hp) for s in specimens)
             return tuple(
-                Member(Combatant(species_id, types, stats.attack, stats.defense,
-                                 stats.hp, stats.hp, shadow=source.shadow),
-                       fast, charged, mega_third_enabled=mega_move_seen,
-                       mega_move_multiplier=source.mega_multiplier_range[1] if mega_move_seen else None)
-                for stats in specimen_stats(species_id)
-            ) or None
+                Member(Combatant(species_id, types, attack, defense, hp, hp, shadow=source.shadow),
+                       fast, charged, mega_third_enabled=mega_move_seen, mega_move_multiplier=multiplier)
+                for attack, defense, hp in profiles
+            )
         except (ValueError, SpecialMechanicRequired):
             return None
 
-    def from_public_history(seen):
-        return build_members(seen.species_id, seen.types, seen.fast_moves_seen, seen.charged_moves_seen)
+    def from_public_history(seen, own_member):
+        conditions = own_stats = own_mega = None
+        own_moves = ()
+        if own_member is not None:
+            conditions = (seen.hp_percent_range, seen.attack_stage_range, seen.defense_stage_range)
+            combatant = own_member.combatant
+            # Only stats, typing, stages and moves affect the split lines.
+            own_stats = replace(combatant, hp=combatant.max_hp, energy=0, shields=0, switch_cooldown_turns=0)
+            own_moves = (own_member.fast, *own_member.charged)
+            own_mega = own_member.mega_move_multiplier
+        return build_members(seen.species_id, seen.types, seen.fast_moves_seen, seen.charged_moves_seen,
+                             conditions, own_stats, own_moves, own_mega)
 
-    return from_public_history
+    return PublicRolloutMemberBuilder(from_public_history)
 
 
 def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_released", ruleset=None):

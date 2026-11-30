@@ -20,23 +20,24 @@ The opponent model uses only what is visible or already public:
 
 Each living member needs an observed Fast Attack and at least one observed Charged Attack. When the active could be mid-attack, the planner evaluates each possible time to completion alongside the ready case. Missing roster, move, or source data leads to visible-matchup replacement or staying in for voluntary decisions.
 
-The specimen sample assumes one legal profile chosen for each of Attack, Defense,
-and HP. For each profile, vary that stat's IV from 0 to 15 with the other two
-IVs at zero and place each spread at its highest legal half-level under the CP
-cap and ruleset maximum. Select the highest value of that stat, breaking ties
-by higher level and then higher IV. Deduplicate by the resulting Attack,
-Defense, and max HP. If a single profile remains, also include 0/0/0 at the
-species level floor when it has different stats. These profiles are a bounded
-assumption about unknown IVs and levels. Each rollout action is scored by its
-worst outcome across the sampled roster combinations and possible queues.
+For each unknown-IV opponent, rank all legal IV triples from 0 through 15 by
+descending Attack × Defense × HP at their highest legal half-level under the
+ruleset's CP cap and level limit. Use the ruleset maximum level in uncapped
+formats. Break ties by higher level, then higher Attack, Defense, and Stamina
+IV in that order. The forecast assumes a ranks 1–100 band for unknown IVs. This
+band is a modeling assumption, not usage data or a population average. The
+last rank is excluded from the specimen sample.
 
-For Altaria in `great-hypothesis`, the sampled profiles are
-
-| Profile | IVs (Attack/Defense/Stamina) | Level | CP |
-| --- | --- | ---: | ---: |
-| Attack | 15/0/0 | 28 | 1486 |
-| Defense | 0/15/0 | 30 | 1492 |
-| HP | 0/0/15 | 30 | 1498 |
+Use rank 1 alone when the own matchup member is unavailable. For Altaria in
+`great-hypothesis`, that is 0/14/15 at level 29 and 1,497 CP. Otherwise, use the
+actual own Pokémon that stays in or enters for each rollout. Keep rank 1 plus
+the highest-ranked in-band spread across each reachable line from rank 1.
+CMP uses underlying Attack. Breakpoints use the floored damage of each
+observed opposing attack, and bulkpoints use how many hits of each own move
+the opponent survives. Both use the forecast's current HP and stat stages.
+Deduplicate by Attack, Defense, and maximum HP. Each rollout action is
+scored by its worst outcome across sampled roster combinations and possible
+Fast Attack queues.
 
 Master League reports can record the legacy public usage prior (`--prior-k`, default 3) with `used_for_public_forecast: false`. Use `--prior-k 0` to omit this provenance and for leagues without the prior's data.
 
