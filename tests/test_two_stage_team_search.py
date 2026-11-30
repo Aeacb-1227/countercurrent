@@ -9,9 +9,10 @@ import unittest
 from unittest.mock import patch
 
 from countercurrent import two_stage_team_search as S
-from countercurrent.catalog import Catalog, load_reference_cpm
+from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
 from countercurrent.experiments import battle_cell, parse_team, team_json
 from countercurrent.rulesets import ruleset_preflight
+from research_engine.ordinary_team_battle import run_battle
 
 RULESET = dict(format_id="master-mega", ruleset_id="mega_master_uncapped_v1")
 
@@ -20,6 +21,72 @@ def _member(catalog, sid, n, level=50.0):
     sets = catalog.move_sets(sid)[:n]
     return dict(species_id=sid, ivs=[15, 15, 15], level=level,
                 movesets=[dict(fast_move=m.fast_move, charged_moves=list(m.charged_moves)) for m in sets])
+
+
+class TwoStageOpponentIVTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = Catalog.pinned()
+        cls.cpms = load_reference_cpm()
+        cls.rules = ruleset_preflight({"format_id": "great-hypothesis"}, catalog=cls.catalog)
+        cls.team = [
+            dict(species_id="altaria", fast_move="DRAGON_BREATH", charged_moves=["SKY_ATTACK"]),
+            dict(species_id="registeel", fast_move="LOCK_ON", charged_moves=["FOCUS_BLAST"]),
+            dict(species_id="quagsire", fast_move="MUD_SHOT", charged_moves=["AQUA_TAIL"]),
+        ]
+
+    def _rank_one(self, species_id):
+        pokemon = self.catalog.species[species_id]
+        floor = int(2 * pokemon.get("levelFloor", 1))
+        ceiling = int(2 * self.rules["maximum_level"])
+        best_legal = []
+        for ivs in product(range(16), repeat=3):
+            for half_level in range(ceiling, floor - 1, -1):
+                stats = battle_stats(pokemon, ivs, half_level / 2, self.cpms)
+                if stats.cp <= self.rules["cp_cap"]:
+                    best_legal.append(stats)
+                    break
+        return max(best_legal, key=lambda s: (s.attack * s.defense * s.hp, s.level, s.ivs))
+
+    def _starting_sides(self, opponent):
+        task = ("fixture", self.team, opponent, "protect_cheap", "protect_cheap", 1, "first")
+        with patch("countercurrent.experiments.run_battle", wraps=run_battle) as simulate:
+            S._battle(task, state=(self.catalog, self.cpms, self.rules))
+        simulate.assert_called_once()
+        return simulate.call_args.args[:2]
+
+    def assert_battle_stats(self, member, expected):
+        fighter = member.combatant
+        self.assertEqual(fighter.species_id, expected.species_id)
+        self.assertEqual((fighter.attack, fighter.defense, fighter.max_hp),
+                         (expected.attack, expected.defense, expected.hp))
+
+    def test_unlisted_capped_opponents_use_rank_one(self):
+        own, foe = self._starting_sides(self.team)
+        cases = (("altaria", (0, 14, 15), 29, 1497), ("registeel", (0, 8, 15), 24, 1500))
+        for member, (species_id, ivs, level, cp) in zip(foe.members, cases):
+            with self.subTest(species=species_id):
+                ranked = self._rank_one(species_id)
+                self.assertEqual((ranked.ivs, ranked.level, ranked.cp), (ivs, level, cp))
+                self.assert_battle_stats(member, ranked)
+
+        reference = battle_stats(self.catalog.species["altaria"], (4, 12, 13), 28.5, self.cpms)
+        self.assert_battle_stats(own.members[0], reference)
+
+    def test_explicit_opponent_ivs_and_level_are_preserved(self):
+        opponent = [
+            {**self.team[0], "ivs": [4, 12, 13], "level": 28},
+            {**self.team[1], "ivs": [15, 15, 15]},
+            self.team[2],
+        ]
+        _, foe = self._starting_sides(opponent)
+        for member, species_id, ivs, level in (
+            (foe.members[0], "altaria", (4, 12, 13), 28),
+            (foe.members[1], "registeel", (15, 15, 15), 21),
+        ):
+            with self.subTest(species=species_id):
+                expected = battle_stats(self.catalog.species[species_id], ivs, level, self.cpms)
+                self.assert_battle_stats(member, expected)
 
 
 class TwoStageTeamSearchTests(unittest.TestCase):
