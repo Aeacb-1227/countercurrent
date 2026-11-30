@@ -302,8 +302,11 @@ def _public_specimen_band(species_id, base_stats, level_floor, cp_cap, max_level
         ranked = [stats for ivs in spreads
                   if (stats := best_legal_level(pokemon, ivs, cpms, cp_cap=cp_cap, max_level=max_level)) is not None]
     ranked.sort(key=lambda s: (s.stat_product, s.level, s.ivs), reverse=True)
-    # Take ranks 1 through 100, excluding the last rank even in a short list.
-    return tuple(ranked[:min(100, len(ranked) - 1)])
+    if not ranked:
+        return ()
+    # This 98% modeling assumption is independent of usage data and population averages.
+    cutoff = 0.98 * ranked[0].stat_product
+    return tuple(stats for stats in ranked if stats.stat_product >= cutoff)
 
 
 def _matchup_specimen_indices(opponents, their_moves, their_mega, own, own_moves, own_mega):

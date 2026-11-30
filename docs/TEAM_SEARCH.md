@@ -24,9 +24,9 @@ For each unknown-IV opponent, rank all legal IV triples from 0 through 15 by
 descending Attack × Defense × HP at their highest legal half-level under the
 ruleset's CP cap and level limit. Use the ruleset maximum level in uncapped
 formats. Break ties by higher level, then higher Attack, Defense, and Stamina
-IV in that order. The forecast assumes a ranks 1–100 band for unknown IVs. This
-band is a modeling assumption, not usage data or a population average. The
-last rank is excluded from the specimen sample.
+IV in that order. The band includes every spread with a stat product at least
+98% of rank 1's, including rank 1. This cutoff is a modeling assumption
+independent of usage data and population averages.
 
 Use rank 1 alone when the own matchup member is unavailable. For Altaria in
 `great-hypothesis`, that is 0/14/15 at level 29 and 1,497 CP. Otherwise, use the
