@@ -3,7 +3,7 @@ from dataclasses import replace
 from itertools import product
 
 from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
-from countercurrent.experiments import Build, modeled_member, public_rollout_builder
+from countercurrent.experiments import Build, _public_specimen_band, modeled_member, public_rollout_builder
 from countercurrent.public_knowledge import public_combat_options
 from countercurrent.rulesets import ruleset_preflight
 from research_engine.battle_state_core import Combatant, Move, ordinary_damage
@@ -26,6 +26,7 @@ class PublicRolloutForecastTests(unittest.TestCase):
         cls.cpms = load_reference_cpm()
         cls.ruleset = ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=cls.catalog)
         cls.species = cls.catalog.species['altaria']
+        cls.base_stats = tuple(cls.species['baseStats'][stat] for stat in ('atk', 'def', 'hp'))
 
         # Independently scan half-levels and save the highest legal one per IV spread.
         cls.legal = set()
@@ -43,11 +44,9 @@ class PublicRolloutForecastTests(unittest.TestCase):
             if highest is not None:
                 ranked.append(highest)
         ranked.sort(key=lambda s: (s.attack * s.defense * s.hp, s.level, s.ivs), reverse=True)
-        cls.band = ranked[:100]
-        cls.excluded = {
-            stat_profile(battle_stats(cls.species, ivs, level, cls.cpms))
-            for ivs, level in (((15, 0, 0), 28), ((0, 15, 0), 30), ((14, 0, 0), 28))
-        }
+        top = ranked[0]
+        cls.cutoff = 0.98 * (top.attack * top.defense * top.hp)
+        cls.band = tuple(s for s in ranked if s.attack * s.defense * s.hp >= cls.cutoff)
 
     def setUp(self):
         self.project = public_rollout_builder(self.catalog, self.cpms, self.ruleset)
@@ -56,6 +55,24 @@ class PublicRolloutForecastTests(unittest.TestCase):
         history.observe_fast('DRAGON_BREATH', self.catalog.moves['DRAGON_BREATH']['energyGain'], 0)
         history.observe_charge('SKY_ATTACK', self.catalog.moves['SKY_ATTACK']['energy'], 1)
         self.snapshot = history.snapshot(2)
+
+    def test_altaria_band_matches_independent_stat_product_cutoff(self):
+        band = _public_specimen_band(
+            'altaria', self.base_stats, float(self.species.get('levelFloor', 1)),
+            self.ruleset['cp_cap'], self.ruleset['maximum_level'], self.cpms)
+        self.assertEqual(len(band), len(self.band))
+        self.assertEqual(band, self.band)
+        for ivs in ((0, 0, 15), (0, 15, 0)):
+            with self.subTest(ivs=ivs):
+                axis = battle_stats(self.species, ivs, 30, self.cpms)
+                self.assertEqual(axis in band, axis.attack * axis.defense * axis.hp >= self.cutoff)
+
+    def test_band_keeps_rank_one_when_only_one_spread_is_legal(self):
+        level = self.ruleset['maximum_level']
+        rank_one = battle_stats(self.species, (0, 0, 0), level, self.cpms)
+        # At this level and cap, increasing any IV makes the spread illegal.
+        band = _public_specimen_band('altaria', self.base_stats, level, rank_one.cp, level, self.cpms)
+        self.assertEqual(band, (rank_one,))
 
     def test_projection_uses_observed_moves_and_rank_one_without_an_own_member(self):
         seen = self.snapshot.members[0]
@@ -78,7 +95,6 @@ class PublicRolloutForecastTests(unittest.TestCase):
         self.assertEqual((rank_one.ivs, rank_one.level, rank_one.cp), ((0, 14, 15), 29, 1497))
         self.assertLessEqual(projected, self.legal)
         self.assertEqual(projected, {stat_profile(rank_one)})
-        self.assertTrue(projected.isdisjoint(self.excluded))
         self.assertEqual(len(projected), len(models))
 
     def test_matchup_adds_highest_ranked_specimens_across_reachable_lines(self):
@@ -120,5 +136,4 @@ class PublicRolloutForecastTests(unittest.TestCase):
         projected = {profile(model.current.combatant) for model in models}
         self.assertLessEqual(projected, {profile(s) for s in band})
         self.assertEqual(projected, {profile(rank_one), cmp} | breakpoints | bulkpoints)
-        self.assertTrue(projected.isdisjoint(self.excluded))
         self.assertEqual(len(projected), len(models))
