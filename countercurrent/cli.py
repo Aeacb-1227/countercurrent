@@ -32,6 +32,13 @@ def _ivs(token: str) -> tuple[int, int, int]:
     return values
 
 
+def _opponent_override(token, *, parse=str):
+    species, separator, value = token.partition(":")
+    if not separator or not species.strip() or not value.strip():
+        raise argparse.ArgumentTypeError("Use SPECIES:VALUE with both fields present")
+    return species.strip(), parse(value.strip())
+
+
 def make_parser() -> argparse.ArgumentParser:
     p=argparse.ArgumentParser(prog="countercurrent")
     sub=p.add_subparsers(dest="command",required=True)
@@ -134,8 +141,9 @@ def make_parser() -> argparse.ArgumentParser:
     matchup.add_argument("species")
     matchup.add_argument("--opponent",action="append",default=[])
     matchup.add_argument("--focal-fast")
-    matchup.add_argument("--opponent-fast",action="append",default=[],metavar="SPECIES:MOVE")
-    matchup.add_argument("--opponent-ivs",action="append",default=[],metavar="SPECIES:ATK/DEF/HP")
+    matchup.add_argument("--opponent-fast", action="append", default=[], type=_opponent_override, metavar="SPECIES:MOVE")
+    matchup.add_argument("--opponent-ivs", action="append", default=[],
+                         type=lambda token: _opponent_override(token, parse=_ivs), metavar="SPECIES:ATK/DEF/HP")
     matchup.add_argument("--ivs",action="append",type=_ivs,default=[],metavar="ATK/DEF/HP")
     matchup.add_argument("--cap",type=int,default=1500)
     matchup.add_argument("--max-level",type=float,default=50.)
@@ -162,18 +170,10 @@ def run(args: list[str]) -> dict:
                                         summary_only=ns.summary_only,
                                         list_sets=ns.list_sets)
     if ns.command=="compare-ivs":
-        other_moves={}
-        for token in ns.opponent_fast:
-            if ":" not in token:
-                raise ValueError("Use --opponent-fast SPECIES:MOVE")
-            species,move=token.split(":",1)
-            other_moves[species]=move
-        opponent_iv_map={}
-        for token in ns.opponent_ivs:
-            if ":" not in token:
-                raise ValueError("Use --opponent-ivs SPECIES:ATK/DEF/HP")
-            species,ivs_token=token.split(":",1)
-            opponent_iv_map[species]=_ivs(ivs_token)
+        other_moves = dict(ns.opponent_fast)
+        opponent_iv_map = dict(ns.opponent_ivs)
+        if len(other_moves) != len(ns.opponent_fast) or len(opponent_iv_map) != len(ns.opponent_ivs):
+            raise ValueError("An opponent may only have one override per flag")
         from .stat_precompute import StatCache
         stat_cache=StatCache(ns.stats_cache) if ns.stats_cache else None
         return compare_ivs(Catalog.pinned(),ns.species,opponents=tuple(ns.opponent),
