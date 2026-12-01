@@ -47,9 +47,33 @@ ladder calibration.
   in the dashboard. This changes the declared search battery. For a fixed
   previously selected team, use a frozen evaluation or fix the team and its
   own policy explicitly in a review request.
-- For the owner panel, run the paired replay with the frozen baseline.
+- For the owner panel, run the paired replay. Add `--with-frozen-baseline`
+  to also score the frozen 600-draw battery and the optional 95/5 blend.
 
 ```bash
-python scripts/owner_mega_master_stress.py --behavior-range --with-frozen-baseline \
+python scripts/owner_mega_master_stress.py --behavior-range \
   --seed 0 --seed 1 --seed 2 --workers 2 --out /tmp/owner-behavior.json
 ```
+
+## David's Mega Master team
+
+Kyurem White / Best Buddy Mega Metagross / Palkia Origin, with its exact
+November 22 equipment and fixed replacement order, scored **67.50%** against
+the default `protect_cheap` on the owner panel. The behavior range was
+**62.50% / 74.38% / 95.00%** (low / typical / high). All 738 cells resolved
+across 41 explicit lineups, three matched chance seeds and six policies.
+The original frozen-panel point was **65.19%**.
+[Owner panel construction and point baseline](OWNER_MEGA_MASTER_STRESS_2026-12-01.md)
+
+| Opponent policy | Owner panel utility |
+| --- | ---: |
+| `protect_cheap` (default) | 67.50% |
+| `typed_pressure_protect` | 62.50% |
+| `revealed_matchup_protect` | 73.75% |
+| `revealed_matchup_preserve` | 95.00% |
+| `public_threat_pressure` | 75.00% |
+| `bank_then_throw` | 80.00% |
+
+The recorded Mega Master opponents are a small set from one trainer. The
+95.00% endpoint assumes that the opponent never shields. These results
+show sensitivity to play under the declared assumptions.
