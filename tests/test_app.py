@@ -76,6 +76,10 @@ class LocalAppTests(unittest.TestCase):
         result = self.api("/api/catalog")
         self.assertEqual(len(result["species"]), len(self.app.catalog.species))
         self.assertEqual(len(result["moves"]), len(self.app.catalog.moves))
+        species = {row["id"]: row for row in result["species"]}
+        self.assertEqual(species["palkia_origin"]["mega_levels"], [])
+        self.assertEqual(species["metagross_mega"]["mega_levels"], [1, 2, 3])
+        self.assertEqual(species["mewtwo_mega_y"]["mega_levels"], [1, 2, 3, 4])
 
     def test_roster_validation_reports_specimen_source_conflicts(self):
         result=self.api("/api/roster-validate", {"roster":{"flags":[],"specimens":[

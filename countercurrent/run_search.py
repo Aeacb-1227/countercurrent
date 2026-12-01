@@ -115,7 +115,8 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
              "Reference IVs are assumptions unless an exact IV spread is recorded. Ownership is not established.", ""]
     if report.get("ruleset"):
         rules = report["ruleset"]
-        lines += [f"Applied ruleset: {rules['ruleset_id']} ({rules['cp_cap']} CP); eligibility: {rules['eligibility_mode']}."]
+        cap = "no CP limit" if rules["cp_cap"] is None else f"{rules['cp_cap']} CP"
+        lines += [f"Applied ruleset: {rules['ruleset_id']} ({cap}); eligibility: {rules['eligibility_mode']}."]
         manifest = rules.get("release_manifest") or {}
         citation = manifest.get("citation") or {}
         if citation.get("upstream_timestamp") and citation.get("catalog_sha256"):
@@ -154,7 +155,7 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
     original = next((r for r in report["results"] if r["team_id"] == report.get("original_team_id")), None)
     if original is not None and original not in selected:
         selected.append(original)
-    if any("opponent_behavior_range" in row for row in selected):
+    if any("opponent_behavior_range" in row for row in (*selected, *held.values())):
         lines += [BEHAVIOR_RANGE_BASIS, ""]
     for row in selected:
         rank = next(i for i, r in enumerate(report["results"], 1) if r["team_id"] == row["team_id"])
