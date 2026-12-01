@@ -83,3 +83,18 @@ choice weights or default policy choice follow from this evidence.
 
 Live equal-Attack order, measured switch-clock animation and timeout parity,
 and enough rating-matched actions to calibrate behavior remain open.
+
+## Fix checkpoints
+
+| Commit | Change |
+| --- | --- |
+| `e977063` | Require a replay shield answer only if the incoming Charged Attack resolves. An answer for a canceled move is spurious. |
+| `14a0b52` | Retain the highest-ranked reachable spread for each underlying Attack relation. The regression uses identical damage and bulk breakpoints so it exercises priority alone. |
+| `c07a846` | Preflight both the candidate pool and opponent draws against the declared format before creating the journal. |
+| `b2f3e87` | Replay caller-supplied charge strength from 0.25 through 1 with the normal energy cost and shield resolution. Unknown strength remains an input gap. |
+
+The supplemental owner panel also ran a matched opponent pair where only
+the shield field changes. With reactive switches and charge decisions kept
+fixed, the protection policy scored 73.75% and the preserve policy scored
+95.00%. The difference is a controlled simulation, with no action rate or
+calibration inferred from it. [Detailed stress results](OWNER_MEGA_MASTER_STRESS_2026-12-01.md#results)

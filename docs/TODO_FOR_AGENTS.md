@@ -155,6 +155,9 @@ not shield, bait or switch.
 [David's Mega Master notes](OWNER_BATTLE_NOTES_2026-12-01.md) add separate
 panel coverage evidence and prompts for controlled replay. They supply no
 action timestamps, measured timer, or outcome weights for ranking.
+The [supplemental stress panel](OWNER_MEGA_MASTER_STRESS_2026-12-01.md)
+keeps the observed opponent orders and alternate loadouts outside default
+rankings. [Rating and decision audit](AUDIT_REALISM_AND_PLAYER_DECISIONS_2026-12-01.md)
 
 ### Run exhaustive search for open Great League
 

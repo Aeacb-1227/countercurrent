@@ -86,8 +86,8 @@ accurately annotated**, including difficult same-turn ordering choices.
 - \`{"mode":"fast"}\`: begin a Fast Attack now
 - \`{"mode":"continue"}\`: previously queued Fast Attack still underway
 - \`{"mode":"charge","move_id":"EXACT_SOURCE_MOVE_ID"}\`: spend energy
-  and throw this exact equipped Charged Attack (optional explicit
-  \`"undercharge":true\`); refuse unequipped or unaffordable attacks
+  and throw this exact equipped Charged Attack. Unequipped or unaffordable
+  attacks are rejected. Supply a numerical strength to model an undercharge.
 - \`{"mode":"swap","target":2}\`: ordinary quick swap to exact team slot
 - \`{"mode":"wait"}\`: explicit inactivity without an attack
 - \`"shield":true/false\`: required if an incoming Charged Attack can be

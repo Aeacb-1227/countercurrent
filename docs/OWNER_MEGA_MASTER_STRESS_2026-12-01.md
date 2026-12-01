@@ -76,6 +76,13 @@ panel. That policy holds shields and can reactively switch, so the two
 results cannot isolate the effect of either behavior. The contrast shows
 how strongly the fixed opponents affect this small modeled result.
 
+A matched replay isolates the shield policy in the model. Switching the
+reactive opponent from `revealed_matchup_preserve` to
+`revealed_matchup_protect`, with all other policy fields, builds and seeds
+fixed, scored **73.75%** (72.50% win weight and 2.50% tie weight). The
+21.25-point difference is a model sensitivity for this panel. It
+provides no estimate of how often people hold shields.
+
 | Date | Written order | Main policy score |
 | --- | --- | ---: |
 | Nov 20 | Melmetal / Xerneas / Primal Kyogre | 100% |
