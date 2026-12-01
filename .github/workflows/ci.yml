@@ -21,8 +21,12 @@ permissions:
   contents: read
 jobs:
   unit:
-    # 1-vCPU runner: one third of the ubuntu-latest per-minute rate. The suite is
-    # single-process; the runner's hard limit is 15 minutes.
+    name: Core Python (${{ matrix.shard }})
+    # Run disjoint groups of discovered modules below the slim runner's limit.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     runs-on: ubuntu-slim
     timeout-minutes: 14
     steps:
@@ -30,8 +34,33 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Run source-monitor tests
-        run: python -m unittest discover -s tests -v
+      - name: Run core unittest shard
+        env:
+          CORE_TEST_SHARD_INDEX: ${{ strategy.job-index }}
+          CORE_TEST_SHARD_COUNT: ${{ strategy.job-total }}
+        run: |
+          python - <<'PY'
+          import os
+          import unittest
+
+          index = int(os.environ["CORE_TEST_SHARD_INDEX"])
+          count = int(os.environ["CORE_TEST_SHARD_COUNT"])
+          modules = list(unittest.defaultTestLoader.discover("tests"))
+          suite = unittest.TestSuite(modules[index::count])
+          if not suite.countTestCases():
+              raise SystemExit("No core tests in this shard")
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          raise SystemExit(0 if result.wasSuccessful() else 1)
+          PY
+  supporting:
+    name: Research, dashboard, and offline smoke
+    runs-on: ubuntu-slim
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Run migrated mechanical tests
         working-directory: research_engine
         run: python -m unittest discover -p 'test_*.py' -v
