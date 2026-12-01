@@ -106,6 +106,14 @@ annotated frames returns \`reason="recorded_actions_exhausted"\` with no
 winner, not a fabricated defeat/victory. A terminal fainted team can
 produce an explicit terminal BattleRecord.
 
+For an exact or explicitly hypothetical charge strength, add
+`"charge_multiplier": 0.75` to the charge action. Values from 0.25
+through 1 use the ordinary damage formula and do not change the energy
+cost or shield chip. Omit the value for a full charge. A boolean
+`"undercharge": true` by itself still fails because it supplies no
+strength. This field carries an input assumption, with no inference from
+the in-game rating or swipe animation. [Charge quality reference](https://bulbapedia.bulbagarden.net/wiki/Trainer_Battle_(GO)#Activating_Charged_Attacks)
+
 On the action turn after a resolved charge, use `continue` for a queued
 Fast Attack or `wait` if none is pending. An otherwise legal ordinary swap
 is also accepted. Fresh attacks are blocked. A queued Fast Attack completes

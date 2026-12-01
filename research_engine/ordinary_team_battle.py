@@ -838,6 +838,7 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
             execution_defender: ExecutionInputs | None = None, turn: int = 0,
             public_stage_observer=None, defender_view: PolicyView | None = None,
             shield_override: bool | None = None,
+            charge_multiplier: float | None = None,
             ) -> tuple[SideState, SideState, str]:
     attacking = actor.current.combatant
     defending = replace(defender.current.combatant, shields=defender.shields)
@@ -869,9 +870,11 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
     applied = rng.random() < chance if rng is not None and 0 < chance < 1 else chance == 1
     stage_actor, stage_defender = _effect_vectors(move) if applied else ((0, 0), (0, 0))
     public_stage_changes = [(stage_actor, stage_defender)]
+    if charge_multiplier is None:
+        charge_multiplier = .5 if policy_actor.undercharge else 1.0
     outcome = resolve_charged_move(
         attacking, defending, move, shield=shield,
-        charge_multiplier=.5 if policy_actor.undercharge else 1.0,
+        charge_multiplier=charge_multiplier,
         mega_move_multiplier=(actor.current.mega_move_multiplier if move.is_mega_move else None),
         effect_applies=applied,
     )

@@ -42,6 +42,7 @@ class TurnAction:
     shield: bool | None = None
     post_charge_target: int | None = None
     undercharge: bool = False
+    charge_multiplier: float | None = None
 
     def __post_init__(self):
         if self.mode not in MODES:
@@ -51,14 +52,17 @@ class TurnAction:
         if self.mode == "charge":
             if type(self.move_id) is not str or not self.move_id:
                 raise ValueError("Charge actions need an exact move ID")
-            if self.undercharge:
-                # The ordinary research runner currently hardcodes one
-                # 50%-damage undercharge example. A real recording does not
-                # imply this exact coefficient; do not silently reuse it.
+            if self.charge_multiplier is not None and (
+                    type(self.charge_multiplier) not in (int, float) or
+                    not .25 <= self.charge_multiplier <= 1):
+                raise ValueError("Charge multiplier must be a number in [0.25, 1]")
+            if self.undercharge and self.charge_multiplier is None:
                 raise SpecialMechanicRequired(
                     "Exact undercharge damage strength is not replay-verified")
-        elif self.move_id is not None or self.undercharge:
-            raise ValueError("Non-charge action cannot contain move or undercharge")
+            if self.undercharge and self.charge_multiplier == 1:
+                raise ValueError("A full charge contradicts an explicit undercharge")
+        elif self.move_id is not None or self.undercharge or self.charge_multiplier is not None:
+            raise ValueError("Non-charge action cannot contain a move or charge strength")
         if self.mode == "swap":
             if type(self.target) is not int or self.target not in (0, 1, 2):
                 raise ValueError("Swap action needs target team index")
@@ -222,13 +226,15 @@ def run_recorded_actions(
                                tie_breaker=frame.cmp_tie_winner or "a"))
             for who in order:
                 if who == "a" and ca and a.current.combatant.hp and b.current.combatant.hp:
-                    p_actor = replace(_BASE, undercharge=frame.a.undercharge)
-                    a, b, event = _charge(a, b, ca, p_actor, _response_policy(b, frame.b), rng)
+                    a, b, event = _charge(
+                        a, b, ca, _BASE, _response_policy(b, frame.b), rng,
+                        charge_multiplier=frame.a.charge_multiplier)
                     events.append("a:recorded_" + event + f":turn={elapsed + 1}")
                     actual_casts.append(("a", event.split(":", 2)[1]))
                 elif who == "b" and cb and a.current.combatant.hp and b.current.combatant.hp:
-                    p_actor = replace(_BASE, undercharge=frame.b.undercharge)
-                    b, a, event = _charge(b, a, cb, p_actor, _response_policy(a, frame.a), rng)
+                    b, a, event = _charge(
+                        b, a, cb, _BASE, _response_policy(a, frame.a), rng,
+                        charge_multiplier=frame.b.charge_multiplier)
                     events.append("b:recorded_" + event + f":turn={elapsed + 1}")
                     actual_casts.append(("b", event.split(":", 2)[1]))
         else:
@@ -293,7 +299,7 @@ def frames_from_json(raw: dict) -> tuple[TurnFrame, ...]:
         raise ValueError("Invalid recorded-action JSON schema")
     parsed = []
     allowed_action = {"mode", "move_id", "target", "shield",
-                      "post_charge_target", "undercharge"}
+                      "post_charge_target", "undercharge", "charge_multiplier"}
     allowed_frame = {"turn", "a", "b", "cmp_tie_winner",
                      "forced_a_target", "forced_b_target"}
     for entry in raw["frames"]:

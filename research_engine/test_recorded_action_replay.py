@@ -1,7 +1,7 @@
 import unittest
 from dataclasses import replace
 
-from battle_state_core import Combatant, Move
+from battle_state_core import Combatant, Move, ordinary_damage
 from ordinary_team_battle import Member, SideState, run_battle
 from recorded_action_replay import TurnAction, TurnFrame, run_recorded_actions, frames_from_json
 from phase_trace_parity import capture_phase, compare_phase_traces
@@ -63,6 +63,28 @@ class RecordedActionsTests(unittest.TestCase):
         from battle_state_core import SpecialMechanicRequired
         with self.assertRaisesRegex(SpecialMechanicRequired, "undercharge"):
             TurnAction("charge", move_id="NUKE", undercharge=True)
+
+    def test_explicit_charge_multiplier_reaches_resolver_and_keeps_energy_cost(self):
+        a = side("a", energy=100)
+        b = side("b")
+        frames = frames_from_json({"schema_version": 1, "frames": [
+            {"turn": 0, "a": {"mode": "charge", "move_id": "NUKE", "charge_multiplier": .25},
+             "b": {"mode": "wait"}},
+        ]})
+        result = run_recorded_actions(a, b, frames)
+        expected = ordinary_damage(a.current.combatant, b.current.combatant, NUKE, charge_multiplier=.25)
+        self.assertEqual(result.b.current.combatant.hp, 350 - expected)
+        self.assertEqual(result.a.current.combatant.energy, 40)
+        shielded = run_recorded_actions(a, replace(b, shields=1), (
+            frame(0, frames[0].a, action("wait", shield=True)),))
+        self.assertEqual(shielded.b.current.combatant.hp, 349)
+        for invalid in (True, .2, 1.1, float("nan"), float("inf"), "0.5"):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "Charge multiplier"):
+                action("charge", move_id="NUKE", charge_multiplier=invalid)
+        with self.assertRaisesRegex(ValueError, "charge strength"):
+            action("wait", charge_multiplier=.75)
+        with self.assertRaisesRegex(ValueError, "contradicts"):
+            action("charge", move_id="NUKE", charge_multiplier=1, undercharge=True)
 
     def test_explicit_cmp_tie_priority(self):
         a, b = side("a", energy=30), side("b", energy=30)
