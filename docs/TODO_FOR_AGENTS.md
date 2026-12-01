@@ -148,14 +148,6 @@ recorded actions support the comparison. Track threat, remaining HP and shields,
 and credible bait energy. Name the tested policy and describe the evidence
 behind its decisions. See [per-hit shield planning](SHIELD_PLANNER.md).
 
-### Review the next upstream Game Master change
-
-The [November 25 promotion](SOURCE_REVIEW_2026-11-25.md) pins PvPoke's November
-24 snapshot. Run `python -m countercurrent.source_monitor --output build/source-monitor`
-to download an upstream candidate and write the diff against the current pin.
-The monitor writes the candidate to the output directory for review. Follow
-the data-update checklist above for any promotion.
-
 ### Plan the two unscored LAIC form-change species
 
 **What.** The LAIC run left two species unscored because they change form:
