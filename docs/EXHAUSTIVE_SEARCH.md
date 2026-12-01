@@ -87,13 +87,8 @@ Open Great League uses rows tagged `great` only. Mega Edition rows are not
 treated as the open league or as LAIC. Those files do not record moves, so the
 search uses the selected panel movesets for each species and says so.
 
-## A later classification dataset
+## LAIC eligibility classification
 
-A separate dataset was expected on branch `gpt/pvp-classification`, under
-`data/classification/`, with a folder per league and cup files under `cups/`.
-That branch exists, but as of this change it does not contain
-`data/classification/`. This search does not read or edit that branch. If the
-folder shows up later, role labels could be joined onto these results by
-species id. Any number in that dataset (stats, power, energy, turns) would
-still have to be checked against the pinned Game Master before it was allowed
-to change a score.
+The [November-pin LAIC eligibility census](LAIC_2026_ELIGIBILITY.md) records
+the cup filter, moveset and form counts, and why entries were excluded. It
+can be reproduced without running the duel matrix.

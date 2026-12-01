@@ -1,13 +1,9 @@
 # To-do for agents
 
-Read this before starting new engine work. The owner wants these items done
-in the order below. Finish one item, commit it, and remove it from this list.
-Do not start Ultra League work. It stays here on purpose.
-
-Current order: classification for the 2026 GO LAIC Cup, then open Great League,
-then the team-builder accuracy fixes (including the shield model), then a LAIC
-meta prediction. Ultra League classification and Ultra League search stay listed
-and are not part of that order.
+Read this before starting new engine work. Finish one item, commit it, and
+remove it from this list. The [2026 GO LAIC Cup eligibility census](LAIC_2026_ELIGIBILITY.md)
+logs the completed source-backed classification. The remaining work is listed
+below. Ultra League classification and search are outside this round.
 
 ## Standing rule: every data update re-verifies what depends on it
 
