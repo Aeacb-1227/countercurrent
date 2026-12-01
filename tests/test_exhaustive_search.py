@@ -226,8 +226,8 @@ class ExhaustiveSearchTests(unittest.TestCase):
         scenario = cup.shield_scenarios[0]
         table = {
             (member.loadout_id, foe.loadout_id, scenario): exhaustive_search._Matchup(
-                rating=650, turns=12, min_rating=350 if foe == alternate else 650,
-                max_rating=950 if foe == alternate else 650, wins=1,
+                rating=800 if foe == water else 650, turns=12, min_rating=350 if foe == alternate else (800 if foe == water else 650),
+                max_rating=950 if foe == alternate else (800 if foe == water else 650), wins=1,
                 losses=int(foe == alternate), ties=0,
                 samples=2 if foe == alternate else 1, nonwin_turns=12 if foe == alternate else 0,
             ) for member in members for foe in panel
@@ -235,15 +235,33 @@ class ExhaustiveSearchTests(unittest.TestCase):
         args = (members, panel, {}, cup.shield_scenarios, cup.team_model)
         with mock.patch.object(exhaustive_search, "_resim", return_value=table):
             baseline, _, _ = exhaustive_search.build_teams(*args, ())
-            observed, _, _ = exhaustive_search.build_teams(*args, ("blastoise",))
+            observed, _, _ = exhaustive_search.build_teams(*args, ("blastoise", "venusaur", "blastoise"))
         self.assertEqual(cup.team_model["observed_weight"], 0)
         self.assertEqual(observed[0]["score"], baseline[0]["score"])
         detail = observed[0]["detail"]
-        self.assertIn("observed_component", detail)
+        self.assertAlmostEqual(detail["observed_component"] - baseline[0]["score"], 25)
         weak = detail["weakest_sampled_matchup"]
         self.assertEqual(weak["opponent"], alternate.public())
         self.assertEqual(weak["sampled_rating_range"], [350, 950])
         self.assertEqual((weak["wins"], weak["losses"], weak["unresolved"]), (1, 1, 0))
+
+    def test_observation_counts_keep_resolved_slots_and_deduplicate_battles(self):
+        from countercurrent.meta_opponent_log import FIELDS
+
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        cup_path = root / "cup.json"
+        cup = _tiny_cup()
+        cup["observed_format_ids"] = ["tiny"]
+        cup_path.write_text(json.dumps(cup), encoding="utf-8")
+        row = "source,one,2026-11-01,2026-11-01,tiny,great,firsthand,Venusaur,Unresolved Form,Charizard\n"
+        (root / "a.csv").write_text(",".join(FIELDS) + "\n" + row)
+        (root / "b.csv").write_text(",".join(FIELDS) + "\n" + row)
+        report = exhaustive_search.load_observed_species(root, load_cup(cup_path), Catalog.pinned())
+        self.assertEqual(report["matched_battles"], 1)
+        self.assertEqual(report["lead_counts"], {"venusaur": 1})
+        self.assertEqual(report["form_counts"], {"venusaur": 1, "charizard": 1})
+        self.assertEqual(report["observed_date_range"], ["2026-11-01", "2026-11-01"])
+        self.assertEqual(len(report["unresolved"]), 1)
 
     def test_completed_loadout_survives_interruption_during_next_loadout(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))

@@ -93,8 +93,10 @@ and Purified. It is not a ladder ranking.
 Open Great League uses rows tagged `great` only. Mega Edition rows are not
 treated as the open league or as LAIC. Those files do not record moves, so the
 search uses the selected panel movesets for each matched species. The
-matched-species score is a separate presence-only diagnostic with a default
-rank weight of zero. The report lists observed forms outside the panel.
+matched-species score uses encounter counts as a separate diagnostic with a
+default rank weight of zero. The report gives observed lead and form counts,
+source kinds, and dates. Resolved names in a partially unresolved row still
+count. The report lists observed forms outside the panel.
 
 ## LAIC eligibility classification
 

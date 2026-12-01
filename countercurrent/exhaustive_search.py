@@ -28,7 +28,7 @@ import sqlite3
 import sys
 
 from .catalog import Catalog, battle_stats, load_reference_cpm
-from .cup_config import CupSpec, eligible_species, load_cup, species_name_index
+from .cup_config import CupSpec, eligible_species, load_cup, resolve_published_name, species_name_index
 from .experiment_cache import engine_fingerprint
 from .iv_analysis import iv_options
 from .meta_opponent_log import FIELDS, parse_csv
@@ -516,10 +516,13 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, c
     members = list(pool)
     for sid in [item.species_id for item in pool]:
         members.extend(surprises.get(sid, ()))
-    observed_ids = set(observed_species) & {item.species_id for item in panel}
+    observations = Counter(observed_species)
+    observed_ids = observations.keys() & {item.species_id for item in panel}
     opponents = _panel_weights(panel)
     opponent_weight = sum(weight for _, weight in opponents) or 1.0
-    observed = tuple((item, weight) for item, weight in opponents if item.species_id in observed_ids)
+    observed = tuple((item, weight * observations[item.species_id])
+                     for item, weight in opponents if item.species_id in observed_ids)
+    observed_total = sum(observations[sid] for sid in observed_ids)
     observed_weight = model["observed_weight"]
     table = _resim(members, panel, scenarios, chance_seeds)
     mean_of, focus_of = _lookup_tables(members, panel, table, scenarios)
@@ -547,7 +550,7 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, c
             for order in permutations(group):
                 score, detail = _team_score(order, opponents, opponent_weight, mean_of, focus_of, model)
                 if observed and observed_weight:
-                    observed_score, _ = _team_score(order, observed, len(observed_ids), mean_of, focus_of, model)
+                    observed_score, _ = _team_score(order, observed, observed_total, mean_of, focus_of, model)
                     score = (1.0 - observed_weight) * score + observed_weight * observed_score
                     detail["observed_component"] = observed_score
                 if best_score is None or score > best_score:
@@ -573,7 +576,7 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, c
     for row in (*overall, *surprise_rows):
         order = row["order"]
         if observed and not observed_weight:
-            score, _ = _team_score(order, observed, len(observed_ids), mean_of, focus_of, model)
+            score, _ = _team_score(order, observed, observed_total, mean_of, focus_of, model)
             row["detail"]["observed_component"] = score
         row["detail"]["weakest_sampled_matchup"] = _weakest_sampled_matchup(order, panel, scenarios, table)
         row["order"] = [item.public() for item in order]
@@ -597,11 +600,14 @@ def load_observed_species(meta_dir: Path, cup: CupSpec, catalog) -> dict:
     unresolved = []
     empty = {
         "teams": [], "species_ids": [], "unresolved": [], "files": [],
+        "matched_battles": 0, "lead_counts": {}, "form_counts": {}, "source_kind_counts": {},
+        "observed_date_range": None, "undated_battles": 0,
         "note": "No format-matched opponent file was requested or the meta folder is missing.",
     }
     if not wanted or not meta_dir.is_dir():
         return empty
     files = []
+    matched = {}
     for path in sorted(meta_dir.glob("*.csv")):
         header = path.read_text(encoding="utf-8").splitlines()[:1]
         if not header or header[0].strip() != ",".join(FIELDS):
@@ -610,36 +616,42 @@ def load_observed_species(meta_dir: Path, cup: CupSpec, catalog) -> dict:
         for team in parse_csv(path.read_text(encoding="utf-8")):
             if team.league != cup.league or team.format_id.casefold() not in wanted:
                 continue
-            ids = []
-            failed = False
-            for name in team.opponent_team:
-                try:
-                    from .cup_config import resolve_published_name
-                    ids.append(resolve_published_name(index, name))
-                except ValueError:
-                    unresolved.append({"battle_id": team.battle_id, "name": name, "file": path.name})
-                    failed = True
-            if not failed:
-                teams.append({
-                    "battle_id": team.battle_id,
-                    "file": path.name,
-                    "format_id": team.format_id,
-                    "species_ids": ids,
-                    "source_kind": team.source_kind,
-                })
+            prior, _ = matched.setdefault(team.identity, (team, path.name))
+            if prior != team:
+                raise ValueError("Conflicting duplicate source/battle ID in opponent files")
     species_ids = []
-    for team in teams:
-        species_ids.extend(team["species_ids"])
+    leads = Counter()
+    for team, filename in matched.values():
+        ids = []
+        for order, name in enumerate(team.opponent_team):
+            try:
+                species_id = resolve_published_name(index, name)
+            except ValueError:
+                unresolved.append({"battle_id": team.battle_id, "name": name, "file": filename})
+                continue
+            ids.append(species_id)
+            if order == 0:
+                leads[species_id] += 1
+        species_ids.extend(ids)
+        if len(ids) == 3:
+            teams.append({"battle_id": team.battle_id, "file": filename, "format_id": team.format_id,
+                          "species_ids": ids, "source_kind": team.source_kind})
+    dated = [team.observed_date.isoformat() for team, _ in matched.values() if team.observed_date]
     return {
         "teams": teams,
         "species_ids": species_ids,
         "unresolved": unresolved,
         "files": files,
+        "matched_battles": len(matched),
+        "lead_counts": dict(leads), "form_counts": dict(Counter(species_ids)),
+        "source_kind_counts": dict(Counter(team.source_kind for team, _ in matched.values())),
+        "observed_date_range": [min(dated), max(dated)] if dated else None,
+        "undated_battles": len(matched) - len(dated),
         "note": (
             "These are format-matched rows already stored in data/meta. "
             "They are not a ladder percentage. Moves were not in the files, "
-            "so the matched-form diagnostic uses each species' panel movesets. These rows describe "
-            "presence only. The default ranking weight for this diagnostic is zero."
+            "so the encounter-weighted diagnostic uses each species' panel movesets. Lead counts describe "
+            "these rows only. The default ranking weight for this diagnostic is zero."
         ),
     }
 
@@ -774,7 +786,7 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
         "No format-matched usage table was found, so this list is not a usage ranking. "
         "A surprise team keeps a moveset that scored close to that Pokémon's best and "
         "is not the top moveset, often an elite or legacy attack. Low usage is not claimed."
-        if not meta["teams"] else
+        if not meta["matched_battles"] else
         "Opponent rows matched this cup's format. There is still no move-level usage table, "
         "so 'surprise' means a competitive alternate moveset, not a measured rare move."
     )
@@ -789,6 +801,8 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
         "surprise_note": surprise_note,
         "observed_opponents": {
             "teams": len(meta["teams"]),
+            **{key: meta[key] for key in ("matched_battles", "lead_counts", "form_counts", "source_kind_counts",
+                                         "observed_date_range", "undated_battles")},
             "unresolved": meta["unresolved"][:30],
             "forms_outside_panel": sorted(set(meta["species_ids"]) - panel_forms),
             "files": meta["files"],

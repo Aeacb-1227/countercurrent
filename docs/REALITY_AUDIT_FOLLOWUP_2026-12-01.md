@@ -29,8 +29,9 @@ convergence guarantee.
 Zero default rank weight keeps undocumented cohort and format effects out of
 the broad baseline. The earlier diagnostic collapsed repeated sightings to one
 vote, discarding a real distinction within the observed sample. Preserve
-encounter and lead counts with source/date coverage, and weight the separate
-sample diagnostic by sightings. An explicit cup override can give the sample
+encounter and lead counts with source/date coverage. The diagnostic now
+weights by sightings, deduplicates source/battle IDs, and retains known
+slots when a name is unresolved. An explicit cup override can give the sample
 a rank weight. Unknown moves, player motives, and population usage remain
 separate uncertainties. [Opponent observation schema](../data/meta/README.md)
 
