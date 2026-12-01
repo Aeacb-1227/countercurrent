@@ -3,6 +3,7 @@ import copy
 
 from countercurrent.catalog import Catalog
 from countercurrent.team_pressure_audit import audit_team_request
+from research_engine.public_combat import attack_priority
 
 
 def fast_team():
@@ -94,11 +95,19 @@ class StaticTeamPressureAuditTests(unittest.TestCase):
                          ["cmp_vs_published_opponent_reference"], "wins")
         self.assertEqual(b["threats"][0]["members"][0]
                          ["cmp_vs_published_opponent_reference"], "loses")
+        self.assertEqual(b["threats"][0]["members"][0]
+                         ["cmp_across_opposing_attack_range"], "uncertain")
         self.assertEqual(a["team"][0]["reference_or_explicit_stats"]["cp"], 1500)
         self.assertEqual(b["team"][0]["reference_or_explicit_stats"]["cp"], 1492)
         self.assertEqual(b["team"][0]["stats_origin"],
                          "explicit_ivs_max_cp_level")
         self.assertFalse(a["ownership_overlay_loaded"])
+
+    def test_cmp_certainty_uses_the_full_attack_range(self):
+        self.assertEqual(attack_priority(121.01, (119, 121)), "own_first")
+        self.assertEqual(attack_priority(118.99, (119, 121)), "opponent_first")
+        self.assertEqual(attack_priority(121, (119, 121)), "uncertain")
+        self.assertEqual(attack_priority(120, (120, 120)), "uncertain")
 
     def test_dynamic_opponent_refuses_unverified_damage_output(self):
         report = self.audit(threats=["mimikyu"])

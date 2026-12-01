@@ -16,14 +16,14 @@ from math import ceil
 if __package__:
     from .battle_state_core import Combatant, Move, SpecialMechanicRequired, ordinary_damage, _effect_vectors
     from .observable_policy import choose_charge
-    from .public_combat import PublicCombatOptions
+    from .public_combat import PublicCombatOptions, attack_priority
     from .public_team_shield import assess_team_reserve_shield
     from .public_shield_threat import PublicShieldDecision
     from .public_survival import incoming_forecast
 else:
     from battle_state_core import Combatant, Move, SpecialMechanicRequired, ordinary_damage, _effect_vectors
     from observable_policy import choose_charge
-    from public_combat import PublicCombatOptions
+    from public_combat import PublicCombatOptions, attack_priority
     from public_team_shield import assess_team_reserve_shield
     from public_shield_threat import PublicShieldDecision
     from public_survival import incoming_forecast
@@ -361,12 +361,8 @@ class PublicCounterplayContext:
         Neither attack-stage buffs nor Shadow damage bonuses alter CMP.
         """
         own_attack = self.view.own[pos.active].combatant.attack
-        low, high = self.options.attack_range
-        if own_attack > high:
-            return ("own_first",)
-        if own_attack < low:
-            return ("opponent_first",)
-        return ("own_first", "opponent_first")
+        priority = attack_priority(own_attack, self.options.attack_range)
+        return ("own_first", "opponent_first") if priority == "uncertain" else (priority,)
 
     def own_charge_outcomes(self, pos, move, opponent_shields):
         """Spend energy only if our queued Charged Attack actually fires."""

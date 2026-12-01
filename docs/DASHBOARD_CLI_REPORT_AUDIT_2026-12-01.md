@@ -70,3 +70,18 @@ The action-turn proxy still omits elapsed time during charge animations.
 [Precious Paths](https://pokemongo.com/news/go-battle-league-precious-paths) ·
 [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Trainer_Battle_(GO)) ·
 [PokeDaily changes](https://pokedaily.net/go/changes/)
+
+## Charged Attack priority
+
+The native simulator and shield duel already give the first charge to the
+Pokémon with strictly higher unmodified Attack. Shadow damage bonuses and
+combat stage changes leave this order unchanged. The public planner now
+shares its Attack-range test with the pressure audit. An exact usable Attack
+above every possible opposing Attack acts first. An Attack below every
+possible opposing Attack acts second. An overlapping range keeps both orders
+open, including exact ties. The audit keeps the published reference relation
+for inspection and separately reports what the source envelope establishes.
+Without opposing specimen evidence the range can include underpowered
+Pokémon. The exact-tie simulation fixture retains its declared convention.
+[PvPoke CMP chart](https://pvpoke.com/attack-cmp-chart/) ·
+[Exact-tie evidence](LIVE_CMP_AND_SHIELD_EVIDENCE_2026-12-01.md)
