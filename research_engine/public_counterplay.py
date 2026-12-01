@@ -10,6 +10,7 @@ the declared resource utility. Both shields may rationally be preserved.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field, replace
+from functools import cached_property
 import json
 from math import ceil
 
@@ -318,13 +319,21 @@ class PublicCounterplayContext:
                + (SURVIVOR_WEIGHT if pos.foe_hp > 0 else 0)
                + ENERGY_WEIGHT * pos.foe_energy_upper / 100
                + SHIELD_WEIGHT * pos.foe_shields)
+        for term in self._foe_bench_terms:
+            foe += term
+        return own - foe
+
+    @cached_property
+    def _foe_bench_terms(self):
         # Previously revealed living opponents on the BENCH still have
         # resources. If an opponent counter-switches, the active changes,
         # but those resources do not vanish or materialize. Use only known
-        # public HP/energy upper envelopes; unseen slots are never filled.
+        # public HP/energy upper envelopes. Keep the terms in observation
+        # order so utility accumulates them with the same floating-point steps.
         snapshot = self.view.public_opponent
         sidelined = {seen_index: (hp, energy) for seen_index, hp, energy
                      in self.sidelined_resources}
+        terms = []
         for member in snapshot.members:
             if member.seen_index == snapshot.active_seen_index or member.fainted:
                 continue
@@ -335,10 +344,10 @@ class PublicCounterplayContext:
                 member.seen_index,
                 (ceil(option.max_hp_range[1] * member.hp_percent_range[1] / 100),
                  member.energy_range[1]))
-            foe += (HP_WEIGHT * hp_up / option.max_hp_range[1]
-                    + (SURVIVOR_WEIGHT if hp_up else 0)
-                    + ENERGY_WEIGHT * energy_up / 100)
-        return own - foe
+            terms.append(HP_WEIGHT * hp_up / option.max_hp_range[1]
+                         + (SURVIVOR_WEIGHT if hp_up else 0)
+                         + ENERGY_WEIGHT * energy_up / 100)
+        return tuple(terms)
 
     def actions(self, pos):
         if pos.foe_hp == 0:
@@ -449,11 +458,15 @@ class PublicCounterplayContext:
         dmg = self.incoming_damage(pos, move)
         hp = list(pos.hp)
         hp[pos.active] = max(0, hp[pos.active] - (1 if shield else dmg))
-        after = replace(pos, hp=tuple(hp),
-                        own_shields=pos.own_shields - int(shield),
-                        foe_energy_upper=(pos.foe_energy_upper - move.energy_cost
-                                          if move.is_charged else
-                                          min(100, pos.foe_energy_upper + move.energy_gain)))
+        foe_energy = (pos.foe_energy_upper - move.energy_cost if move.is_charged
+                      else min(100, pos.foe_energy_upper + move.energy_gain))
+        after = AbstractPosition(
+            hp=tuple(hp), energy=pos.energy, active=pos.active,
+            own_shields=pos.own_shields - int(shield), foe_hp=pos.foe_hp,
+            foe_energy_upper=foe_energy, foe_shields=pos.foe_shields, switch_ready=pos.switch_ready,
+            own_attack_stages=pos.own_attack_stages, own_defense_stages=pos.own_defense_stages,
+            foe_attack_stage=pos.foe_attack_stage, foe_defense_stage=pos.foe_defense_stage,
+        )
         self._opponent_move_cache[key] = after
         return after
 
