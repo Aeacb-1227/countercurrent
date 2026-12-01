@@ -129,6 +129,14 @@ class CounterplayPlan:
         }, sort_keys=True, separators=(",", ":"))
 
 
+def _damage_at_stages(attacker, defender, move, attack_stage, defense_stage, *, charge_multiplier=1.0):
+    if type(attacker) is not Combatant or type(attack_stage) is not int or attack_stage != attacker.attack_stage:
+        attacker = replace(attacker, attack_stage=attack_stage)
+    if type(defender) is not Combatant or type(defense_stage) is not int or defense_stage != defender.defense_stage:
+        defender = replace(defender, defense_stage=defense_stage)
+    return ordinary_damage(attacker, defender, move, charge_multiplier=charge_multiplier)
+
+
 @dataclass(frozen=True)
 class PublicCounterplayContext:
     view: object
@@ -244,22 +252,25 @@ class PublicCounterplayContext:
         # other two stat stages do not enter the ordinary damage calculation.
         attack, defense = pos.own_attack_stages[pos.active], pos.foe_defense_stage
         key = "outgoing", pos.active, move, attack, defense
-        if key not in self._damage:
-            own = self.view.own[pos.active]
-            self._damage[key] = ordinary_damage(
-                replace(own.combatant, attack_stage=attack),
-                replace(self.target, defense_stage=defense), move,
-                charge_multiplier=own.charge_multiplier if move.is_charged else 1.0)
-        return self._damage[key]
+        cached = self._damage.get(key)
+        if cached is not None:
+            return cached
+        own = self.view.own[pos.active]
+        damage = _damage_at_stages(
+            own.combatant, self.target, move, attack, defense,
+            charge_multiplier=own.charge_multiplier if move.is_charged else 1.0)
+        self._damage[key] = damage
+        return damage
 
     def incoming_damage(self, pos, move):
         attack, defense = pos.foe_attack_stage, pos.own_defense_stages[pos.active]
         key = "incoming", pos.active, move, attack, defense
-        if key not in self._damage:
-            self._damage[key] = ordinary_damage(
-                replace(self.enemy, attack_stage=attack),
-                replace(self.view.own[pos.active].combatant, defense_stage=defense), move)
-        return self._damage[key]
+        cached = self._damage.get(key)
+        if cached is not None:
+            return cached
+        damage = _damage_at_stages(self.enemy, self.view.own[pos.active].combatant, move, attack, defense)
+        self._damage[key] = damage
+        return damage
 
     def effect_options(self, pos, move, *, own_attacking):
         """Branch publicly possible stage outcomes, including shielded debuffs.

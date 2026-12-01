@@ -2,8 +2,9 @@
 from dataclasses import replace
 import json
 import unittest
+from unittest.mock import patch
 
-from battle_state_core import Combatant, Move
+from battle_state_core import Combatant, Move, ordinary_damage
 from observable_policy import OwnMember, PolicyView
 from ordinary_team_battle import Member, SideState, _policy_view, _shield, run_battle
 from public_battle_history import PublicHistory
@@ -110,6 +111,31 @@ class PublicCounterplayTests(unittest.TestCase):
         other = replace(context, enemy=replace(context.enemy, attack=260))
         self.assertEqual(other.initial(), position)
         self.assertNotEqual(other.after_opponent_move(*cases[0]), context.after_opponent_move(*cases[0]))
+
+    def test_damage_reuses_combatants_at_matching_stages(self):
+        snapshot = view()
+        own = replace(snapshot.own[0], charge_multiplier=0.5)
+        context = PublicCounterplayContext.from_view(replace(snapshot, own=(own, *snapshot.own[1:])))
+        pos = context.initial()
+
+        with patch("public_counterplay.ordinary_damage", wraps=ordinary_damage) as damage:
+            self.assertEqual(context.incoming_damage(pos, FOE_BAIT),
+                             ordinary_damage(context.enemy, own.combatant, FOE_BAIT))
+            self.assertEqual(context.outgoing_damage(pos, OWN_NUKE),
+                             ordinary_damage(own.combatant, context.target, OWN_NUKE, charge_multiplier=0.5))
+        incoming, outgoing = damage.call_args_list
+        self.assertIs(incoming.args[0], context.enemy)
+        self.assertIs(incoming.args[1], own.combatant)
+        self.assertIs(outgoing.args[0], own.combatant)
+        self.assertIs(outgoing.args[1], context.target)
+
+        staged = replace(pos, foe_attack_stage=1, foe_defense_stage=2,
+                         own_attack_stages=(-1, 0, 0), own_defense_stages=(-2, 0, 0))
+        self.assertEqual(context.incoming_damage(staged, FOE_BAIT), ordinary_damage(
+            replace(context.enemy, attack_stage=1), replace(own.combatant, defense_stage=-2), FOE_BAIT))
+        self.assertEqual(context.outgoing_damage(staged, OWN_NUKE), ordinary_damage(
+            replace(own.combatant, attack_stage=-1), replace(context.target, defense_stage=2),
+            OWN_NUKE, charge_multiplier=0.5))
 
     def test_known_revealed_bench_counter_switch_is_a_real_worst_response(self):
         v = revealed_bench_view()
