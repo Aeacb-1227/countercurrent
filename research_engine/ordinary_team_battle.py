@@ -734,23 +734,37 @@ def _rollout_value(record) -> tuple[float, float]:
     return utility, float(own - opp)
 
 
+def _rollout_minimum(values, incumbent):
+    """Stop once a later candidate's worst result cannot beat the incumbent."""
+    worst = None
+    for value in values:
+        if worst is None or value < worst:
+            worst = value
+        if incumbent is not None and worst <= incumbent:
+            break
+    return worst
+
+
 def public_rollout_replacement(side, view, policy, forecast, *, after_charge=False):
     """Choose a forced entry by its worst outcome across public forecasts."""
     options = tuple(i for i in side.remaining if i != side.active)
     if len(options) == 1:
         return options[0]
     rollout = _rollout_policy(policy)
-    scores = {}
+    best_option, best_score = None, None
     for option in options:
         start = side.swap(option, forced=True)
         models = public_opponent_completions(view.public_opponent, view.opponent_shields, forecast,
                                              own_member=start.current)
         if not models:
             return choose_matchup_replacement(view)
-        scores[option] = min(_rollout_value(_run_public_rollout(start, opponent, rollout, PUBLIC_ROLLOUT_OPPONENT,
-                                                               forecast, after_charge=after_charge))
-                             for opponent in models)
-    return max(scores, key=scores.get)
+        values = (_rollout_value(_run_public_rollout(start, opponent, rollout, PUBLIC_ROLLOUT_OPPONENT,
+                                                     forecast, after_charge=after_charge))
+                  for opponent in models)
+        score = _rollout_minimum(values, best_score)
+        if best_score is None or score > best_score:
+            best_option, best_score = option, score
+    return best_option
 
 
 def public_rollout_switch(side, view, policy, forecast, *, after_charge=False) -> Optional[int]:
@@ -759,7 +773,7 @@ def public_rollout_switch(side, view, policy, forecast, *, after_charge=False) -
     if not options or not side.switch_ready or side.pending_fast:
         return None
     rollout = _rollout_policy(policy)
-    scores = {}
+    best_option, best_score = None, None
     for option in (None, *options):
         own_member = side.current if option is None else side.members[option]
         opponents = public_opponent_completions(view.public_opponent, view.opponent_shields, forecast,
@@ -777,9 +791,12 @@ def public_rollout_switch(side, view, policy, forecast, *, after_charge=False) -
         records = (_run_public_rollout(start, opponent, rollout, model, forecast,
                                        opening_switch=opening, after_charge=after_charge)
                    for opponent in opponents for model in models)
-        scores[option] = min(record.objective("a", opponent_starting_shields=view.opponent_shields)
-                             .levels()[:PUBLIC_ROLLOUT_DECIDING_LEVELS] for record in records)
-    return max(scores, key=scores.get)
+        values = (record.objective("a", opponent_starting_shields=view.opponent_shields)
+                  .levels()[:PUBLIC_ROLLOUT_DECIDING_LEVELS] for record in records)
+        score = _rollout_minimum(values, best_score)
+        if best_score is None or score > best_score:
+            best_option, best_score = option, score
+    return best_option
 
 
 def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | None = None,

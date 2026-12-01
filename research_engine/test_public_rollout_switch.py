@@ -137,7 +137,14 @@ class PublicRolloutSwitchTests(unittest.TestCase):
                 _, best = enumerate_options(own, view, SWITCHER, after_charge)
                 self.assertEqual(choice, best[0])
                 policies = PUBLIC_ROLLOUT_OPPONENTS if reserve_hp else (otb.PUBLIC_ROLLOUT_RESPONDER,)
-                self.assertEqual([call.args[3] for call in play.call_args_list], list(policies) * 3)
+                played = {None: [], 1: [], 2: []}
+                for call in play.call_args_list:
+                    option = (call.args[0].active or None) if after_charge else call.kwargs["opening_switch"]
+                    played[option].append(call.args[3])
+                self.assertEqual(played[None], list(policies))
+                for option in (1, 2):
+                    self.assertTrue(played[option])
+                    self.assertEqual(played[option], list(policies[:len(played[option])]))
 
                 if not reserve_hp:
                     for call in play.call_args_list:
