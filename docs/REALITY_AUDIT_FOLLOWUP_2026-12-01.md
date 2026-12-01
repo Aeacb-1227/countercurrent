@@ -44,3 +44,9 @@ seed can make a policy difference look more or less robust than it is.
 Stress the same frozen candidate/lead under paired policy and seed inputs.
 Published coaching supports some tactics, with no rate for their adoption
 by rating. [Original policy comparison](REALITY_AUDIT_2026-12-01.md)
+
+Pass repeatable `--stress-opponent-policy` and `--stress-seed` arguments to
+the two-stage command. For example, compare `public_threat_pressure`,
+`public_rollout_switch`, and `pvpoke_style_reply` with seeds 0 and 1. The
+report exposes per-seed results and aggregate unresolved bounds for each
+policy. The supplied builds, finalist order, and default rank stay fixed.

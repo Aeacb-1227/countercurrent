@@ -46,11 +46,12 @@ def _init(state):
 
 def _battle(task, *, state=None):
     from countercurrent.experiments import battle_cell, parse_team
-    key, own, opponent, own_policy, opponent_policy, cap, replacement, opponent_iv_band = task
+    key, own, opponent, own_policy, opponent_policy, cap, replacement, opponent_iv_band, *seeds = task
     c, cpms, rules = _WORKER_STATE if state is None else state
     try:
         value = battle_cell(c, parse_team(c, own), parse_team(c, opponent), own_policy, opponent_policy,
-                            0, "simultaneous", cap, cpms, ruleset=rules, own_replacement=replacement,
+                            seeds[0] if seeds else 0, "simultaneous", cap, cpms, ruleset=rules,
+                            own_replacement=replacement,
                             opponent_iv_band=opponent_iv_band)
         return key, {k: value.get(k) for k in ("utility", "winner", "status", "reason")}
     except ValueError as exc:
@@ -211,7 +212,7 @@ def rank_key(row):
 
 
 def cell_key(own, opponent, own_policy, opponent_policy, cap, ruleset, replacement=None, prior=None, *,
-             deps=None, opponent_iv_band=False):
+             deps=None, opponent_iv_band=False, chance_seed=0):
     """Identify the cell and the catalog, CPMs, engine and prior that resolve it."""
     from dataclasses import replace
     from countercurrent.experiments import POLICIES
@@ -223,24 +224,26 @@ def cell_key(own, opponent, own_policy, opponent_policy, cap, ruleset, replaceme
                 asdict(pb) if pb else None, replacement, cap, ruleset, prior, deps]
     if opponent_iv_band:
         identity.append("opponent_iv_band")
+    if chance_seed:
+        identity.append({"chance_seed": chance_seed})
     return digest(identity)
 
 
 def _tasks(members, configs, opponent_ids, teams, own_policy, opponent_policy, cap, ruleset, index, replacement,
-           prior, deps, opponent_iv_band):
+           prior, deps, opponent_iv_band, *, chance_seed=0):
     for _, order, combo in configs:
         ckey = config_key(members, order, combo)
         own = own_team(members, order, combo)
         for oid in opponent_ids:
             key = cell_key(own, teams[oid], own_policy, opponent_policy, cap, ruleset, replacement, prior,
-                           deps=deps, opponent_iv_band=opponent_iv_band)
+                           deps=deps, opponent_iv_band=opponent_iv_band, chance_seed=chance_seed)
             index[ckey + "#" + oid] = key
-            yield key, own, teams[oid], own_policy, opponent_policy, cap, replacement, opponent_iv_band
+            yield key, own, teams[oid], own_policy, opponent_policy, cap, replacement, opponent_iv_band, chance_seed
 
 
 def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_policy="protect_cheap",
         stage_a_draws=150, top=25, workers=8, cap=900, replacement="public_rollout", prior_k=3,
-        opponent_iv_band=False, stress_opponent_policies=(), log=print):
+        opponent_iv_band=False, stress_opponent_policies=(), stress_seeds=(), log=print):
     from dataclasses import replace as _replace
     from .catalog import Catalog, load_reference_cpm
     from .experiments import POLICIES, _LOADED_ENGINE_SHA256, policy_names
@@ -249,6 +252,10 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
     stress_opponent_policies = tuple(stress_opponent_policies)
     if stress_opponent_policies:
         policy_names(list(stress_opponent_policies))
+    stress_seeds = tuple(stress_seeds)
+    if (any(type(seed) is not int or seed < 0 for seed in stress_seeds)
+            or len(set(stress_seeds)) != len(stress_seeds)):
+        raise ValueError("Stress seeds must be distinct nonnegative integers")
     _replace(POLICIES[own_policy], replacement=replacement)  # validates the replacement id
     if type(prior_k) is not int or prior_k < 0:
         raise ValueError("prior_k must be a nonnegative integer")
@@ -344,24 +351,32 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
             stage_b_all=sorted(stage_b, key=rank_key), stage_a_all=sorted(stage_a, key=rank_key))
         if opponent_iv_band:
             report["opponent_iv_band"] = True
-        if stress_opponent_policies:
+        if stress_opponent_policies or stress_seeds:
             policies = tuple(dict.fromkeys((opponent_policy, *stress_opponent_policies)))
+            seeds = stress_seeds or (0,)
             frozen_ids = {row["config"] for row in final}
             frozen = [(t, o, c) for t, o, c in b_configs if config_key(members, o, c) in frozen_ids]
             comparisons = {row["config"]: {} for row in final}
             for policy in policies:
-                stress_index = {}
-                new = store.fill(_tasks(members, frozen, sorted(set(draw_ids)), teams, own_policy, policy,
-                                        cap, ruleset, stress_index, replacement, prior, deps, opponent_iv_band),
-                                 workers, state)
-                log(f"POLICY_STRESS opponent={policy} new_cells={new}")
-                for key, by_policy in comparisons.items():
-                    outcome = score(store.cells, stress_index, key, draw_ids)
+                by_config = {key: {} for key in comparisons}
+                for seed in seeds:
+                    stress_index = {}
+                    new = store.fill(_tasks(members, frozen, sorted(set(draw_ids)), teams, own_policy, policy,
+                                            cap, ruleset, stress_index, replacement, prior, deps, opponent_iv_band,
+                                            chance_seed=seed), workers, state)
+                    log(f"POLICY_STRESS opponent={policy} seed={seed} new_cells={new}")
+                    for key in by_config:
+                        by_config[key][str(seed)] = score(store.cells, stress_index, key, draw_ids)
+                for key, by_seed in by_config.items():
+                    outcome = {name: sum(row[name] for row in by_seed.values())
+                               for name in ("W", "L", "T", "unresolved", "score")}
                     outcome["score_bounds"] = [outcome["score"], outcome["score"] + outcome["unresolved"]]
-                    by_policy[policy] = outcome
+                    outcome["by_seed"] = by_seed
+                    comparisons[key][policy] = outcome
             report["policy_stress"] = {
-                "policies": list(policies), "draws": len(draw_ids), "seed": 0,
-                "basis": "Paired policy hypotheses over frozen finalists and the same draws. Human behavior rates are unknown.",
+                "policies": list(policies), "draws": len(draw_ids), "seeds": list(seeds),
+                "draws_per_policy": len(draw_ids) * len(seeds),
+                "basis": "Tactical hypotheses replay the same frozen finalists, draws and chance seeds under each policy. Human behavior frequencies are unknown.",
                 "finalists": [
                     {"config": key, "by_policy": by_policy,
                      "worst_tested_score_bounds": [min(row["score_bounds"][edge] for row in by_policy.values())
@@ -380,14 +395,14 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
             lines += ["", "No finalist had a resolved battle. See report.json for unresolved and rejected cells."]
         if opponent_iv_band:
             lines += ["", "CP-capped opponents with omitted IVs use the worst result across the sampled IV lineups."]
-        if stress_opponent_policies:
+        if "policy_stress" in report:
             stress = report["policy_stress"]
             lines += ["", "## Opponent policy stress", "", stress["basis"], "",
                       "| Frozen finalist | Worst tested score bounds |", "|---|---|"]
             for row in stress["finalists"]:
                 lower, upper = row["worst_tested_score_bounds"]
                 config = row["config"].replace("|", ", ")
-                lines.append(f"| {config} | {lower:g}–{upper:g} of {len(draw_ids)} |")
+                lines.append(f"| {config} | {lower:g}–{upper:g} of {stress['draws_per_policy']} |")
             lines += ["", "See report.json for wins, losses, ties and unresolved draws under each policy."]
         lines += ["", "Moveset indices refer to `movesets_considered` in report.json."]
         _save(out_dir, "summary.md", "\n".join(lines) + "\n")
@@ -429,6 +444,8 @@ def main(argv=None):
                    help="score the worst matchup-line IV variant when a capped opponent omits IVs")
     s.add_argument("--stress-opponent-policy", action="append", default=[],
                    help="replay frozen finalists against this additional policy on the same draws (repeatable)")
+    s.add_argument("--stress-seed", action="append", type=int, default=[],
+                   help="replay each stress policy with this chance seed (repeatable, default 0)")
     e = sub.add_parser("export-ml-draws", help="write the frozen 2026-11-19 ML 600-draw battery")
     e.add_argument("out", type=Path)
     a = p.parse_args(argv)
@@ -438,7 +455,8 @@ def main(argv=None):
     report = run(a.pool, a.draws, a.out_dir, own_policy=a.own_policy, opponent_policy=a.opponent_policy,
                  stage_a_draws=a.stage_a_draws, top=a.top, workers=a.workers, cap=a.cap, replacement=a.replacement,
                  prior_k=a.prior_k, opponent_iv_band=a.opponent_iv_band,
-                 stress_opponent_policies=a.stress_opponent_policy, log=lambda m: print(m, flush=True))
+                 stress_opponent_policies=a.stress_opponent_policy, stress_seeds=a.stress_seed,
+                 log=lambda m: print(m, flush=True))
     return 0 if report["status"] == "ranked" else 1
 
 

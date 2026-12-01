@@ -182,7 +182,7 @@ class TwoStageOpponentIVTests(unittest.TestCase):
 
         def simulate(key, *, state):
             cell_key, _, _, _, opponent_policy, *_ = key
-            if opponent_policy == "protect_cheap":
+            if opponent_policy == "protect_cheap" or key[-1] == 1:
                 return cell_key, {"winner": "a", "utility": 1, "status": "resolved", "reason": "faint"}
             return cell_key, {"winner": None, "utility": None, "status": "incomplete", "reason": "turn_cap"}
 
@@ -193,12 +193,20 @@ class TwoStageOpponentIVTests(unittest.TestCase):
             battle.reset_mock()
             stress = S.run(pool, draws, out, stress_opponent_policies=("bank_then_throw",), **options)
             self.assertEqual(battle.call_count, 1)
+            battle.reset_mock()
+            multiple = S.run(pool, draws, out, stress_opponent_policies=("bank_then_throw",),
+                             stress_seeds=(0, 1), **options)
+            self.assertEqual(battle.call_count, 2)
         self.assertEqual(stress["final_ranking"], baseline["final_ranking"])
         result = stress["policy_stress"]["finalists"][0]
         self.assertEqual(result["config"], baseline["final_ranking"][0]["config"])
         self.assertEqual(result["by_policy"]["protect_cheap"]["score_bounds"], [2, 2])
         self.assertEqual(result["by_policy"]["bank_then_throw"]["unresolved"], 2)
         self.assertEqual(result["worst_tested_score_bounds"], [0, 2])
+        self.assertEqual(multiple["final_ranking"], baseline["final_ranking"])
+        result = multiple["policy_stress"]["finalists"][0]["by_policy"]["bank_then_throw"]
+        self.assertEqual(result["score_bounds"], [2, 4])
+        self.assertEqual(result["by_seed"]["1"]["W"], 2)
 
     def test_opt_in_cli_uses_separate_cells_and_resumes(self):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
