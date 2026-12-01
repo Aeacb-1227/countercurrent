@@ -145,6 +145,8 @@ class PublicCounterplayContext:
     # when it is moved to the known bench.
     sidelined_resources: tuple[tuple[int, int, int], ...] = ()
     _damage: dict = field(default_factory=dict, init=False, repr=False, compare=False)
+    _opponent_move_cache: dict[tuple[AbstractPosition, Move, bool], AbstractPosition] = field(
+        default_factory=dict, init=False, repr=False, compare=False)
 
     @classmethod
     def from_view(cls, view):
@@ -431,14 +433,20 @@ class PublicCounterplayContext:
         raise ValueError("unknown bounded action")
 
     def after_opponent_move(self, pos, move, shield):
+        key = pos, move, shield
+        cached = self._opponent_move_cache.get(key)
+        if cached is not None:
+            return cached
         dmg = self.incoming_damage(pos, move)
         hp = list(pos.hp)
         hp[pos.active] = max(0, hp[pos.active] - (1 if shield else dmg))
-        return replace(pos, hp=tuple(hp),
-                       own_shields=pos.own_shields - int(shield),
-                       foe_energy_upper=(pos.foe_energy_upper - move.energy_cost
-                                         if move.is_charged else
-                                         min(100, pos.foe_energy_upper + move.energy_gain)))
+        after = replace(pos, hp=tuple(hp),
+                        own_shields=pos.own_shields - int(shield),
+                        foe_energy_upper=(pos.foe_energy_upper - move.energy_cost
+                                          if move.is_charged else
+                                          min(100, pos.foe_energy_upper + move.energy_gain)))
+        self._opponent_move_cache[key] = after
+        return after
 
     def enemy_replies(self, pos, mode, own_move=None, *,
                       opponent_shield_commitment=None):

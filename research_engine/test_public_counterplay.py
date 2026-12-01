@@ -90,6 +90,27 @@ def revealed_bench_view(*, remaining=2, known_source=True, last_switch_turn=0,
 
 
 class PublicCounterplayTests(unittest.TestCase):
+    def test_opponent_move_cache_uses_full_inputs_within_one_context(self):
+        context = PublicCounterplayContext.from_view(view())
+        position = context.initial()
+        cases = (
+            (position, FOE_BAIT, False),
+            (replace(position, foe_shields=0), FOE_BAIT, False),
+            (position, replace(FOE_BAIT, power=16), False),
+            (position, FOE_BAIT, True),
+        )
+        for pos, move, shield in cases:
+            with self.subTest(pos=pos, power=move.power, shield=shield):
+                fresh = replace(context).after_opponent_move(pos, move, shield)
+                first = context.after_opponent_move(pos, move, shield)
+                self.assertEqual(first, fresh)
+                self.assertIs(context.after_opponent_move(replace(pos), replace(move), shield), first)
+        self.assertEqual(set(context._opponent_move_cache), set(cases))
+
+        other = replace(context, enemy=replace(context.enemy, attack=260))
+        self.assertEqual(other.initial(), position)
+        self.assertNotEqual(other.after_opponent_move(*cases[0]), context.after_opponent_move(*cases[0]))
+
     def test_known_revealed_bench_counter_switch_is_a_real_worst_response(self):
         v = revealed_bench_view()
         context = PublicCounterplayContext.from_view(v)
