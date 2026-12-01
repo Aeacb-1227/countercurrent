@@ -38,9 +38,10 @@ and do not give ladder win rates. [Team scoring assumptions](GROUNDED_AND_MODELE
 
 ## Run and resume
 
-The full command was started in the task workspace with the per-loadout
-checkpointing in `b65ae4f`. Progress is logged to
-`build/open-great-exhaustive/run.log` in that workspace.
+The task workspace run stopped after committing ten complete loadouts.
+SQLite's integrity check passed. A full run needs a dedicated machine.
+The per-loadout checkpoints and run log are in
+`build/open-great-exhaustive` in the original workspace.
 
 ```bash
 python -m countercurrent.exhaustive_search \
