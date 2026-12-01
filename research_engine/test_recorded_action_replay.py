@@ -1,9 +1,11 @@
 import unittest
+from dataclasses import replace
 
 from battle_state_core import Combatant, Move
-from ordinary_team_battle import Member, SideState
+from ordinary_team_battle import Member, SideState, run_battle
 from recorded_action_replay import TurnAction, TurnFrame, run_recorded_actions, frames_from_json
 from phase_trace_parity import capture_phase, compare_phase_traces
+from scenario_policy_battery import Policy
 
 
 FAST = Move("FAST", "normal", 5, energy_gain=10, turns=2)
@@ -107,16 +109,33 @@ class RecordedActionsTests(unittest.TestCase):
         self.assertEqual(trace[-1]["phase"], "after_post_charge_swap")
         self.assertEqual(trace[-1]["a"]["active"], 2)
 
+    def test_post_charge_action_gate_matches_native_queued_fast_completion(self):
+        a = side("a", energy=100)
+        b = side("b")
+        long_fast = replace(FAST, turns=4)
+        b = b.replace_member(replace(b.current, fast=long_fast))
+        charge = action("charge", move_id="CHARGE")
+        opening = frame(0, charge, action("fast"))
+        played = run_recorded_actions(a, b, (opening, frame(1, "wait", "continue")))
+        stay = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
+        native = run_battle(a, b, stay, stay, max_turns=2)
+        self.assertEqual((played.a, played.b), (native.a, native.b))
+        self.assertEqual(played.b.pending_fast, 0)
+        self.assertEqual(played.b.current.combatant.energy, long_fast.energy_gain)
+        for illegal in ("fast", charge):
+            with self.subTest(illegal=illegal), self.assertRaisesRegex(ValueError, "post-charge action turn"):
+                run_recorded_actions(a, b, (opening, frame(1, illegal, "continue")))
+
     def test_forced_swap_requires_recorded_target(self):
         a = side("a", hp=40)
         b = side("b", energy=30, attack=300)
         opening = frame(0, action("wait"), action("charge", move_id="CHARGE"))
-        next_turn = frame(1, action("fast"), action("fast"))
+        next_turn = frame(1, "wait", "wait")
         with self.assertRaisesRegex(ValueError, "Missing recorded forced"):
             run_recorded_actions(a, b, (opening, next_turn))
         result = run_recorded_actions(a, b, (
             opening,
-            frame(1, action("fast"), action("fast"), forced_a_target=2),
+            frame(1, "wait", "wait", forced_a_target=2),
         ))
         self.assertEqual(result.a.active, 2)
         self.assertEqual(result.a.members[0].combatant.hp, 0)

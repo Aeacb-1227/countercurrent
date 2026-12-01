@@ -105,6 +105,13 @@ annotated frames returns \`reason="recorded_actions_exhausted"\` with no
 winner, not a fabricated defeat/victory. A terminal fainted team can
 produce an explicit terminal BattleRecord.
 
+On the action turn after a resolved charge, use `continue` for a queued
+Fast Attack or `wait` if none is pending. An otherwise legal ordinary swap
+is also accepted. Fresh attacks are blocked. A queued Fast Attack completes
+that turn under the same November PvPoke timing rule as the native simulator.
+The optional zero-turn `post_charge_target` still belongs to the charge's
+own frame. [Timing basis](2026_TURN_MECHANICS_PARITY.md)
+
 For the standalone local video comparator CLI, serialize the same
 `action_uses` map emitted above as a companion **event list**, without
 modifying or duplicating the original video annotation schema:

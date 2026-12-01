@@ -175,6 +175,7 @@ def run_recorded_actions(
     rng = Random(chance_seed) if chance_seed is not None else None
     events = []
     elapsed = 0
+    after_charge = False
     emitted_checkpoints = 0
 
     def emit(phase):
@@ -189,6 +190,8 @@ def run_recorded_actions(
         a = _forced_recorded(a, frame.forced_a_target)
         b = _forced_recorded(b, frame.forced_b_target)
         emit("ready")
+        if after_charge and any(action.mode in {"fast", "charge"} for action in (frame.a, frame.b)):
+            raise ValueError("Fresh attacks are blocked on the post-charge action turn")
         ca = _chosen_charge(a, frame.a)
         cb = _chosen_charge(b, frame.b)
         if frame.a.mode == "swap":
@@ -244,6 +247,12 @@ def run_recorded_actions(
             if (frame.a.post_charge_target is not None or
                     frame.b.post_charge_target is not None):
                 raise ValueError("Post-charge window requested with no Charged Attack")
+        if after_charge:
+            # Mirror the native scheduler's queued Fast Attack completion.
+            if a.pending_fast > 1:
+                a = replace(a, pending_fast=1)
+            if b.pending_fast > 1:
+                b = replace(b, pending_fast=1)
         a, b = _fast_completions(a, b)
         emit("after_fast_resolution")
         if action_observer is not None:
@@ -253,7 +262,8 @@ def run_recorded_actions(
         a, b = a.tick(), b.tick()
         elapsed += 1
         emit("after_tick")
-        if ca or cb:
+        after_charge = ca is not None or cb is not None
+        if after_charge:
             a = _post_swap(a, frame.a.post_charge_target)
             b = _post_swap(b, frame.b.post_charge_target)
             if frame.a.post_charge_target is not None:
