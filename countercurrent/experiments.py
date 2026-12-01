@@ -330,12 +330,14 @@ def _matchup_specimen_indices(opponents, their_moves, their_mega, own, own_moves
                 low = min(low, value)
                 high = max(high, value)
 
-    rank_one = opponents[0]
-    # CMP uses underlying Attack, with strict sides on either side of a tie.
-    if rank_one.attack <= own.attack:
-        keep_splits(opponent.attack > own.attack for opponent in opponents)
-    if rank_one.attack >= own.attack:
-        keep_splits(opponent.attack < own.attack for opponent in opponents)
+    # The first specimen in each reachable CMP outcome is the best-ranked
+    # one for that outcome. Equal Attack has its own resolution path.
+    cmp_seen = set()
+    for index, opponent in enumerate(opponents):
+        relation = (opponent.attack > own.attack) - (opponent.attack < own.attack)
+        if relation not in cmp_seen:
+            cmp_seen.add(relation)
+            selected.add(index)
     for move in their_moves:
         multiplier = their_mega if move.is_mega_move else None
         keep_splits(ordinary_damage(opponent, own, move, mega_move_multiplier=multiplier)

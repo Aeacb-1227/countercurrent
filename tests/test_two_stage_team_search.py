@@ -10,9 +10,9 @@ from unittest.mock import patch
 
 from countercurrent import two_stage_team_search as S
 from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
-from countercurrent.experiments import _public_specimen_band, battle_cell, parse_team, team_json
+from countercurrent.experiments import _matchup_specimen_indices, _public_specimen_band, battle_cell, parse_team, team_json
 from countercurrent.rulesets import ruleset_preflight
-from research_engine.battle_state_core import Combatant, SpecialMechanicRequired, ordinary_damage
+from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired, ordinary_damage
 from research_engine.ordinary_team_battle import BattleRecord, run_battle
 
 RULESET = dict(format_id="master-mega", ruleset_id="mega_master_uncapped_v1")
@@ -104,10 +104,8 @@ class TwoStageOpponentIVTests(unittest.TestCase):
         band = self._band(member)
         kept = {band[0]}
         for rival in own.members:
-            if band[0].attack <= rival.combatant.attack:
-                kept.add(next((c for c in band if c.attack > rival.combatant.attack), band[0]))
-            if band[0].attack >= rival.combatant.attack:
-                kept.add(next((c for c in band if c.attack < rival.combatant.attack), band[0]))
+            for relation in (float.__lt__, float.__eq__, float.__gt__):
+                kept.add(next((c for c in band if relation(c.attack, rival.combatant.attack)), band[0]))
             damage_lines = [
                 [ordinary_damage(c, rival.combatant, move) for c in band]
                 for move in (member.fast, *member.charged)]
@@ -122,6 +120,14 @@ class TwoStageOpponentIVTests(unittest.TestCase):
                                else (n <= threshold for n in values))
                     kept.add(next(c for c, crossed in zip(band, crosses) if crossed))
         return kept
+
+    def test_iv_band_keeps_the_highest_ranked_exact_cmp_tie(self):
+        own = Combatant("own", ("normal",), 100.0, 100.0, 80, 80)
+        band = [Combatant("other", ("normal",), attack, 100.0, 80, 80)
+                for attack in (101.0, 100.0, 100.0, 99.0)]
+        same_damage = Move("FAST", "normal", 1, energy_gain=3)
+        selected = _matchup_specimen_indices(band, (same_damage,), None, own, (same_damage,), None)
+        self.assertEqual(selected, [0, 1, 3])
 
     def test_opt_in_samples_matchup_lines_one_omitted_slot_at_a_time(self):
         opponent = [self.team[0], {**self.team[1], "ivs": [15, 15, 15]}, self.team[2]]
