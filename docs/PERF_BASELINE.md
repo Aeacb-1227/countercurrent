@@ -328,3 +328,24 @@ immutable, and damage lookup reuses frozen combatants when their stats
 already have the requested stages. The switch profile ran 6,523 nested
 rollouts, down from 13,005. With one opponent left, the stay and responder
 trajectories are equivalent and share one simulation.
+
+## After reusing the counterplay plan and reducing level-search work
+
+Measured engine commit `07b057e3fdb6b773b656340b5c82387446b212e6` with the same
+profiled commands, fixture and hash seed. Both policies resolved 218 cold cells
+and matched the baseline scored-report bytes, rendered summaries and all cell
+outcomes.
+
+| Own policy | After opponent-move cache (s) | New wall (s) | Wall reduction | New ms/cell |
+| --- | ---: | ---: | ---: | ---: |
+| `public_counterplay` | 55.156 | 41.039 | 25.6% | 188.252 |
+| `public_rollout_switch` | 123.857 | 121.825 | 1.6% | 558.830 |
+
+A fresh counterplay profile at `f34def2` took 56.449 s. Reusing the charge
+plan for a switch decision at the same pre-action view cut analysis calls
+from 26,907 to 17,233 and brought wall time to 46.743 s. The post-charge
+switch still analyzes the updated view. Computing only CP at intermediate
+levels cut full stat calculations from 503,342 to 74,382 and reduced cumulative
+IV-band computation from 4.478 s to 1.644 s in the counterplay profile. The
+41.039 s run was 27.3% faster than the fresh starting run. These are
+single-run wall times.
