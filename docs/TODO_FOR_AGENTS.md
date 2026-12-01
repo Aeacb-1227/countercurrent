@@ -129,24 +129,6 @@ value is checked against its source and the commit message says so.
 
 ## Still to do
 
-### Collapse purified duplicates in search output
-
-**What.** In exhaustive-search team lists, show a purified form as its own row
-only when it has Return or its IVs differ from the matching normal form.
-Otherwise fold it into the normal form.
-
-**Why.** The LAIC top list repeated the same core as normal, Shadow, and
-Purified. Purified copies without Return are the same Pokémon with the same
-stats. They crowded out other teams.
-
-**Where.** `countercurrent/exhaustive_search.py` (`Loadout.purified`,
-`build_teams`) and `countercurrent/battle_catalog.py` (where purified forms
-and Return are added).
-
-**Done when.** A team report does not list a purified twin that lacks Return
-and uses the same IVs as the normal form. A purified form with Return, or with
-different IVs, still appears and is labeled. A test covers both cases.
-
 ### Verify exact Attack ties in live play
 
 Both engines apply higher underlying Attack priority. The native and exhaustive

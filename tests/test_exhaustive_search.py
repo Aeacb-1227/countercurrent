@@ -1,11 +1,13 @@
 import json
 import tempfile
 import unittest
+from dataclasses import replace
 from unittest import mock
 from pathlib import Path
 
-from countercurrent.catalog import Catalog
+from countercurrent.catalog import Catalog, load_reference_cpm
 from countercurrent import exhaustive_search
+from countercurrent.cup_config import load_cup
 from countercurrent.exhaustive_search import run_exhaustive
 from countercurrent.rulesets import is_mega_form
 
@@ -100,6 +102,35 @@ class ExhaustiveSearchTests(unittest.TestCase):
         self.assertEqual(len(result["best_teams"]), 2)
         for row in result["best_teams"] + result["surprise_teams"]:
             self.assertEqual(sum(is_mega_form(catalog.species[m["species_id"]]) for m in row["order"]), 1)
+
+    def test_team_reports_fold_only_equivalent_purified_loadouts(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        cup_path = root / "cup.json"
+        cup_path.write_text(json.dumps(_tiny_cup()), encoding="utf-8")
+        cup = load_cup(cup_path)
+        catalog = Catalog.pinned()
+        loadouts, _, _ = exhaustive_search.build_pool(catalog, cup, load_reference_cpm())
+        normal, water, fire = (next(item for item in loadouts if item.species_id == sid)
+                               for sid in ("venusaur", "blastoise", "charizard"))
+        purified = replace(normal, loadout_id="purified", species_id="venusaur_purified",
+                           name="Venusaur (Purified)", purified=True)
+        for candidate, expected in (
+            (purified, False),
+            (replace(purified, charged=("RETURN",)), True),
+            (replace(purified, ivs=(15, 15, 15)), True),
+        ):
+            with self.subTest(charged=candidate.charged, ivs=candidate.ivs):
+                best, _, _ = exhaustive_search.build_teams(
+                    (candidate, normal, water, fire), (normal, water, fire),
+                    {candidate.loadout_id: 1000}, cup.shield_scenarios, cup.team_model, (),
+                )
+                members = best[0]["order"]
+                retained = [member for member in members if member["purified"]]
+                self.assertEqual(bool(retained), expected)
+                if retained:
+                    self.assertEqual(retained[0]["name"], "Venusaur (Purified)")
+                else:
+                    self.assertIn("venusaur", [member["species_id"] for member in members])
 
 
 if __name__ == "__main__":

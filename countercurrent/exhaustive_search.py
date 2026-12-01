@@ -390,9 +390,24 @@ def _resim(members, opponents, scenarios):
     return table
 
 
+def _collapse_purified_twins(loadouts):
+    def build_key(item):
+        return item.fast, item.charged, item.ivs, item.level, item.cp
+
+    normal = {
+        (item.species_id, build_key(item))
+        for item in loadouts if not item.purified and not item.shadow
+    }
+    return tuple(
+        item for item in loadouts
+        if not (item.purified and "RETURN" not in item.charged
+                and (item.species_id.removesuffix("_purified"), build_key(item)) in normal)
+    )
+
+
 def build_teams(loadouts, panel, means, scenarios, model, observed_species):
     by_species: dict[str, list] = {}
-    for loadout in loadouts:
+    for loadout in _collapse_purified_twins(loadouts):
         by_species.setdefault(loadout.species_id, []).append(loadout)
     ranked = []
     surprises = {}
