@@ -182,6 +182,40 @@ class ExhaustiveSearchTests(unittest.TestCase):
         self.assertEqual(set(exhaustive_search.choose_panel(catalog, (normal, pure, return_kit, different_stats))),
                          {normal, return_kit, different_stats})
 
+    def test_sparse_rows_are_diagnostic_and_a_weak_alternate_kit_stays_visible(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        cup_path = root / "cup.json"
+        cup_path.write_text(json.dumps(_tiny_cup()), encoding="utf-8")
+        cup = load_cup(cup_path)
+        catalog = Catalog.pinned()
+        kits, _, _ = exhaustive_search.build_pool(catalog, cup, load_reference_cpm())
+        first, alternate = [kit for kit in kits if kit.species_id == "venusaur"][:2]
+        water, fire = (next(kit for kit in kits if kit.species_id == sid)
+                       for sid in ("blastoise", "charizard"))
+        members = (first, water, fire)
+        panel = (first, alternate, water)
+        scenario = cup.shield_scenarios[0]
+        table = {
+            (member.loadout_id, foe.loadout_id, scenario): exhaustive_search._Matchup(
+                rating=650, turns=12, min_rating=350 if foe == alternate else 650,
+                max_rating=950 if foe == alternate else 650, wins=1,
+                losses=int(foe == alternate), ties=0,
+                samples=2 if foe == alternate else 1, nonwin_turns=12 if foe == alternate else 0,
+            ) for member in members for foe in panel
+        }
+        args = (members, panel, {}, cup.shield_scenarios, cup.team_model)
+        with mock.patch.object(exhaustive_search, "_resim", return_value=table):
+            baseline, _, _ = exhaustive_search.build_teams(*args, ())
+            observed, _, _ = exhaustive_search.build_teams(*args, ("blastoise",))
+        self.assertEqual(cup.team_model["observed_weight"], 0)
+        self.assertEqual(observed[0]["score"], baseline[0]["score"])
+        detail = observed[0]["detail"]
+        self.assertIn("observed_component", detail)
+        weak = detail["weakest_sampled_matchup"]
+        self.assertEqual(weak["opponent"], alternate.public())
+        self.assertEqual(weak["sampled_rating_range"], [350, 950])
+        self.assertEqual((weak["wins"], weak["losses"], weak["unresolved"]), (1, 1, 0))
+
     def test_completed_loadout_survives_interruption_during_next_loadout(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         cup_path = root / "cup.json"

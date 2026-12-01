@@ -123,6 +123,12 @@ blend to excluded and retain the matched subset as a diagnostic. An
 explicit cup override remains a scenario choice. [Panel and observed-log scoring](../countercurrent/exhaustive_search.py)
 · [Observation provenance](../data/meta/README.md)
 
+**Implemented.** Matched forms get a separate score at zero default rank
+weight. For each displayed team the report identifies the opponent kit and
+shield scenario where even the best member's sampled floor is lowest.
+It gives that answer's rating range and outcome counts independently of the
+balanced mean ranking.
+
 ### 6. High evidence gap — a leading LAIC form is outside exhaustive scoring
 
 The native path has five special entry adapters. The exhaustive path

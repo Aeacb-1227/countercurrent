@@ -106,6 +106,8 @@ class _Matchup:
     min_rating: float
     max_rating: float
     wins: int
+    losses: int
+    ties: int
     samples: int
     nonwin_turns: int
 
@@ -121,9 +123,11 @@ def _duel_matchup(fighter, opponent, scenario):
         results = [duel(fighter, opponent, *scenario)]
     ratings = [result.rating for result in results]
     wins = sum(result.winner == "a" for result in results)
+    losses = sum(result.winner == "b" for result in results)
+    ties = sum(result.winner is None and result.reason == "faint" for result in results)
     return _Matchup(
         sum(ratings) / len(results), sum(result.turns for result in results) / len(results),
-        min(ratings), max(ratings), wins, len(results),
+        min(ratings), max(ratings), wins, losses, ties, len(results),
         sum(result.turns for result in results if result.winner != "a"),
     )
 
@@ -426,6 +430,25 @@ def _resim(members, opponents, scenarios):
     return table
 
 
+def _weakest_sampled_matchup(order, panel, scenarios, table):
+    weakest = None
+    for opponent in panel:
+        for scenario in scenarios:
+            replies = [(member, table[(member.loadout_id, opponent.loadout_id, scenario)]) for member in order]
+            member, best = max(replies, key=lambda pair: pair[1].min_rating)
+            if weakest is None or best.min_rating < weakest[3].min_rating:
+                weakest = opponent, scenario, member, best
+    if weakest is None:
+        return None
+    opponent, scenario, member, best = weakest
+    return {
+        "opponent": opponent.public(), "shields": list(scenario), "answer": member.public(),
+        "sampled_rating_range": [best.min_rating, best.max_rating], "mean_rating": best.rating,
+        "samples": best.samples, "wins": best.wins, "losses": best.losses, "ties": best.ties,
+        "unresolved": best.samples - best.wins - best.losses - best.ties,
+    }
+
+
 def _collapse_purified_twins(loadouts):
     if not any(item.purified for item in loadouts):
         return loadouts
@@ -478,6 +501,7 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species):
     opponents = _panel_weights(panel)
     opponent_weight = sum(weight for _, weight in opponents) or 1.0
     observed = tuple((item, weight) for item, weight in opponents if item.species_id in observed_ids)
+    observed_weight = model["observed_weight"]
     table = _resim(members, panel, scenarios)
     mean_of, focus_of = _lookup_tables(members, panel, table, scenarios)
     from itertools import combinations, permutations
@@ -503,11 +527,9 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species):
             best_detail = None
             for order in permutations(group):
                 score, detail = _team_score(order, opponents, opponent_weight, mean_of, focus_of, model)
-                if observed:
+                if observed and observed_weight:
                     observed_score, _ = _team_score(order, observed, len(observed_ids), mean_of, focus_of, model)
-                    weight = model["observed_weight"]
-                    score = (1.0 - weight) * score + weight * observed_score
-                    detail = dict(detail)
+                    score = (1.0 - observed_weight) * score + observed_weight * observed_score
                     detail["observed_component"] = observed_score
                 if best_score is None or score > best_score:
                     best_score = score
@@ -515,7 +537,7 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species):
                     best_detail = detail
             row = {
                 "score": best_score,
-                "order": [item.public() for item in best_order],
+                "order": best_order,
                 "detail": best_detail,
                 "surprise": any(item.loadout_id != pool_ids[item.species_id].loadout_id
                                 for item in best_order),
@@ -526,10 +548,20 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species):
                 overall.append(row)
     overall.sort(key=lambda row: -row["score"])
     surprise_rows.sort(key=lambda row: -row["score"])
+    teams_scored = len(overall) + len(surprise_rows)
+    overall = overall[: model["top_teams"]]
+    surprise_rows = surprise_rows[: model["top_surprise_teams"]]
+    for row in (*overall, *surprise_rows):
+        order = row["order"]
+        if observed and not observed_weight:
+            score, _ = _team_score(order, observed, len(observed_ids), mean_of, focus_of, model)
+            row["detail"]["observed_component"] = score
+        row["detail"]["weakest_sampled_matchup"] = _weakest_sampled_matchup(order, panel, scenarios, table)
+        row["order"] = [item.public() for item in order]
     return (
-        overall[: model["top_teams"]],
-        surprise_rows[: model["top_surprise_teams"]],
-        {"strong_pool": len(pool), "teams_scored": len(overall) + len(surprise_rows),
+        overall,
+        surprise_rows,
+        {"strong_pool": len(pool), "teams_scored": teams_scored,
          "observed_opponents_in_pool": len(observed_ids)},
     )
 
@@ -587,7 +619,8 @@ def load_observed_species(meta_dir: Path, cup: CupSpec, catalog) -> dict:
         "note": (
             "These are format-matched rows already stored in data/meta. "
             "They are not a ladder percentage. Moves were not in the files, "
-            "so a team score uses that species' panel movesets."
+            "so the matched-form diagnostic uses each species' panel movesets. These rows describe "
+            "presence only. The default ranking weight for this diagnostic is zero."
         ),
     }
 
@@ -644,6 +677,17 @@ def _write_summary(path: Path, report: dict) -> None:
             lines.append(
                 f"   - {member['name']} {member['fast_move']} / {moves} "
                 f"level {member['level']} IVs {member['ivs']} CP {member['cp']}{extra}"
+            )
+        weakest = team["detail"]["weakest_sampled_matchup"]
+        if weakest:
+            opponent = weakest["opponent"]
+            low, high = weakest["sampled_rating_range"]
+            shields_a, shields_b = weakest["shields"]
+            charges = ", ".join(opponent["charged_moves"])
+            lines.append(
+                f"   - Lowest sampled best answer: {weakest['answer']['name']} against "
+                f"{opponent['name']} {opponent['fast_move']} / {charges}, "
+                f"{shields_a}–{shields_b} shields, rating range {low:.1f}–{high:.1f}."
             )
         lines.append("")
     title = "Surprise movesets" if not report["usage_counts"] else "Lower-usage and surprise movesets"

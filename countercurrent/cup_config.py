@@ -37,7 +37,7 @@ DEFAULT_TEAM_MODEL = {
     "surprise_per_species": 2,
     "top_teams": 15,
     "top_surprise_teams": 10,
-    "observed_weight": 0.35,
+    "observed_weight": 0.0,
 }
 DEFAULT_SHIELDS = ((0, 0), (1, 1), (2, 2))
 _CUPS = Path(__file__).resolve().parent.parent / "data" / "cups"
@@ -206,6 +206,8 @@ def load_cup(path: str | Path) -> CupSpec:
             if type(value) not in (int, float) or isinstance(value, bool) or value < 0:
                 raise ValueError("team_model." + key + " must be a non-negative number")
             model[key] = float(value)
+    if not 0 <= model["observed_weight"] <= 1:
+        raise ValueError("team_model.observed_weight must be between zero and one")
     for key in ("strong_pool_size", "surprise_per_species", "top_teams", "top_surprise_teams"):
         if key in override:
             model[key] = _positive_int(override[key], "team_model." + key)
