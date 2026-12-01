@@ -37,15 +37,30 @@ the calculation. [BattleFlow usage](https://battleflow.app/usage/laic-cup/)
 The five-form mean absolute error was **2.32 percentage points**. Four of
 the first five forms stayed in the top five. Swalot, ordinary Dusknoir and
 Lapras dropped out of the top ten. Crustle, Jumpluff and Shelgon entered.
-Cramorant reached the later top three and remains outside the ordinary LAIC
-duel scorer. [BattleFlow usage](https://battleflow.app/usage/laic-cup/) ·
+Cramorant reached the later top three. The form-aware LAIC duel matrix now
+scores it. [BattleFlow usage](https://battleflow.app/usage/laic-cup/) ·
 [Form-change details](LAIC_FORM_CHANGE.md)
+
+## Leads and switches differ across the same samples
+
+In BattleFlow's **Leads** tables, seven forms recur across the two top tens.
+Cramorant and Shadow Dusknoir occupy the top two spots in both windows,
+with their order reversed. Dunsparce is third both times despite being the
+most-used Pokémon overall. The published **Switches** table places Dunsparce
+first in both windows, at 11.9% and 9.3%. In the later window Cramorant is the
+top lead at 5.0% and fourth in switches at 3.8%.
+[BattleFlow usage](https://battleflow.app/usage/laic-cup/)
+
+This supports keeping a distinct lead prior and testing Dunsparce as a pivot
+scenario for this cup. The switch table provides no decision state, timing or
+definition of how forced replacements are handled. It cannot validate a policy
+for when to switch or what to switch into against a specific threat.
 
 Both windows come from the same provider's opt-out application analytics for
 user-logged battles, covering Pokémon on both sides. The aggregates expose
 neither contributor overlap nor individual battle dates, ratings, exact
 movesets or actions. Countercurrent's checked-in opponent tables contain zero
-LAIC rows, so the backtest supports sample-level form usage only. A
+LAIC rows, so the backtest supports sample-level usage by form and role. A
 team-level or forward forecast still needs dated, format-matched observations
 with a genuinely reserved later sample. [BattleFlow data collection](https://battleflow.app/privacy/) ·
 [Repository observation scope](../data/meta/README.md)
