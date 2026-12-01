@@ -61,11 +61,15 @@ Boltund, Eelektrik and Flaaffy scored 38 pre-season sets and 105 Daydream sets
 in separate SQLite directories. All 2,288 battle-catalog forms kept their
 types, stats, level floors, release flags and tags. Format-matched opponent
 name resolution stayed identical for the checked-in Open Great League and
-2026 GO LAIC cup files. [Protected hashes](PERF_BASELINE.md)
+2026 GO LAIC cup files. A fresh seasonal Open Great League loadout atlas
+accounted for every form and reported zero missing forms. Stat inputs and
+CPMs matched, and a fresh Eelektrik stat partition built successfully.
+[Protected hashes](PERF_BASELINE.md)
 
 All eight seasonal coverage runs classified 2,288 forms with zero model
 gaps. They exercised 708–2,159 eligible entries per ruleset. The archived
 PvPoke fixture reproduced 435 of 435 winners and 434 final HP pairs in both
-engines. Both engines also matched PvPoke's published Daydream snapshot on
+engines. Replaying those same cases against PvPoke's published Daydream
+snapshot produced the same agreement counts. Both engines also matched
 28 of 28 winners and final HP pairs in focused 0–0 shield probes covering
-all 13 adjusted attacks plus Chilling Water.
+all 13 adjusted attacks plus Chilling Water on the new snapshot.

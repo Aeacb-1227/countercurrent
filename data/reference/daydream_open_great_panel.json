@@ -1,0 +1,665 @@
+{
+  "source_commit": "797820327642f49deb8e9706492090ccac680bc7",
+  "source_path": "src/data/rankings/all/overall/rankings-1500.json",
+  "source_sha256": "5a77353e0b7c9f479a916e517217e8535ac410b87e403c75918e2220e65bc56a",
+  "selection": "First 55 source forms, additional top-200 rows with a changed move in the reference kit, and Shadow Mewtwo as a Psystrike probe. The first 24 rows are the fixed opponents.",
+  "rows": [
+    {
+      "source_rank": 1,
+      "species_id": "melmetal",
+      "moves": [
+        "THUNDER_SHOCK",
+        "DOUBLE_IRON_BASH",
+        "DYNAMIC_PUNCH"
+      ]
+    },
+    {
+      "source_rank": 2,
+      "species_id": "altaria",
+      "moves": [
+        "DRAGON_BREATH",
+        "MOONBLAST",
+        "FLAMETHROWER"
+      ]
+    },
+    {
+      "source_rank": 3,
+      "species_id": "ninetales_shadow",
+      "moves": [
+        "EMBER",
+        "WEATHER_BALL_FIRE",
+        "ENERGY_BALL"
+      ]
+    },
+    {
+      "source_rank": 4,
+      "species_id": "mimikyu",
+      "moves": [
+        "SHADOW_CLAW",
+        "SHADOW_SNEAK",
+        "PLAY_ROUGH"
+      ]
+    },
+    {
+      "source_rank": 5,
+      "species_id": "cramorant",
+      "moves": [
+        "PECK",
+        "SURF",
+        "FLY"
+      ]
+    },
+    {
+      "source_rank": 6,
+      "species_id": "tinkaton",
+      "moves": [
+        "FAIRY_WIND",
+        "GIGATON_HAMMER",
+        "BULLDOZE"
+      ]
+    },
+    {
+      "source_rank": 7,
+      "species_id": "altaria_shadow",
+      "moves": [
+        "DRAGON_BREATH",
+        "MOONBLAST",
+        "FLAMETHROWER"
+      ]
+    },
+    {
+      "source_rank": 8,
+      "species_id": "corviknight",
+      "moves": [
+        "SAND_ATTACK",
+        "AIR_CUTTER",
+        "IRON_HEAD"
+      ]
+    },
+    {
+      "source_rank": 9,
+      "species_id": "corsola_galarian",
+      "moves": [
+        "ASTONISH",
+        "NIGHT_SHADE",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "source_rank": 10,
+      "species_id": "florges",
+      "moves": [
+        "FAIRY_WIND",
+        "CHILLING_WATER",
+        "MOONBLAST"
+      ]
+    },
+    {
+      "source_rank": 11,
+      "species_id": "quagsire_shadow",
+      "moves": [
+        "MUD_SHOT",
+        "AQUA_TAIL",
+        "STONE_EDGE"
+      ]
+    },
+    {
+      "source_rank": 12,
+      "species_id": "quagsire",
+      "moves": [
+        "MUD_SHOT",
+        "AQUA_TAIL",
+        "STONE_EDGE"
+      ]
+    },
+    {
+      "source_rank": 13,
+      "species_id": "corviknight_shadow",
+      "moves": [
+        "SAND_ATTACK",
+        "AIR_CUTTER",
+        "IRON_HEAD"
+      ]
+    },
+    {
+      "source_rank": 14,
+      "species_id": "ninetales",
+      "moves": [
+        "EMBER",
+        "WEATHER_BALL_FIRE",
+        "ENERGY_BALL"
+      ]
+    },
+    {
+      "source_rank": 15,
+      "species_id": "hydreigon_shadow",
+      "moves": [
+        "DRAGON_BREATH",
+        "BRUTAL_SWING",
+        "FLY"
+      ]
+    },
+    {
+      "source_rank": 16,
+      "species_id": "clodsire",
+      "moves": [
+        "POISON_STING",
+        "EARTHQUAKE",
+        "STONE_EDGE"
+      ]
+    },
+    {
+      "source_rank": 17,
+      "species_id": "sableye_shadow",
+      "moves": [
+        "SHADOW_CLAW",
+        "FOUL_PLAY",
+        "DRAIN_PUNCH"
+      ]
+    },
+    {
+      "source_rank": 18,
+      "species_id": "thievul",
+      "moves": [
+        "SUCKER_PUNCH",
+        "NIGHT_SLASH",
+        "ICY_WIND"
+      ]
+    },
+    {
+      "source_rank": 19,
+      "species_id": "araquanid",
+      "moves": [
+        "INFESTATION",
+        "WATER_PULSE",
+        "MIRROR_COAT"
+      ]
+    },
+    {
+      "source_rank": 20,
+      "species_id": "dunsparce",
+      "moves": [
+        "ROLLOUT",
+        "DRILL_RUN",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "source_rank": 21,
+      "species_id": "jellicent",
+      "moves": [
+        "HEX",
+        "SURF",
+        "SHADOW_BALL"
+      ]
+    },
+    {
+      "source_rank": 22,
+      "species_id": "stunfisk",
+      "moves": [
+        "THUNDER_SHOCK",
+        "MUD_BOMB",
+        "DISCHARGE"
+      ]
+    },
+    {
+      "source_rank": 23,
+      "species_id": "annihilape",
+      "moves": [
+        "LOW_KICK",
+        "RAGE_FIST",
+        "ICE_PUNCH"
+      ]
+    },
+    {
+      "source_rank": 24,
+      "species_id": "marowak",
+      "moves": [
+        "MUD_SLAP",
+        "BONE_CLUB",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "source_rank": 25,
+      "species_id": "umbreon",
+      "moves": [
+        "SNARL",
+        "DARK_PULSE",
+        "LAST_RESORT"
+      ]
+    },
+    {
+      "source_rank": 26,
+      "species_id": "vigoroth",
+      "moves": [
+        "SCRATCH",
+        "BODY_SLAM",
+        "BULLDOZE"
+      ]
+    },
+    {
+      "source_rank": 27,
+      "species_id": "fearow",
+      "moves": [
+        "PECK",
+        "DRILL_PECK",
+        "DRILL_RUN"
+      ]
+    },
+    {
+      "source_rank": 28,
+      "species_id": "rillaboom",
+      "moves": [
+        "SCRATCH",
+        "DRUM_BEATING",
+        "EARTH_POWER"
+      ]
+    },
+    {
+      "source_rank": 29,
+      "species_id": "azumarill",
+      "moves": [
+        "BUBBLE",
+        "ICE_BEAM",
+        "PLAY_ROUGH"
+      ]
+    },
+    {
+      "source_rank": 30,
+      "species_id": "electrode_hisuian",
+      "moves": [
+        "THUNDER_SHOCK",
+        "WILD_CHARGE",
+        "ENERGY_BALL"
+      ]
+    },
+    {
+      "source_rank": 31,
+      "species_id": "annihilape_shadow",
+      "moves": [
+        "LOW_KICK",
+        "RAGE_FIST",
+        "ICE_PUNCH"
+      ]
+    },
+    {
+      "source_rank": 32,
+      "species_id": "carbink",
+      "moves": [
+        "ROCK_THROW",
+        "ROCK_SLIDE",
+        "MOONBLAST"
+      ]
+    },
+    {
+      "source_rank": 33,
+      "species_id": "empoleon",
+      "moves": [
+        "METAL_SOUND",
+        "HYDRO_CANNON",
+        "DRILL_PECK"
+      ]
+    },
+    {
+      "source_rank": 34,
+      "species_id": "empoleon_shadow",
+      "moves": [
+        "METAL_SOUND",
+        "HYDRO_CANNON",
+        "DRILL_PECK"
+      ]
+    },
+    {
+      "source_rank": 35,
+      "species_id": "mantine",
+      "moves": [
+        "WING_ATTACK",
+        "TWISTER",
+        "WATER_PULSE"
+      ]
+    },
+    {
+      "source_rank": 36,
+      "species_id": "vigoroth_shadow",
+      "moves": [
+        "SCRATCH",
+        "BRICK_BREAK",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "source_rank": 37,
+      "species_id": "deoxys_defense",
+      "moves": [
+        "LOW_KICK",
+        "PSYCHO_BOOST",
+        "THUNDERBOLT"
+      ]
+    },
+    {
+      "source_rank": 38,
+      "species_id": "malamar",
+      "moves": [
+        "PSYWAVE",
+        "SUPER_POWER",
+        "FOUL_PLAY"
+      ]
+    },
+    {
+      "source_rank": 39,
+      "species_id": "malamar_shadow",
+      "moves": [
+        "PSYWAVE",
+        "FOUL_PLAY",
+        "SUPER_POWER"
+      ]
+    },
+    {
+      "source_rank": 40,
+      "species_id": "sableye",
+      "moves": [
+        "SHADOW_CLAW",
+        "FOUL_PLAY",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "source_rank": 41,
+      "species_id": "araquanid_shadow",
+      "moves": [
+        "INFESTATION",
+        "WATER_PULSE",
+        "MIRROR_COAT"
+      ]
+    },
+    {
+      "source_rank": 42,
+      "species_id": "guzzlord",
+      "moves": [
+        "DRAGON_TAIL",
+        "BRUTAL_SWING",
+        "SLUDGE_BOMB"
+      ]
+    },
+    {
+      "source_rank": 43,
+      "species_id": "lapras",
+      "moves": [
+        "PSYWAVE",
+        "SPARKLING_ARIA",
+        "ICE_BEAM"
+      ]
+    },
+    {
+      "source_rank": 44,
+      "species_id": "charjabug",
+      "moves": [
+        "VOLT_SWITCH",
+        "X_SCISSOR",
+        "DISCHARGE"
+      ]
+    },
+    {
+      "source_rank": 45,
+      "species_id": "feraligatr",
+      "moves": [
+        "SHADOW_CLAW",
+        "HYDRO_CANNON",
+        "ICE_BEAM"
+      ]
+    },
+    {
+      "source_rank": 46,
+      "species_id": "dondozo",
+      "moves": [
+        "WATERFALL",
+        "SURF",
+        "OUTRAGE"
+      ]
+    },
+    {
+      "source_rank": 47,
+      "species_id": "furret",
+      "moves": [
+        "SUCKER_PUNCH",
+        "SWIFT",
+        "TRAILBLAZE"
+      ]
+    },
+    {
+      "source_rank": 48,
+      "species_id": "hippowdon",
+      "moves": [
+        "SAND_ATTACK",
+        "WEATHER_BALL_ROCK",
+        "EARTH_POWER"
+      ]
+    },
+    {
+      "source_rank": 49,
+      "species_id": "medicham",
+      "moves": [
+        "PSYCHO_CUT",
+        "ICE_PUNCH",
+        "DYNAMIC_PUNCH"
+      ]
+    },
+    {
+      "source_rank": 50,
+      "species_id": "charjabug_shadow",
+      "moves": [
+        "VOLT_SWITCH",
+        "X_SCISSOR",
+        "DISCHARGE"
+      ]
+    },
+    {
+      "source_rank": 51,
+      "species_id": "kingdra",
+      "moves": [
+        "DRAGON_BREATH",
+        "SURF",
+        "SWIFT"
+      ]
+    },
+    {
+      "source_rank": 52,
+      "species_id": "forretress_shadow",
+      "moves": [
+        "VOLT_SWITCH",
+        "SAND_TOMB",
+        "ROCK_TOMB"
+      ]
+    },
+    {
+      "source_rank": 53,
+      "species_id": "mandibuzz",
+      "moves": [
+        "SNARL",
+        "DARK_PULSE",
+        "SHADOW_BALL"
+      ]
+    },
+    {
+      "source_rank": 54,
+      "species_id": "morpeko_full_belly",
+      "moves": [
+        "THUNDER_SHOCK",
+        "AURA_WHEEL_ELECTRIC",
+        "PSYCHIC_FANGS"
+      ]
+    },
+    {
+      "source_rank": 55,
+      "species_id": "blastoise",
+      "moves": [
+        "BITE",
+        "HYDRO_CANNON",
+        "SKULL_BASH"
+      ]
+    },
+    {
+      "source_rank": 64,
+      "species_id": "turtonator",
+      "moves": [
+        "INCINERATE",
+        "BRUTAL_SWING",
+        "DRAGON_CLAW"
+      ]
+    },
+    {
+      "source_rank": 70,
+      "species_id": "hydreigon",
+      "moves": [
+        "DRAGON_BREATH",
+        "BRUTAL_SWING",
+        "FLY"
+      ]
+    },
+    {
+      "source_rank": 79,
+      "species_id": "marowak_shadow",
+      "moves": [
+        "MUD_SLAP",
+        "BONE_CLUB",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "source_rank": 89,
+      "species_id": "stunfisk_galarian",
+      "moves": [
+        "MUD_SHOT",
+        "ROCK_SLIDE",
+        "EARTHQUAKE"
+      ]
+    },
+    {
+      "source_rank": 95,
+      "species_id": "oranguru",
+      "moves": [
+        "CONFUSION",
+        "BRUTAL_SWING",
+        "TRAILBLAZE"
+      ]
+    },
+    {
+      "source_rank": 108,
+      "species_id": "muk_alolan",
+      "moves": [
+        "POISON_JAB",
+        "BRUTAL_SWING",
+        "ICE_PUNCH"
+      ]
+    },
+    {
+      "source_rank": 110,
+      "species_id": "muk_alolan_shadow",
+      "moves": [
+        "POISON_JAB",
+        "BRUTAL_SWING",
+        "ICE_PUNCH"
+      ]
+    },
+    {
+      "source_rank": 120,
+      "species_id": "gligar_shadow",
+      "moves": [
+        "WING_ATTACK",
+        "NIGHT_SLASH",
+        "DIG"
+      ]
+    },
+    {
+      "source_rank": 122,
+      "species_id": "greninja_shadow",
+      "moves": [
+        "WATER_SHURIKEN",
+        "HYDRO_CANNON",
+        "BRUTAL_SWING"
+      ]
+    },
+    {
+      "source_rank": 141,
+      "species_id": "gligar",
+      "moves": [
+        "WING_ATTACK",
+        "NIGHT_SLASH",
+        "DIG"
+      ]
+    },
+    {
+      "source_rank": 153,
+      "species_id": "weezing_galarian_shadow",
+      "moves": [
+        "FAIRY_WIND",
+        "SLUDGE",
+        "BRUTAL_SWING"
+      ]
+    },
+    {
+      "source_rank": 170,
+      "species_id": "togetic",
+      "moves": [
+        "FAIRY_WIND",
+        "HEAT_WAVE",
+        "DRAINING_KISS"
+      ]
+    },
+    {
+      "source_rank": 172,
+      "species_id": "machamp_shadow",
+      "moves": [
+        "KARATE_CHOP",
+        "CROSS_CHOP",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "source_rank": 179,
+      "species_id": "weezing_galarian",
+      "moves": [
+        "FAIRY_WIND",
+        "SLUDGE",
+        "BRUTAL_SWING"
+      ]
+    },
+    {
+      "source_rank": 182,
+      "species_id": "lopunny",
+      "moves": [
+        "LOW_KICK",
+        "THUNDER_PUNCH",
+        "TRIPLE_AXEL"
+      ]
+    },
+    {
+      "source_rank": 193,
+      "species_id": "greninja",
+      "moves": [
+        "WATER_SHURIKEN",
+        "HYDRO_CANNON",
+        "BRUTAL_SWING"
+      ]
+    },
+    {
+      "source_rank": 199,
+      "species_id": "machamp",
+      "moves": [
+        "KARATE_CHOP",
+        "CROSS_CHOP",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "source_rank": 785,
+      "species_id": "mewtwo_shadow",
+      "moves": [
+        "PSYCHO_CUT",
+        "PSYSTRIKE",
+        "THUNDERBOLT"
+      ]
+    }
+  ]
+}
