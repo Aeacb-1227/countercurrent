@@ -116,6 +116,36 @@ class PublicRolloutSwitchTests(unittest.TestCase):
                 self.assertIsNone(public_rollout_switch(busy, view, SWITCHER, SOURCE))
             project.assert_not_called()
 
+    def test_switch_reuses_stay_rollout_when_only_one_opponent_survives(self):
+        own = own_team()
+        for reserve_hp, after_charge in product((0, 120), (False, True)):
+            with self.subTest(reserve_hp=reserve_hp, after_charge=after_charge):
+                foe = last_foe()
+                reserve = replace(foe.members[1], combatant=replace(foe.members[1].combatant, hp=reserve_hp))
+                foe = replace(foe, members=(foe.current, reserve, foe.members[2]))
+                history = PublicHistory()
+                for turn, index in enumerate(reversed(foe.remaining)):
+                    seen = foe.members[index]
+                    history.observe_active(seen.combatant.species_id, seen.combatant.types,
+                                           (100, 100), len(foe.remaining), turn)
+                    history.observe_fast(seen.fast.move_id, seen.fast.energy_gain, turn)
+                    history.observe_charge(seen.charged[0].move_id, seen.charged[0].energy_cost, turn)
+                view = otb._policy_view(own, foe, public_opponent=history.snapshot(len(foe.remaining)))
+
+                with patch.object(otb, '_run_public_rollout', wraps=otb._run_public_rollout) as play:
+                    choice = public_rollout_switch(own, view, SWITCHER, SOURCE, after_charge=after_charge)
+                _, best = enumerate_options(own, view, SWITCHER, after_charge)
+                self.assertEqual(choice, best[0])
+                policies = PUBLIC_ROLLOUT_OPPONENTS if reserve_hp else (otb.PUBLIC_ROLLOUT_RESPONDER,)
+                self.assertEqual([call.args[3] for call in play.call_args_list], list(policies) * 3)
+
+                if not reserve_hp:
+                    for call in play.call_args_list:
+                        start, opponent, rollout, _, forecast = call.args
+                        records = [otb._run_public_rollout(start, opponent, rollout, model, forecast, **call.kwargs)
+                                   for model in PUBLIC_ROLLOUT_OPPONENTS]
+                        self.assertEqual(*records)
+
     def test_choice_matches_brute_force_over_all_options_and_ties_stay(self):
         checked = switched = 0
         for lead, hp, foe_energy in product(('fire', 'water', 'grass', 'normal'), (30, 70, 120), (0, 20, 40)):

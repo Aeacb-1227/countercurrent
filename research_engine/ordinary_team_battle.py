@@ -612,8 +612,8 @@ PUBLIC_ROLLOUT_OPPONENT = Policy("protect", "cheap", "throw_ready", "stay", Fals
 # A second public model that answers a switch with a revealed-type counter.
 # Each option is scored by its worst result across the models (maximin), so
 # a switch only wins if it still pays when the opponent switches back.
-PUBLIC_ROLLOUT_RESPONDER = Policy("protect", "cheap", "throw_ready", "revealed_matchup", False,
-                                  "simultaneous", "revealed_matchup")
+PUBLIC_ROLLOUT_RESPONDER = replace(PUBLIC_ROLLOUT_OPPONENT, switch="revealed_matchup",
+                                  replacement="revealed_matchup")
 PUBLIC_ROLLOUT_OPPONENTS = (PUBLIC_ROLLOUT_OPPONENT, PUBLIC_ROLLOUT_RESPONDER)
 PUBLIC_ROLLOUT_TURNS = 600
 # Rollouts sample chance effects from their own fixed stream, never the
@@ -764,13 +764,17 @@ def public_rollout_switch(side, view, policy, forecast, *, after_charge=False) -
                                                 own_member=own_member)
         if not opponents:
             return None
+        # With one survivor, the responder has no switch or replacement.
+        # Keep its revealed-state validation and reuse its rollout for stay.
+        models = ((PUBLIC_ROLLOUT_RESPONDER,) if view.public_opponent.remaining_count == 1
+                  else PUBLIC_ROLLOUT_OPPONENTS)
         # A zero-turn post-charge swap starts in the incoming state. A quick
         # swap enters the normal action resolver so it spends that turn.
         start = side.swap(option) if after_charge and option is not None else side
         opening = None if after_charge else option
         records = (_run_public_rollout(start, opponent, rollout, model, forecast,
                                        opening_switch=opening, after_charge=after_charge)
-                   for opponent in opponents for model in PUBLIC_ROLLOUT_OPPONENTS)
+                   for opponent in opponents for model in models)
         scores[option] = min(record.objective("a", opponent_starting_shields=view.opponent_shields)
                              .levels()[:PUBLIC_ROLLOUT_DECIDING_LEVELS] for record in records)
     return max(scores, key=scores.get)
