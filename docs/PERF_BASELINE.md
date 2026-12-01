@@ -307,3 +307,24 @@ for preserving the same scored results.
 
 The teams and repeated draw weights are synthetic matchup hypotheses for
 this benchmark.
+
+## After opponent-move cache
+
+Measured engine commit `8d00ef677d0166f56e2c65700739a236e27bbae3` with the same cold
+inputs, commands, and `PYTHONHASHSEED=0`. Both policies resolved all 218 cells
+(192 in Stage A and 26 in Stage B). Both scored-report SHA-256 fingerprints
+match the baseline above. The rendered summaries and all 218 journal
+outcomes per policy also match.
+
+| Own policy | Wall before (s) | Wall after (s) | Wall reduction | Before ms/cell | After ms/cell | Transition cache hits |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `public_counterplay` | 60.763 | 55.156 | 9.2% | 278.729 | 253.009 | 218,682 / 990,754 (22.07%) |
+| `public_rollout_switch` | 195.616 | 123.857 | 36.7% | 897.321 | 568.151 | 124,440 / 565,526 (22.00%) |
+
+The transition cache uses the full position, move, and shield choice within
+one counterplay model. Hits are total transition calls minus calls from the
+transition to `incoming_damage`, which runs on each miss. The type chart is
+immutable, and damage lookup reuses frozen combatants when their stats
+already have the requested stages. The switch profile ran 6,523 nested
+rollouts, down from 13,005. With one opponent left, the stay and responder
+trajectories are equivalent and share one simulation.
