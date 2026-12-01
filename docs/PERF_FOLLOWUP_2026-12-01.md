@@ -36,5 +36,20 @@ baseline.
 - `public_counterplay` `b38cf8ca304043442094f08d93dff37d7e4c02702c87f0e0581f80ad8d551d1f`
 - `public_rollout_switch` `9a92c2fb30b5aeb1c75552437afda1778c942e8aed1392d66e9c185c0e79cdca`
 
-The optimized profiles ran alongside local tests. The call counts reflect
-the work each run performed. Isolated wall-clock measurements are separate.
+## Isolated wall-clock comparison
+
+The optimized profiles ran alongside local tests. For timing, reran both
+revisions sequentially in the same workspace after the suites finished.
+Each run started with a fresh journal and used one worker, without profiler
+instrumentation. These are individual wall-clock measurements for the
+protected fixture.
+
+| Own policy | Before | After | Wall-time reduction |
+| --- | ---: | ---: | ---: |
+| `public_counterplay` | 17.42 s | 17.12 s | 1.7% |
+| `public_rollout_switch` | 48.19 s | 34.33 s | 28.8% |
+
+The timed runs also reproduced the profiled scored reports and summaries
+byte-for-byte. All 939 core tests, 377 research tests, 22 dashboard tests,
+JavaScript syntax validation and 15 offline smoke workflows passed on the
+optimized source.
