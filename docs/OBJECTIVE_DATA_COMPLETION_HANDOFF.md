@@ -27,7 +27,9 @@ different facts. Ditto being obtainable does not make Transform legal in GBL.
 ## Start from actual repository state
 
 The raw pin at this review is PvPoke's October 29 snapshot: 1,752 records and
-354 moves. It is not an independent complete live-game database.
+354 moves at this work packet's November 5 checkpoint. See
+[data provenance](DATA_PROVENANCE.md) for the active pin. Source counts alone
+cannot establish a complete live-game database.
 
 Merged work to preserve: exact IV/CP calculations and stat partitions; source
 monitor/audit; release filtering; supported eight-ruleset preflight; complete

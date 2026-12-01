@@ -67,6 +67,31 @@ test('double tapping holdout submits one job', async () => {
   assert.equal(h.run('jobBusy'), true);
 });
 
+test('holdouts reuse the saved discovery job ID even when its report exceeds the upload limit', async () => {
+  const submitted = [];
+  const report = {format_id: 'great-hypothesis', status: 'experimental_full_team_comparison',
+    battleDetails: 'x'.repeat(9 * 1024 * 1024)};
+  const h = harness(async (url, args) => {
+    if (url === '/api/jobs/discovery') return {ok: true, json: async () => ({status: 'complete', result: report})};
+    if (url === '/api/jobs/holdout') return {ok: true, json: async () => ({
+      status: 'complete', result: {status: 'frozen_policy_out_of_battery_evaluation'},
+    })};
+    submitted.push([url, JSON.parse(args.body)]);
+    assert.ok(args.body.length < 1024);
+    return {ok: true, json: async () => ({job_id: 'holdout'})};
+  });
+  h.run('renderResults=()=>{};renderHoldout=()=>{};currentJob="discovery";setBusy(true)');
+  await h.run('poll()');
+  await h.run('runHoldout()');
+  h.element('scenario-source').value = 'generated';
+  await h.run('runHoldout()');
+  assert.deepEqual(submitted.map(([url]) => url), ['/api/holdout', '/api/guided-holdout']);
+  for (const [, body] of submitted) {
+    assert.equal(body.discovery_job_id, 'discovery');
+    assert.equal(body.discovery, undefined);
+  }
+});
+
 test('connection failure preserves the active job and permits polling to resume', async () => {
   let offline = true;
   const h = harness(async () => {

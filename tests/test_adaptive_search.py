@@ -31,13 +31,13 @@ class AdaptiveSearchTests(unittest.TestCase):
         self.assertEqual(payload, before)
         self.assertEqual(len(result["results"]), 9)
         self.assertEqual(result["optimization"]["rounds_completed"], 3)
-        self.assertEqual(result["battery_cells"], 18)
-        self.assertEqual(result["optimization"]["cell_visits_including_cache_reuse"], 36)
-        self.assertEqual(result["cache"]["misses"], 18)
-        self.assertEqual(result["cache"]["hits"], 18)
+        self.assertEqual(result["battery_cells"], 9)
+        self.assertEqual(result["optimization"]["cell_visits_including_cache_reuse"], 18)
+        self.assertEqual(result["cache"]["misses"], 9)
+        self.assertEqual(result["cache"]["hits"], 9)
         for row in result["results"]:
             self.assertEqual(row["team"][0], payload["experiment"]["team"][0])
-            self.assertEqual(row["total_cells"], 2)
+            self.assertEqual(row["total_cells"], 1)
         self.assertIn(result["original_team_id"], [r["team_id"] for r in result["results"]])
         history = result["optimization"]["history"]
         self.assertEqual([h["retained_candidates"] for h in history], [3, 6, 9])
@@ -45,7 +45,7 @@ class AdaptiveSearchTests(unittest.TestCase):
         self.assertEqual(scores, sorted(scores))
         self.assertTrue(any(v["parent"] is not None for v in result["optimization"]["lineage"].values()))
         self.assertFalse(result["eligible_for_strategic_ranking"])
-        self.assertEqual(progress[-1], (36, 36))
+        self.assertEqual(progress[-1], (18, 18))
 
     def test_core_constraints_and_reproducibility_survive_later_mutations(self):
         payload = request()
@@ -125,9 +125,9 @@ class AdaptiveSearchTests(unittest.TestCase):
         self.assertTrue(result["coverage"]["exhaustive_in_declared_modelable_pool"])
         self.assertEqual(result["optimization"]["rounds_completed"], 1)
         self.assertEqual(result["optimization"]["stop_reason"], "declared_modelable_pool_exhausted")
-        self.assertEqual(result["optimization"]["planned_cell_visit_bound"], 12)
-        self.assertEqual(result["optimization"]["cell_visits_including_cache_reuse"], 12)
-        raw["max_battles"] = 11
+        self.assertEqual(result["optimization"]["planned_cell_visit_bound"], 6)
+        self.assertEqual(result["optimization"]["cell_visits_including_cache_reuse"], 6)
+        raw["max_battles"] = 5
         with patch("countercurrent.experiments.battle_cell", side_effect=AssertionError("ran")):
             with self.assertRaisesRegex(ValueError, "exceeding"):
                 optimize_request(self.catalog, payload)

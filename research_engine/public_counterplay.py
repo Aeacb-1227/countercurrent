@@ -9,7 +9,7 @@ the declared resource utility. Both shields may rationally be preserved.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 import json
 from math import ceil
 
@@ -129,6 +129,14 @@ class CounterplayPlan:
         }, sort_keys=True, separators=(",", ":"))
 
 
+def _damage_at_stages(attacker, defender, move, attack_stage, defense_stage, *, charge_multiplier=1.0):
+    if type(attacker) is not Combatant or type(attack_stage) is not int or attack_stage != attacker.attack_stage:
+        attacker = replace(attacker, attack_stage=attack_stage)
+    if type(defender) is not Combatant or type(defense_stage) is not int or defense_stage != defender.defense_stage:
+        defender = replace(defender, defense_stage=defense_stage)
+    return ordinary_damage(attacker, defender, move, charge_multiplier=charge_multiplier)
+
+
 @dataclass(frozen=True)
 class PublicCounterplayContext:
     view: object
@@ -144,6 +152,9 @@ class PublicCounterplayContext:
     # opponent active. Never resurrect its pre-projection HP or energy
     # when it is moved to the known bench.
     sidelined_resources: tuple[tuple[int, int, int], ...] = ()
+    _damage: dict = field(default_factory=dict, init=False, repr=False, compare=False)
+    _opponent_move_cache: dict[tuple[AbstractPosition, Move, bool], AbstractPosition] = field(
+        default_factory=dict, init=False, repr=False, compare=False)
 
     @classmethod
     def from_view(cls, view):
@@ -236,21 +247,30 @@ class PublicCounterplayContext:
             pub.attack_stage_range[1], pub.defense_stage_range[1],
         )
 
-    def _combatant(self, pos):
-        own = self.view.own[pos.active]
-        return replace(own.combatant, hp=pos.hp[pos.active], energy=pos.energy[pos.active],
-                       attack_stage=pos.own_attack_stages[pos.active],
-                       defense_stage=pos.own_defense_stages[pos.active])
-
     def outgoing_damage(self, pos, move):
-        return ordinary_damage(
-            self._combatant(pos), replace(self.target, defense_stage=pos.foe_defense_stage),
-            move, charge_multiplier=(self.view.own[pos.active].charge_multiplier
-                                     if move.is_charged else 1.0))
+        # The context fixes each member's stats and typing. HP, energy and the
+        # other two stat stages do not enter the ordinary damage calculation.
+        attack, defense = pos.own_attack_stages[pos.active], pos.foe_defense_stage
+        key = "outgoing", pos.active, move, attack, defense
+        cached = self._damage.get(key)
+        if cached is not None:
+            return cached
+        own = self.view.own[pos.active]
+        damage = _damage_at_stages(
+            own.combatant, self.target, move, attack, defense,
+            charge_multiplier=own.charge_multiplier if move.is_charged else 1.0)
+        self._damage[key] = damage
+        return damage
 
     def incoming_damage(self, pos, move):
-        return ordinary_damage(replace(self.enemy, attack_stage=pos.foe_attack_stage),
-                               self._combatant(pos), move)
+        attack, defense = pos.foe_attack_stage, pos.own_defense_stages[pos.active]
+        key = "incoming", pos.active, move, attack, defense
+        cached = self._damage.get(key)
+        if cached is not None:
+            return cached
+        damage = _damage_at_stages(self.enemy, self.view.own[pos.active].combatant, move, attack, defense)
+        self._damage[key] = damage
+        return damage
 
     def effect_options(self, pos, move, *, own_attacking):
         """Branch publicly possible stage outcomes, including shielded debuffs.
@@ -424,14 +444,20 @@ class PublicCounterplayContext:
         raise ValueError("unknown bounded action")
 
     def after_opponent_move(self, pos, move, shield):
+        key = pos, move, shield
+        cached = self._opponent_move_cache.get(key)
+        if cached is not None:
+            return cached
         dmg = self.incoming_damage(pos, move)
         hp = list(pos.hp)
         hp[pos.active] = max(0, hp[pos.active] - (1 if shield else dmg))
-        return replace(pos, hp=tuple(hp),
-                       own_shields=pos.own_shields - int(shield),
-                       foe_energy_upper=(pos.foe_energy_upper - move.energy_cost
-                                         if move.is_charged else
-                                         min(100, pos.foe_energy_upper + move.energy_gain)))
+        after = replace(pos, hp=tuple(hp),
+                        own_shields=pos.own_shields - int(shield),
+                        foe_energy_upper=(pos.foe_energy_upper - move.energy_cost
+                                          if move.is_charged else
+                                          min(100, pos.foe_energy_upper + move.energy_gain)))
+        self._opponent_move_cache[key] = after
+        return after
 
     def enemy_replies(self, pos, mode, own_move=None, *,
                       opponent_shield_commitment=None):

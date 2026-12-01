@@ -85,6 +85,31 @@ class WholeBattleChargePlannerTests(unittest.TestCase):
         assert_team_policy_baselines(self, a, b, result)
         return result
 
+    def test_unseen_live_buff_roll_does_not_change_the_opening_decision(self):
+        safe = Move("SAFE", "normal", 45, energy_cost=40)
+        risky = Move("RISKY", "normal", 25, energy_cost=40, buff_apply_chance=.5, buff_target="self", buffs=(4, 4))
+        foe_charge = Move("FOE", "normal", 40, energy_cost=40)
+        dead = tiny("dead")
+        dead = replace(dead, combatant=replace(dead.combatant, hp=0))
+
+        def battler(name, hp, energy, power, moves):
+            return Member(Combatant(name, ("normal",), 100, 100, 100, hp, energy),
+                          Move("TAP", "normal", power, energy_gain=5, turns=1), moves)
+
+        a = side(battler("own", 14, 40, 10, (safe, risky)), dead, dead)
+        b = side(battler("foe", 47, 0, 15, (foe_charge,)), dead, dead)
+
+        def opening(seed):
+            trace = run_battle(a, b, chance_seed=seed, max_turns=45)
+            return next((event.split(":")[2] for event in charge_events(trace) if event.endswith("turn=1")), "fast")
+
+        self.assertEqual(opening(0), opening(1))
+        known_throw = a.replace_member(replace(a.current, charged=(risky,)))
+        used = [charge_events(run_battle(known_throw, b, OLD_GREEDY, OLD_GREEDY, chance_seed=seed))[0]
+                for seed in (0, 1)]
+        self.assertIn("effect=0", used[0])
+        self.assertIn("effect=1", used[1])
+
     def test_farm_the_lead_and_take_energy_into_next_matchup(self):
         a = side(member("a1", 100, 120, fast(10, 5), charge("NUKE", 100, 50), energy=50),
                  tiny("a2"), tiny("a3"))

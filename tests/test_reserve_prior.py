@@ -5,6 +5,7 @@ import unittest
 from countercurrent.catalog import Catalog, load_reference_cpm
 from countercurrent.reserve_prior import SNAPSHOT, ReservePrior, snapshot_usage
 from countercurrent.rulesets import ruleset_preflight
+from countercurrent.team_coaching_contracts import source_species_key
 from countercurrent import two_stage_team_search as S
 
 
@@ -56,6 +57,18 @@ class ReservePriorTests(unittest.TestCase):
         c = self.catalog
         with self.assertRaises(ValueError):
             ReservePrior(c, load_reference_cpm(), ruleset_preflight(dict(format_id="great-hypothesis"), catalog=c))
+
+    def test_wide_prior_cannot_fill_a_team_with_two_kyurem_forms(self):
+        c = self.catalog
+        rules = ruleset_preflight(dict(format_id="master-mega", ruleset_id="mega_master_uncapped_v1"), catalog=c)
+        wide = ReservePrior(c, load_reference_cpm(), rules, k=25)
+        self.assertIn("rankings_sha256", wide.identity)
+        for seen in (("kyurem_black",), ("dialga_origin",), ("kyurem_white", "dialga_origin")):
+            completion = wide(seen, 3 - len(seen))
+            self.assertTrue(completion)
+            for _, members in completion:
+                ids = (*seen, *(m.combatant.species_id for m in members))
+                self.assertEqual(len({source_species_key(c, sid) for sid in ids}), 3, ids)
 
     def test_cache_key_includes_prior(self):
         base = dict(own=[1], opponent=[2], own_policy="protect_cheap", opponent_policy="protect_cheap", cap=900, ruleset={})

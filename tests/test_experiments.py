@@ -33,13 +33,16 @@ class ExperimentTests(unittest.TestCase):
         cls.catalog = Catalog.pinned()
 
     def test_paired_mirror_has_no_preselected_cmp_advantage(self):
-        r = experiment_request(self.catalog, request())
+        raw = request()
+        mirror = [dict(member, ivs=[0, 15, 15]) for member in raw["team"]]
+        raw["team"] = raw["scenarios"][0]["team"] = mirror
+        r = experiment_request(self.catalog, raw)
         original = next(x for x in r["results"] if x["team_id"] == r["original_team_id"])
         self.assertEqual(original["battery_utility_bounds"], [.5, .5])
         self.assertEqual(original["paired_delta_bounds_vs_original_same_policy"], [0, 0])
         self.assertFalse(r["human_behavior_model_used"])
         self.assertFalse(r["eligible_for_strategic_ranking"])
-        self.assertEqual(r["battery_cells"], 4)
+        self.assertEqual(r["battery_cells"], 2)
 
     def test_unfinished_is_unknown_not_tie_or_loss(self):
         raw = request()
@@ -58,7 +61,7 @@ class ExperimentTests(unittest.TestCase):
         raw["opponent_policies"] = ["typed_pressure_protect"]
         with tempfile.TemporaryDirectory() as d, ExperimentCache(Path(d) / "adaptive.sqlite") as cache:
             result = experiment_request(self.catalog, raw, cache=cache)
-            self.assertEqual(result["battery_cells"], 8)
+            self.assertEqual(result["battery_cells"], 4)
             with patch("countercurrent.experiments.battle_cell", side_effect=AssertionError("recomputed")):
                 reused = experiment_request(self.catalog, raw, cache=cache)
             self.assertEqual(result["results"], reused["results"])
@@ -77,7 +80,7 @@ class ExperimentTests(unittest.TestCase):
         raw["scenarios"][0]["team"][0] = {
             "species_id": "cramorant", "fast_move": "PECK", "charged_moves": ["FLY", "SURF"]}
         r = experiment_request(self.catalog, raw)
-        self.assertEqual(r["battery_cells"], 4)
+        self.assertEqual(r["battery_cells"], 2)
         self.assertTrue(all(x["resolved_cells"] == x['total_cells'] for x in r["results"]))
         self.assertTrue(all(not x["unresolved_reasons"] for x in r["results"]))
 
@@ -93,7 +96,7 @@ class ExperimentTests(unittest.TestCase):
             with patch("countercurrent.experiments.battle_cell", side_effect=AssertionError("recomputed")):
                 second = experiment_request(self.catalog, request(), cache=cache)
             self.assertEqual(first["results"], second["results"])
-            self.assertEqual(second["cache"]["hits"], 4)
+            self.assertEqual(second["cache"]["hits"], 2)
             original_hash = dependencies(self.catalog)
             changed = copy.deepcopy(self.catalog.raw)
             next(x for x in changed["moves"] if x["moveId"] == "MUD_SHOT")["power"] += 1
@@ -280,8 +283,8 @@ class ExperimentTests(unittest.TestCase):
                 completed[0] = done
             with self.assertRaises(InterruptedError):
                 experiment_request(self.catalog, request(), cache=cache, progress=progress,
-                                   cancelled=lambda: completed[0] >= 2)
-            self.assertEqual(cache.connection.execute("SELECT COUNT(*) FROM experiments").fetchone()[0], 2)
+                                   cancelled=lambda: completed[0] >= 1)
+            self.assertEqual(cache.connection.execute("SELECT COUNT(*) FROM experiments").fetchone()[0], 1)
 
     def test_truthy_flags_unknown_fields_or_oracles_are_rejected(self):
         for key, value in [("max_candidates", True), ("seeds", [False]), ("cp_cap", 2500),

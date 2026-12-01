@@ -31,6 +31,7 @@ from .experiment_cache import engine_fingerprint
 from .iv_analysis import iv_options
 from .meta_opponent_log import FIELDS, parse_csv
 from .moveset_dominance import prune_movesets, static_panel_score
+from .rulesets import is_mega_form
 from .shield_duel import Fighter, duel, make_fighter
 
 from research_engine.battle_state_core import Move, type_effectiveness
@@ -59,6 +60,7 @@ class Loadout:
     cp: int
     turns_to_first_charge: int
     fighter: Fighter
+    mega: bool = False
 
     def public(self) -> dict:
         return {
@@ -220,6 +222,7 @@ def build_pool(catalog, cup: CupSpec, cpms):
                 cp=stats.cp,
                 turns_to_first_charge=fighter.turns_to_first_charge,
                 fighter=fighter,
+                mega=is_mega_form(pokemon),
             ))
     exclusion_counts = dict(exclusion_counts)
     exclusion_counts["cannot_fit_under_cp"] = cannot_fit
@@ -427,7 +430,7 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species):
     surprise_rows = []
     pool_ids = {item.species_id: item for item in pool}
     for trio in combinations(pool, 3):
-        if len({item.dex for item in trio}) < 3:
+        if len({item.dex for item in trio}) < 3 or sum(item.mega for item in trio) > 1:
             continue
         candidates = [trio]
         for index, member in enumerate(trio):
@@ -660,7 +663,7 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
             ),
             "not_a_ladder_win_rate": True,
             "ivs": "Best stat product at or under the CP cap, from the CP formula. Not a claim about owned IVs.",
-            "shields": "Both sides shield the earliest Charged Attacks. The candidate plans Fast and Charged Attacks against the fixed opponent policy.",
+            "shields": "The candidate plans Fast Attacks, Charged Attacks and shield use. The fixed opponent shields each incoming Charged Attack until it runs out of shields.",
             "switch_timing_model": "off",
             "panel": "One moveset per legal species, chosen by damage and energy before the duels. Not a usage ranking.",
             "probabilistic_buffs": "Stat changes below 100% are not applied.",

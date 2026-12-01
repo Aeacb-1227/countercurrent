@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const token = document.querySelector('meta[name="countercurrent-token"]').content;
-let catalog, species, moves, currentJob, currentReport, journal, traitRequest;
+let catalog, species, moves, currentJob, currentReport, discoveryJobId, journal, traitRequest;
 let jobBusy=false;
 const policyNames = {whole_battle:'Whole-battle Charged Attack planner',pvpoke_style_reply:'PvPoke-style reply (optional)',survival_protect:'Survival: throw, bank or farm · protect shields',survival_preserve:'Survival: throw, bank or farm · preserve shields',bank_for_coverage_protect:'Bank for coverage · protect shields',bank_for_coverage_preserve:'Bank for coverage · preserve shields',catch_guard_protect:'Catch delay · protect shields',catch_guard_preserve:'Catch delay · preserve shields',public_endgame_protect:'Check charge races before delaying · protect shields',public_endgame_preserve:'Check charge races before delaying · preserve shields',disguise_first_protect:'Use Disguise first · preserve real shields',disguise_fast_pressure:'Fast pressure against Disguise',revealed_matchup_protect:'Revealed fast matchup · protect shields',revealed_matchup_preserve:'Revealed fast matchup · preserve shields',protect_cheap:'Protect shields · cheap charge',preserve_expensive:'Preserve shields · expensive charge',bank_then_throw:'Bank energy · expensive charge',pivot_first:'Immediate first pivot',post_charge_pivot:'Pivot after charged sequence',sacrifice:'Sacrifice with no shields',typed_pressure_protect:'Visible typing · protect shields',typed_pressure_preserve:'Visible typing · preserve shields',public_rollout_switch:'Public rollout switching · counterplay shields and charges'};
 const el = (tag, text, cls) => {const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -29,8 +29,46 @@ function fixtureTeam(){return [{species_id:'quagsire',fast_move:'MUD_SHOT',charg
 function loadDemo(){$('mode').value='review';$('scenario-source').value='custom';$('advanced-lab').open=true;modeControls();fillTeam(fixtureTeam());$('scenarios').value=JSON.stringify([{id:'fictional-mirror',basis:'hypothesis',team:fixtureTeam()},{id:'fictional-counterplay',basis:'adversarial',team:[{species_id:'feraligatr',fast_move:'SHADOW_CLAW',charged_moves:['HYDRO_CANNON','ICE_BEAM']},{species_id:'dunsparce',fast_move:'ROLLOUT',charged_moves:['DRILL_RUN','ROCK_SLIDE']},{species_id:'whimsicott',fast_move:'FAIRY_WIND',charged_moves:['SEED_BOMB','MOONBLAST']}]}],null,2);$('pool').value='quagsire,melmetal,altaria,dunsparce,whimsicott,feraligatr';$('trade-input').value=JSON.stringify({species_id:'dunsparce',left:{fast_move:'BITE',charged_moves:['DRILL_RUN','ROCK_SLIDE']},right:{fast_move:'ROLLOUT',charged_moves:['DRILL_RUN','ROCK_SLIDE']}},null,2);$('job-status').textContent='Fictional example loaded. No ownership, observed opponent frequency or recommended team is implied.';}
 function request({generated=false}={}){const mode=$('mode').value,r={mode:mode==='review'?'review':'search',format_id:$('format').value.trim(),ruleset_id:$('ruleset')?.value||'ordinary_great_1500_v1',eligibility_mode:$('eligibility-mode')?.value||'source_released',max_candidates:Number($('budget').value),search_seed:Number($('seed').value),...(generated?{}:{scenarios:readJSON('scenarios')}),own_policies:[...document.querySelectorAll('.own-policy:checked')].map(x=>x.value),opponent_policies:[...document.querySelectorAll('.opp-policy:checked')].map(x=>x.value),seeds:splitIDs($('chance-seeds').value).map(Number)};r.charge_strategy_mode=$('charge-strategy-mode')?.value||'full_equipment';if(r.charge_strategy_mode==='all_subsets'||r.charge_strategy_mode==='shield_phases')r.max_battles=100000;const pool=splitIDs($('pool').value);if(pool.length)r.candidate_species=pool;if(mode==='review'){r.team=readTeam();r.locked_slots=cards().flatMap((c,i)=>c.querySelector('.anchor').checked?[i]:[]);}if(mode==='core'){r.anchors=cards().flatMap((c,i)=>{if(!c.querySelector('.anchor').checked)return [];const m=readMember(c),a={species_id:m.species_id};if(c.querySelector('.lock-moves').checked){a.fast_move=m.fast_move;a.charged_moves=m.charged_moves;a.lock_moves=true;}if(m.ivs){if(!a.lock_moves)throw new Error('Lock moves for a core member with exact IVs');a.ivs=m.ivs;}if(c.querySelector('.lock-position').checked)a.slot=i;return [a];});if(!r.anchors.length)throw new Error('Select at least one anchored species');}return r;}
 function setBusy(value){jobBusy=value;$('run').disabled=value;for(const button of document.querySelectorAll('.holdout-button'))button.disabled=value;}
-async function run(){if(jobBusy)throw new Error('An experiment is already active');const generated=$('scenario-source').value==='generated',r=request({generated});setBusy(true);currentReport=null;clear('roster-results');$('progress').hidden=false;$('progress').value=0;$('cancel').hidden=false;$('job-status').textContent='Preparing the declared candidate pool…';clear('results');try{const adaptive=$('search-process').value==='adaptive';const submitted=await api(generated?'/api/guided-search':adaptive?'/api/optimize':'/api/experiment',generated?{experiment:r,rounds:adaptive?Number($('optimization-rounds').value):1,beam_width:3,scenario_count:Number($('scenario-count').value),scenario_seed:Number($('scenario-seed').value)}:adaptive?{experiment:r,rounds:Number($('optimization-rounds').value),beam_width:3}:r);currentJob=submitted.job_id;await poll();}catch(e){currentJob=null;setBusy(false);$('cancel').hidden=true;throw e;}}
-async function poll(){if(!currentJob)return;try{const job=await api('/api/jobs/'+currentJob);$('job-status').textContent=job.total?`${job.status}: ${job.done} / ${job.total} paired battery cells`:`${job.status}: enumerating source candidates`;if(job.total){$('progress').max=job.total;$('progress').value=job.done;}if(['queued','running'].includes(job.status)){setTimeout(poll,700);return;}setBusy(false);$('cancel').hidden=true;$('resume').hidden=true;currentJob=null;if(job.status!=='complete')throw new Error(job.error||job.status);if(job.result.status==='frozen_policy_out_of_battery_evaluation'){renderHoldout(job.result);}else{currentReport=job.result;renderResults(job.result);}}catch(e){if(currentJob){$('resume').hidden=false;$('job-status').textContent='Connection interrupted. Resume checking this job; completed cells remain cached.';}else{setBusy(false);$('cancel').hidden=true;}showError(e);}}
+async function run(){if(jobBusy)throw new Error('An experiment is already active');const generated=$('scenario-source').value==='generated',r=request({generated});setBusy(true);currentReport=null;discoveryJobId=null;clear('roster-results');$('progress').hidden=false;$('progress').value=0;$('cancel').hidden=false;$('job-status').textContent='Preparing the declared candidate pool…';clear('results');try{const adaptive=$('search-process').value==='adaptive';const submitted=await api(generated?'/api/guided-search':adaptive?'/api/optimize':'/api/experiment',generated?{experiment:r,rounds:adaptive?Number($('optimization-rounds').value):1,beam_width:3,scenario_count:Number($('scenario-count').value),scenario_seed:Number($('scenario-seed').value)}:adaptive?{experiment:r,rounds:Number($('optimization-rounds').value),beam_width:3}:r);currentJob=submitted.job_id;await poll();}catch(e){currentJob=null;setBusy(false);$('cancel').hidden=true;throw e;}}
+async function poll(){
+  if(!currentJob) return;
+  const jobId=currentJob;
+  try{
+    const job=await api('/api/jobs/'+jobId);
+    $('job-status').textContent=job.total
+      ? `${job.status}: ${job.done} / ${job.total} battery cells`
+      : `${job.status}: enumerating source candidates`;
+    if(job.total){
+      $('progress').max=job.total;
+      $('progress').value=job.done;
+    }
+    if(['queued','running'].includes(job.status)){
+      setTimeout(poll,700);
+      return;
+    }
+    setBusy(false);
+    $('cancel').hidden=true;
+    $('resume').hidden=true;
+    currentJob=null;
+    if(job.status!=='complete') throw new Error(job.error||job.status);
+    if(job.result.status==='frozen_policy_out_of_battery_evaluation'){
+      renderHoldout(job.result);
+    }else{
+      currentReport=job.result;
+      discoveryJobId=jobId;
+      renderResults(job.result);
+    }
+  }catch(e){
+    if(currentJob){
+      $('resume').hidden=false;
+      $('job-status').textContent='Connection interrupted. Resume checking this job. Completed cells remain cached.';
+    }else{
+      setBusy(false);
+      $('cancel').hidden=true;
+    }
+    showError(e);
+  }
+}
 function metric(value,label){const m=el('div',undefined,'metric');m.append(el('strong',value),el('span',label));return m;}
 function bounds(b){return b.map(x=>x.toFixed(3)).join(' – ');}
 function accessNote(moves, moveId){const row=(moves||[]).find(item=>item.move_id===moveId);if(!row)return '';const marks=(row.access_classes||[]).filter(name=>name!=='source_declared_slot');return marks.length?` (${marks.map(name=>name.replace('source_','')).join(', ')})`:'';}
@@ -56,7 +94,38 @@ $('add-anchor').onclick=()=>{const card=cards().find(c=>c.hidden);if(card){card.
 $('scenario-source').addEventListener('change',()=>{if($('scenario-source').value==='custom')$('advanced-lab').open=true;});
 $('mode').addEventListener('change',modeControls);
 
-async function runHoldout(){if(jobBusy)throw new Error('An experiment is already active');if(!currentReport)throw new Error('Run discovery first');const generated=$('scenario-source').value==='generated',req={format_id:currentReport.format_id||$('format').value,seeds:splitIDs($('chance-seeds').value).map(Number),opponent_policies:[...document.querySelectorAll('.opp-policy:checked')].map(x=>x.value)};if(generated){req.scenario_count=Number($('scenario-count').value);req.scenario_seed=((currentReport.opponent_generation?.seed??Number($('scenario-seed').value))+1)%(2**31);}else req.scenarios=readJSON('scenarios');setBusy(true);try{const response=await api(generated?'/api/guided-holdout':'/api/holdout',{discovery:currentReport,request:req});currentJob=response.job_id;$('cancel').hidden=false;$('progress').hidden=false;$('job-status').textContent='Evaluating frozen policies on new scenarios…';await poll();}catch(e){currentJob=null;setBusy(false);$('cancel').hidden=true;throw e;}}
+async function runHoldout(){
+  if(jobBusy) throw new Error('An experiment is already active');
+  if(!currentReport) throw new Error('Run discovery first');
+  const generated=$('scenario-source').value==='generated';
+  const request={
+    format_id:currentReport.format_id||$('format').value,
+    seeds:splitIDs($('chance-seeds').value).map(Number),
+    opponent_policies:[...document.querySelectorAll('.opp-policy:checked')].map(x=>x.value),
+  };
+  if(generated){
+    request.scenario_count=Number($('scenario-count').value);
+    const seed=currentReport.opponent_generation?.seed??Number($('scenario-seed').value);
+    request.scenario_seed=(seed+1)%(2**31);
+  }else{
+    request.scenarios=readJSON('scenarios');
+  }
+  const parent=discoveryJobId ? {discovery_job_id:discoveryJobId} : {discovery:currentReport};
+  setBusy(true);
+  try{
+    const response=await api(generated?'/api/guided-holdout':'/api/holdout',{...parent,request});
+    currentJob=response.job_id;
+    $('cancel').hidden=false;
+    $('progress').hidden=false;
+    $('job-status').textContent='Evaluating frozen policies on new scenarios…';
+    await poll();
+  }catch(e){
+    currentJob=null;
+    setBusy(false);
+    $('cancel').hidden=true;
+    throw e;
+  }
+}
 function renderHoldout(report){const out=$('results');out.replaceChildren(el('h2','Frozen-policy evaluation'),badge('Policies fixed before this test'),el('p','Results remain in discovery order. No policy was selected again using these test opponents. New-scenario sensitivity does not establish calibrated GBL predictions.'));for(const row of report.results_in_frozen_discovery_order_not_test_ranked){const card=el('article',undefined,'result-card');card.append(el('h3',teamName(row.team)),el('p','Frozen policy: '+policyNames[row.best_tested_policy]),metric(bounds(row.battery_utility_bounds),'New-scenario utility bounds'),details(row));out.append(card);}const button=el('button','Export frozen-policy evaluation');button.onclick=()=>download('countercurrent-holdout.json',report);out.append(button,details(report.declared_evidence_split,'Evidence split declarations and authentication limits'));if(report.opponent_generation)out.append(details({generation:report.opponent_generation,request:report.generated_evaluation_request},'Exact new hypothetical opponents · not live population validation'));}
 
 // Explicit saved ownership. Never passed to global discovery or optimization.

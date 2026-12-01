@@ -63,8 +63,10 @@ objective ties use stable candidate order.
 
 When a fixed scenario can advance through consecutive forced Fast Attacks,
 the simulator stops that span at the next affordable charge, faint, or turn
-cap. Seeded stochastic branches read the same draw sequence at independent
-positions. Neither shortcut changes the declared action or chance policy.
+cap. Stochastic planning branches share a reproducible forecast sample at
+independent positions. The executed battle uses its own separately seeded draw
+sequence to resolve effects. Changing only an unseen live draw can change a
+resolved outcome while the opening choice still uses the same forecast.
 
 ## Optional PvPoke-style reply
 
@@ -109,6 +111,20 @@ charges resolve from the pre-charge state, even if each is lethal. Apply HP,
 energy and shield changes to both sides and merge stage deltas. For simultaneous
 form reactions that both change the same form, the defensive reaction takes
 precedence. Explicit priority branches remain available for scenario batteries.
+
+## Runtime and cancellation
+
+The native planner checks for cancellation during the live battle and each
+simulated continuation. A cancelled cell is left incomplete so completed
+cells can be reused. The public counterplay resolver reuses identical damage
+calculations within a decision and skips duplicate observations at the same
+turn. It keeps the full decision window and the same action order.
+
+On the November 24 audit pin, the first frozen November 19 Master League
+opponent against `1_WK_MM_PO` took 72.0 seconds before these changes and 37.0
+seconds afterward. The complete result, including all 77 events, was
+byte-identical when serialized with sorted JSON keys. Individual cells can
+still vary in runtime with the number of legal choices.
 
 ## PvPoke comparison
 

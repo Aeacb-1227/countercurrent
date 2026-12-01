@@ -1,5 +1,9 @@
 # Historically retained battle options
 
+> The counts below describe the November 5 checkpoint. See
+> [the current source review](SOURCE_REVIEW_2026-11-25.md) for the refreshed
+> coverage record.
+
 The owner requires every battle-relevant option that can be obtained now or
 still exists on a previously obtained Pokémon. A feed inventory is insufficient.
 This checkpoint fixes concrete omissions and adds executable form checks. It does

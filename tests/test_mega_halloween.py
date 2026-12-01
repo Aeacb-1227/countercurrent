@@ -126,7 +126,8 @@ class MegaHalloweenTests(unittest.TestCase):
                          census[0]['modelable_loadouts'] + sum(census[0]['exceptions'].values()))
         buddy = next(b for b in builds if b.level == 51 and b.mega_level == 4)
         member = modeled_member(self.catalog, buddy, self.cpms, ruleset=rules)
-        expected = battle_stats(self.catalog.species['greninja_mega'], (15, 15, 15), 53, self.cpms)
+        # Master League excludes the Super Max battle-level bonus.
+        expected = battle_stats(self.catalog.species['greninja_mega'], (15, 15, 15), 51, self.cpms)
         self.assertEqual(member.combatant.attack, expected.attack)
         self.assertEqual(buddy.level, 51)
 
@@ -175,7 +176,7 @@ class MegaHalloweenTests(unittest.TestCase):
         }
         report = experiment_request(self.catalog, request)
         self.assertEqual(report["ruleset"]["ruleset_id"], RULES["ruleset_id"])
-        self.assertEqual(report["results"][0]["resolved_cells"], 2)
+        self.assertEqual(report["results"][0]["resolved_cells"], 1)
         self.assertFalse(report["eligible_for_strategic_ranking"])
 
     def test_dst_boundaries_for_published_rotation(self):
@@ -183,8 +184,9 @@ class MegaHalloweenTests(unittest.TestCase):
         self.assertIn("mega_halloween", [x["format_id"] for x in on_oct_27["formats"]])
         before_nov_3 = format_window(datetime.fromisoformat("2026-11-03T20:59:59+00:00"))
         self.assertIn("mega_halloween", [x["format_id"] for x in before_nov_3["formats"]])
-        with self.assertRaisesRegex(ValueError, "Unreviewed schedule"):
-            format_window(datetime.fromisoformat("2026-11-03T21:00:00+00:00"))
+        after = format_window(datetime.fromisoformat("2026-11-03T21:00:00+00:00"))
+        self.assertEqual([x["format_id"] for x in after["formats"]],
+                         ["great_mega", "ultra_mega", "master_mega"])
 
 
 if __name__ == "__main__":

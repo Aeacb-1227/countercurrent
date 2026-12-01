@@ -58,6 +58,11 @@ class MegaRulesetTests(unittest.TestCase):
             with self.subTest(label=label), self.assertRaisesRegex(ValueError, "Unsupported format"):
                 ruleset_preflight({"format_id": label}, catalog=self.catalog)
 
+    def test_native_engine_rejects_the_bundled_laic_names(self):
+        for label in ("2026-go-laic", "go-laic", "laic", "2026golaic", "2026 GO LAIC Cup"):
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, "Unsupported format"):
+                ruleset_preflight({"format_id": label}, catalog=self.catalog)
+
     def test_mega_halloween_type_and_team_cap_apply_to_both_sides(self):
         good = self.halloween()
         bad_type = deepcopy(good)
@@ -109,8 +114,8 @@ class MegaRulesetTests(unittest.TestCase):
         raw = self.halloween()
         result = experiment_request(self.catalog, raw)
         self.assertEqual(result["ruleset"]["ruleset_id"], "mega_halloween_1500_v1")
-        self.assertEqual(result["results"][0]["total_cells"], 2)
-        self.assertEqual(result["results"][0]["resolved_cells"], 2)
+        self.assertEqual(result["results"][0]["total_cells"], 1)
+        self.assertEqual(result["results"][0]["resolved_cells"], 1)
         self.assertFalse(result["eligible_for_strategic_ranking"])
 
     def test_high_level_mega_is_temporarily_scaled_without_raising_owner_level(self):

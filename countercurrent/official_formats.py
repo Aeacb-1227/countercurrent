@@ -1,10 +1,7 @@
-"""Reviewed partial official GBL rotation gate, without claiming live in-app verification.
+"""Reviewed Twilight Trails GBL rotations through the December 1 transition.
 
-Schedule transcription is sourced from Niantic's Twilight Trails announcement.
-It is a *published forecast*, not real-time gameplay legality; the only
-dates included are reviewed through November 3, including the PST switch. A missing
-date or ambiguous future season is rejected, never replaced by an assumed
-league or the latest PvPoke/default cup.
+The schedule uses published format names and independently reviewed November
+boundaries. See docs/OFFICIAL_FORMAT_GATE.md for the source discrepancies.
 """
 from __future__ import annotations
 
@@ -14,8 +11,8 @@ from datetime import datetime, timezone
 import json
 
 OFFICIAL_SOURCE = "https://pokemongo.com/news/go-battle-league-twilight-trails"
-REVIEWED_SOURCE_DATE = "2026-10-27"
-BOUNDARY_ZONE = "1 PM Los Angeles time: PDT (UTC-07:00) through October 27; PST (UTC-08:00) November 3"
+REVIEWED_SOURCE_DATE = "2026-11-25"
+BOUNDARY_ZONE = "1 PM Los Angeles time (20:00 UTC before November 1 and 21:00 UTC after)"
 
 # Exact OFFICIAL schedule names, plus narrow format and participation metadata.
 FORMATS = {
@@ -31,8 +28,11 @@ FORMATS = {
     "little": ("Little Cup", 500, False),
     "fantasy": ("Fantasy Cup: Great League Edition", 1500, False),
     "mega_halloween": ("Mega Halloween Cup: Great League Edition", 1500, True),
+    "laic_2026": ("2026 GO LAIC Cup", 1500, False),
+    "mega_catch": ("Mega Catch Cup: Great League Edition", 1500, True),
 }
-SPECIAL_CUPS = {"willpower", "retro", "mega_color", "little", "fantasy", "mega_halloween"}
+SPECIAL_CUPS = {"willpower", "retro", "mega_color", "little", "fantasy", "mega_halloween",
+                "laic_2026", "mega_catch"}
 _ROTATIONS = (
     ("2026-09-08", "2026-09-15", ("great_mega", "ultra_mega", "master_mega")),
     ("2026-09-15", "2026-09-22", ("great", "ultra_mega", "willpower")),
@@ -42,6 +42,12 @@ _ROTATIONS = (
     ("2026-10-13", "2026-10-20", ("great", "ultra_mega", "little")),
     ("2026-10-20", "2026-10-27", ("ultra", "master_mega", "fantasy")),
     ("2026-10-27", "2026-11-03", ("master", "mega_halloween")),
+    ("2026-11-03", "2026-11-10", ("great_mega", "ultra_mega", "master_mega")),
+    ("2026-11-10", "2026-11-17", ("great", "ultra_mega", "laic_2026")),
+    # Published November 18–25 conflicts with the adjacent windows.
+    # The November 17–24 rotation is corroborated as documented in the gate guide.
+    ("2026-11-17", "2026-11-24", ("ultra", "master_mega", "laic_2026")),
+    ("2026-11-24", "2026-12-01", ("master", "mega_catch")),
 )
 
 
@@ -120,9 +126,9 @@ def format_window(at: datetime) -> dict:
                 "published_time_basis": BOUNDARY_ZONE,
                 "formats": formats,
                 "ready_for_live_legal_team_recommendations": False,
-                "warning": ("Niantic's published 2026 schedule, not a live game query. "
+                "warning": ("Reviewed 2026 schedule with independently cross-checked November boundaries. "
                             "Mega CP scaling, true release/move legality, exceptional "
-                            "mechanics and limited cups need separate live verification. "
+                            "mechanics and limited cups need live verification. "
                             "If Niantic changes the schedule, review source first."),
             }
     raise ValueError(

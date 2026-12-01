@@ -75,7 +75,7 @@ class CoverageHistoryTests(unittest.TestCase):
 
     def test_reevaluation_budget_cannot_silently_drop_scenarios(self):
         payload=request()
-        payload['request']['max_battles']=4
+        payload['request']['max_battles']=2
         previous=run_request(self.catalog,payload)
         effective=continuation_request(self.catalog,payload,previous)
         current=run_request(self.catalog,effective)
@@ -110,7 +110,7 @@ class CoverageHistoryTests(unittest.TestCase):
 
     def test_failed_combination_keeps_completed_batch_and_partial_manifest(self):
         payload=request()
-        payload['request']['max_battles']=4
+        payload['request']['max_battles']=2
         with tempfile.TemporaryDirectory() as temp:
             path=Path(temp)/'request.json'
             path.write_text(json.dumps(payload))

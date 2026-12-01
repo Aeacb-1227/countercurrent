@@ -55,10 +55,10 @@ behavior.
 
 | Choice | What it is | Source |
 | --- | --- | --- |
-| Shield use in the 1v1 | Shields are spent on the earliest Charged Attacks, up to the scenario count | Search model. Not a shield rate from logs |
-| Bait then nuke | While the opponent has a shield, throw the cheapest ready move. With no shields, throw the hardest ready hit | Search model |
+| Shield use in the 1v1 | The candidate plans shielding per hit. The fixed opponent uses its earliest shields | Modeled policy. [Per-hit planner](SHIELD_PLANNER.md) |
+| Charged Attack choices | The candidate plans bank, bait and throw decisions. The fixed opponent uses cheapest ready with shields or highest damage ready without them | [Charge planner and fixed replies](CHARGE_PLANNER.md) |
 | Stat changes under 100% | Not applied. A guaranteed change is applied | The chance itself is from the Game Master. Skipping the roll is the model |
-| CMP ties | The species id that sorts later goes first | Stable tie-break. The 2026 announcement does not state CMP |
+| CMP ties | Both Charges resolve on exact underlying Attack ties | PvPoke parity model. Live tie behavior remains unverified |
 | Opponent panel | One moveset per legal species, picked by damage and energy before the duels | So the matrix can finish. Not usage |
 | Team weights | Lead, switch, closer, coverage, shared-weakness penalty, timing weight | Defaults in `countercurrent/cup_config.py`, overridable in the cup file |
 | Switch timing | Compares turns to the first charge with how long a losing lead lasted, on the engine turn clock | Engine turns plus the legacy 90-turn switch clock. Not wall-clock animation time. Issue #119 stays open |

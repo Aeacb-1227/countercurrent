@@ -29,8 +29,8 @@ class ChargeStrategyTests(unittest.TestCase):
 
     def test_complete_nested_strategy_space_and_all_cells_are_retained(self):
         r = self.result
-        self.assertEqual((r['equipped_move_subsets'], r['evaluated_strategies'], r['cell_visits_including_cache_reuse']), (3, 6, 12))
-        self.assertEqual(sum(len(row['cells']) for row in r['strategy_results']), 12)
+        self.assertEqual((r['equipped_move_subsets'], r['evaluated_strategies'], r['cell_visits_including_cache_reuse']), (3, 6, 6))
+        self.assertEqual(sum(len(row['cells']) for row in r['strategy_results']), 6)
         rows = {row['strategy_id']: row for row in r['strategy_results']}
         old, expanded = rows[r['restricted_best_strategy_id']], rows[r['expanded_best_strategy_id']]
         self.assertTrue(r['expanded_objective_not_worse_than_restricted'])
@@ -101,7 +101,7 @@ class ChargeStrategyTests(unittest.TestCase):
         r = compare_charge_strategies(self.catalog, raw)
         self.assertEqual(r['equipped_move_subsets'], 27)
         self.assertEqual(r['evaluated_strategies'], 54)
-        self.assertEqual(r['cell_visits_including_cache_reuse'], 108)
+        self.assertEqual(r['cell_visits_including_cache_reuse'], 54)
         masks = {tuple(tuple(row) for row in strategy['allowed_charged_moves']) for strategy in r['strategy_results']}
         self.assertEqual(len(masks), 27)
 

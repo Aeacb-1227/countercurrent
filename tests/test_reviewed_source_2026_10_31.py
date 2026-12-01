@@ -19,6 +19,7 @@ from countercurrent.rulesets import ruleset_preflight
 from countercurrent.source_cup_filters import source_cup_filter_audit
 from countercurrent.source_monitor import changes, validate
 from research_engine.battle_state_core import Move
+from tests.test_reviewed_source_2026_11_25 import REVIEW, october_pin_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -61,11 +62,11 @@ def restore_previous(current, review):
 class ReviewedOctober31SourceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.raw = (ROOT / 'data/pvpoke/gamemaster.json').read_bytes()
+        cls.raw = october_pin_bytes()
         cls.current = json.loads(cls.raw)
         cls.review = json.loads((ROOT / 'data/pvpoke/review-2026-10-31.json').read_text())
         cls.prior = restore_previous(cls.current, cls.review)
-        cls.catalog = Catalog.pinned(source_only=True)
+        cls.catalog = Catalog(cls.current)
         cls.cpms = load_reference_cpm()
 
     def test_exact_promoted_bytes_restore_the_october_12_pin(self):
@@ -85,13 +86,16 @@ class ReviewedOctober31SourceTests(unittest.TestCase):
         self.assertFalse(self.review['cpm_values_updated'])
         self.assertFalse(self.review['minior_form_change_battle_adapter_added'])
 
-    def test_cpm_pin_is_unchanged(self):
-        raw = (ROOT / 'data/reference/cpms_pvpoke.json').read_bytes()
+    def test_historical_cpm_values_are_unchanged(self):
+        new = json.loads(REVIEW.read_bytes())['cpm_pin']
+        current = (ROOT / 'data/reference/cpms_pvpoke.json').read_bytes()
+        raw = current.replace(new['upstream_blob_sha'].encode(),
+                              new['previous_upstream_blob_sha'].encode(), 1)
         payload = json.loads(raw)
         self.assertEqual(hashlib.sha256(raw).hexdigest(), self.review['cpm_pin']['sha256'])
         self.assertEqual(payload['upstream_blob_sha'], self.review['cpm_pin']['upstream_blob_sha'])
         self.assertEqual(len(payload['values']), 109)
-        self.assertEqual(dependencies(self.catalog)['cpm_sha256'], self.review['cpm_pin']['sha256'])
+        self.assertEqual(tuple(payload['values']), self.cpms)
 
     def test_bramble_release_flags_change_eligibility_without_changing_moves(self):
         great = ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=self.catalog)
@@ -232,7 +236,7 @@ class ReviewedOctober31SourceTests(unittest.TestCase):
 def digest_prior():
     from countercurrent.experiment_cache import digest
     review = json.loads((ROOT / 'data/pvpoke/review-2026-10-31.json').read_text())
-    current = json.loads((ROOT / 'data/pvpoke/gamemaster.json').read_text())
+    current = json.loads(october_pin_bytes())
     return digest(restore_previous(current, review))
 
 

@@ -14,7 +14,7 @@ from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
 from scripts.pvpoke_parity.parity import _duel_result, _research_result
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "data" / "reference" / "pvpoke_parity_2026-11-22.json"
+FIXTURE = ROOT / "data" / "reference" / "pvpoke_parity_2026-11-25.json"
 GM = ROOT / "data" / "pvpoke" / "gamemaster.json"
 FLOOR_SAME_HP = 434
 FLOOR_SAME_WINNER = 435

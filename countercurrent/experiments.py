@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+from contextvars import ContextVar
 from copy import deepcopy
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from functools import lru_cache
 from itertools import combinations, permutations, product
 import json
@@ -32,51 +33,59 @@ from .strategy_space import (battle_charge_moves, charge_masks, describe_commitm
 from .special_adapters import SUPPORTED_ENTRY_FORMS, form_configuration, special_state
 from .team_characteristics import describe_team
 from .public_knowledge import public_move_options, public_combat_options
-from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired, effect_probability
+from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired, effect_probability, ordinary_damage
 from research_engine.elapsed_clock import ElapsedClockModel
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from research_engine.charge_reply import PVPOKE_STYLE_REPLY
 from research_engine.ordinary_team_battle import (
-    DEFAULT_PLAYER, PVPOKE_STYLE_OPPONENT, Member, SideState, run_battle,
+    DEFAULT_PLAYER, PVPOKE_STYLE_OPPONENT, Member, PublicRolloutMemberBuilder, SideState,
+    public_rollout_stat_state, run_battle,
 )
 from research_engine.scenario_policy_battery import Policy
 
 
+BATTLE_CMP_TIE = DEFAULT_PLAYER.cmp_tie
 POLICIES = {
     "whole_battle": DEFAULT_PLAYER,
     # Opt-in voluntary switching: stay or switch by whole-battle-objective
     # rollouts against the public opponent model (public_rollout_switch).
-    "public_rollout_switch": Policy("counterplay", "counterplay", "throw_ready", "public_rollout", False, "a", "revealed_matchup"),
+    "public_rollout_switch": Policy("counterplay", "counterplay", "throw_ready", "public_rollout", False, BATTLE_CMP_TIE, "revealed_matchup"),
     PVPOKE_STYLE_REPLY: PVPOKE_STYLE_OPPONENT,
-    "public_counterplay": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, "a", "revealed_matchup"),
-    "team_reserve_pressure": Policy("team_reserve", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "team_reserve_bank": Policy("team_reserve", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "public_threat_pressure": Policy("public_threat", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "public_threat_bank": Policy("public_threat", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "survival_protect": Policy("protect", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "survival_preserve": Policy("preserve", "survival", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "protect_cheap": Policy("protect", "cheap", "throw_ready", "stay", False, "a"),
-    "preserve_expensive": Policy("preserve", "expensive", "throw_ready", "stay", False, "a"),
-    "bank_then_throw": Policy("protect", "expensive", "overfarm_one", "stay", False, "a"),
-    "pivot_first": Policy("protect", "cheap", "throw_ready", "swap_first", False, "a"),
-    "post_charge_pivot": Policy("protect", "cheap", "throw_ready", "after_charge_first", False, "a"),
-    "sacrifice": Policy("preserve", "cheap", "throw_ready", "sacrifice", False, "a"),
-    "revealed_matchup_protect": Policy("protect", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "revealed_matchup_preserve": Policy("preserve", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "disguise_first_protect": Policy("disguise_first", "typed_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "disguise_fast_pressure": Policy("disguise_first", "disguise_pressure", "throw_ready", "revealed_matchup", False, "a", "revealed_matchup"),
-    "typed_pressure_protect": Policy("protect", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "typed_pressure_preserve": Policy("preserve", "typed_pressure", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "bank_for_coverage_protect": Policy("protect", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "bank_for_coverage_preserve": Policy("preserve", "bank_for_coverage", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "catch_guard_protect": Policy("protect", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "catch_guard_preserve": Policy("preserve", "catch_guard", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "public_endgame_protect": Policy("protect", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),
-    "public_endgame_preserve": Policy("preserve", "public_endgame", "throw_ready", "stay", False, "a", "typed_pressure"),
+    "public_counterplay": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "team_reserve_pressure": Policy("team_reserve", "typed_pressure", "throw_ready", "revealed_matchup", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "team_reserve_bank": Policy("team_reserve", "bank_for_coverage", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "public_threat_pressure": Policy("public_threat", "typed_pressure", "throw_ready", "revealed_matchup", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "public_threat_bank": Policy("public_threat", "bank_for_coverage", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "survival_protect": Policy("protect", "survival", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "survival_preserve": Policy("preserve", "survival", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "protect_cheap": Policy("protect", "cheap", "throw_ready", "stay", False, BATTLE_CMP_TIE),
+    "preserve_expensive": Policy("preserve", "expensive", "throw_ready", "stay", False, BATTLE_CMP_TIE),
+    "bank_then_throw": Policy("protect", "expensive", "overfarm_one", "stay", False, BATTLE_CMP_TIE),
+    "pivot_first": Policy("protect", "cheap", "throw_ready", "swap_first", False, BATTLE_CMP_TIE),
+    "post_charge_pivot": Policy("protect", "cheap", "throw_ready", "after_charge_first", False, BATTLE_CMP_TIE),
+    "sacrifice": Policy("preserve", "cheap", "throw_ready", "sacrifice", False, BATTLE_CMP_TIE),
+    "revealed_matchup_protect": Policy("protect", "typed_pressure", "throw_ready", "revealed_matchup", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "revealed_matchup_preserve": Policy("preserve", "typed_pressure", "throw_ready", "revealed_matchup", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "disguise_first_protect": Policy("disguise_first", "typed_pressure", "throw_ready", "revealed_matchup", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "disguise_fast_pressure": Policy("disguise_first", "disguise_pressure", "throw_ready", "revealed_matchup", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "typed_pressure_protect": Policy("protect", "typed_pressure", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "typed_pressure_preserve": Policy("preserve", "typed_pressure", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "bank_for_coverage_protect": Policy("protect", "bank_for_coverage", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "bank_for_coverage_preserve": Policy("preserve", "bank_for_coverage", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "catch_guard_protect": Policy("protect", "catch_guard", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "catch_guard_preserve": Policy("preserve", "catch_guard", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "public_endgame_protect": Policy("protect", "public_endgame", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "public_endgame_preserve": Policy("preserve", "public_endgame", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
 }
 DEFAULT_OWN_POLICIES = ("whole_battle",)
 _LOADED_ENGINE_SHA256 = engine_fingerprint()
-_cached_planned_battle = lru_cache(maxsize=128)(run_battle)
+_planned_battle_interrupt = ContextVar("planned_battle_interrupt", default=None)
+
+
+@lru_cache(maxsize=128)
+def _cached_planned_battle(*args, **kwargs):
+    # Interruption belongs to the caller, not the trajectory's cache key.
+    return run_battle(*args, **kwargs, check_interrupt=_planned_battle_interrupt.get())
 
 
 def obj(value, allowed, required=()):
@@ -178,7 +187,58 @@ def team_json(team):
     return [b.json() for b in team]
 
 
-def modeled_member(catalog, build, cpms, *, ruleset=None):
+def modeled_stats(p, build, cpms, ruleset, *, opponent=False):
+    """Effective battle stats for an explicit or reference specimen."""
+    cp_cap = ruleset['cp_cap']
+    bonus = (ruleset["mega_supermax_battle_level_bonus"]
+             if ruleset["mega_allowed"] and is_mega_form(p) and build.mega_level == 4 else 0)
+    if build.level is not None:
+        # Mega-specific temporary CP reduction in capped Mega leagues: retain
+        # the owner's level/IVs as the input specimen, and use the highest
+        # *effective* half-level at or below the CP cap in battle. Niantic has
+        # announced downscaling but not a complete public stat conversion;
+        # this is explicitly a level-equivalent modeling hypothesis.
+        effective_level = build.level + bonus
+        natural = battle_stats(p, build.ivs, effective_level, cpms)
+        stats = (best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap,
+                                  max_level=effective_level)
+                 if is_mega_form(p) and ruleset['mega_allowed'] and
+                    cp_cap is not None and natural.cp > cp_cap else natural)
+    elif opponent and build.ivs is None and cp_cap is not None:
+        # Rank 1 is a modeling assumption independent of usage data and population averages.
+        band = _species_iv_band(p, ruleset, cpms)
+        stats = band[0] if band else None
+    else:
+        stats = (battle_stats(p, build.ivs or (15, 15, 15), 50 + bonus, cpms) if cp_cap is None else
+                 best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap) if build.ivs is not None else
+                 representative_stats(p, cpms, f'cp{cp_cap}'))
+        # A missing/invalid reference is not evidence that every obtainable
+        # build is impossible. For tradeable forms keep a deterministic low-IV
+        # traded profile if the published one violates its own source floor/cap.
+        # Do not invent zero-IV research/mythical specimens to make them fit.
+        if (build.ivs is None and cp_cap is not None and
+                'untradeable' not in p.get('tags', ()) and
+                (stats.cp > cp_cap or stats.level < p.get('levelFloor', 1))):
+            stats = best_legal_level(p, (1, 1, 1), cpms, cp_cap=cp_cap)
+    if (stats is None or cp_cap is not None and stats.cp > cp_cap or stats.level > ruleset['maximum_level'] + bonus or
+            stats.level < p.get("levelFloor", 1)):
+        raise SpecialMechanicRequired(f"No valid CP-cap {cp_cap}, <=level-{ruleset['maximum_level']} build")
+    return stats
+
+
+def _modeled_specimen(catalog, species_id, stats, cpms, cp_cap):
+    pokemon = catalog.species[species_id]
+    form_options = form_configuration(catalog, species_id, stats, cpms, cp_cap)
+    minior = form_options.get("minior_stats")
+    fighter = Combatant(
+        species_id, tuple(pokemon["types"]),
+        minior.meteor_attack if minior is not None else stats.attack,
+        minior.meteor_defense if minior is not None else stats.defense,
+        stats.hp, stats.hp, shadow="shadow" in pokemon.get("tags", ()))
+    return fighter, form_options
+
+
+def modeled_member(catalog, build, cpms, *, ruleset=None, opponent=False):
     ruleset = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
     cp_cap = ruleset['cp_cap']
     require_format_forms(catalog, [build.species_id], ruleset, context='Battle member')
@@ -202,45 +262,11 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
     super_max = is_mega and build.mega_level == 4
     if super_max and ('supermega' not in p.get('tags', ()) or len(p.get('extraChargedMoves', ())) != 1):
         raise SpecialMechanicRequired("Super Max extra move is unverified in the source")
-    bonus = 2 if super_max else 0
-    if build.level is not None:
-        # Mega-specific temporary CP reduction in capped Mega leagues: retain
-        # the owner's level/IVs as the input specimen, and use the highest
-        # *effective* half-level at or below the CP cap in battle. Niantic has
-        # announced downscaling but not a complete public stat conversion;
-        # this is explicitly a level-equivalent modeling hypothesis.
-        effective_level = build.level + bonus
-        natural = battle_stats(p, build.ivs, effective_level, cpms)
-        stats = (best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap,
-                                  max_level=effective_level)
-                 if is_mega_form(p) and ruleset['mega_allowed'] and
-                    cp_cap is not None and natural.cp > cp_cap else natural)
-    else:
-        stats = (battle_stats(p, build.ivs or (15, 15, 15), 50 + bonus, cpms) if cp_cap is None else
-                 best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap) if build.ivs is not None else
-                 representative_stats(p, cpms, f'cp{cp_cap}'))
-        # A missing/invalid reference is not evidence that every obtainable
-        # build is impossible. For tradeable forms keep a deterministic low-IV
-        # traded profile if the published one violates its own source floor/cap.
-        # Do not invent zero-IV research/mythical specimens to make them fit.
-        if (build.ivs is None and cp_cap is not None and
-                'untradeable' not in p.get('tags', ()) and
-                (stats.cp > cp_cap or stats.level < p.get('levelFloor', 1))):
-            stats = best_legal_level(p, (1, 1, 1), cpms, cp_cap=cp_cap)
-    if (stats is None or cp_cap is not None and stats.cp > cp_cap or stats.level > ruleset['maximum_level'] + bonus or
-            stats.level < p.get("levelFloor", 1)):
-        raise SpecialMechanicRequired(f"No valid CP-cap {cp_cap}, <=level-{ruleset['maximum_level']} build")
-    fighter = Combatant(build.species_id, tuple(p["types"]), stats.attack,
-                        stats.defense, stats.hp, stats.hp,
-                        shadow="shadow" in p.get("tags", ()))
+    stats = modeled_stats(p, build, cpms, ruleset, opponent=opponent)
+    fighter, form_options = _modeled_specimen(catalog, build.species_id, stats, cpms, cp_cap)
     fast = Move.from_gm(catalog.moves[build.fast_move])
-    form_options = form_configuration(catalog, build.species_id, stats, cpms, cp_cap)
     if 'aegislash_stats' in form_options:
         form_options['blade_fast'] = Move.from_gm(catalog.moves[build.fast_move.removeprefix('AEGISLASH_CHARGE_')])
-    if 'minior_stats' in form_options:
-        profile = form_options['minior_stats']
-        from dataclasses import replace
-        fighter = replace(fighter, attack=profile.meteor_attack, defense=profile.meteor_defense)
     charged = tuple(Move.from_gm(catalog.moves[m]) for m in build.charged_moves)
     # Niantic grants these source-listed third attacks at every Mega level;
     # Mega Level 4 increases the added attack's power by 30 percent.
@@ -265,10 +291,161 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
                   mega_third_enabled=mega_extra, mega_move_multiplier=multiplier, **form_options)
 
 
-def make_side(catalog, team, cpms, *, ruleset=None):
+def make_side(catalog, team, cpms, *, ruleset=None, opponent=False):
     if sum('mega' in catalog.species[b.species_id].get('tags', ()) for b in team) > 1:
         raise SpecialMechanicRequired("Only one Mega may participate on a team")
-    return SideState(tuple(modeled_member(catalog, b, cpms, ruleset=ruleset) for b in team))
+    return SideState(tuple(modeled_member(catalog, b, cpms, ruleset=ruleset, opponent=opponent) for b in team))
+
+
+@lru_cache(maxsize=512)
+def _public_specimen_band(species_id, base_stats, level_floor, cp_cap, max_level, cpms):
+    """Rank highest legal levels under the public forecast's IV-band assumption."""
+    if level_floor > max_level:
+        return ()
+    pokemon = {"speciesId": species_id, "baseStats": dict(zip(("atk", "def", "hp"), base_stats)),
+               "levelFloor": level_floor}
+    spreads = product(range(16), repeat=3)
+    if cp_cap is None:
+        ranked = [battle_stats(pokemon, ivs, max_level, cpms) for ivs in spreads]
+    else:
+        ranked = [stats for ivs in spreads
+                  if (stats := best_legal_level(pokemon, ivs, cpms, cp_cap=cp_cap, max_level=max_level)) is not None]
+    ranked.sort(key=lambda s: (s.stat_product, s.level, s.ivs), reverse=True)
+    if not ranked:
+        return ()
+    # This 98% modeling assumption is independent of usage data and population averages.
+    cutoff = 0.98 * ranked[0].stat_product
+    return tuple(stats for stats in ranked if stats.stat_product >= cutoff)
+
+
+def _species_iv_band(pokemon, ruleset, cpms):
+    base_stats = tuple(pokemon["baseStats"][stat] for stat in ("atk", "def", "hp"))
+    return _public_specimen_band(pokemon["speciesId"], base_stats, float(pokemon.get("levelFloor", 1)),
+                                 ruleset["cp_cap"], ruleset["maximum_level"], tuple(cpms))
+
+
+def _matchup_specimen_indices(opponents, their_moves, their_mega, own, own_moves, own_mega):
+    selected = {0}
+
+    def keep_splits(values):
+        low = high = next(values)
+        for index, value in enumerate(values, 1):
+            # The band is rank-ordered. A new extreme is the best-ranked
+            # specimen across each newly reached line from rank 1.
+            if not low <= value <= high:
+                selected.add(index)
+                low = min(low, value)
+                high = max(high, value)
+
+    rank_one = opponents[0]
+    # CMP uses underlying Attack, with strict sides on either side of a tie.
+    if rank_one.attack <= own.attack:
+        keep_splits(opponent.attack > own.attack for opponent in opponents)
+    if rank_one.attack >= own.attack:
+        keep_splits(opponent.attack < own.attack for opponent in opponents)
+    for move in their_moves:
+        multiplier = their_mega if move.is_mega_move else None
+        keep_splits(ordinary_damage(opponent, own, move, mega_move_multiplier=multiplier)
+                    for opponent in opponents)
+    for move in own_moves:
+        multiplier = own_mega if move.is_mega_move else None
+        # With integer HP, taking exactly HP damage faints the specimen.
+        keep_splits((opponent.hp - 1) // ordinary_damage(own, opponent, move, mega_move_multiplier=multiplier)
+                    for opponent in opponents)
+    return sorted(selected)
+
+
+def _opponent_iv_alternatives(catalog, builds, own, opponent, ruleset, cpms):
+    """Change one omitted-IV slot at a time from the rank-one lineup."""
+    cp_cap = ruleset["cp_cap"]
+    if cp_cap is None:
+        return
+    own_matchups = tuple((m.combatant, (m.fast, *m.charged), m.mega_move_multiplier)
+                         for m in own.members)
+    for slot, (build, member) in enumerate(zip(builds, opponent.members)):
+        if build.ivs is not None or build.level is not None:
+            continue
+        band = _species_iv_band(catalog.species[build.species_id], ruleset, cpms)
+        if len(band) <= 1:
+            continue
+        specimens = tuple(_modeled_specimen(catalog, build.species_id, stats, cpms, cp_cap)
+                          for stats in band[1:])
+        combatants = (member.combatant, *(fighter for fighter, _ in specimens))
+        moves = member.fast, *member.charged
+        selected = set()
+        for own_matchup in own_matchups:
+            selected.update(_matchup_specimen_indices(
+                combatants, moves, member.mega_move_multiplier, *own_matchup))
+        for index in sorted(selected - {0}):
+            fighter, form_options = specimens[index - 1]
+            alternative = replace(member, combatant=fighter, **form_options)
+            yield replace(opponent, members=opponent.members[:slot] + (alternative,) + opponent.members[slot + 1:])
+
+
+def public_rollout_builder(catalog, cpms, ruleset):
+    """Project observed attacks on a bounded set of legal joint stat profiles."""
+    cp_cap = ruleset["cp_cap"]
+    max_level = ruleset["maximum_level"]
+    cpms = tuple(cpms)
+
+    @lru_cache(maxsize=512)
+    def build_members(species_id, types, observed_fast, observed_charged, conditions,
+                      own_stats, own_moves, own_mega):
+        if len(observed_fast) != 1 or not observed_charged:
+            return None
+        pokemon = catalog.species.get(species_id)
+        if (pokemon is None or species_id in SPECIAL_STATE_FORMS or
+                pokemon.get("formChange") or pokemon.get("nativeStatBuffs")):
+            return None
+        source = public_combat_options(catalog, species_id, cpms, ruleset)
+        if source is None:
+            return None
+        fast = next((move for move in source.fast if move.move_id == observed_fast[0]), None)
+        charged = tuple(sorted((move for move in source.charged if move.move_id in observed_charged),
+                               key=lambda move: move.is_mega_move))
+        if fast is None or len(charged) != len(observed_charged):
+            return None
+        mega_move_seen = charged[-1].is_mega_move
+        multiplier = source.mega_multiplier_range[1] if mega_move_seen else None
+        try:
+            base_stats = tuple(pokemon["baseStats"][stat] for stat in ("atk", "def", "hp"))
+            band = _public_specimen_band(species_id, base_stats, float(pokemon.get("levelFloor", 1)),
+                                         cp_cap, max_level, cpms)
+            if not band:
+                return None
+            specimens = band[:1]
+            if own_stats is not None:
+                opponents = tuple(
+                    Combatant(species_id, types, s.attack, s.defense, s.hp, shadow=source.shadow,
+                              **public_rollout_stat_state(s.hp, *conditions))
+                    for s in band
+                )
+                selected = _matchup_specimen_indices(opponents, (fast, *charged), multiplier,
+                                                     own_stats, own_moves, own_mega)
+                specimens = tuple(band[i] for i in selected)
+            profiles = dict.fromkeys((s.attack, s.defense, s.hp) for s in specimens)
+            return tuple(
+                Member(Combatant(species_id, types, attack, defense, hp, hp, shadow=source.shadow),
+                       fast, charged, mega_third_enabled=mega_move_seen, mega_move_multiplier=multiplier)
+                for attack, defense, hp in profiles
+            )
+        except (ValueError, SpecialMechanicRequired):
+            return None
+
+    def from_public_history(seen, own_member):
+        conditions = own_stats = own_mega = None
+        own_moves = ()
+        if own_member is not None:
+            conditions = (seen.hp_percent_range, seen.attack_stage_range, seen.defense_stage_range)
+            combatant = own_member.combatant
+            # Only stats, typing, stages and moves affect the split lines.
+            own_stats = replace(combatant, hp=combatant.max_hp, energy=0, shields=0, switch_cooldown_turns=0)
+            own_moves = (own_member.fast, *own_member.charged)
+            own_mega = own_member.mega_move_multiplier
+        return build_members(seen.species_id, seen.types, seen.fast_moves_seen, seen.charged_moves_seen,
+                             conditions, own_stats, own_moves, own_mega)
+
+    return PublicRolloutMemberBuilder(from_public_history)
 
 
 def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_released", ruleset=None):
@@ -737,15 +914,22 @@ def policy_names(value, *, own=False):
     return value
 
 
+def _unsupported_battle(exc):
+    return {"status": "unsupported", "reason": str(exc), "utility": None,
+            "events": [], "eligible_for_strategic_ranking": False}
+
+
 def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 execution_profile=None, execution_seed=0, charge_allowlists=None,
                 charge_phases=None, ruleset=None, elapsed_clock_model=None, own_replacement=None,
-                reserve_prior=None):
+                reserve_prior=None, cancelled=None, opponent_iv_band=False):
     from dataclasses import replace
+    check_cancelled(cancelled)
     if charge_allowlists is not None and charge_phases is not None:
         raise ValueError('charge allowlists and shield-phase commitments cannot be combined')
     try:
-        a, b = make_side(catalog, own, cpms, ruleset=ruleset), make_side(catalog, opponent, cpms, ruleset=ruleset)
+        a = make_side(catalog, own, cpms, ruleset=ruleset)
+        b = make_side(catalog, opponent, cpms, ruleset=ruleset, opponent=True)
         knowledge = None
         if any(POLICIES[p].charge in {'public_endgame', 'survival'} for p in (pa, pb)):
             knowledge = {}
@@ -775,42 +959,70 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
             if not any(move is not None and 0 < effect_probability(move) < 1
                        for member in members for move in (*member.charged, member.aura_wheel_dark)):
                 seed = None
-        # PvPoke resolves both Charged Attacks on an exact Attack tie. The
-        # declared a/b cells stay for reporting; both use that rule.
-        tie = "simultaneous"
-        import research_engine.ordinary_team_battle as _otb
-        _otb.PUBLIC_RESERVE_PRIOR = reserve_prior
-        if reserve_prior is not None:
-            # The trajectory cache keys only run_battle's arguments, not the
-            # installed prior, so prior-backed cells always run fresh.
-            _otb.PUBLIC_RESERVE_TOP_K = reserve_prior.k
+        # The battle API still accepts the legacy tie argument.
+        tie = BATTLE_CMP_TIE
+        projected_member = None
+        if any("public_rollout" in (policy.switch, policy.replacement) for policy in (own_policy, opponent_policy)):
+            effective_rules = ruleset or ruleset_preflight({"format_id": "great-hypothesis"}, catalog=catalog)
+            projected_member = public_rollout_builder(catalog, cpms, effective_rules)
             evaluate = run_battle
+        interrupt = (lambda: check_cancelled(cancelled)) if cancelled is not None else None
+        own_policy = replace(own_policy, cmp_tie=tie)
+        token = _planned_battle_interrupt.set(interrupt) if evaluate is _cached_planned_battle else None
+
+        def simulate(foe):
+            try:
+                trace = evaluate(a, foe, own_policy, opponent_policy,
+                                 chance_seed=seed, max_turns=cap, execution_a=execution_profile,
+                                 execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
+                                 charge_phases_a=charge_phases, public_moves=knowledge,
+                                 public_combat=combat_knowledge, fresh_battle=True, elapsed_clock_model=elapsed_clock_model,
+                                 public_rollout_member=projected_member, reserve_prior=reserve_prior,
+                                 **({'check_interrupt': interrupt} if token is None else {}))
+            except SpecialMechanicRequired as exc:
+                return _unsupported_battle(exc)
+            utility = (1 if trace.winner == "a" else 0 if trace.winner == "b"
+                       else .5 if trace.reason == "faint" else None)
+            return {"status": "resolved" if utility is not None else "incomplete",
+                    "reason": trace.reason, "winner": trace.winner, "utility": utility,
+                    "turns": trace.turns, "events": list(trace.events),
+                    "remaining_hp": {"a": [m.combatant.hp for m in trace.a.members],
+                                     "b": [m.combatant.hp for m in trace.b.members]},
+                    "eligible_for_strategic_ranking": trace.eligible_for_strategic_ranking}
+
         try:
-            trace = evaluate(a, b, replace(own_policy, cmp_tie=tie), opponent_policy,
-                               chance_seed=seed, max_turns=cap, execution_a=execution_profile,
-                               execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
-                               charge_phases_a=charge_phases, public_moves=knowledge,
-                               public_combat=combat_knowledge, fresh_battle=True,
-                               elapsed_clock_model=elapsed_clock_model)
+            result = simulate(b)
+            if opponent_iv_band and (worst := result["utility"]) != 0:
+                effective_rules = ruleset or ruleset_preflight({"format_id": "great-hypothesis"}, catalog=catalog)
+                for variant in _opponent_iv_alternatives(catalog, opponent, a, b, effective_rules, cpms):
+                    check_cancelled(cancelled)
+                    possible = simulate(variant)
+                    utility = possible["utility"]
+                    # A witnessed loss already reaches the worst possible score.
+                    # Otherwise an unresolved specimen leaves the worst result unknown.
+                    if utility == 0:
+                        return possible
+                    if worst is not None and (utility is None or utility < worst):
+                        result, worst = possible, utility
+            return result
         finally:
-            _otb.PUBLIC_RESERVE_PRIOR = None
+            if token is not None:
+                _planned_battle_interrupt.reset(token)
     except SpecialMechanicRequired as exc:
-        return {"status": "unsupported", "reason": str(exc), "utility": None,
-                "events": [], "eligible_for_strategic_ranking": False}
-    utility = (1 if trace.winner == "a" else 0 if trace.winner == "b"
-               else .5 if trace.reason == "faint" else None)
-    return {"status": "resolved" if utility is not None else "incomplete",
-            "reason": trace.reason, "winner": trace.winner, "utility": utility,
-            "turns": trace.turns, "events": list(trace.events),
-            "remaining_hp": {"a": [m.combatant.hp for m in trace.a.members],
-                             "b": [m.combatant.hp for m in trace.b.members]},
-            "eligible_for_strategic_ranking": trace.eligible_for_strategic_ranking}
+        return _unsupported_battle(exc)
 
 
 def _bounds(cells):
     total = sum(c["weight"] for c in cells)
     return [sum(c["weight"] * (c["result"]["utility"] if c["result"]["utility"] is not None else edge)
                 for c in cells) / total for edge in (0, 1)]
+
+
+def parse_elapsed_clock(raw):
+    if raw is None:
+        return None
+    obj(raw, {"extra_ms_per_charge", "evidence_basis", "source_id"}, {"extra_ms_per_charge"})
+    return ElapsedClockModel(**raw)
 
 
 def experiment_request(catalog, request, *, cache=None, progress=None, cancelled=None, prepared_pool=None):
@@ -826,12 +1038,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     ruleset = ruleset_preflight(request, catalog=catalog)
     preflight_own_forms(catalog, request)
     charge_mode = strategy_mode(request)
-    raw_elapsed = request.get("elapsed_clock_model")
-    elapsed_clock_model = None
-    if raw_elapsed is not None:
-        obj(raw_elapsed, {"extra_ms_per_charge", "evidence_basis", "source_id"},
-            {"extra_ms_per_charge"})
-        elapsed_clock_model = ElapsedClockModel(**raw_elapsed)
+    elapsed_clock_model = parse_elapsed_clock(request.get("elapsed_clock_model"))
     if type(request["mode"]) is not str or request["mode"] not in {"search", "review"}:
         raise ValueError("mode must be search or review")
     if request["mode"] == "search" and any(k in request for k in ("team", "alternatives", "locked_slots")):
@@ -861,25 +1068,25 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
     masks_by_team = [charge_masks(team, charge_mode, request.get("charge_allowlists"), equipped=full,
                                   fixed_phases=request.get("charge_phases"))
                      for team, full in zip(candidates, full_masks)]
-    estimated = sum(len(masks) for masks in masks_by_team) * len(scenarios) * len(own_policies) * len(opponent_policies) * len(seeds) * 2
+    estimated = sum(len(masks) for masks in masks_by_team) * len(scenarios) * len(own_policies) * len(opponent_policies) * len(seeds)
     if estimated > budget:
         raise ValueError(f"Battery requires {estimated} cells, exceeding max_battles={budget}; reduce the declared battery")
     deps = dependencies(catalog)
     cpms = load_reference_cpm()
     scenario_total = sum(s[2] for s in scenarios)
-    cells_per_scenario = len(own_policies) * len(opponent_policies) * len(seeds) * 2
+    cells_per_scenario = len(own_policies) * len(opponent_policies) * len(seeds)
     all_cells, rows = [], []
     done = 0
     record_labels = (charge_mode in ("all_subsets", "shield_phases") or
                      "charge_allowlists" in request or "charge_phases" in request)
     for team, masks, full_mask in zip(candidates, masks_by_team, full_masks):
         cells = []
-        for (sid, opponent, weight, basis), pa, pb, seed, tie, mask in product(
-                scenarios, own_policies, opponent_policies, seeds, ("a", "b"), masks):
+        for (sid, opponent, weight, basis), pa, pb, seed, mask in product(
+                scenarios, own_policies, opponent_policies, seeds, masks):
             check_cancelled(cancelled)
             described = describe_commitment(mask, full_mask)
             key_data = {"dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
-                        "pa": pa, "pb": pb, "seed": seed, "tie": tie, "cap": cap,
+                        "pa": pa, "pb": pb, "seed": seed, "tie": BATTLE_CMP_TIE, "cap": cap,
                         'ruleset_id': ruleset['ruleset_id'],
                         **({'elapsed_clock_model': asdict(elapsed_clock_model)}
                            if elapsed_clock_model is not None else {}),
@@ -887,14 +1094,15 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
             key = digest(key_data)
             result = cached_battle_result(cache, key, max_turns=cap)
             if result is None:
-                result = battle_cell(catalog, team, opponent, pa, pb, seed, tie, cap, cpms,
+                result = battle_cell(catalog, team, opponent, pa, pb, seed, BATTLE_CMP_TIE, cap, cpms,
                                      ruleset=ruleset, elapsed_clock_model=elapsed_clock_model,
+                                     cancelled=cancelled,
                                      **described["kwargs"])
                 validate_battle_result(result, max_turns=cap)
                 if cache is not None:
                     cache.put(key, result)
             cells.append({"scenario_id": sid, "own_policy": pa, "opponent_policy": pb,
-                          "seed": seed, "cmp_tie": tie, "weight": weight / scenario_total / cells_per_scenario,
+                          "seed": seed, "cmp_tie": BATTLE_CMP_TIE, "weight": weight / scenario_total / cells_per_scenario,
                           "result": result, **(described["label"] if record_labels else {})})
             done += 1
             if progress is not None:

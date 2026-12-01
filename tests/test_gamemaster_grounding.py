@@ -35,6 +35,14 @@ class GameMasterGroundingTests(unittest.TestCase):
             self.assertFalse(SUPER[attack] & DEEP.get(attack, set()))
             self.assertFalse(RESIST[attack] & DEEP.get(attack, set()))
 
+    def test_damage_type_chart_is_immutable_at_both_levels(self):
+        for name, chart in (("SUPER", SUPER), ("RESIST", RESIST), ("DEEP", DEEP)):
+            with self.subTest(chart=name):
+                attack = next(iter(chart))
+                with self.assertRaises(TypeError):
+                    chart[attack] = chart[attack]
+                self.assertTrue(all(isinstance(types, frozenset) for types in chart.values()))
+
     def test_every_species_and_move_type_is_on_the_chart(self):
         missing = []
         for pokemon in self.raw["pokemon"]:

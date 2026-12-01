@@ -10,6 +10,7 @@ from countercurrent.experiments import Build, source_pool, modeled_member
 from countercurrent.source_monitor import changes, validate
 from countercurrent.team_coaching_contracts import TeamMember, validate_source_team_member
 from tests.test_reviewed_source_2026_10_31 import restore_previous
+from tests.test_reviewed_source_2026_11_25 import october_pin_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -17,10 +18,10 @@ ROOT = Path(__file__).resolve().parents[1]
 class ReviewedZoroarkSourceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.raw = (ROOT / 'data/pvpoke/gamemaster.json').read_bytes()
+        cls.raw = october_pin_bytes()
         cls.current = json.loads(cls.raw)
         cls.review = json.loads((ROOT / 'data/pvpoke/review-2026-10-12.json').read_text())
-        cls.catalog = Catalog.pinned(source_only=True)
+        cls.catalog = Catalog(cls.current)
 
     def test_reviewed_pin_and_exact_reconstructable_prior_snapshot(self):
         later = json.loads((ROOT / 'data/pvpoke/review-2026-10-31.json').read_text())
