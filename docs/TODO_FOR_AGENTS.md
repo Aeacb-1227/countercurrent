@@ -164,6 +164,13 @@ The LAIC list must not be reused as the open-league answer.
 **Done when.** A committed summary lists the cup, the moveset count, the top
 teams with moves and IVs, and the same honesty note the LAIC file uses.
 
+### Validate a LAIC meta forecast
+
+The [retrospective usage baseline](LAIC_2026_META_BACKTEST.md) predicts seven
+of the second window's ten most-used forms in the same provider's sample.
+A forward or team-level forecast still needs dated, format-matched team
+observations and a reserved later sample.
+
 ## Not this round
 
 ### Ultra League classification and Ultra League search
