@@ -20,7 +20,7 @@ currently stops at rollover. [Pin review](SOURCE_REVIEW_2026-11-25.md) ·
 
 | Check | What the evidence supports | Audit result at the baseline |
 | --- | --- | --- |
-| Damage, rounding and STAB | The audited PvPoke blob uses floor after multiplying power, effective Attack/Defense, typing, charge quality, the 0.5 coefficient and the PvP scalar, then adds 1. STAB is approximately 1.2. | Both routes use this operation. The pinned constants deliberately retain PvPoke precision. Neither published rounding near an exact breakpoint nor a stat-product calculation substitutes for a server trace. The high-level policies usually use full-strength charges. |
+| Damage, rounding and STAB | The audited PvPoke blob uses floor after multiplying power, effective Attack/Defense, typing, charge quality, the 0.5 coefficient and the PvP scalar, then adds 1. STAB is approximately 1.2. Player Trainer Battles have no weather bonus, and taking a hit does not generate energy. | Both routes use this operation. They matched the pinned JavaScript in 10,080 full-strength ordinary damage cases (30 each for 336 moves with sampled pinned stats, IVs, types, stages and Shadow status). The constants retain PvPoke precision. A server trace would still be needed to certify exact live rounding and breakpoint behavior. Most high-level policies use full-strength charges. |
 | Type chart | GO uses approximately 1.6 for a weakness, 0.625 for a resistance and 0.390625 for immunity-style resistance. Dual type factors multiply. | Compared all 3,078 attack versus single/dual type combinations directly to the November pin's JavaScript. Zero mismatches. The damage calculator's Git blob was `00364332642420607f9809efd4e3562cfb27f411`, as recorded in the review. |
 | Shadow and Purified | Shadow damage uses approximately 1.2 Attack and 5/6 Defense. Purification ends these modifiers, changes IVs at purification, and can add Return. Trading can reroll stats. | Neither multiplier enters CP or the underlying Attack used for priority. Final input IVs are applied once. Source-generated Purified builds have unverified acquisition histories. Player level and trading can permit below-level-25 purified specimens, so a universal floor of 25 would also be wrong. Equivalence folding applies to matching numbers, moves and form behavior. |
 | Energy and Fast Attacks | The 2026 deployment specifies end-of-turn damage and energy together. Attacks finishing on the same turn can both land. Energy banks to 100. | Native and compact engines credit completions, not starts, and cap gains. Both apply the owner-approved November PvPoke post-charge action gate and queued-Fast rule. The official 2026 account and independent footage support action order. The exact reset and next-turn gate across every duration and alignment remain a source-model assumption. |
@@ -80,6 +80,16 @@ References for this table: [pinned damage calculator](https://github.com/pvpoke/
 [Official competitor interview](https://www.pokemon.com/uk/features/champions-spotlight-learn-more-about-pokemon-go-superstar-p4t0m4n) ·
 [Decision evidence gate](PREDICTION_VALIDATION.md) · [Ready collection](READY_COLLECTION.md).
 
+The default `whole_battle` policy plans with both exact simulated teams,
+including unrevealed benches, equipment and stats. A real player starts with
+less information. `public_counterplay` and `public_rollout_switch` offer
+concealed-information comparison policies with bounded forecasts. In
+particular, a small difference under the known-state policy is insufficient
+evidence for a practical recommendation. Run the same teams against the
+alternative assumptions or use a frozen holdout when decision data exists.
+[Planner information and horizon](CHARGE_PLANNER.md) ·
+[Public counterplay](PUBLIC_COUNTERPLAY_2026-11-06.md)
+
 ### Open Great League cross-check
 
 BattleFlow's public November 10–17 Great League window lists 871 logged
@@ -117,3 +127,83 @@ energy and guaranteed effects on paper. Deliberately weak hits, partner
 alignment and how a player responds to threats are outside that comparison.
 Symmetric shield starts also omit asymmetric states. No fresh sample justifies
 assigning population weights or changing default shield or team-pick behavior.
+
+## Near-tie reruns
+
+Two of the three closest team comparisons reversed in **eight of nine**
+higher-count runs. Both reversed at every 128- and 256-trajectory seed.
+The third team comparison and the three closest single-kit comparisons
+kept their order. The two leaders of this small panel were also unchanged.
+
+The baseline used 32 trajectories with panel seed 0. The reruns used
+64, 128 and 256 trajectories with seeds 0, 41 and 271 at each count.
+Deterministic cells ran once. Candidate and opponent builds stayed fixed,
+with one Charged Attack per side, pinned rank-1 stat product, level 50
+maximum, and starting energy at zero. The four opponents had equal weight
+and each matchup contributed the average of 0–0, 1–1 and 2–2 shields.
+This exercised 96 candidate-by-opponent-by-shield cells and the existing
+exhaustive aggregation over 50 distinct-species three-member compositions.
+This was a frozen subpanel chosen to exercise several proc moves and a
+variety of opponent types. Its scores do not represent full Great League
+rankings or frequencies in the public usage table.
+
+Signed differences are the first team's score minus the second team's score.
+Teams are named in their baseline lead, switch and closer order. Each triple
+of values follows seed order 0, 41 and 271. The signs were identical with
+the baseline lead and order frozen, and with the best order recomputed.
+
+| First team | Second team | 32 | 64 | 128 | 256 |
+| --- | --- | ---: | --- | --- | --- |
+| Jumpluff / Pangoro / Primeape | Jumpluff / Obstagoon / Drapion | +0.409 | +0.487 / −2.119 / −1.724 | −0.412 / −1.178 / −1.061 | −0.568 / −0.830 / −0.913 |
+| Drapion / Shadow Ninetales / Quagsire | Pangoro / Primeape / Shadow Ninetales | +0.437 | +1.110 / +4.766 / +4.898 | +2.500 / +3.633 / +3.969 | +2.800 / +3.493 / +3.358 |
+| Obstagoon / Primeape / Shadow Ninetales | Drapion / Primeape / Ninetales | +0.506 | +0.423 / −3.353 / −2.685 | −0.850 / −1.832 / −1.485 | −0.984 / −1.236 / −1.260 |
+
+The three closest kits, across the baseline and all nine reruns, were
+regular Ninetales over Shadow Ninetales (+3.934), Quagsire over Primeape
+(+16.663 to +18.684) and Drapion over Quagsire (+17.772 to +24.458). The
+two leading trios were Jumpluff / Pangoro / Drapion and Jumpluff /
+Obstagoon / Pangoro, respectively, with a gap between 4.048 and 6.680
+points in these runs. The reversals demonstrate that sub-point differences
+can be smaller than trajectory variation. Higher-count agreement is
+conditional on this panel, shield mix, model and equipment.
+
+### Exact inputs
+
+| Side | Form | Fast Attack | Charged Attack |
+| --- | --- | --- | --- |
+| Candidate | Pangoro | Karate Chop | Night Slash |
+| Candidate | Primeape | Karate Chop | Night Slash |
+| Candidate | Obstagoon | Counter | Night Slash |
+| Candidate | Drapion | Poison Sting | Crunch |
+| Candidate | Shadow Ninetales | Fire Spin | Weather Ball (Fire) |
+| Candidate | Jumpluff | Fairy Wind | Acrobatics |
+| Candidate | Ninetales | Fire Spin | Weather Ball (Fire) |
+| Candidate | Quagsire | Mud Shot | Aqua Tail |
+| Opponent | Gastrodon | Mud Slap | Body Slam |
+| Opponent | Dunsparce | Rollout | Drill Run |
+| Opponent | Mandibuzz | Snarl | Foul Play |
+| Opponent | Azumarill | Bubble | Ice Beam |
+
+To reproduce the aggregation, construct the listed fighters with
+`iv_options(..., cp_cap=1500, max_level=50)` and `make_fighter`. Compute
+`_duel_matchup` for every cell with each `_chance_panel(count, seed)`.
+Use `_lookup_tables`, `_panel_weights` and `_team_score` with the bundled
+Great League team model. Rank each distinct-species trio by its best order
+and choose the smallest adjacent score gaps at 32 trajectories. Use the
+same two trios in each rerun. The scratch replay reused planner states
+within a matchup because their expected-stage forecasts never see the
+live randomness. Both unmodified control cells matched, and the
+unmodified baseline reproduced the same reported adjacent ranks and scores.
+No planner optimization or sample-count change was applied to the tool.
+
+## Changes from the baseline
+
+- `a005a5b` honors the explicit tie order in the full-team cell API.
+- `0aa7d3a` applies the standard Little Cup evolution restriction in the
+  exhaustive path. Other stages require explicit variant rules.
+- `1900d2f` uses the validated half-level index for CPM and normalizes the
+  resulting stat profile's level.
+- `cec1de1` applies the verified Mew acquisition floors to released-format
+  builds and forecasts. Great League exhaustive cells involving Mew and any
+  ranks they affect can intentionally change. Other acquisition histories
+  still require review.
