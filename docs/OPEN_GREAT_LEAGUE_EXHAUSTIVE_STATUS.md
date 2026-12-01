@@ -41,7 +41,7 @@ and do not give ladder win rates. [Team scoring assumptions](GROUNDED_AND_MODELE
 The task workspace run stopped after committing ten complete loadouts.
 SQLite's integrity check passed. A full run needs a dedicated machine. The
 runtime estimate and saved scores were for the earlier expected-stage model.
-The current model can run eight trajectories per matchup with a chance
+The current model can run 32 trajectories per matchup with a chance
 effect. Use a fresh output directory with the current engine.
 The per-loadout checkpoints and run log are in
 `build/open-great-exhaustive` in the original workspace.

@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from random import Random
 from contextlib import closing
 from dataclasses import replace
 from types import SimpleNamespace
@@ -38,6 +39,19 @@ def _tiny_cup():
 
 
 class ExhaustiveSearchTests(unittest.TestCase):
+    def test_proc_sampling_changes_cache_identity_and_covers_every_first_roll_interval(self):
+        first = exhaustive_search._chance_panel(32, 0)
+        second = exhaustive_search._chance_panel(32, 1)
+        self.assertEqual(first, exhaustive_search._chance_panel(32, 0))
+        self.assertNotEqual(first, second)
+        self.assertEqual([int(Random(seed).random() * 32) for seed in first], list(range(32)))
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        cup_path = root / "cup.json"
+        cup_path.write_text(json.dumps(_tiny_cup()), encoding="utf-8")
+        cup = load_cup(cup_path)
+        self.assertNotEqual(exhaustive_search._identity(cup, (), (), first),
+                            exhaustive_search._identity(cup, (), (), second))
+
     def test_tiny_cup_scores_teams_and_resumes(self):
         cup = _tiny_cup()
         with tempfile.TemporaryDirectory() as folder:

@@ -57,7 +57,7 @@ behavior.
 | --- | --- | --- |
 | Shield use in the 1v1 | The candidate plans shielding per hit. The fixed opponent uses its earliest shields | Modeled policy. [Per-hit planner](SHIELD_PLANNER.md) |
 | Charged Attack choices | The candidate plans bank, bait and throw decisions. The fixed opponent uses cheapest ready with shields or highest damage ready without them | [Charge planner and fixed replies](CHARGE_PLANNER.md) |
-| Chance-based Charged Attack stat changes | Exhaustive ranks average eight seeded trajectories when a matchup has a stochastic stage effect. An executed charge applies a whole stage change on a successful roll | The planner forecasts expected stages before observing a roll. The finite sample describes modeled outcomes |
+| Chance-based Charged Attack stat changes | Exhaustive ranks average 32 seeded trajectories when a matchup has a stochastic stage effect. An executed charge applies a whole stage change on a successful roll | The planner forecasts expected stages before observing a roll. The finite sample describes modeled outcomes |
 | CMP ties | Both Charges resolve on exact underlying Attack ties | PvPoke parity model. Live tie behavior remains unverified |
 | Opponent panel | Up to two sets per species chosen by damage, energy and kit diversity, sharing equal species weight | [Exhaustive search](EXHAUSTIVE_SEARCH.md) |
 | Team weights | Lead, switch, closer, coverage, shared-weakness penalty, timing weight | Defaults in `countercurrent/cup_config.py`, overridable in the cup file |

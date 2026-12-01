@@ -23,6 +23,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+from random import Random
 import sqlite3
 import sys
 
@@ -42,12 +43,11 @@ CACHE_VERSION = "exhaustive-duel-2"
 _GM = Path(__file__).resolve().parent.parent / "data" / "pvpoke" / "gamemaster.json"
 _META = Path(__file__).resolve().parent.parent / "data" / "meta"
 _WORKER: dict = {}
-# One first RNG draw in each eighth of [0, 1). Later rolls follow each seed's stream.
-CHANCE_SEEDS = (49, 18, 60, 63, 33, 69, 78, 110)
+DEFAULT_CHANCE_SAMPLES = 32
 CHANCE_EFFECT_MODEL = (
-    "Matchups with chance-based stage effects use eight reproducible trajectories with integer proc stages. "
+    "Matchups with chance-based stage effects use seeded trajectories with integer proc stages. "
     "The planner forecasts with expected stages before seeing each roll. Scores average the sampled "
-    "trajectories within each matchup. The finite sample gives scenario results with no population inference."
+    "trajectories within each matchup. Finite-sample ranks can change with a different seed or sample count."
 )
 PANEL_MODEL = (
     "Up to two non-dominated movesets per species. Start with the highest static damage/energy "
@@ -94,9 +94,27 @@ class Loadout:
         }
 
 
-def _init_worker(panel, scenarios):
+def _chance_panel(samples: int, seed: int) -> tuple[int, ...]:
+    if type(samples) is not int or not 1 <= samples <= 512:
+        raise ValueError("chance_samples must be an integer from 1 to 512")
+    if type(seed) is not int or seed < 0:
+        raise ValueError("chance_seed must be a nonnegative integer")
+    source = Random(seed)
+    buckets = {}
+    while len(buckets) < samples:
+        trajectory_seed = source.getrandbits(64)
+        bucket = int(Random(trajectory_seed).random() * samples)
+        buckets.setdefault(bucket, trajectory_seed)
+    return tuple(buckets[k] for k in range(samples))
+
+
+CHANCE_SEEDS = _chance_panel(DEFAULT_CHANCE_SAMPLES, 0)
+
+
+def _init_worker(panel, scenarios, chance_seeds):
     _WORKER["panel"] = panel
     _WORKER["scenarios"] = scenarios
+    _WORKER["chance_seeds"] = chance_seeds
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,13 +130,13 @@ class _Matchup:
     nonwin_turns: int
 
 
-def _duel_matchup(fighter, opponent, scenario):
+def _duel_matchup(fighter, opponent, scenario, chance_seeds=CHANCE_SEEDS):
     stochastic = any(
         0 < move.chance < 1 and (move.self_attack or move.self_defense or move.opp_attack or move.opp_defense)
         for move in (*fighter.charges, *opponent.charges)
     )
     if stochastic:
-        results = [duel(fighter, opponent, *scenario, chance_seed=seed) for seed in CHANCE_SEEDS]
+        results = [duel(fighter, opponent, *scenario, chance_seed=seed) for seed in chance_seeds]
     else:
         results = [duel(fighter, opponent, *scenario)]
     ratings = [result.rating for result in results]
@@ -145,7 +163,7 @@ def _score_loadout(payload):
     for opponent, weight in panel:
         total_weight += weight
         for scenario in scenarios:
-            result = _duel_matchup(fighter, opponent, scenario)
+            result = _duel_matchup(fighter, opponent, scenario, _WORKER["chance_seeds"])
             totals[scenario] += weight * result.rating
             wins[scenario] += result.wins
             samples[scenario] += result.samples
@@ -316,7 +334,8 @@ def _panel_weights(panel):
     return tuple((item, 1 / copies[item.species_id]) for item in panel)
 
 
-def score_pool(loadouts, panel, scenarios, db, workers: int, progress: bool = False) -> int:
+def score_pool(loadouts, panel, scenarios, db, workers: int, progress: bool = False, *,
+               chance_seeds=CHANCE_SEEDS) -> int:
     scenario_count = len(scenarios)
     done = _done_ids(db, scenario_count)
     pending = [(item.loadout_id, item.fighter) for item in loadouts if item.loadout_id not in done]
@@ -334,11 +353,11 @@ def score_pool(loadouts, panel, scenarios, db, workers: int, progress: bool = Fa
                 print(f"scored {index} of {len(pending)} new movesets", file=sys.stderr)
 
     if workers <= 1:
-        _init_worker(fighters, scenarios)
+        _init_worker(fighters, scenarios, chance_seeds)
         checkpoint(map(_score_loadout, pending))
     else:
         with ProcessPoolExecutor(
-            max_workers=workers, initializer=_init_worker, initargs=(fighters, scenarios),
+            max_workers=workers, initializer=_init_worker, initargs=(fighters, scenarios, chance_seeds),
         ) as pool:
             checkpoint(pool.map(_score_loadout, pending))
     return len(pending)
@@ -419,14 +438,14 @@ def _team_score(order, opponents, opponent_weight, mean_of, focus_of, model):
     }
 
 
-def _resim(members, opponents, scenarios):
+def _resim(members, opponents, scenarios, chance_seeds=CHANCE_SEEDS):
     table = {}
     needed = {item.loadout_id: item for item in members}
     for member in needed.values():
         for opponent in opponents:
             for scenario in scenarios:
                 table[(member.loadout_id, opponent.loadout_id, scenario)] = _duel_matchup(
-                    member.fighter, opponent.fighter, scenario)
+                    member.fighter, opponent.fighter, scenario, chance_seeds)
     return table
 
 
@@ -468,7 +487,7 @@ def _collapse_purified_twins(loadouts):
     )
 
 
-def build_teams(loadouts, panel, means, scenarios, model, observed_species):
+def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, chance_seeds=CHANCE_SEEDS):
     by_species: dict[str, list] = {}
     for loadout in _collapse_purified_twins(loadouts):
         by_species.setdefault(loadout.species_id, []).append(loadout)
@@ -502,7 +521,7 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species):
     opponent_weight = sum(weight for _, weight in opponents) or 1.0
     observed = tuple((item, weight) for item, weight in opponents if item.species_id in observed_ids)
     observed_weight = model["observed_weight"]
-    table = _resim(members, panel, scenarios)
+    table = _resim(members, panel, scenarios, chance_seeds)
     mean_of, focus_of = _lookup_tables(members, panel, table, scenarios)
     from itertools import combinations, permutations
     overall = []
@@ -625,7 +644,7 @@ def load_observed_species(meta_dir: Path, cup: CupSpec, catalog) -> dict:
     }
 
 
-def _identity(cup: CupSpec, loadouts, panel) -> str:
+def _identity(cup: CupSpec, loadouts, panel, chance_seeds=CHANCE_SEEDS) -> str:
     """Fingerprint everything a cached duel score depends on.
 
     Loadout ids alone are not enough: a new Game Master can change a move's
@@ -641,6 +660,7 @@ def _identity(cup: CupSpec, loadouts, panel) -> str:
         "cup": cup.as_public_dict(),
         "loadouts": [item.loadout_id for item in loadouts],
         "panel": [item.loadout_id for item in panel],
+        "chance_seeds": chance_seeds,
         "fighters": [repr(item.fighter) for item in loadouts],
         "engine": engine_fingerprint(),
     }
@@ -723,7 +743,9 @@ def _write_summary(path: Path, report: dict) -> None:
 
 
 def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | None = None,
-                  catalog=None, progress: bool = False) -> dict:
+                  catalog=None, progress: bool = False,
+                  chance_samples: int = DEFAULT_CHANCE_SAMPLES, chance_seed: int = 0) -> dict:
+    chance_seeds = _chance_panel(chance_samples, chance_seed)
     cup = load_cup(cup_path)
     catalog = catalog or Catalog.pinned()
     cpms = load_reference_cpm()
@@ -731,13 +753,15 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
     panel = choose_panel(catalog, loadouts)
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
-    identity = _identity(cup, loadouts, panel)
+    identity = _identity(cup, loadouts, panel, chance_seeds)
     db = _open_cache(output / "scores.sqlite", identity)
-    newly = score_pool(loadouts, panel, cup.shield_scenarios, db, workers, progress=progress)
+    newly = score_pool(loadouts, panel, cup.shield_scenarios, db, workers, progress=progress,
+                       chance_seeds=chance_seeds)
     means = _means(db)
     meta = load_observed_species(Path(meta_dir) if meta_dir else _META, cup, catalog)
     best, surprise, team_counts = build_teams(
         loadouts, panel, means, cup.shield_scenarios, cup.team_model, meta.get("species_ids", []),
+        chance_seeds=chance_seeds,
     )
     counts.update(team_counts)
     counts["loadouts_scored"] = len(loadouts)
@@ -787,7 +811,9 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
             "switch_timing_model": "off",
             "panel": PANEL_MODEL,
             "probabilistic_buffs": CHANCE_EFFECT_MODEL,
-            "chance_seeds": list(CHANCE_SEEDS),
+            "chance_sampling": {"samples": chance_samples, "seed": chance_seed,
+                                "first_roll": "one draw in each equal-width interval"},
+            "chance_seeds": list(chance_seeds),
             "switch_clock": (
                 "This score combines independent zero-energy duels. There are no switch actions or switch clock. "
                 "The first-charge diagnostic compares the next member's charge time with the losing lead's duel length. "
@@ -808,10 +834,15 @@ def main(argv=None) -> int:
     parser.add_argument("--output-dir", required=True, help="Directory for the SQLite cache and the report")
     parser.add_argument("--workers", type=int, default=0, help="Processes for 1v1 scoring. 0 picks up to 4.")
     parser.add_argument("--meta-dir", default=str(_META), help="Folder of opponent CSV files")
+    parser.add_argument("--chance-samples", type=int, default=DEFAULT_CHANCE_SAMPLES,
+                        help="Seeded trajectories per stochastic matchup (1–512)")
+    parser.add_argument("--chance-seed", type=int, default=0,
+                        help="Seed for first-roll stratification; change it to check rank sensitivity")
     args = parser.parse_args(argv)
     workers = args.workers if args.workers > 0 else min(4, os.cpu_count() or 1)
     report = run_exhaustive(
         args.cup, args.output_dir, workers=workers, meta_dir=Path(args.meta_dir), progress=True,
+        chance_samples=args.chance_samples, chance_seed=args.chance_seed,
     )
     print(report["confidence"]["plain_summary"])
     print(f"Movesets scored: {report['counts']['loadouts_scored']}")

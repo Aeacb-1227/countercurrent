@@ -26,9 +26,11 @@ evenly among its selected sets. Equivalent purified kits are folded before
 the panel is selected. Selection does not use popularity or usage. For each
 published team, the report includes the weakest sampled best response to a
 particular kit and shield scenario, with its outcome counts and rating range.
-The ranking averages eight reproducible integer-effect trajectories for
+The ranking averages 32 reproducible integer-effect trajectories for
 matchups with chance-based effects. The planner still forecasts expected
-stages. Deterministic matchups run once.
+stages. Deterministic matchups run once. Use `--chance-samples` and
+`--chance-seed` with fresh output directories to check near-ties at higher
+precision and with independent samples.
 
 Form-change Pokémon (Aegislash, Morpeko, Mimikyu, Cramorant, Minior, and any
 other species whose Game Master entry has `formChange`) are listed and not
