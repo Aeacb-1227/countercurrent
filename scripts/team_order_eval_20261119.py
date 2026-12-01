@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from countercurrent.catalog import Catalog, load_reference_cpm
-from countercurrent.experiments import POLICIES, battle_cell, parse_team, team_json
+from countercurrent.experiments import BATTLE_CMP_TIE, POLICIES, battle_cell, parse_team, team_json
 from countercurrent.rulesets import ruleset_preflight
 
 META = ROOT / "data/meta"
@@ -111,7 +111,7 @@ def _init():
 def _cell(task):
     key, own, opponent, own_policy, opponent_policy = task
     value = battle_cell(CATALOG, parse_team(CATALOG, own), parse_team(CATALOG, opponent),
-                        own_policy, opponent_policy, 0, "a", 900, CPMS, ruleset=RULES)
+                        own_policy, opponent_policy, 0, BATTLE_CMP_TIE, 900, CPMS, ruleset=RULES)
     return key, {k: value.get(k) for k in ("utility", "winner", "status", "reason")}
 
 
