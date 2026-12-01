@@ -349,3 +349,18 @@ levels cut full stat calculations from 503,342 to 74,382 and reduced cumulative
 IV-band computation from 4.478 s to 1.644 s in the counterplay profile. The
 41.039 s run was 27.3% faster than the fresh starting run. These are
 single-run wall times.
+
+## Opt-in opponent IV sampling
+
+Measured `e80130f113a045ed484205c6ebb259dcbdb9c462` with the same fixture, seed,
+and search flags. The opt-in run added `--opponent-iv-band` and used a fresh
+output directory. The rank-1 default still produced both baseline scored-report
+hashes and resolved all 218 cells for each policy.
+
+| Own policy | Measurement | Default wall (s) | Opt-in wall (s) | Wall ratio | Default cells | Opt-in cells |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `public_counterplay` | cProfile | 42.263 | 769.725 | 18.21× | 218 | 216 |
+
+The counterplay profile counted 4,483 top-level battle trajectories with
+sampling enabled, up from 218. Stage A scores fell for 16 of 48 configurations,
+changing the Stage B shortlist. The opt-in run resolved all 216 cells.
