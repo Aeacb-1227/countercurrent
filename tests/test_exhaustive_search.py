@@ -12,7 +12,9 @@ from countercurrent.catalog import Catalog, load_reference_cpm
 from countercurrent import exhaustive_search
 from countercurrent.cup_config import load_cup
 from countercurrent.exhaustive_search import run_exhaustive
-from countercurrent.rulesets import is_mega_form
+from countercurrent.experiments import modeled_stats, parse_build
+from countercurrent.rulesets import is_mega_form, ruleset_preflight
+from research_engine.battle_state_core import SpecialMechanicRequired
 
 
 def _tiny_cup():
@@ -39,6 +41,35 @@ def _tiny_cup():
 
 
 class ExhaustiveSearchTests(unittest.TestCase):
+    def test_released_mew_rank_one_uses_reviewed_research_acquisition_bounds(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        cup_path = root / "cup.json"
+        config = _tiny_cup()
+        config["rules"][0]["ids"] = ["mew"]
+        cup_path.write_text(json.dumps(config), encoding="utf-8")
+        cup = load_cup(cup_path)
+        catalog = Catalog.pinned()
+        cpms = load_reference_cpm()
+        loadouts, _, _ = exhaustive_search.build_pool(catalog, cup, cpms)
+        self.assertTrue(loadouts)
+        expected = (16.5, (10, 15, 13), 1499)
+        self.assertEqual({(loadout.level, loadout.ivs, loadout.cp) for loadout in loadouts},
+                         {expected})
+
+        raw_build = {"species_id": "mew", "fast_move": "SHADOW_CLAW", "charged_moves": ["PSYSHOCK"]}
+        species = catalog.species["mew"]
+        rules = ruleset_preflight({"format_id": "great-hypothesis"}, catalog=catalog)
+        stats = modeled_stats(species, parse_build(catalog, raw_build), cpms, rules, opponent=True)
+        self.assertEqual((stats.level, stats.ivs, stats.cp), expected)
+        impossible = parse_build(catalog, dict(raw_build, ivs=[0, 10, 13], level=17.5))
+        with self.assertRaisesRegex(SpecialMechanicRequired, "reviewed acquisition floor"):
+            modeled_stats(species, impossible, cpms, rules)
+        with self.assertRaises(SpecialMechanicRequired):
+            modeled_stats(species, parse_build(catalog, dict(raw_build, ivs=[10, 10, 10], level=14.5)),
+                          cpms, rules)
+        source_all = dict(rules, eligibility_mode="source_all")
+        self.assertEqual(modeled_stats(species, impossible, cpms, source_all).cp, 1500)
+
     def test_proc_sampling_changes_cache_identity_and_covers_every_first_roll_interval(self):
         first = exhaustive_search._chance_panel(32, 0)
         second = exhaustive_search._chance_panel(32, 1)

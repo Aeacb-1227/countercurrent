@@ -32,6 +32,7 @@ from .cup_config import CupSpec, eligible_species, load_cup, resolve_published_n
 from .experiment_cache import engine_fingerprint
 from .form_duel import form_duel, form_member
 from .iv_analysis import iv_options
+from .legality import modeled_acquisition_minima
 from .meta_opponent_log import FIELDS, parse_csv
 from .moveset_dominance import prune_movesets, static_panel_score
 from .rulesets import is_mega_form
@@ -235,14 +236,13 @@ def build_pool(catalog, cup: CupSpec, cpms):
                 "reason": "unsupported_starting_form",
             })
             continue
-        floor_level = float(pokemon.get("levelFloor") or 1)
+        floor_level, min_ivs = modeled_acquisition_minima(pokemon, cup.eligibility)
         try:
-            floor_stats = battle_stats(pokemon, (0, 0, 0), floor_level, cpms)
+            floor_stats = battle_stats(pokemon, min_ivs, floor_level, cpms)
         except ValueError:
             cannot_fit += 1
             continue
-        # CP rises with level and IVs. If even 0/0/0 at the floor is over the
-        # cap, no spread fits. This is the CP formula, not a ban list.
+        # If the minimum level and IVs exceed the cap, no spread can fit.
         if floor_stats.cp > cup.cp_cap:
             cannot_fit += 1
             continue
@@ -252,6 +252,7 @@ def build_pool(catalog, cup: CupSpec, cpms):
         try:
             summary = iv_options(
                 pokemon, cpms, cp_cap=cup.cp_cap, max_level=cup.max_level, top_n=1,
+                min_level=floor_level, min_ivs=min_ivs,
             )
         except ValueError:
             cannot_fit += 1

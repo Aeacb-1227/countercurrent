@@ -24,7 +24,7 @@ from .experiment_cache import (ExperimentCache, cached_battle_result, dependenci
                                engine_fingerprint, validate_battle_result)
 from .team_coaching_contracts import TeamMember, source_species_key, validate_source_team_member
 from .trait_index import SPECIAL_STATE_FORMS
-from .legality import form_admitted, team_source_legality
+from .legality import form_admitted, modeled_acquisition_minima, team_source_legality
 from .rulesets import (preflight_own_forms, eligibility_mode, filter_pool, require_released,
                        ruleset_preflight, require_format_forms, require_team_mega_limit,
                        is_mega_form, little_eligible)
@@ -190,6 +190,10 @@ def team_json(team):
 def modeled_stats(p, build, cpms, ruleset, *, opponent=False):
     """Effective battle stats for an explicit or reference specimen."""
     cp_cap = ruleset['cp_cap']
+    level_floor, min_ivs = modeled_acquisition_minima(
+        p, ruleset.get("eligibility_mode", "source_released"))
+    if build.ivs is not None and any(actual < floor for actual, floor in zip(build.ivs, min_ivs)):
+        raise SpecialMechanicRequired(f"{build.species_id} IVs are below the reviewed acquisition floor {min_ivs}")
     bonus = (ruleset["mega_supermax_battle_level_bonus"]
              if ruleset["mega_allowed"] and is_mega_form(p) and build.mega_level == 4 else 0)
     if build.level is not None:
@@ -210,7 +214,8 @@ def modeled_stats(p, build, cpms, ruleset, *, opponent=False):
         stats = band[0] if band else None
     else:
         stats = (battle_stats(p, build.ivs or (15, 15, 15), 50 + bonus, cpms) if cp_cap is None else
-                 best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap) if build.ivs is not None else
+                 best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap, min_level=level_floor)
+                 if build.ivs is not None else
                  representative_stats(p, cpms, f'cp{cp_cap}'))
         # A missing/invalid reference is not evidence that every obtainable
         # build is impossible. For tradeable forms keep a deterministic low-IV
@@ -218,10 +223,10 @@ def modeled_stats(p, build, cpms, ruleset, *, opponent=False):
         # Do not invent zero-IV research/mythical specimens to make them fit.
         if (build.ivs is None and cp_cap is not None and
                 'untradeable' not in p.get('tags', ()) and
-                (stats.cp > cp_cap or stats.level < p.get('levelFloor', 1))):
+                (stats.cp > cp_cap or stats.level < level_floor)):
             stats = best_legal_level(p, (1, 1, 1), cpms, cp_cap=cp_cap)
     if (stats is None or cp_cap is not None and stats.cp > cp_cap or stats.level > ruleset['maximum_level'] + bonus or
-            stats.level < p.get("levelFloor", 1)):
+            stats.level < level_floor or any(actual < floor for actual, floor in zip(stats.ivs, min_ivs))):
         raise SpecialMechanicRequired(f"No valid CP-cap {cp_cap}, <=level-{ruleset['maximum_level']} build")
     return stats
 
@@ -283,13 +288,14 @@ def make_side(catalog, team, cpms, *, ruleset=None, opponent=False):
 
 
 @lru_cache(maxsize=512)
-def _public_specimen_band(species_id, base_stats, level_floor, cp_cap, max_level, cpms):
+def _public_specimen_band(species_id, base_stats, level_floor, cp_cap, max_level, cpms,
+                          min_ivs=(0, 0, 0)):
     """Rank highest legal levels under the public forecast's IV-band assumption."""
     if level_floor > max_level:
         return ()
     pokemon = {"speciesId": species_id, "baseStats": dict(zip(("atk", "def", "hp"), base_stats)),
                "levelFloor": level_floor}
-    spreads = product(range(16), repeat=3)
+    spreads = product(*(range(floor, 16) for floor in min_ivs))
     if cp_cap is None:
         ranked = [battle_stats(pokemon, ivs, max_level, cpms) for ivs in spreads]
     else:
@@ -305,8 +311,10 @@ def _public_specimen_band(species_id, base_stats, level_floor, cp_cap, max_level
 
 def _species_iv_band(pokemon, ruleset, cpms):
     base_stats = tuple(pokemon["baseStats"][stat] for stat in ("atk", "def", "hp"))
-    return _public_specimen_band(pokemon["speciesId"], base_stats, float(pokemon.get("levelFloor", 1)),
-                                 ruleset["cp_cap"], ruleset["maximum_level"], tuple(cpms))
+    level_floor, min_ivs = modeled_acquisition_minima(
+        pokemon, ruleset.get("eligibility_mode", "source_released"))
+    return _public_specimen_band(pokemon["speciesId"], base_stats, level_floor, ruleset["cp_cap"],
+                                 ruleset["maximum_level"], tuple(cpms), min_ivs)
 
 
 def _matchup_specimen_indices(opponents, their_moves, their_mega, own, own_moves, own_mega):
@@ -369,8 +377,6 @@ def _opponent_iv_alternatives(catalog, builds, own, opponent, ruleset, cpms):
 
 def public_rollout_builder(catalog, cpms, ruleset):
     """Project observed attacks on a bounded set of legal joint stat profiles."""
-    cp_cap = ruleset["cp_cap"]
-    max_level = ruleset["maximum_level"]
     cpms = tuple(cpms)
 
     @lru_cache(maxsize=512)
@@ -393,9 +399,7 @@ def public_rollout_builder(catalog, cpms, ruleset):
         mega_move_seen = charged[-1].is_mega_move
         multiplier = source.mega_multiplier_range[1] if mega_move_seen else None
         try:
-            base_stats = tuple(pokemon["baseStats"][stat] for stat in ("atk", "def", "hp"))
-            band = _public_specimen_band(species_id, base_stats, float(pokemon.get("levelFloor", 1)),
-                                         cp_cap, max_level, cpms)
+            band = _species_iv_band(pokemon, ruleset, cpms)
             if not band:
                 return None
             specimens = band[:1]
