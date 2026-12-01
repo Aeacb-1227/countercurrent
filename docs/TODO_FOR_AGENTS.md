@@ -174,7 +174,7 @@ teams with moves and IVs, and the same honesty note the LAIC file uses.
 ### Validate a LAIC meta forecast
 
 The [retrospective usage baseline](LAIC_2026_META_BACKTEST.md) predicts seven
-of the second window's ten most-used forms and seven of the top ten leads in
+of the second window's ten most-used forms and six of the top ten leads in
 the same provider's sample. The switch table shows who appeared in that role
 without the timing or battle state needed to validate a switch policy.
 A forward or team-level forecast still needs dated, format-matched team

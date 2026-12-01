@@ -43,7 +43,8 @@ scores it. [BattleFlow usage](https://battleflow.app/usage/laic-cup/) ·
 
 ## Leads and switches differ across the same samples
 
-In BattleFlow's **Leads** tables, seven forms recur across the two top tens.
+In BattleFlow's **Leads** tables, six forms recur across the two top tens
+when the Shadow badge identifies a distinct form.
 Cramorant and Shadow Dusknoir occupy the top two spots in both windows,
 with their order reversed. Dunsparce is third both times despite being the
 most-used Pokémon overall. The published **Switches** table places Dunsparce
