@@ -189,6 +189,22 @@ without the timing or battle state needed to validate a switch policy.
 A forward or team-level forecast still needs dated, format-matched team
 observations and a reserved later sample.
 
+### Profile repeated forecast work before the next speed pass
+
+The [counterplay and cup benchmark](PERF_SMALL_PHASE_2026-12-01.md) records
+the current timings, fixture and output checks.
+
+- In the ordinary cup duel, profile repeated expected-stage planner states
+  across chance trajectories for the same fighters and shield start. Test a
+  bounded shared cache whose keys retain the complete state and horizon.
+  Each trajectory still needs independent execution RNG and trace. Compare
+  per-seed outcomes, cold and resumed reports, and ordered score rows.
+- In public counterplay, measure the per-turn cost of rebuilding source
+  projections from immutable teams and move metadata. Reuse validated
+  static facts where a public reveal leaves them unchanged. Keep HP, energy,
+  stages, switch state and known information in the live projection.
+  Verify both protected hashes and summaries.
+
 ## Not this round
 
 ### Ultra League classification and Ultra League search
