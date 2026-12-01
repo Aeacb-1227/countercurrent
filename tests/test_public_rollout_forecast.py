@@ -27,26 +27,30 @@ class PublicRolloutForecastTests(unittest.TestCase):
         cls.ruleset = ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=cls.catalog)
         cls.species = cls.catalog.species['altaria']
         cls.base_stats = tuple(cls.species['baseStats'][stat] for stat in ('atk', 'def', 'hp'))
+        cls.legal, cls.band, cls.cutoff = cls.scan_band(cls.species)
 
+    @classmethod
+    def scan_band(cls, species):
         # Independently scan half-levels and save the highest legal one per IV spread.
-        cls.legal = set()
+        legal = set()
         ranked = []
-        floor = int(2 * cls.species.get('levelFloor', 1))
+        floor = int(2 * species.get('levelFloor', 1))
         ceiling = int(2 * cls.ruleset['maximum_level'])
         for ivs in product(range(16), repeat=3):
             highest = None
             for half_level in range(floor, ceiling + 1):
-                stats = battle_stats(cls.species, ivs, half_level / 2, cls.cpms)
+                stats = battle_stats(species, ivs, half_level / 2, cls.cpms)
                 if stats.cp > cls.ruleset['cp_cap']:
                     break
-                cls.legal.add(stat_profile(stats))
+                legal.add(stat_profile(stats))
                 highest = stats
             if highest is not None:
                 ranked.append(highest)
         ranked.sort(key=lambda s: (s.attack * s.defense * s.hp, s.level, s.ivs), reverse=True)
         top = ranked[0]
-        cls.cutoff = 0.98 * (top.attack * top.defense * top.hp)
-        cls.band = tuple(s for s in ranked if s.attack * s.defense * s.hp >= cls.cutoff)
+        cutoff = 0.98 * (top.attack * top.defense * top.hp)
+        band = tuple(s for s in ranked if s.attack * s.defense * s.hp >= cutoff)
+        return legal, band, cutoff
 
     def setUp(self):
         self.project = public_rollout_builder(self.catalog, self.cpms, self.ruleset)
@@ -73,6 +77,17 @@ class PublicRolloutForecastTests(unittest.TestCase):
         # At this level and cap, increasing any IV makes the spread illegal.
         band = _public_specimen_band('altaria', self.base_stats, level, rank_one.cp, level, self.cpms)
         self.assertEqual(band, (rank_one,))
+
+    def test_registeel_great_league_band_matches_independent_scan(self):
+        registeel = self.catalog.species['registeel']
+        _, expected, _ = self.scan_band(registeel)
+        base_stats = tuple(registeel['baseStats'][stat] for stat in ('atk', 'def', 'hp'))
+        band = _public_specimen_band(
+            'registeel', base_stats, float(registeel.get('levelFloor', 1)),
+            self.ruleset['cp_cap'], self.ruleset['maximum_level'], self.cpms)
+        self.assertEqual(len(expected), 162)
+        self.assertEqual((expected[0].ivs, expected[0].level, expected[0].cp), ((0, 8, 15), 24, 1500))
+        self.assertEqual(band, expected)
 
     def test_projection_uses_observed_moves_and_rank_one_without_an_own_member(self):
         seen = self.snapshot.members[0]
