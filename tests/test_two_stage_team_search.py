@@ -441,6 +441,21 @@ class TwoStageAuditRegressions(unittest.TestCase):
                 self.write_pool(eligibility_mode="source_all")
                 self.assertEqual(self.search("explicit-" + str(index))["status"], "ranked")
 
+    def test_little_cup_rejects_ineligible_forms_before_creating_the_journal(self):
+        self.logs = []
+        little = dict(format_id="little-hypothesis", ruleset_id="ordinary_little_500_v1")
+        legal = [_member(self.catalog, name, 1, 5) for name in ("bulbasaur", "charmander", "squirtle")]
+        illegal = [_member(self.catalog, "ivysaur", 1, 5), *legal[1:]]
+        for pool, foes, label in ((illegal, legal, "Candidate pool"), (legal, illegal, "Opponent draws")):
+            with self.subTest(label=label):
+                self.members = pool
+                self.foes = [S.member_row(member, member["movesets"][0]) for member in foes]
+                self.write_pool(**little)
+                self.write_draws(ruleset=little)
+                with self.assertRaisesRegex(ValueError, label + ".*Little Cup evolution rules: ivysaur"):
+                    self.search()
+                self.assertFalse((self.directory / "out" / "cells.jsonl").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

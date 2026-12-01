@@ -32,7 +32,7 @@ from pathlib import Path
 import time
 
 from .experiment_cache import dependencies, digest
-from .rulesets import require_released, ruleset_preflight
+from .rulesets import require_format_forms, require_released, ruleset_preflight
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -264,7 +264,6 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
     out_dir = Path(out_dir).resolve()
     if out_dir == ROOT or ROOT in out_dir.parents:
         raise ValueError("Outputs and caches go outside the repository")
-    out_dir.mkdir(parents=True, exist_ok=True)
     requested_rules, members = load_pool(pool_path)
     draw_ids, teams, provenance = load_draws(draws_path)
     if not 1 <= stage_a_draws <= len(draw_ids) or top < 1:
@@ -283,6 +282,7 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
         if ids - catalog.species.keys():
             raise ValueError(f"{label} contains unknown source forms: " + ", ".join(sorted(ids - catalog.species.keys())))
         require_released(catalog, ids, ruleset["eligibility_mode"], context=label)
+        require_format_forms(catalog, ids, ruleset, context=label)
     deps = dependencies(catalog)
     if deps["engine_sha256"] != _LOADED_ENGINE_SHA256:
         raise ValueError("Engine files changed after import; restart Python before running the search")
@@ -300,6 +300,7 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
                 stage_a_distinct_opponents=len(set(draw_ids[:stage_a_draws])), draws=len(draw_ids),
                 distinct_opponents=len(teams), top=min(top, len(pairs)))
     log("PLAN " + json.dumps(plan))
+    out_dir.mkdir(parents=True, exist_ok=True)
     with CellStore(out_dir / "cells.jsonl") as store:
         a_ids = draw_ids[:stage_a_draws]
         t0 = time.monotonic()
