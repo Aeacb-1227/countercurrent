@@ -277,6 +277,20 @@ class LearningIntegrationTests(unittest.TestCase):
         self.assertEqual(result["evaluation"]["status"], "insufficient_evidence")
         self.assertFalse(result["automatic_training_enabled"])
 
+    def test_switch_report_accepts_the_dashboard_alias_and_cli_evidence_kind(self):
+        raw = self.request()
+        raw["records"] = [{
+            "source": "fixture", "battle_id": "1", "event_id": "1", "date": "2026-10-09",
+            "format_id": "great-hypothesis", "league": "great", "source_kind": "firsthand",
+            "role": "opponent", "kind": "switch_timing", "actor_species": "quagsire",
+            "opposing_species": "melmetal", "actor_shields": 2, "opposing_shields": 2,
+            "action": "stay", "eligibility_proof": "timer_unlocked_and_bench_available",
+            "evidence_ref": "fixture",
+        }]
+        reports = [behavior_report(self.catalog, {**raw, "kind": kind}) for kind in ("switch", "switch_timing")]
+        self.assertEqual([report["selected_events"] for report in reports], [1, 1])
+        self.assertEqual(reports[0]["evaluation"], reports[1]["evaluation"])
+
     def test_training_permission_cannot_be_a_truthy_string(self):
         raw = self.request()
         raw["permission_to_analyze"] = "true"

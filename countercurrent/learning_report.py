@@ -31,11 +31,11 @@ def behavior_report(catalog, request):
         all_rows = load_events(lines)
         selected = scope_events(all_rows, **scope)
         result = evaluate_temporally(selected)
-    elif kind in {"charge_timing", "switch"}:
+    elif kind in {"charge_timing", "switch", "switch_timing"}:
         if "species" in scope:
             raise ValueError("Species filtering is only available for cast records")
         all_rows = read_opportunities(lines)
-        selected = scope_opportunities(all_rows, kind=kind, **scope)
+        selected = scope_opportunities(all_rows, kind="switch_timing" if kind == "switch" else kind, **scope)
         result = evaluate_actions(selected)
     elif kind == "cast":
         if "species" not in scope:
@@ -44,7 +44,7 @@ def behavior_report(catalog, request):
         selected = select_casts(all_rows, **scope)
         result = evaluate_casts(selected, catalog)
     else:
-        raise ValueError("kind must be shield, charge_timing, switch or cast")
+        raise ValueError("kind must be shield, charge_timing, switch_timing or cast")
     return {"kind": kind, "scope": request["scope"], "input_events": len(all_rows),
             "selected_events": len(selected), "evaluation": result,
             "saved_or_exported": False, "automatic_training_enabled": False,
