@@ -79,18 +79,20 @@ def load_reference_cpm(path: Path = _CPM_REFERENCE) -> tuple[float, ...]:
     return tuple(float(v) for v in values)
 
 
-def cpm_for(level: float, cpms: tuple[float, ...]) -> float:
+def _cpm_index(level: float, cpms: tuple[float, ...]) -> int:
     if not isinstance(level, (int, float)) or isinstance(level, bool):
         raise ValueError("Level must be numeric")
     if not 1 <= level <= (len(cpms) - 1) / 2 + 1:
         raise ValueError("Level must be finite and within the reference CPM table")
     offset = (level - 1) * 2
-    if abs(offset - round(offset)) > 1e-9:
+    idx = round(offset)
+    if abs(offset - idx) > 1e-9:
         raise ValueError("Level must be on a half-level boundary")
-    idx = int(offset)
-    if idx < 0 or idx >= len(cpms):
-        raise ValueError("Level beyond the reference CPM table")
-    return cpms[idx]
+    return idx
+
+
+def cpm_for(level: float, cpms: tuple[float, ...]) -> float:
+    return cpms[_cpm_index(level, cpms)]
 
 
 def check_ivs(ivs: tuple[int, int, int]) -> None:
@@ -111,11 +113,12 @@ def _scaled_cp(cp_factor, mul):
 def battle_stats(species: dict, ivs: tuple[int, int, int], level: float,
                  cpms: tuple[float, ...]) -> BattleStats:
     check_ivs(ivs)
-    mul = cpm_for(level, cpms)
+    index = _cpm_index(level, cpms)
+    mul = cpms[index]
     atk, defense, stamina = _stats_with_ivs(species, ivs)
     cp = _scaled_cp(atk * sqrt(defense) * sqrt(stamina), mul)
     hp = max(10, floor(stamina * mul))
-    return BattleStats(species["speciesId"], float(level), tuple(ivs), cp,
+    return BattleStats(species["speciesId"], index / 2 + 1, tuple(ivs), cp,
                        atk * mul, defense * mul, hp)
 
 

@@ -83,6 +83,15 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             cpm_for(56, self.cpms)
 
+    def test_roundoff_on_either_side_of_a_half_level_uses_the_same_stats(self):
+        pokemon = self.catalog.species["altaria"]
+        ivs = (10, 12, 14)
+        expected = battle_stats(pokemon, ivs, 24.5, self.cpms)
+        for level in (24.5 - 1e-10, 24.5 + 1e-10):
+            with self.subTest(level=level):
+                self.assertEqual(cpm_for(level, self.cpms), cpm_for(24.5, self.cpms))
+                self.assertEqual(battle_stats(pokemon, ivs, level, self.cpms), expected)
+
     def test_source_level_floor_cannot_be_overridden(self):
         p = self.catalog.species["darkrai"]
         self.assertGreater(p["levelFloor"],1)
