@@ -152,6 +152,10 @@ testing these behaviors as hypotheses. Calibrated rates still need reviewed,
 format-matched actions, including eligible decisions where the player did
 not shield, bait or switch.
 
+[David's Mega Master notes](OWNER_BATTLE_NOTES_2026-12-01.md) add separate
+panel coverage evidence and prompts for controlled replay. They supply no
+action timestamps, measured timer, or outcome weights for ranking.
+
 ### Run exhaustive search for open Great League
 
 **What.** Run `python -m countercurrent.exhaustive_search` on
