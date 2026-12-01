@@ -95,6 +95,9 @@ The *observed cast* experiment differs from charge timing:
   specimen. Such contradictory footage labels fail before fitting/evaluation.
   Super Max extra/third Charged Attacks require a separately verified schema,
   not an exception silently guessed from ordinary evidence.
+- When both ordinary moves are publicly revealed, the predictor and its
+  held-out comparator normalize their probabilities over those two attacks.
+  One revealed move leaves the other source moves possible.
 - It counts multiple casts within one battle with total weight **one battle**, so spammed footage cannot dominate purely through more event rows.
 - It abstains when too few independent battles exist and compares held-out log loss to a simple source baseline.
 
