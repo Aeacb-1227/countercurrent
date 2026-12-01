@@ -16,6 +16,7 @@ stat numbers also count as a changed moveset list, even when no id changes.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from hashlib import sha256
@@ -41,6 +42,11 @@ CACHE_VERSION = "exhaustive-duel-1"
 _GM = Path(__file__).resolve().parent.parent / "data" / "pvpoke" / "gamemaster.json"
 _META = Path(__file__).resolve().parent.parent / "data" / "meta"
 _WORKER: dict = {}
+PANEL_MODEL = (
+    "Up to two non-dominated movesets per species. Start with the highest static damage/energy "
+    "score, then favor new charged types, a different Fast Attack, and new Charged Attacks, "
+    "in that order. Species have equal weight, split evenly among their sets. No usage data is used."
+)
 
 
 @dataclass(frozen=True)
@@ -94,11 +100,13 @@ def _score_loadout(payload):
     losses = {scenario: 0 for scenario in scenarios}
     loss_turns = {scenario: 0 for scenario in scenarios}
     n = 0
-    for opponent in panel:
+    total_weight = 0.0
+    for opponent, weight in panel:
         n += 1
+        total_weight += weight
         for scenario in scenarios:
             result = duel(fighter, opponent, scenario[0], scenario[1])
-            totals[scenario] += result.rating
+            totals[scenario] += weight * result.rating
             if result.winner == "a":
                 wins[scenario] += 1
             else:
@@ -110,7 +118,7 @@ def _score_loadout(payload):
         rows.append((
             loadout_id,
             f"{scenario[0]}-{scenario[1]}",
-            totals[scenario] / count,
+            totals[scenario] / (total_weight or 1),
             wins[scenario],
             count,
             (loss_turns[scenario] / losses[scenario]) if losses[scenario] else None,
@@ -232,22 +240,42 @@ def build_pool(catalog, cup: CupSpec, cpms):
 
 
 def choose_panel(catalog, loadouts: tuple[Loadout, ...]) -> tuple[Loadout, ...]:
-    """One moveset per species, chosen by a static damage/energy score.
-
-    Every moveset is still scored against this panel. The panel choice does
-    not delete movesets and does not use usage.
-    """
-    best = {}
+    """Choose a static anchor and a coverage or timing alternative per species."""
+    by_species = {}
     for loadout in loadouts:
         pokemon = catalog.species[loadout.species_id]
         fast = catalog.moves[loadout.fast]
         charged = [catalog.moves[move] for move in loadout.charged]
         score = static_panel_score(fast, charged, pokemon["types"])
-        current = best.get(loadout.species_id)
-        key = (score, loadout.fast, loadout.charged)
-        if current is None or key > current[0]:
-            best[loadout.species_id] = (key, loadout)
-    return tuple(item[1] for item in best.values())
+        by_species.setdefault(loadout.species_id, []).append((score, loadout))
+
+    def static_key(pair):
+        score, item = pair
+        return score, item.fast, item.charged
+
+    panel = []
+    for options in by_species.values():
+        _, anchor = max(options, key=static_key)
+        panel.append(anchor)
+        if len(options) == 1:
+            continue
+        anchor_charges = set(anchor.charged)
+        anchor_types = {catalog.moves[move]["type"] for move in anchor_charges}
+
+        def diversity_key(pair):
+            _, item = pair
+            types = {catalog.moves[move]["type"] for move in item.charged}
+            return (len(types - anchor_types), item.fast != anchor.fast,
+                    len(set(item.charged) - anchor_charges), *static_key(pair))
+
+        _, alternative = max((pair for pair in options if pair[1] != anchor), key=diversity_key)
+        panel.append(alternative)
+    return tuple(panel)
+
+
+def _panel_weights(panel):
+    copies = Counter(item.species_id for item in panel)
+    return tuple((item, 1 / copies[item.species_id]) for item in panel)
 
 
 def score_pool(loadouts, panel, scenarios, db, workers: int, progress: bool = False) -> int:
@@ -256,7 +284,7 @@ def score_pool(loadouts, panel, scenarios, db, workers: int, progress: bool = Fa
     pending = [(item.loadout_id, item.fighter) for item in loadouts if item.loadout_id not in done]
     if not pending:
         return 0
-    fighters = [item.fighter for item in panel]
+    fighters = [(item.fighter, weight) for item, weight in _panel_weights(panel)]
 
     def store(batch):
         db.executemany(
@@ -326,57 +354,50 @@ def _lookup_tables(members, opponents, table, scenarios):
         for opponent in opponents:
             total = 0.0
             for scenario in scenarios:
-                result = table[(member.loadout_id, opponent.species_id, scenario)]
+                result = table[(member.loadout_id, opponent.loadout_id, scenario)]
                 total += result.rating
                 if scenario == focus:
-                    focus_of[(member.loadout_id, opponent.species_id)] = result
-            mean_of[(member.loadout_id, opponent.species_id)] = total / len(scenarios)
+                    focus_of[(member.loadout_id, opponent.loadout_id)] = result
+            mean_of[(member.loadout_id, opponent.loadout_id)] = total / len(scenarios)
     return mean_of, focus_of
 
 
-def _team_score(order, opponents, mean_of, focus_of, model):
+def _team_score(order, opponents, opponent_weight, mean_of, focus_of, model):
     weights = model["weights"]
-    best_answers = []
-    leads = []
-    switches = []
-    closers = []
-    timing_hits = 0
-    timing_cases = 0
+    best_answers = leads = switches = closers = 0.0
+    timing_hits = timing_cases = 0.0
     ids = (order[0].loadout_id, order[1].loadout_id, order[2].loadout_id)
     charge_turns = order[1].turns_to_first_charge
-    for opponent in opponents:
-        sid = opponent.species_id
-        lead = mean_of[(ids[0], sid)]
-        switch = mean_of[(ids[1], sid)]
-        closer = mean_of[(ids[2], sid)]
-        best_answers.append(lead if lead >= switch and lead >= closer else switch if switch >= closer else closer)
-        leads.append(lead)
-        switches.append(switch)
-        closers.append(closer)
-        lead_focus = focus_of[(ids[0], sid)]
+    for opponent, weight in opponents:
+        oid = opponent.loadout_id
+        lead = mean_of[(ids[0], oid)]
+        switch = mean_of[(ids[1], oid)]
+        closer = mean_of[(ids[2], oid)]
+        best_answers += weight * max(lead, switch, closer)
+        leads += weight * lead
+        switches += weight * switch
+        closers += weight * closer
+        lead_focus = focus_of[(ids[0], oid)]
         if lead_focus.rating < 500:
-            timing_cases += 1
+            timing_cases += weight
             if charge_turns <= lead_focus.turns:
-                timing_hits += 1
+                timing_hits += weight
     timing = (timing_hits / timing_cases) if timing_cases else 0.0
+    best_answer = best_answers / opponent_weight
     penalty = _shared_weaknesses(order)
     score = (
-        weights["best_answer"] * _avg(best_answers)
-        + weights["lead"] * _avg(leads)
-        + weights["switch"] * _avg(switches)
-        + weights["closer"] * _avg(closers)
+        weights["best_answer"] * best_answer
+        + weights["lead"] * (leads / opponent_weight)
+        + weights["switch"] * (switches / opponent_weight)
+        + weights["closer"] * (closers / opponent_weight)
         + model["timing_weight"] * timing
         - model["shared_weakness_penalty"] * penalty
     )
     return score, {
         "timing_ready_fraction": timing,
         "shared_weaknesses": penalty,
-        "best_answer": _avg(best_answers),
+        "best_answer": best_answer,
     }
-
-
-def _avg(values) -> float:
-    return sum(values) / len(values) if values else 0.0
 
 
 def _resim(members, opponents, scenarios):
@@ -385,7 +406,7 @@ def _resim(members, opponents, scenarios):
     for member in needed.values():
         for opponent in opponents:
             for scenario in scenarios:
-                table[(member.loadout_id, opponent.species_id, scenario)] = duel(
+                table[(member.loadout_id, opponent.loadout_id, scenario)] = duel(
                     member.fighter, opponent.fighter, scenario[0], scenario[1])
     return table
 
@@ -434,12 +455,12 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species):
     members = list(pool)
     for sid in [item.species_id for item in pool]:
         members.extend(surprises.get(sid, ()))
-    # Observed opponents use the same panel representative when the species is legal.
-    panel_by_species = {item.species_id: item for item in panel}
-    observed = [panel_by_species[sid] for sid in observed_species if sid in panel_by_species]
-    opponents = list(panel_by_species.values())
-    table = _resim(members, opponents, scenarios)
-    mean_of, focus_of = _lookup_tables(members, opponents, table, scenarios)
+    observed_ids = set(observed_species) & {item.species_id for item in panel}
+    opponents = _panel_weights(panel)
+    opponent_weight = sum(weight for _, weight in opponents) or 1.0
+    observed = tuple((item, weight) for item, weight in opponents if item.species_id in observed_ids)
+    table = _resim(members, panel, scenarios)
+    mean_of, focus_of = _lookup_tables(members, panel, table, scenarios)
     from itertools import combinations, permutations
     overall = []
     surprise_rows = []
@@ -462,9 +483,9 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species):
             best_score = None
             best_detail = None
             for order in permutations(group):
-                score, detail = _team_score(order, opponents, mean_of, focus_of, model)
+                score, detail = _team_score(order, opponents, opponent_weight, mean_of, focus_of, model)
                 if observed:
-                    observed_score, _ = _team_score(order, observed, mean_of, focus_of, model)
+                    observed_score, _ = _team_score(order, observed, len(observed_ids), mean_of, focus_of, model)
                     weight = model["observed_weight"]
                     score = (1.0 - weight) * score + weight * observed_score
                     detail = dict(detail)
@@ -490,7 +511,7 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species):
         overall[: model["top_teams"]],
         surprise_rows[: model["top_surprise_teams"]],
         {"strong_pool": len(pool), "teams_scored": len(overall) + len(surprise_rows),
-         "observed_opponents_in_pool": len(observed)},
+         "observed_opponents_in_pool": len(observed_ids)},
     )
 
 
@@ -547,12 +568,12 @@ def load_observed_species(meta_dir: Path, cup: CupSpec, catalog) -> dict:
         "note": (
             "These are format-matched rows already stored in data/meta. "
             "They are not a ladder percentage. Moves were not in the files, "
-            "so a team score uses that species' panel moveset."
+            "so a team score uses that species' panel movesets."
         ),
     }
 
 
-def _identity(cup: CupSpec, loadouts) -> str:
+def _identity(cup: CupSpec, loadouts, panel) -> str:
     """Fingerprint everything a cached duel score depends on.
 
     Loadout ids alone are not enough: a new Game Master can change a move's
@@ -567,6 +588,7 @@ def _identity(cup: CupSpec, loadouts) -> str:
         "version": CACHE_VERSION,
         "cup": cup.as_public_dict(),
         "loadouts": [item.loadout_id for item in loadouts],
+        "panel": [item.loadout_id for item in panel],
         "fighters": [repr(item.fighter) for item in loadouts],
         "engine": engine_fingerprint(),
     }
@@ -619,6 +641,7 @@ def _write_summary(path: Path, report: dict) -> None:
         f"{report['counts']['special_unscored']}."
     )
     lines.append(report["confidence"]["probabilistic_buffs"])
+    lines.append(report["confidence"]["panel"])
     lines.append(
         "Charged Attack timing in the team score uses engine turns, including the "
         "Game Master turn count. It is not a measured animation clock. See issue #119."
@@ -635,7 +658,7 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
     panel = choose_panel(catalog, loadouts)
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
-    identity = _identity(cup, loadouts)
+    identity = _identity(cup, loadouts, panel)
     db = _open_cache(output / "scores.sqlite", identity)
     newly = score_pool(loadouts, panel, cup.shield_scenarios, db, workers, progress=progress)
     means = _means(db)
@@ -645,7 +668,8 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
     )
     counts.update(team_counts)
     counts["loadouts_scored"] = len(loadouts)
-    counts["panel_species"] = len(panel)
+    counts["panel_species"] = len({item.species_id for item in panel})
+    counts["panel_loadouts"] = len(panel)
     counts["newly_scored"] = newly
     gm_sha = sha256(_GM.read_bytes()).hexdigest()
     surprise_note = (
@@ -681,7 +705,7 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
             "ivs": "Best stat product at or under the CP cap, from the CP formula. Not a claim about owned IVs.",
             "shields": "The candidate plans Fast Attacks, Charged Attacks and shield use. The fixed opponent shields each incoming Charged Attack until it runs out of shields.",
             "switch_timing_model": "off",
-            "panel": "One moveset per legal species, chosen by damage and energy before the duels. Not a usage ranking.",
+            "panel": PANEL_MODEL,
             "probabilistic_buffs": CHANCE_EFFECT_MODEL,
             "switch_clock": "Team timing uses engine turns and the legacy 90-turn switch clock. Real animation time is not solved (issue #119).",
             "sources": list(cup.sources),

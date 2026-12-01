@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from dataclasses import replace
+from types import SimpleNamespace
 from unittest import mock
 from pathlib import Path
 
@@ -50,6 +51,8 @@ class ExhaustiveSearchTests(unittest.TestCase):
             self.assertTrue(first["best_teams"])
             self.assertEqual(len(first["best_teams"][0]["order"]), 3)
             self.assertTrue(first["confidence"]["not_a_ladder_win_rate"])
+            self.assertEqual(first["counts"]["panel_species"], 3)
+            self.assertEqual(first["counts"]["panel_loadouts"], 6)
             self.assertIn("not a usage ranking", first["surprise_note"])
             second = run_exhaustive(cup_path, root / "out", workers=1, meta_dir=meta)
             self.assertEqual(second["counts"]["newly_scored"], 0)
@@ -131,6 +134,34 @@ class ExhaustiveSearchTests(unittest.TestCase):
                     self.assertEqual(retained[0]["name"], "Venusaur (Purified)")
                 else:
                     self.assertIn("venusaur", [member["species_id"] for member in members])
+
+    def test_multiple_panel_kits_are_scored_with_equal_species_weight(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        cup_path = root / "cup.json"
+        cup_path.write_text(json.dumps(_tiny_cup()), encoding="utf-8")
+        cup = load_cup(cup_path)
+        catalog = Catalog.pinned()
+        loadouts, _, _ = exhaustive_search.build_pool(catalog, cup, load_reference_cpm())
+        candidates = tuple(item for item in loadouts if item.species_id == "venusaur")
+        other = next(item for item in loadouts if item.species_id == "blastoise")
+        panel = exhaustive_search.choose_panel(catalog, (*candidates, other))
+        first, second, third = panel
+        self.assertNotEqual(first.loadout_id, second.loadout_id)
+        self.assertEqual((first.species_id, second.species_id, third.species_id),
+                         ("venusaur", "venusaur", "blastoise"))
+        ratings = dict(zip((item.fighter for item in panel), (100, 300, 1000)))
+
+        def resolve(_a, b, *_shields):
+            return SimpleNamespace(rating=ratings[b], winner="a")
+
+        with mock.patch.object(exhaustive_search, "duel", side_effect=resolve):
+            with exhaustive_search._open_cache(root / "scores.sqlite", "test") as db:
+                exhaustive_search.score_pool((other,), panel, cup.shield_scenarios, db, workers=1)
+                self.assertEqual(exhaustive_search._means(db)[other.loadout_id], 600)
+            table = exhaustive_search._resim((other,), panel, cup.shield_scenarios)
+        means, _ = exhaustive_search._lookup_tables((other,), panel, table, cup.shield_scenarios)
+        self.assertEqual([means[(other.loadout_id, item.loadout_id)] for item in panel],
+                         [100, 300, 1000])
 
 
 if __name__ == "__main__":

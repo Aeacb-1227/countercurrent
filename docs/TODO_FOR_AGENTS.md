@@ -136,21 +136,6 @@ defaults resolve both Charged Attacks on an exact tie, matching the pinned PvPok
 model and the regression fixtures. Check exact ties independently in live play
 before claiming that this default reproduces the game.
 
-### Score more than one moveset per opponent species
-
-**What.** The opponent panel is one moveset per species, chosen by a static
-damage/energy score. Use several viable, non-dominated movesets per species.
-
-**Why.** One moveset hides coverage and bait that a real opponent can bring.
-Popularity must not decide which sets are kept.
-
-**Where.** `countercurrent/exhaustive_search.py` (`choose_panel`) and
-`countercurrent/moveset_dominance.py` (`static_panel_score`).
-
-**Done when.** Each species can contribute more than one panel moveset. The
-rule that picks them is written down and does not use usage. A test shows two
-kept sets for a species that has two non-dominated options.
-
 ### Calibrate shield and bait decisions against game observations
 
 The whole-battle planner already chooses whether to shield each incoming charge

@@ -17,6 +17,14 @@ trio of every Pokémon. The report gives the best teams and a separate list of
 teams that use a close alternate moveset. If the repo has no battle log for
 that exact format, the alternate list is not called a usage ranking.
 
+The opponent panel selects up to two remaining movesets per species. The
+first maximizes the static damage and energy score. The second maximizes
+additional Charged Attack types, then prefers a different Fast Attack, then
+more new Charged Attacks. Static score, Fast Attack ID and Charged Attack IDs
+break remaining ties. Each species contributes equal total weight, divided
+evenly among its selected sets. This keeps the team's best answer to each
+individual kit visible. Selection does not use popularity or usage.
+
 Form-change Pokémon (Aegislash, Morpeko, Mimikyu, Cramorant, Minior, and any
 other species whose Game Master entry has `formChange`) are listed and not
 given an ordinary score. A special damage move is treated the same way.
@@ -77,7 +85,7 @@ and Purified. It is not a ladder ranking.
 `data/meta` is checked for opponent teams whose format id is listed on the cup.
 Open Great League uses rows tagged `great` only. Mega Edition rows are not
 treated as the open league or as LAIC. Those files do not record moves, so the
-search uses the panel moveset for that species and says so.
+search uses the selected panel movesets for each species and says so.
 
 ## A later classification dataset
 
