@@ -83,6 +83,11 @@ fixed, scored **73.75%** (72.50% win weight and 2.50% tie weight). The
 21.25-point difference is a model sensitivity for this panel. It
 provides no estimate of how often people hold shields.
 
+The [Fire Blast matchup study](OWNER_FIRE_BLAST_MATCHUPS_2026-12-01.md)
+traces the two reported losses and checks replacement builds across both
+panels. The [behavior range](OPPONENT_BEHAVIOR_RANGE.md) expands the matched
+policy comparison.
+
 | Date | Written order | Main policy score |
 | --- | --- | ---: |
 | Nov 20 | Melmetal / Xerneas / Primal Kyogre | 100% |

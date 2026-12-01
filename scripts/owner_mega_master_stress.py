@@ -19,7 +19,7 @@ from countercurrent.behavior_range import (BEHAVIOR_RANGE_BASIS, OPPONENT_BEHAVI
                                            opponent_behavior_range)
 from countercurrent.catalog import Catalog, load_reference_cpm
 from countercurrent.experiment_cache import dependencies, digest
-from countercurrent.experiments import _LOADED_ENGINE_SHA256, parse_team, policy_names, team_json
+from countercurrent.experiments import _LOADED_ENGINE_SHA256, make_side, parse_team, policy_names, team_json
 from countercurrent.meta_opponent_log import parse_csv
 from countercurrent.rulesets import require_released, ruleset_preflight
 from countercurrent.two_stage_team_search import _battle, _init
@@ -111,7 +111,7 @@ def _bounds(cells):
 
 
 def evaluate(*, own_policy="public_counterplay", opponent_policy="protect_cheap",
-             seeds=(0,), workers=1, with_frozen_baseline=False):
+             seeds=(0,), workers=1, with_frozen_baseline=False, team=None):
     policy_names([own_policy], own=True)
     policy_names([opponent_policy])
     if (not seeds or len(set(seeds)) != len(seeds)
@@ -124,7 +124,12 @@ def evaluate(*, own_policy="public_counterplay", opponent_policy="protect_cheap"
     if deps["engine_sha256"] != _LOADED_ENGINE_SHA256:
         raise ValueError("Engine files changed after import; restart Python before running the stress panel")
     ruleset = ruleset_preflight(frozen.RULESET, catalog=catalog)
-    owner = frozen.ORDERS["1_WK_MM_PO"]
+    owner = frozen.ORDERS["1_WK_MM_PO"] if team is None else team
+    if team is not None:
+        builds = parse_team(catalog, team)
+        require_released(catalog, {build.species_id for build in builds}, ruleset["eligibility_mode"],
+                         context="Submitted team")
+        make_side(catalog, builds, cpms, ruleset=ruleset)
     panel, source_sha = build_panel(catalog)
     for row in panel:
         for case in row["cases"]:
@@ -186,7 +191,10 @@ def evaluate_behavior_range(**options):
     policies = {default_policy: default}
     for name in OPPONENT_BEHAVIOR_POLICIES:
         if name != default_policy:
-            policies[name] = evaluate(**{**options, "opponent_policy": name})
+            replay = evaluate(**{**options, "opponent_policy": name})
+            if any(replay[key] != default[key] for key in ("dependencies", "source_sha256", "rankings_sha256")):
+                raise ValueError("Opponent behavior inputs changed between matched replays")
+            policies[name] = replay
     evidence = {}
     for section in ("stress", "baseline", "blend"):
         if section in default:
@@ -208,11 +216,15 @@ def main(argv=None):
     parser.add_argument("--opponent-policy", default="protect_cheap")
     parser.add_argument("--with-frozen-baseline", action="store_true")
     parser.add_argument("--behavior-range", action="store_true")
+    parser.add_argument("--team", type=Path, help="Exact ordered team JSON array (default David's November 22 team)")
     args = parser.parse_args(argv)
+    team = json.loads(args.team.read_text(encoding="utf-8")) if args.team else None
+    if args.team and type(team) is not list:
+        parser.error("--team requires an ordered JSON array")
     run = evaluate_behavior_range if args.behavior_range else evaluate
     report = run(own_policy=args.own_policy, opponent_policy=args.opponent_policy,
                  seeds=tuple(args.seed) or (0,), workers=args.workers,
-                 with_frozen_baseline=args.with_frozen_baseline)
+                 with_frozen_baseline=args.with_frozen_baseline, team=team)
     args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     print(json.dumps({key: report[key] for key in ("stress", "baseline", "blend", "opponent_behavior")
                       if key in report}))
