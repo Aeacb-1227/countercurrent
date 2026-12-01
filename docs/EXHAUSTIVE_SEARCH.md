@@ -45,6 +45,10 @@ equipped special damage stay listed as omissions. [LAIC forms](LAIC_FORM_CHANGE.
 Bans live in `data/cups/*.json`. A new cup is a new file. It needs a CP cap, a
 league, the ban rules, and an https source. It can also point at a Game Master
 cup with `pvpoke_cup` if that cup's include/exclude list is the rule you want.
+For `league: "little"`, the default requires Pokémon that can evolve and
+have never evolved. Use `"little_first_stage_only": false` for a cup whose
+published rules allow other stages, and include any further bans or lists
+from those rules.
 
 Shipped files:
 

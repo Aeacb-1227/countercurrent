@@ -48,6 +48,25 @@ class CupConfigTests(unittest.TestCase):
         self.assertIn("corsola", banned)
         self.assertNotIn("corsola_galarian", banned)
 
+    def test_little_cup_defaults_to_first_stage_and_can_explicitly_use_alternate_rules(self):
+        payload = {"cup_id": "little", "title": "Little Cup", "league": "little", "cp_cap": 500,
+                   "rules": [], "sources": [{"title": "Source", "url": "https://example.invalid/little"}]}
+        standard = load_cup_text(payload)
+        kept, counts = eligible_species(self.catalog, standard)
+        ids = {pokemon["speciesId"] for pokemon in kept}
+        self.assertIn("bulbasaur", ids)
+        self.assertNotIn("ivysaur", ids)
+        self.assertNotIn("shuckle", ids)
+        self.assertGreater(counts["outside_little_evolution_rules"], 0)
+        self.assertTrue(standard.as_public_dict()["little_first_stage_only"])
+
+        variant = load_cup_text(dict(payload, little_first_stage_only=False))
+        kept, _ = eligible_species(self.catalog, variant)
+        ids = {pokemon["speciesId"] for pokemon in kept}
+        self.assertIn("ivysaur", ids)
+        self.assertIn("shuckle", ids)
+        self.assertFalse(variant.as_public_dict()["little_first_stage_only"])
+
     def test_unknown_key_and_unknown_species_fail(self):
         with self.assertRaises(ValueError):
             load_cup_text({"cup_id": "x", "title": "X", "league": "great", "cp_cap": 1500,
