@@ -535,17 +535,23 @@ def _execute_charge(side: SideState, intended: Move | None,
     return ready[actual] if actual is not None else None
 
 
+def _public_shield_assessment(policy, view):
+    if policy.shield not in {"public_threat", "team_reserve", "counterplay"}:
+        return None
+    if view is None:
+        raise ValueError("Public threat shield policy needs a public-information view")
+    if policy.shield == "counterplay":
+        return assess_public_counterplay_shield(view)
+    if policy.shield == "team_reserve":
+        return assess_team_reserve_shield(view)
+    return assess_public_shield(view)
+
+
 def _shield(side: SideState, policy: Policy, incoming: Move, target: Combatant, attacker: Combatant,
             *, defender_view: PolicyView | None = None) -> bool:
-    # No hidden incoming move/equipment/energy is used by public threat policy.
-    if policy.shield in {"public_threat", "team_reserve", "counterplay"}:
-        if defender_view is None:
-            raise ValueError("Public threat shield policy needs a public-information view")
-        decision = (assess_public_counterplay_shield(defender_view)
-                    if policy.shield == "counterplay" else
-                    assess_team_reserve_shield(defender_view)
-                    if policy.shield == "team_reserve" else assess_public_shield(defender_view))
-        return bool(side.shields) and decision.shield
+    assessment = _public_shield_assessment(policy, defender_view)
+    if assessment is not None:
+        return bool(side.shields) and assessment.shield
     if side.shields == 0 or policy.shield == "preserve":
         return False
     if policy.shield == "protect":
@@ -868,14 +874,13 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
         attacking = replace(attacking, attack=stats.blade_attack, defense=stats.blade_defense)
         actor = actor.replace_member(replace(actor.current, special_state=AegislashState("blade")))
     move = _current_charge_move(actor, move)
-    shield = _shield(defender, policy_defender, move, defending, attacking,
-                     defender_view=defender_view)
-    shield_provenance = ((assess_public_counterplay_shield(defender_view)
-                          if policy_defender.shield == "counterplay" else
-                          assess_team_reserve_shield(defender_view)
-                          if policy_defender.shield == "team_reserve" else
-                          assess_public_shield(defender_view)).event()
-                         if policy_defender.shield in {"public_threat", "team_reserve", "counterplay"} else None)
+    assessment = _public_shield_assessment(policy_defender, defender_view)
+    if assessment is None:
+        shield = _shield(defender, policy_defender, move, defending, attacking)
+        shield_provenance = None
+    else:
+        shield = bool(defender.shields) and assessment.shield
+        shield_provenance = assessment.event()
     if shield_override is not None:
         # A planned or replayed per-hit shield choice replaces the fixed policy.
         shield = bool(defender.shields) and shield_override
