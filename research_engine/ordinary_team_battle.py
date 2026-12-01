@@ -576,14 +576,15 @@ def _forced(side: SideState, policy: Policy | None = None,
 
 def _voluntary_target(side: SideState, other: SideState, policy: Policy,
                       other_policy: Policy, turns: int, view: PolicyView | None = None,
-                      other_charge_allowlists: tuple[tuple[str, ...], ...] | None = None, *, forecast=None) -> Optional[int]:
+                      other_charge_allowlists: tuple[tuple[str, ...], ...] | None = None,
+                      *, forecast=None, counterplay_plan=None) -> Optional[int]:
     options = [i for i in side.remaining if i != side.active]
     if not options or not side.switch_ready:
         return None
     if policy.switch == "counterplay":
         if view is None:
             raise ValueError("counterplay switch requires an observable policy view")
-        decision = analyze_public_counterplay(view)
+        decision = counterplay_plan if counterplay_plan is not None else analyze_public_counterplay(view)
         return decision.target if decision.action == "switch" else None
     if policy.switch == "revealed_matchup":
         if view is None:
@@ -1587,10 +1588,16 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             # Non-oracle swaps are selected from each side's pre-resolution state,
             # independently of whether the opponent chose to throw. Own ready charge
             # still has priority over own voluntary swap under these policy rules.
+            # Counterplay charge and voluntary switch use the same pre-action
+            # view. The post-charge switch separately analyzes its updated view.
             ta = opening_switch
             if ta is None and ca is None and not a.pending_fast and policy_a.switch != "catch":
-                ta = _voluntary_target(a, b, policy_a, policy_b, turns, va, lists_b(), forecast=forecast)
-            tb = (_voluntary_target(b, a, policy_b, policy_a, turns, vb, lists_a(), forecast=forecast)
+                ta = _voluntary_target(
+                    a, b, policy_a, policy_b, turns, va, lists_b(), forecast=forecast,
+                    counterplay_plan=(decisions_a[-1] if decisions_a and policy_a.charge == "counterplay" else None))
+            tb = (_voluntary_target(
+                    b, a, policy_b, policy_a, turns, vb, lists_a(), forecast=forecast,
+                    counterplay_plan=(decisions_b[-1] if decisions_b and policy_b.charge == "counterplay" else None))
                   if cb is None and not caught_b and not b.pending_fast and policy_b.switch != "catch" else None)
             if ea is not None and not ea.switch(ta, turns):
                 ta = None

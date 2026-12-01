@@ -670,11 +670,17 @@ class PublicCounterplayTests(unittest.TestCase):
         self_team = SideState(tuple(Member(Combatant(
             "own" + str(i), ("steel",), 110, 130, 120, 120),
             OWN_FAST, (OWN_BAIT, OWN_NUKE)) for i in range(3)))
-        record = run_battle(self_team, enemy, COUNTERPLAY, SIMPLE,
-                            public_combat={"foe0": replace(PUBLIC, species_id="foe0"),
-                                           "foe1": replace(PUBLIC, species_id="foe1"),
-                                           "foe2": replace(PUBLIC, species_id="foe2")},
-                            fresh_battle=True, max_turns=35)
+        sources = {f"foe{i}": replace(PUBLIC, species_id=f"foe{i}")
+                   for i in range(3)}
+        with patch("ordinary_team_battle.analyze_public_counterplay",
+                   wraps=analyze_public_counterplay) as analyze:
+            record = run_battle(self_team, enemy, COUNTERPLAY, SIMPLE,
+                                public_combat=sources, fresh_battle=True, max_turns=35)
+        # Charge and switch selection share the same pre-action view. A new
+        # view after the charged sequence still gets its own analysis.
+        views = [call.args[0] for call in analyze.call_args_list]
+        self.assertGreater(len(views), 1)
+        self.assertEqual(len(views), len({id(v) for v in views}))
         self.assertTrue(any("a:counterplay:turn=" in e for e in record.events),
                         record.events)
         self.assertEqual(record.oracle_assumptions, ())
