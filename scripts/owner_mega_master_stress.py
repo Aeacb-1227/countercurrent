@@ -15,6 +15,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from countercurrent.behavior_range import (BEHAVIOR_RANGE_BASIS, OPPONENT_BEHAVIOR_POLICIES,
+                                           opponent_behavior_range)
 from countercurrent.catalog import Catalog, load_reference_cpm
 from countercurrent.experiment_cache import dependencies, digest
 from countercurrent.experiments import _LOADED_ENGINE_SHA256, parse_team, policy_names, team_json
@@ -178,6 +180,25 @@ def evaluate(*, own_policy="public_counterplay", opponent_policy="protect_cheap"
     return report
 
 
+def evaluate_behavior_range(**options):
+    default = evaluate(**options)
+    default_policy = default["opponent_policy"]
+    policies = {default_policy: default}
+    for name in OPPONENT_BEHAVIOR_POLICIES:
+        if name != default_policy:
+            policies[name] = evaluate(**{**options, "opponent_policy": name})
+    evidence = {}
+    for section in ("stress", "baseline", "blend"):
+        if section in default:
+            outcomes = {name: report[section] for name, report in policies.items()}
+            evidence[section] = {
+                "by_policy": outcomes,
+                "range": opponent_behavior_range({name: row["score_bounds"] for name, row in outcomes.items()}),
+            }
+    default["opponent_behavior"] = {"basis": BEHAVIOR_RANGE_BASIS, **evidence}
+    return default
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
@@ -186,12 +207,15 @@ def main(argv=None):
     parser.add_argument("--own-policy", default="public_counterplay")
     parser.add_argument("--opponent-policy", default="protect_cheap")
     parser.add_argument("--with-frozen-baseline", action="store_true")
+    parser.add_argument("--behavior-range", action="store_true")
     args = parser.parse_args(argv)
-    report = evaluate(own_policy=args.own_policy, opponent_policy=args.opponent_policy,
-                      seeds=tuple(args.seed) or (0,), workers=args.workers,
-                      with_frozen_baseline=args.with_frozen_baseline)
+    run = evaluate_behavior_range if args.behavior_range else evaluate
+    report = run(own_policy=args.own_policy, opponent_policy=args.opponent_policy,
+                 seeds=tuple(args.seed) or (0,), workers=args.workers,
+                 with_frozen_baseline=args.with_frozen_baseline)
     args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-    print(json.dumps({key: report[key] for key in ("stress", "baseline", "blend") if key in report}))
+    print(json.dumps({key: report[key] for key in ("stress", "baseline", "blend", "opponent_behavior")
+                      if key in report}))
     return 0
 
 

@@ -18,6 +18,7 @@ from math import factorial, isfinite
 from pathlib import Path
 from random import Random
 
+from .behavior_range import opponent_behavior_range
 from .catalog import (Catalog, battle_stats, best_legal_level, load_reference_cpm,
                       representative_stats, charged_slot_combinations, slot_count)
 from .experiment_cache import (ExperimentCache, cached_battle_result, dependencies, digest,
@@ -1162,6 +1163,8 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                                   "human_execution_quality_verified": False},
                      "failure_examples": failures[:2],
                      "eligible_for_strategic_ranking": False})
+        if len(opponent_policies) > 1:
+            rows[-1]["opponent_behavior_range"] = opponent_behavior_range(selected["opponent_policy_bounds"])
         if full_mask != tuple(b.charged_moves for b in team):
             rows[-1]['battle_charged_moves'] = mask_json(full_mask)
         if record_labels:

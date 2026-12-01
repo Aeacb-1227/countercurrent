@@ -157,7 +157,9 @@ panel coverage evidence and prompts for controlled replay. They supply no
 action timestamps, measured timer, or outcome weights for ranking.
 The [supplemental stress panel](OWNER_MEGA_MASTER_STRESS_2026-12-01.md)
 keeps the observed opponent orders and alternate loadouts outside default
-rankings. [Rating and decision audit](AUDIT_REALISM_AND_PLAYER_DECISIONS_2026-12-01.md)
+rankings. The [opponent behavior range](OPPONENT_BEHAVIOR_RANGE.md) exposes
+matched sensitivity alongside the original score while empirical calibration
+remains open. [Rating and decision audit](AUDIT_REALISM_AND_PLAYER_DECISIONS_2026-12-01.md)
 
 ### Run exhaustive search for open Great League
 

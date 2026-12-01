@@ -12,6 +12,7 @@ import sqlite3
 import tempfile
 
 from .adaptive_search import optimize_request
+from .behavior_range import BEHAVIOR_RANGE_BASIS, format_behavior_range
 from .catalog import Catalog
 from .experiment_cache import ExperimentCache
 from .engine_contract import capabilities, normalize_request
@@ -153,6 +154,8 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
     original = next((r for r in report["results"] if r["team_id"] == report.get("original_team_id")), None)
     if original is not None and original not in selected:
         selected.append(original)
+    if any("opponent_behavior_range" in row for row in selected):
+        lines += [BEHAVIOR_RANGE_BASIS, ""]
     for row in selected:
         rank = next(i for i, r in enumerate(report["results"], 1) if r["team_id"] == row["team_id"])
         label = " (submitted original)" if row is original else ""
@@ -168,6 +171,11 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
         lines += [f"Best tested policy: {row['best_tested_policy']}",
                   f"Battery utility bounds: {row['battery_utility_bounds']}; worst tested opponent-policy lower bound: {row['robust_tested_policy_lower_bound']}",
                   f"Resolved cells: {row['resolved_cells']}/{row['total_cells']}"]
+        if "opponent_behavior_range" in row:
+            policies = row["policy_results"][row["best_tested_policy"]]["opponent_policy_bounds"]
+            lines.append(f"Opponent behavior range (low / typical / high) — "
+                         f"{format_behavior_range(row['opponent_behavior_range'])} "
+                         f"({', '.join(policies)})")
         if row.get("best_tested_charge_phases"):
             lines.append("Frozen shield-phase move use: " + "; ".join(
                 "shields " + " / ".join(catalog.moves[m].get('name', m) for m in slot["shielded"]) +
@@ -183,7 +191,11 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
         if "paired_delta_bounds_vs_original_same_policy" in row:
             lines.append(f"Paired change vs original under the same policies: {row['paired_delta_bounds_vs_original_same_policy']}")
         if row["team_id"] in held:
-            lines.append(f"Frozen-policy holdout utility bounds: {held[row['team_id']]['battery_utility_bounds']} (no policy reselection or test reranking)")
+            holdout_row = held[row["team_id"]]
+            lines.append(f"Frozen-policy holdout utility bounds: {holdout_row['battery_utility_bounds']} (no policy reselection or test reranking)")
+            if "opponent_behavior_range" in holdout_row:
+                lines.append("Holdout behavior range (low / typical / high) — "
+                             + format_behavior_range(holdout_row["opponent_behavior_range"]))
         if row["team_id"] in owned:
             feasibility = owned[row["team_id"]]
             lines.append(f"Collection check: all forms owned={feasibility['all_forms_owned']}; moves/requested IVs confirmed={feasibility['all_moves_and_requested_ivs_confirmed']}")

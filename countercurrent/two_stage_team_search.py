@@ -31,6 +31,8 @@ import os
 from pathlib import Path
 import time
 
+from .behavior_range import (BEHAVIOR_RANGE_BASIS, OPPONENT_BEHAVIOR_POLICIES,
+                             format_behavior_range, opponent_behavior_range)
 from .experiment_cache import dependencies, digest
 from .rulesets import require_format_forms, require_released, ruleset_preflight
 
@@ -243,7 +245,7 @@ def _tasks(members, configs, opponent_ids, teams, own_policy, opponent_policy, c
 
 def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_policy="protect_cheap",
         stage_a_draws=150, top=25, workers=8, cap=900, replacement="public_rollout", prior_k=3,
-        opponent_iv_band=False, stress_opponent_policies=(), stress_seeds=(), log=print):
+        opponent_iv_band=False, stress_opponent_policies=(), stress_seeds=(), behavior_range=False, log=print):
     from dataclasses import replace as _replace
     from .catalog import Catalog, load_reference_cpm
     from .experiments import POLICIES, _LOADED_ENGINE_SHA256, policy_names
@@ -352,8 +354,9 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
             stage_b_all=sorted(stage_b, key=rank_key), stage_a_all=sorted(stage_a, key=rank_key))
         if opponent_iv_band:
             report["opponent_iv_band"] = True
-        if stress_opponent_policies or stress_seeds:
-            policies = tuple(dict.fromkeys((opponent_policy, *stress_opponent_policies)))
+        if behavior_range or stress_opponent_policies or stress_seeds:
+            declared = OPPONENT_BEHAVIOR_POLICIES if behavior_range else ()
+            policies = tuple(dict.fromkeys((opponent_policy, *declared, *stress_opponent_policies)))
             seeds = stress_seeds or (0,)
             frozen_ids = {row["config"] for row in final}
             frozen = [(t, o, c) for t, o, c in b_configs if config_key(members, o, c) in frozen_ids]
@@ -374,12 +377,16 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
                     outcome["score_bounds"] = [outcome["score"], outcome["score"] + outcome["unresolved"]]
                     outcome["by_seed"] = by_seed
                     comparisons[key][policy] = outcome
+            draws_per_policy = len(draw_ids) * len(seeds)
             report["policy_stress"] = {
                 "policies": list(policies), "draws": len(draw_ids), "seeds": list(seeds),
-                "draws_per_policy": len(draw_ids) * len(seeds),
+                "draws_per_policy": draws_per_policy,
                 "basis": "Tactical hypotheses replay the same frozen finalists, draws and chance seeds under each policy. Human behavior frequencies are unknown.",
                 "finalists": [
                     {"config": key, "by_policy": by_policy,
+                     **({"opponent_behavior_range": opponent_behavior_range(
+                         {p: row["score_bounds"] for p, row in by_policy.items()}, scale=draws_per_policy)}
+                        if len(policies) > 1 else {}),
                      "worst_tested_score_bounds": [min(row["score_bounds"][edge] for row in by_policy.values())
                                                     for edge in (0, 1)]}
                     for key, by_policy in comparisons.items()
@@ -398,12 +405,26 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
             lines += ["", "CP-capped opponents with omitted IVs use the worst result across the sampled IV lineups."]
         if "policy_stress" in report:
             stress = report["policy_stress"]
-            lines += ["", "## Opponent policy stress", "", stress["basis"], "",
-                      "| Frozen finalist | Worst tested score bounds |", "|---|---|"]
+            lines += ["", "## Opponent policy stress", "", stress["basis"], ""]
+            show_range = len(stress["policies"]) > 1
+            if show_range:
+                lines += [BEHAVIOR_RANGE_BASIS, "", "Policies tested: " + ", ".join(stress["policies"]), "",
+                          "| Frozen finalist | Default score bounds | Behavior range (low / typical / high) |",
+                          "|---|---|---|"]
+            else:
+                lines += ["| Frozen finalist | Worst tested score bounds |", "|---|---|"]
+            default_by_config = {row["config"]: row for row in final}
             for row in stress["finalists"]:
                 lower, upper = row["worst_tested_score_bounds"]
                 config = row["config"].replace("|", ", ")
-                lines.append(f"| {config} | {lower:g}–{upper:g} of {stress['draws_per_policy']} |")
+                if show_range:
+                    default = default_by_config[row["config"]]
+                    point_low = default["score"]
+                    point_high = point_low + default["unresolved"]
+                    point = f"{point_low:g}–{point_high:g} of {len(draw_ids)}"
+                    lines.append(f"| {config} | {point} | {format_behavior_range(row['opponent_behavior_range'])} |")
+                else:
+                    lines.append(f"| {config} | {lower:g}–{upper:g} of {stress['draws_per_policy']} |")
             lines += ["", "See report.json for wins, losses, ties and unresolved draws under each policy."]
         lines += ["", "Moveset indices refer to `movesets_considered` in report.json."]
         _save(out_dir, "summary.md", "\n".join(lines) + "\n")
@@ -447,6 +468,8 @@ def main(argv=None):
                    help="replay frozen finalists against this additional policy on the same draws (repeatable)")
     s.add_argument("--stress-seed", action="append", type=int, default=[],
                    help="replay each stress policy with this chance seed (repeatable, default 0)")
+    s.add_argument("--behavior-range", action="store_true",
+                   help="report low, median and high scores across the documented opponent behavior policies")
     e = sub.add_parser("export-ml-draws", help="write the frozen 2026-11-19 ML 600-draw battery")
     e.add_argument("out", type=Path)
     a = p.parse_args(argv)
@@ -457,6 +480,7 @@ def main(argv=None):
                  stage_a_draws=a.stage_a_draws, top=a.top, workers=a.workers, cap=a.cap, replacement=a.replacement,
                  prior_k=a.prior_k, opponent_iv_band=a.opponent_iv_band,
                  stress_opponent_policies=a.stress_opponent_policy, stress_seeds=a.stress_seed,
+                 behavior_range=a.behavior_range,
                  log=lambda m: print(m, flush=True))
     return 0 if report["status"] == "ranked" else 1
 

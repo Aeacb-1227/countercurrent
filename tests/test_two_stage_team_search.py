@@ -209,10 +209,14 @@ class TwoStageOpponentIVTests(unittest.TestCase):
         self.assertEqual(result["by_policy"]["protect_cheap"]["score_bounds"], [2, 2])
         self.assertEqual(result["by_policy"]["bank_then_throw"]["unresolved"], 2)
         self.assertEqual(result["worst_tested_score_bounds"], [0, 2])
+        self.assertEqual(result["opponent_behavior_range"],
+                         {"low": [0, 1], "typical": [.5, 1], "high": [1, 1]})
+        self.assertNotIn("policy_stress", baseline)
         self.assertEqual(multiple["final_ranking"], baseline["final_ranking"])
         result = multiple["policy_stress"]["finalists"][0]["by_policy"]["bank_then_throw"]
         self.assertEqual(result["score_bounds"], [2, 4])
         self.assertEqual(result["by_seed"]["1"]["W"], 2)
+        self.assertIn("Default score bounds", (out / "summary.md").read_text())
 
     def test_opt_in_cli_uses_separate_cells_and_resumes(self):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))

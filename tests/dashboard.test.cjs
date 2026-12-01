@@ -46,6 +46,19 @@ test('league selection sends an explicit matching ruleset and format', () => {
   }
 });
 
+test('behavior range keeps unresolved bounds and labels the declared policy median', () => {
+  const h = harness(() => new Promise(() => {}));
+  const display = h.run(`behaviorRangeText({
+    opponent_behavior_range:{low:[0,0.2],typical:[0.45,0.45],high:[0.95,0.95]},
+    best_tested_policy:'protect_cheap',
+    policy_results:{protect_cheap:{opponent_policy_bounds:{protect_cheap:[0,0.2], custom:[0.95,0.95]}}}
+  })`);
+  assert.match(display, /0\.00%–20\.00% \/ 45\.00% \/ 95\.00%/);
+  assert.match(display, /median across Protect shields · cheap charge, custom/);
+  assert.match(display, /Human frequencies are unknown/);
+  assert.equal(h.run('behaviorRangeText({})'), '');
+});
+
 test('double tapping holdout submits one job', async () => {
   let submissions = 0, release;
   const h = harness(async url => {
