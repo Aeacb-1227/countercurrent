@@ -6,7 +6,7 @@ policy with one living member per side. Compare against the committed seed-7,
 one-Charged-Attack, 0-shield fixture with Python alone.
 
 ```
-python3 scripts/pvpoke_parity/parity.py compare data/reference/pvpoke_parity_2026-11-22.json
+python3 scripts/pvpoke_parity/parity.py compare data/reference/pvpoke_parity_2026-11-25.json
 ```
 
 Generating fresh reference results needs Node and a PvPoke checkout. The Node
@@ -56,10 +56,11 @@ Default mode also grades every case against `same_opponent`: PvPoke's
 recorded player charges replayed against our own opponent, with the planner's
 continuation. This is the default-mode exit gate, and no case is excluded.
 
-To regenerate a packed fixture, first check out the pinned PvPoke revision
-`a8c817915e2978b433a38317b93dce267b64bde7` in `/tmp/pvpoke`. Repeat these
-commands with `--seed 7 --charged 1` and
-`data/reference/pvpoke_charge_lines_seed7.json` for the companion fixture.
+The packed fixtures use PvPoke revision
+`797820327642f49deb8e9706492090ccac680bc7`. The November 25 refresh replayed
+the existing specimens, moves and shield combinations under the new pin.
+Keeping the cases fixed makes changes in the reference outcomes measurable.
+The commands below build a fresh seed-11 sample.
 
 ```bash
 python scripts/pvpoke_parity/parity.py make-cases --seed 11 --charged 2 --species 30 --shields 0-0 --out /tmp/seed11-cases.json

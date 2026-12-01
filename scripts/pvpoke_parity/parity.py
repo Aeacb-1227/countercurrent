@@ -9,7 +9,7 @@ Steps (see README.md in this folder):
 
 Or compare directly against the committed fixture:
 
-  python scripts/pvpoke_parity/parity.py compare data/reference/pvpoke_parity_2026-11-22.json
+  python scripts/pvpoke_parity/parity.py compare data/reference/pvpoke_parity_2026-11-25.json
 
 Cases use one Charged Attack per side by default, so Charged Attack choice
 cannot differ and the comparison isolates timing, damage, and energy. Moves

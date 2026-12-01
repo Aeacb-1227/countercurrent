@@ -118,7 +118,7 @@ def ruleset_preflight(request, *, catalog=None):
             "mega_forms_supported": mega_allowed,
             "mega_limit_per_team": 1 if mega_allowed else 0,
             "cup_allowed_types": sorted(CUP_TYPES[identity]) if identity in CUP_TYPES else None,
-            "mega_supermax_battle_level_bonus": 2 if mega_allowed else None,
+            "mega_supermax_battle_level_bonus": (0 if cap is None else 2) if mega_allowed else None,
             "charged_slots_per_member": [1, 2], "eligibility_mode": mode,
             "format_label": label, "format_label_selects_rules": False,
             "release_basis": "pinned_source_boolean_flag" if mode == "source_released" else "unrestricted_source_research",

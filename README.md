@@ -130,7 +130,9 @@ adaptive countersearch, optimal play and human/game validation remain open.
   locks; mix in fresh source candidates, reuse battle cells and freeze policies
   before later evaluation. Bounded experimental search, not certified strategy.
 
-- Complete imported PvPoke source snapshot timestamped 2026-10-29 05:02:09 and reviewed 2026-10-31: 1,752 Pokémon/form records and 354 moves, including released and unreleased source entries. The October 12 and October 4 pins remain in Git. See [the October 31 source review](docs/SOURCE_REVIEW_2026-10-31.md).
+- The pinned November 24 PvPoke snapshot contains 1,753 Pokémon/form records
+  and 357 moves, including unreleased previews. See [the November 25 source
+  review](docs/SOURCE_REVIEW_2026-11-25.md).
 - Fast, fail-closed source validation, provenance audit, signed-off review boundary for updates, versioned diff reports. The scheduled checker also detects changes to PvPoke's `Pokemon.js` implementation supplying the separately pinned CPM table; this is a **review signal only**, not a confirmed CPM or live Niantic change.
 - Move-pool enumeration preserving source Elite, legacy, form-change, and special-extra-move distinctions.
 - Exact-IV stat/CP arithmetic using pinned CP multipliers and level bounds; scan every allowed IV spread, *without assuming the owner's IVs*.
@@ -166,19 +168,17 @@ See [comparative audit and objective validation targets](docs/COMPETITOR_REVIEW_
 
 The independent source-discovery and battle-study pipeline should not assume
 that the current live cup is the same as an old PvPoke cup or yesterday's
-rotation. A new **fail-closed published-schedule gate** transcribes the
-unambiguous portion of Niantic's September–October 2026 Twilight Trails GBL
-schedule and handles exact timezone-aware boundaries:
+rotation. The **published-schedule gate** covers the 12 reviewed Twilight
+Trails GBL rotations with timezone-aware boundaries.
 
 ~~~bash
-python -m countercurrent.official_formats --at 2026-10-10T18:00:00-04:00
+python -m countercurrent.official_formats --at 2026-11-25T12:00:00-05:00
 ~~~
 
-It distinguishes October 6–13 **Great League: Mega Edition** from October
-13–20 **ordinary Great League**, and reports other concurrently available
-formats. Published official plans are **not live in-app verification**,
-special-cup legality isn't implemented, and dates outside the reviewed
-September 8–October 27 interval are refused rather than guessed.
+This returns **Master League** and **Mega Catch Cup: Great League Edition**.
+The gate handles published format availability. Catch dates and other
+specimen eligibility need separate verification. Reviewed coverage runs
+from September 8 at 20:00 UTC up to December 1 at 21:00 UTC, exclusive.
 
 See [source provenance, timezone and integration gates](docs/OFFICIAL_FORMAT_GATE.md).
 

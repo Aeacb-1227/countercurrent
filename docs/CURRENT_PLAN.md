@@ -150,12 +150,12 @@ future purchase/resource optimization are secondary to the active strategy work.
 | [App product concept](APP_PRODUCT_CONCEPT.md) | Future design, not a shipped native app or current implementation priority |
 | [Start-here rollup](../START_HERE_COUNTERCURRENT.md) / [AGENTS.md](../AGENTS.md) | Entry points now link this active order and the objective-data handoff |
 
-The current raw source is still the reviewed October 29 pin. #122 consumes
-selected newer Mega fields in a separate cited supplement; it does not promote
-the entire November 3 snapshot, its cups or every CPM-source change. #111 and
-older review tickets must be reconciled by exact field/hash coverage before
-being closed. Green CI on a previous branch or historical test count does not
-establish today's combined tree.
+The [November 25 source review](SOURCE_REVIEW_2026-11-25.md) records the
+promotion of PvPoke's November 24 snapshot and the diff against the October
+29 pin. The reviewed battle supplement still supplies historical equipment
+and other audited fields. Reconcile #111 and older review tickets against
+the applicable fields and hashes before closing them. Verify tests against
+the current checkout.
 
 ## Grounding and maintenance
 

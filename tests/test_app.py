@@ -123,9 +123,10 @@ class LocalAppTests(unittest.TestCase):
         self.assertEqual(traits["results"][0]["species_id"], "quagsire")
 
     def test_async_experiment_end_to_end(self):
+        mirror = [dict(member, ivs=[0, 15, 15]) for member in TEAM]
         result = self.api("/api/experiment", {"mode": "review", "format_id": "great-hypothesis",
-                          "team": TEAM, "alternatives": [], "max_candidates": 1,
-                          "scenarios": [{"id": "mirror", "team": TEAM, "basis": "hypothesis"}],
+                          "team": mirror, "alternatives": [], "max_candidates": 1,
+                          "scenarios": [{"id": "mirror", "team": mirror, "basis": "hypothesis"}],
                           "own_policies": ["protect_cheap"], "opponent_policies": ["protect_cheap"], "seeds": [0]})
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:

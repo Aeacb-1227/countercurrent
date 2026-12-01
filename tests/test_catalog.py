@@ -15,8 +15,8 @@ class CatalogTests(unittest.TestCase):
 
     def test_pinned_snapshot_shape(self):
         source = Catalog.pinned(source_only=True)
-        self.assertEqual(len(source.species), 1752)
-        self.assertEqual(len(source.moves), 354)
+        self.assertEqual(len(source.species), 1753)
+        self.assertEqual(len(source.moves), 357)
         self.assertGreater(len(self.catalog.species), len(source.species))
         self.assertEqual(len(self.cpms), 109)
 
@@ -63,6 +63,16 @@ class CatalogTests(unittest.TestCase):
         if s.level < 50:
             nxt = battle_stats(p, (6,14,13), s.level + .5, self.cpms)
             self.assertGreater(nxt.cp, 1500)
+
+    def test_cp_only_level_search_matches_complete_stat_scan(self):
+        p = self.catalog.species["talonflame"]
+        for ivs in ((0, 0, 0), (4, 6, 14), (15, 15, 15)):
+            levels = [battle_stats(p, ivs, half / 2, self.cpms) for half in range(3, 102)]
+            for cap in (10, 500, 1500, 2500, levels[40].cp - 1, levels[40].cp):
+                with self.subTest(ivs=ivs, cap=cap):
+                    expected = next((s for s in reversed(levels) if s.cp <= cap), None)
+                    self.assertEqual(best_legal_level(p, ivs, self.cpms, cp_cap=cap,
+                                                      min_level=1.5, max_level=50.5), expected)
 
     def test_reject_bad_ivs_and_levels(self):
         p = self.catalog.species["altaria"]

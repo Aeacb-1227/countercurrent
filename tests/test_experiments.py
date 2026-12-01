@@ -33,7 +33,10 @@ class ExperimentTests(unittest.TestCase):
         cls.catalog = Catalog.pinned()
 
     def test_paired_mirror_has_no_preselected_cmp_advantage(self):
-        r = experiment_request(self.catalog, request())
+        raw = request()
+        mirror = [dict(member, ivs=[0, 15, 15]) for member in raw["team"]]
+        raw["team"] = raw["scenarios"][0]["team"] = mirror
+        r = experiment_request(self.catalog, raw)
         original = next(x for x in r["results"] if x["team_id"] == r["original_team_id"])
         self.assertEqual(original["battery_utility_bounds"], [.5, .5])
         self.assertEqual(original["paired_delta_bounds_vs_original_same_policy"], [0, 0])

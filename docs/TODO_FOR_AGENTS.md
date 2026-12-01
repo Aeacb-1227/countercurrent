@@ -75,7 +75,7 @@ value is checked against its source and the commit message says so.
    longer exists; fix the example, do not delete the check.
 6. **Re-run PvPoke parity.** Follow `scripts/pvpoke_parity/README.md` with the
    new pin and a PvPoke checkout at the matching commit. Replace
-   `data/reference/pvpoke_parity_2026-11-22.json` with a new dated fixture
+   the active dated fixture named in `tests/test_pvpoke_parity.py` with a new fixture
    (same seed and settings), update `FIXTURE` and the floors in
    `tests/test_pvpoke_parity.py` only if agreement did not drop, and record
    the counts in the commit message.
@@ -199,22 +199,13 @@ recorded actions support the comparison. Track threat, remaining HP and shields,
 and credible bait energy. Name the tested policy and describe the evidence
 behind its decisions. See [per-hit shield planning](SHIELD_PLANNER.md).
 
-### Refresh the pinned Game Master and check moves
+### Review the next upstream Game Master change
 
-**What.** The battle data is the PvPoke snapshot dated 2026-10-29
-(`data/pvpoke/gamemaster.json`). Add a way to download a newer snapshot, diff
-move power, energy, turns, and buffs, and leave the pin unchanged until a
-person accepts the diff.
-
-**Why.** Move balance changes. A silent pin makes later searches stale. The
-monitor already refuses to update the pin by itself.
-
-**Where.** `countercurrent/source_monitor.py` (`UPSTREAM`, `fetch_json`) and
-`docs/DATA_PROVENANCE.md`.
-
-**Done when.** A command writes a review of move-field changes against the
-current pin and does not replace `gamemaster.json` on its own. A test uses a
-tiny fixture diff, not a live network call.
+The [November 25 promotion](SOURCE_REVIEW_2026-11-25.md) pins PvPoke's November
+24 snapshot. Run `python -m countercurrent.source_monitor --output build/source-monitor`
+to download an upstream candidate and write the diff against the current pin.
+The monitor writes the candidate to the output directory for review. Follow
+the data-update checklist above for any promotion.
 
 ### Plan the two unscored LAIC form-change species
 

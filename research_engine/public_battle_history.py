@@ -173,8 +173,10 @@ class PublicHistory:
             self._events.append(PublicObservation(turn, 'entry', index, (self._entry,)))
         if previous.hp_percent_range != hp_percent_range:
             self._events.append(PublicObservation(turn, 'hp', index, hp_percent_range))
-        self._members[index] = replace(previous, types=types, hp_percent_range=hp_percent_range,
-                                       last_seen_turn=turn, fainted=high == 0)
+        if (previous.types != types or previous.hp_percent_range != hp_percent_range or
+                previous.last_seen_turn != turn):
+            self._members[index] = replace(previous, types=types, hp_percent_range=hp_percent_range,
+                                           last_seen_turn=turn, fainted=high == 0)
         self._remaining = remaining_count
         self._turn = turn
 

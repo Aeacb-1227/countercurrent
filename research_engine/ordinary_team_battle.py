@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import dataclass, replace
+from itertools import product
 from random import Random
 from typing import Callable, Optional
 
@@ -575,14 +576,15 @@ def _forced(side: SideState, policy: Policy | None = None,
 
 def _voluntary_target(side: SideState, other: SideState, policy: Policy,
                       other_policy: Policy, turns: int, view: PolicyView | None = None,
-                      other_charge_allowlists: tuple[tuple[str, ...], ...] | None = None, *, forecast=None) -> Optional[int]:
+                      other_charge_allowlists: tuple[tuple[str, ...], ...] | None = None,
+                      *, forecast=None, counterplay_plan=None) -> Optional[int]:
     options = [i for i in side.remaining if i != side.active]
     if not options or not side.switch_ready:
         return None
     if policy.switch == "counterplay":
         if view is None:
             raise ValueError("counterplay switch requires an observable policy view")
-        decision = analyze_public_counterplay(view)
+        decision = counterplay_plan if counterplay_plan is not None else analyze_public_counterplay(view)
         return decision.target if decision.action == "switch" else None
     if policy.switch == "revealed_matchup":
         if view is None:
@@ -611,14 +613,13 @@ PUBLIC_ROLLOUT_OPPONENT = Policy("protect", "cheap", "throw_ready", "stay", Fals
 # A second public model that answers a switch with a revealed-type counter.
 # Each option is scored by its worst result across the models (maximin), so
 # a switch only wins if it still pays when the opponent switches back.
-PUBLIC_ROLLOUT_RESPONDER = Policy("protect", "cheap", "throw_ready", "revealed_matchup", False,
-                                  "simultaneous", "revealed_matchup")
+PUBLIC_ROLLOUT_RESPONDER = replace(PUBLIC_ROLLOUT_OPPONENT, switch="revealed_matchup",
+                                  replacement="revealed_matchup")
 PUBLIC_ROLLOUT_OPPONENTS = (PUBLIC_ROLLOUT_OPPONENT, PUBLIC_ROLLOUT_RESPONDER)
 PUBLIC_ROLLOUT_TURNS = 600
 # Rollouts sample chance effects from their own fixed stream, never the
 # battle's live RNG, so the policy cannot see future rolls.
 PUBLIC_ROLLOUT_SEED = 0
-PUBLIC_UNSEEN_PREFIX = "unseen_reserve_"
 # Switching costs the timer and gives the opponent a free read, while the
 # rollouts are approximate. Only the first objective level (win/tie/loss)
 # decides, so a switch must change the predicted result, not just the margin.
@@ -626,43 +627,71 @@ PUBLIC_ROLLOUT_DECIDING_LEVELS = 1
 
 
 @dataclass(frozen=True)
+class PublicRolloutMemberBuilder:
+    """A public member provider that can use the actual own matchup."""
+    project: Callable[[PublicMember, Member | None], Member | tuple[Member, ...] | None]
+
+    def __call__(self, seen: PublicMember, own_member: Member | None = None):
+        return self.project(seen, own_member)
+
+
+@dataclass(frozen=True)
 class PublicRolloutInputs:
-    member: Callable[[PublicMember], Member | None] | None = None
+    member: Callable[[PublicMember], Member | tuple[Member, ...] | None] | None = None
+    # Retained for compatibility with callers that supply a usage prior.
     reserve_prior: Callable | None = None
     elapsed_clock_model: ElapsedClockModel | None = None
+    check_interrupt: Callable[[], None] | None = None
 
 
-def public_opponent_side(public: PublicSnapshot, shields: int, forecast: PublicRolloutInputs) -> SideState | None:
-    """Project an opponent from revealed facts and public source profiles."""
-    if not public.remaining_count or forecast.member is None:
-        return None
+def public_rollout_stat_state(max_hp, hp_percent_range, attack_stage_range, defense_stage_range):
+    """Use the same public HP and stage midpoints for sampling and rollouts."""
+    low, high = hp_percent_range
+    return {
+        "hp": max(1, min(max_hp, round(max_hp * (low + high) / 200))),
+        "attack_stage": round(sum(attack_stage_range) / 2),
+        "defense_stage": round(sum(defense_stage_range) / 2),
+    }
+
+
+def public_opponent_completions(public: PublicSnapshot, shields: int,
+                                forecast: PublicRolloutInputs, *,
+                                own_member: Member | None = None) -> tuple[SideState, ...]:
+    """Project a revealed living roster across specimen and active queue scenarios."""
+    if public.active_seen_index is None or forecast.member is None:
+        return ()
+    active = public.members[public.active_seen_index]
     revealed = sorted((m for m in public.members if not m.fainted),
                       key=lambda m: m.seen_index != public.active_seen_index)
-    members = []
+    if active.fainted or len(revealed) != public.remaining_count:
+        return ()
+    matchup_aware = isinstance(forecast.member, PublicRolloutMemberBuilder)
+    if matchup_aware and own_member is not None and own_member.special_state is not None:
+        own_member = replace(own_member, fast=_member_fast(own_member),
+                             charged=tuple(_member_charge_move(own_member, move) for move in own_member.charged))
+    member_options = []
     for seen in revealed:
-        base = forecast.member(seen)
-        if base is None:
-            return None
-        low, high = seen.hp_percent_range
-        hp = max(1, min(base.combatant.max_hp, round(base.combatant.max_hp * (low + high) / 200)))
-        members.append(replace(base, combatant=replace(
-            base.combatant, hp=hp, energy=seen.energy_range[1], attack_stage=round(sum(seen.attack_stage_range) / 2),
-            defense_stage=round(sum(seen.defense_stage_range) / 2))))
-    if members:
-        template = members[0]
-    elif public.active_seen_index is not None:
-        # A double knockout can leave only unseen reserves. Use the last
-        # revealed species' public source profile as a stand-in.
-        template = forecast.member(public.members[public.active_seen_index])
-    else:
-        template = None
-    if template is None:
-        return None
-    unseen = public.remaining_count - len(members)
-    for i in range(3 - len(members)):
-        members.append(replace(template, combatant=replace(
-            template.combatant, species_id=f"{PUBLIC_UNSEEN_PREFIX}{i}", hp=template.combatant.max_hp if i < unseen else 0,
-            energy=0, attack_stage=0, defense_stage=0)))
+        bases = forecast.member(seen, own_member) if matchup_aware else forecast.member(seen)
+        if not bases:
+            return ()
+        if isinstance(bases, Member):
+            bases = (bases,)
+        charges = set(seen.charged_moves_seen)
+        projections = []
+        for base in bases:
+            if seen.fast_moves_seen != (base.fast.move_id,) or charges != {move.move_id for move in base.charged}:
+                return ()
+            stat_state = public_rollout_stat_state(base.combatant.max_hp, seen.hp_percent_range,
+                                                  seen.attack_stage_range, seen.defense_stage_range)
+            projections.append(replace(base, combatant=replace(
+                base.combatant, energy=seen.energy_range[1], **stat_state)))
+        member_options.append(projections)
+    # SideState has three slots. The remaining slots are publicly fainted.
+    template = member_options[0][0]
+    fainted = tuple(replace(template, combatant=replace(
+            template.combatant, species_id=f"fainted_rollout_slot_{i}", hp=0,
+            energy=0, attack_stage=0, defense_stage=0))
+        for i in range(3 - len(member_options)))
     # The earliest permitted switch represents adversarial counterplay when
     # the cooldown has a range. Observed lockouts remain in force.
     clock = public.switch_remaining_range[0]
@@ -670,14 +699,21 @@ def public_opponent_side(public: PublicSnapshot, shields: int, forecast: PublicR
     if forecast.elapsed_clock_model is not None:
         remaining_ms = public.switch_remaining_ms_range[0] if public.switch_remaining_ms_range is not None else clock * 500
         clock = projected_switch_turns(remaining_ms)
-    return SideState(tuple(members), 0, shields, switch_clock=clock, switch_remaining_ms=remaining_ms)
+    # An observed completion or throw fixes readiness on the next decision turn.
+    # Otherwise a multi-turn Fast Attack may already be underway.
+    acted_last_turn = any(event.seen_index == active.seen_index and event.turn == public.turn - 1
+                          and event.kind in {"fast", "charged"} for event in public.recent_observations)
+    return tuple(SideState((*members, *fainted), 0, shields, switch_clock=clock,
+                           switch_remaining_ms=remaining_ms, pending_fast=pending)
+                 for members in product(*member_options)
+                 for pending in ((0,) if acted_last_turn else range(members[0].fast.turns)))
 
 
-def _public_rollout_levels(start, opponent, rollout, model, forecast, *, opening_switch=None, after_charge=False):
-    record = run_battle(start, opponent, rollout, model, max_turns=PUBLIC_ROLLOUT_TURNS,
-                        chance_seed=PUBLIC_ROLLOUT_SEED, elapsed_clock_model=forecast.elapsed_clock_model,
-                        _opening_switch=opening_switch, _start_after_charge=after_charge)
-    return record.objective("a", opponent_starting_shields=opponent.shields).levels()
+def _run_public_rollout(start, opponent, rollout, model, forecast, *, opening_switch=None, after_charge=False):
+    return run_battle(start, opponent, rollout, model, max_turns=PUBLIC_ROLLOUT_TURNS,
+                      chance_seed=PUBLIC_ROLLOUT_SEED, elapsed_clock_model=forecast.elapsed_clock_model,
+                      check_interrupt=forecast.check_interrupt,
+                      _opening_switch=opening_switch, _start_after_charge=after_charge)
 
 
 def _rollout_policy(policy: Policy) -> Policy:
@@ -686,24 +722,6 @@ def _rollout_policy(policy: Policy) -> Policy:
     return replace(policy, switch="stay",
                    charge="typed_pressure" if policy.charge == "whole_battle" else policy.charge,
                    replacement="typed_pressure" if policy.replacement == "public_rollout" else policy.replacement)
-
-
-def public_opponent_completions(public, shields, forecast):
-    """Weighted public models of the opponent for a forced replacement."""
-    base = public_opponent_side(public, shields, forecast)
-    if base is None:
-        return []
-    alive = [m for m in base.members if m.combatant.hp > 0
-             and not m.combatant.species_id.startswith(PUBLIC_UNSEEN_PREFIX)]
-    unseen = public.remaining_count - len(alive)
-    if forecast.reserve_prior is None or unseen == 0:
-        return [(1.0, base)]
-    completions = forecast.reserve_prior(tuple(m.species_id for m in public.members), unseen)
-    if not completions:
-        return [(1.0, base)]
-    total = sum(w for w, _ in completions)
-    return [(weight / total, replace(base, members=(*alive, *extra, *base.members[public.remaining_count:])))
-            for weight, extra in completions]
 
 
 def _rollout_value(record) -> tuple[float, float]:
@@ -716,29 +734,22 @@ def _rollout_value(record) -> tuple[float, float]:
 
 
 def public_rollout_replacement(side, view, policy, forecast, *, after_charge=False):
-    """Choose a forced entry by the weighted outcomes of public forecasts."""
+    """Choose a forced entry by its worst outcome across public forecasts."""
     options = tuple(i for i in side.remaining if i != side.active)
     if len(options) == 1:
         return options[0]
-    models = public_opponent_completions(view.public_opponent, view.opponent_shields, forecast)
-    if not models:
-        return choose_matchup_replacement(view)
     rollout = _rollout_policy(policy)
-    best, best_value = None, None
+    scores = {}
     for option in options:
         start = side.swap(option, forced=True)
-        value = [0.0, 0.0]
-        for weight, opponent in models:
-            record = run_battle(start, opponent, rollout, PUBLIC_ROLLOUT_OPPONENT,
-                                max_turns=PUBLIC_ROLLOUT_TURNS, chance_seed=PUBLIC_ROLLOUT_SEED,
-                                elapsed_clock_model=forecast.elapsed_clock_model, _start_after_charge=after_charge)
-            u, d = _rollout_value(record)
-            value[0] += weight * u
-            value[1] += weight * d
-        value = (round(value[0], 12), round(value[1], 9))
-        if best_value is None or value > best_value:
-            best, best_value = option, value
-    return best
+        models = public_opponent_completions(view.public_opponent, view.opponent_shields, forecast,
+                                             own_member=start.current)
+        if not models:
+            return choose_matchup_replacement(view)
+        scores[option] = min(_rollout_value(_run_public_rollout(start, opponent, rollout, PUBLIC_ROLLOUT_OPPONENT,
+                                                               forecast, after_charge=after_charge))
+                             for opponent in models)
+    return max(scores, key=scores.get)
 
 
 def public_rollout_switch(side, view, policy, forecast, *, after_charge=False) -> Optional[int]:
@@ -746,23 +757,28 @@ def public_rollout_switch(side, view, policy, forecast, *, after_charge=False) -
     options = tuple(i for i in side.remaining if i != side.active)
     if not options or not side.switch_ready or side.pending_fast:
         return None
-    opponent = public_opponent_side(view.public_opponent, view.opponent_shields, forecast)
-    if opponent is None:
-        return None
     rollout = _rollout_policy(policy)
-    best, best_levels = None, None
+    scores = {}
     for option in (None, *options):
+        own_member = side.current if option is None else side.members[option]
+        opponents = public_opponent_completions(view.public_opponent, view.opponent_shields, forecast,
+                                                own_member=own_member)
+        if not opponents:
+            return None
+        # With one survivor, the responder has no switch or replacement.
+        # Keep its revealed-state validation and reuse its rollout for stay.
+        models = ((PUBLIC_ROLLOUT_RESPONDER,) if view.public_opponent.remaining_count == 1
+                  else PUBLIC_ROLLOUT_OPPONENTS)
         # A zero-turn post-charge swap starts in the incoming state. A quick
         # swap enters the normal action resolver so it spends that turn.
         start = side.swap(option) if after_charge and option is not None else side
         opening = None if after_charge else option
-        levels = min(_public_rollout_levels(start, opponent, rollout, model, forecast,
-                                            opening_switch=opening, after_charge=after_charge)
-                     for model in PUBLIC_ROLLOUT_OPPONENTS)
-        levels = levels[:PUBLIC_ROLLOUT_DECIDING_LEVELS]
-        if best_levels is None or levels > best_levels:
-            best, best_levels = option, levels
-    return best
+        records = (_run_public_rollout(start, opponent, rollout, model, forecast,
+                                       opening_switch=opening, after_charge=after_charge)
+                   for opponent in opponents for model in models)
+        scores[option] = min(record.objective("a", opponent_starting_shields=view.opponent_shields)
+                             .levels()[:PUBLIC_ROLLOUT_DECIDING_LEVELS] for record in records)
+    return max(scores, key=scores.get)
 
 
 def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | None = None,
@@ -803,14 +819,17 @@ def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | Non
     return side.swap(target), target
 
 
-def _current_charge_move(side: SideState, move: Move) -> Move:
-    member = side.current
+def _member_charge_move(member: Member, move: Move) -> Move:
     if (isinstance(member.special_state, MorpekoState) and member.special_state.form == 'hangry'
             and move.move_id == 'AURA_WHEEL_ELECTRIC'):
         if member.aura_wheel_dark is None:
             raise SpecialMechanicRequired('Morpeko Dark Aura Wheel move missing')
         return member.aura_wheel_dark
     return move
+
+
+def _current_charge_move(side: SideState, move: Move) -> Move:
+    return _member_charge_move(side.current, move)
 
 
 def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Policy,
@@ -1061,6 +1080,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                elapsed_clock_model: ElapsedClockModel | None = None,
                public_rollout_member=None, reserve_prior=None,
                switch_timing_model: SwitchTiming = SwitchTiming(),
+               check_interrupt: Callable[[], None] | None = None,
                _lead_charge_replay: tuple[ChargeReplay | None, ChargeReplay | None] = (None, None),
                _plan_lead_only: bool = False,
                _lead_shield_replay: tuple[ShieldReplay | None, ShieldReplay | None] = (None, None),
@@ -1123,7 +1143,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
     if type(switch_timing_model) is not SwitchTiming:
         raise ValueError("Switch timing requires an explicit SwitchTiming")
     policies = policy_a, policy_b
-    forecast = PublicRolloutInputs(public_rollout_member, reserve_prior, elapsed_clock_model)
+    forecast = PublicRolloutInputs(public_rollout_member, reserve_prior, elapsed_clock_model, check_interrupt)
     fixed_policies = tuple(replace(p, charge="typed_pressure") if p.charge == "whole_battle" else p
                            for p in policies)
     initial_shields = a.shields, b.shields
@@ -1324,14 +1344,21 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
 
         # Existing engine continues from the same pre-action state in both
         # the live run and all hypothetical branches.
+        last_public_state = [None, None]
+
         def observe_public_states():
             if not track_public:
                 return
-            for history, opposing in ((history_a, b), (history_b, a)):
+            for index, (history, opposing) in enumerate(((history_a, b), (history_b, a))):
                 active = opposing.current.combatant
+                remaining = len(opposing.remaining)
+                state = turns, active.species_id, active.types, active.hp, active.max_hp, remaining
+                if state == last_public_state[index]:
+                    continue
+                last_public_state[index] = state
                 percent = active.hp * 100 // active.max_hp
                 hp_range = (percent, percent if active.hp in (0, active.max_hp) else min(100, percent + 1))
-                history.observe_active(active.species_id, active.types, hp_range, len(opposing.remaining), turns)
+                history.observe_active(active.species_id, active.types, hp_range, remaining, turns)
 
         observe_public_states()
         if any(p.switch == "revealed_matchup" or p.replacement == "revealed_matchup" for p in (policy_a, policy_b)):
@@ -1398,6 +1425,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
 
         searching = window is not None
         while turns < max_events:
+            if check_interrupt is not None:
+                check_interrupt()
             if not a.remaining or not b.remaining:
                 winner = "a" if a.remaining else "b" if b.remaining else None
                 return record(winner, "faint")
@@ -1452,6 +1481,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             def fixed(side, policy, view, view_factory, allowed, key, delayed, decisions, player):
                 if charged_last_turn or side.pending_fast:
                     return None
+                if not main and policy.charge == "counterplay" and not ready_moves(side, allowed):
+                    # A charge cannot be selected here. The switch resolver
+                    # still evaluates counterplay when a swap is available.
+                    return None
                 if policy.charge == PVPOKE_STYLE_REPLY:
                     if not ready_moves(side, allowed):
                         return None
@@ -1492,6 +1525,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 for plan in decisions:
                     if plan.catch_delay:
                         memory.add(key)
+                    if not main:
+                        continue
                     charge_mode = (policy_a if label == 'a' else policy_b).charge
                     name = ('counterplay' if charge_mode == 'counterplay' else
                             'survival' if charge_mode == 'survival' else 'public_endgame')
@@ -1553,10 +1588,16 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             # Non-oracle swaps are selected from each side's pre-resolution state,
             # independently of whether the opponent chose to throw. Own ready charge
             # still has priority over own voluntary swap under these policy rules.
+            # Counterplay charge and voluntary switch use the same pre-action
+            # view. The post-charge switch separately analyzes its updated view.
             ta = opening_switch
             if ta is None and ca is None and not a.pending_fast and policy_a.switch != "catch":
-                ta = _voluntary_target(a, b, policy_a, policy_b, turns, va, lists_b(), forecast=forecast)
-            tb = (_voluntary_target(b, a, policy_b, policy_a, turns, vb, lists_a(), forecast=forecast)
+                ta = _voluntary_target(
+                    a, b, policy_a, policy_b, turns, va, lists_b(), forecast=forecast,
+                    counterplay_plan=(decisions_a[-1] if decisions_a and policy_a.charge == "counterplay" else None))
+            tb = (_voluntary_target(
+                    b, a, policy_b, policy_a, turns, vb, lists_a(), forecast=forecast,
+                    counterplay_plan=(decisions_b[-1] if decisions_b and policy_b.charge == "counterplay" else None))
                   if cb is None and not caught_b and not b.pending_fast and policy_b.switch != "catch" else None)
             if ea is not None and not ea.switch(ta, turns):
                 ta = None

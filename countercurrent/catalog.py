@@ -99,13 +99,21 @@ def check_ivs(ivs: tuple[int, int, int]) -> None:
         raise ValueError("IVs must be exactly three integers in [0,15]")
 
 
+def _stats_with_ivs(species, ivs):
+    base = species["baseStats"]
+    return base["atk"] + ivs[0], base["def"] + ivs[1], base["hp"] + ivs[2]
+
+
+def _scaled_cp(cp_factor, mul):
+    return max(10, floor(cp_factor * mul * mul / 10))
+
+
 def battle_stats(species: dict, ivs: tuple[int, int, int], level: float,
                  cpms: tuple[float, ...]) -> BattleStats:
     check_ivs(ivs)
     mul = cpm_for(level, cpms)
-    base = species["baseStats"]
-    atk, defense, stamina = (base["atk"] + ivs[0], base["def"] + ivs[1], base["hp"] + ivs[2])
-    cp = max(10, floor(atk * sqrt(defense) * sqrt(stamina) * mul * mul / 10))
+    atk, defense, stamina = _stats_with_ivs(species, ivs)
+    cp = _scaled_cp(atk * sqrt(defense) * sqrt(stamina), mul)
     hp = max(10, floor(stamina * mul))
     return BattleStats(species["speciesId"], float(level), tuple(ivs), cp,
                        atk * mul, defense * mul, hp)
@@ -139,19 +147,20 @@ def best_legal_level(species: dict, ivs: tuple[int, int, int],
         raise ValueError("Level endpoints must be half-levels")
     if floor_idx < 0 or max_idx >= len(cpms) or floor_idx > max_idx:
         raise ValueError("Invalid level bounds")
-    # CP is nondecreasing with level. Binary search matters when evaluating
-    # thousands of possible IV spreads over the full species catalog.
-    best = None
+    # CP is nondecreasing with level. Compute only CP at intermediate
+    # levels, then construct the full stats once for the chosen level.
+    atk, defense, stamina = _stats_with_ivs(species, ivs)
+    cp_factor = atk * sqrt(defense) * sqrt(stamina)
+    best_idx = None
     low, high = floor_idx, max_idx
     while low <= high:
         middle = (low + high) // 2
-        stats = battle_stats(species, ivs, middle / 2 + 1, cpms)
-        if stats.cp <= cp_cap:
-            best = stats
+        if _scaled_cp(cp_factor, cpms[middle]) <= cp_cap:
+            best_idx = middle
             low = middle + 1
         else:
             high = middle - 1
-    return best
+    return battle_stats(species, ivs, best_idx / 2 + 1, cpms) if best_idx is not None else None
 
 
 def representative_stats(species: dict, cpms: tuple[float, ...],

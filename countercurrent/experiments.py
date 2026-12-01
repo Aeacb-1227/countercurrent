@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+from contextvars import ContextVar
 from copy import deepcopy
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from functools import lru_cache
 from itertools import combinations, permutations, product
 import json
@@ -32,13 +33,13 @@ from .strategy_space import (battle_charge_moves, charge_masks, describe_commitm
 from .special_adapters import SUPPORTED_ENTRY_FORMS, form_configuration, special_state
 from .team_characteristics import describe_team
 from .public_knowledge import public_move_options, public_combat_options
-from .moveset_dominance import static_panel_score
-from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired, effect_probability
+from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired, effect_probability, ordinary_damage
 from research_engine.elapsed_clock import ElapsedClockModel
 from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from research_engine.charge_reply import PVPOKE_STYLE_REPLY
 from research_engine.ordinary_team_battle import (
-    DEFAULT_PLAYER, PVPOKE_STYLE_OPPONENT, Member, SideState, run_battle,
+    DEFAULT_PLAYER, PVPOKE_STYLE_OPPONENT, Member, PublicRolloutMemberBuilder, SideState,
+    public_rollout_stat_state, run_battle,
 )
 from research_engine.scenario_policy_battery import Policy
 
@@ -78,7 +79,13 @@ POLICIES = {
 }
 DEFAULT_OWN_POLICIES = ("whole_battle",)
 _LOADED_ENGINE_SHA256 = engine_fingerprint()
-_cached_planned_battle = lru_cache(maxsize=128)(run_battle)
+_planned_battle_interrupt = ContextVar("planned_battle_interrupt", default=None)
+
+
+@lru_cache(maxsize=128)
+def _cached_planned_battle(*args, **kwargs):
+    # Interruption belongs to the caller, not the trajectory's cache key.
+    return run_battle(*args, **kwargs, check_interrupt=_planned_battle_interrupt.get())
 
 
 def obj(value, allowed, required=()):
@@ -180,10 +187,11 @@ def team_json(team):
     return [b.json() for b in team]
 
 
-def modeled_stats(p, build, cpms, ruleset):
+def modeled_stats(p, build, cpms, ruleset, *, opponent=False):
     """Effective battle stats for an explicit or reference specimen."""
     cp_cap = ruleset['cp_cap']
-    bonus = 2 if is_mega_form(p) and build.mega_level == 4 else 0
+    bonus = (ruleset["mega_supermax_battle_level_bonus"]
+             if ruleset["mega_allowed"] and is_mega_form(p) and build.mega_level == 4 else 0)
     if build.level is not None:
         # Mega-specific temporary CP reduction in capped Mega leagues: retain
         # the owner's level/IVs as the input specimen, and use the highest
@@ -196,6 +204,10 @@ def modeled_stats(p, build, cpms, ruleset):
                                   max_level=effective_level)
                  if is_mega_form(p) and ruleset['mega_allowed'] and
                     cp_cap is not None and natural.cp > cp_cap else natural)
+    elif opponent and build.ivs is None and cp_cap is not None:
+        # Rank 1 is a modeling assumption independent of usage data and population averages.
+        band = _species_iv_band(p, ruleset, cpms)
+        stats = band[0] if band else None
     else:
         stats = (battle_stats(p, build.ivs or (15, 15, 15), 50 + bonus, cpms) if cp_cap is None else
                  best_legal_level(p, build.ivs, cpms, cp_cap=cp_cap) if build.ivs is not None else
@@ -214,7 +226,19 @@ def modeled_stats(p, build, cpms, ruleset):
     return stats
 
 
-def modeled_member(catalog, build, cpms, *, ruleset=None):
+def _modeled_specimen(catalog, species_id, stats, cpms, cp_cap):
+    pokemon = catalog.species[species_id]
+    form_options = form_configuration(catalog, species_id, stats, cpms, cp_cap)
+    minior = form_options.get("minior_stats")
+    fighter = Combatant(
+        species_id, tuple(pokemon["types"]),
+        minior.meteor_attack if minior is not None else stats.attack,
+        minior.meteor_defense if minior is not None else stats.defense,
+        stats.hp, stats.hp, shadow="shadow" in pokemon.get("tags", ()))
+    return fighter, form_options
+
+
+def modeled_member(catalog, build, cpms, *, ruleset=None, opponent=False):
     ruleset = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
     cp_cap = ruleset['cp_cap']
     require_format_forms(catalog, [build.species_id], ruleset, context='Battle member')
@@ -238,18 +262,11 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
     super_max = is_mega and build.mega_level == 4
     if super_max and ('supermega' not in p.get('tags', ()) or len(p.get('extraChargedMoves', ())) != 1):
         raise SpecialMechanicRequired("Super Max extra move is unverified in the source")
-    stats = modeled_stats(p, build, cpms, ruleset)
-    fighter = Combatant(build.species_id, tuple(p["types"]), stats.attack,
-                        stats.defense, stats.hp, stats.hp,
-                        shadow="shadow" in p.get("tags", ()))
+    stats = modeled_stats(p, build, cpms, ruleset, opponent=opponent)
+    fighter, form_options = _modeled_specimen(catalog, build.species_id, stats, cpms, cp_cap)
     fast = Move.from_gm(catalog.moves[build.fast_move])
-    form_options = form_configuration(catalog, build.species_id, stats, cpms, cp_cap)
     if 'aegislash_stats' in form_options:
         form_options['blade_fast'] = Move.from_gm(catalog.moves[build.fast_move.removeprefix('AEGISLASH_CHARGE_')])
-    if 'minior_stats' in form_options:
-        profile = form_options['minior_stats']
-        from dataclasses import replace
-        fighter = replace(fighter, attack=profile.meteor_attack, defense=profile.meteor_defense)
     charged = tuple(Move.from_gm(catalog.moves[m]) for m in build.charged_moves)
     # Niantic grants these source-listed third attacks at every Mega level;
     # Mega Level 4 increases the added attack's power by 30 percent.
@@ -274,39 +291,161 @@ def modeled_member(catalog, build, cpms, *, ruleset=None):
                   mega_third_enabled=mega_extra, mega_move_multiplier=multiplier, **form_options)
 
 
-def make_side(catalog, team, cpms, *, ruleset=None):
+def make_side(catalog, team, cpms, *, ruleset=None, opponent=False):
     if sum('mega' in catalog.species[b.species_id].get('tags', ()) for b in team) > 1:
         raise SpecialMechanicRequired("Only one Mega may participate on a team")
-    return SideState(tuple(modeled_member(catalog, b, cpms, ruleset=ruleset) for b in team))
+    return SideState(tuple(modeled_member(catalog, b, cpms, ruleset=ruleset, opponent=opponent) for b in team))
+
+
+@lru_cache(maxsize=512)
+def _public_specimen_band(species_id, base_stats, level_floor, cp_cap, max_level, cpms):
+    """Rank highest legal levels under the public forecast's IV-band assumption."""
+    if level_floor > max_level:
+        return ()
+    pokemon = {"speciesId": species_id, "baseStats": dict(zip(("atk", "def", "hp"), base_stats)),
+               "levelFloor": level_floor}
+    spreads = product(range(16), repeat=3)
+    if cp_cap is None:
+        ranked = [battle_stats(pokemon, ivs, max_level, cpms) for ivs in spreads]
+    else:
+        ranked = [stats for ivs in spreads
+                  if (stats := best_legal_level(pokemon, ivs, cpms, cp_cap=cp_cap, max_level=max_level)) is not None]
+    ranked.sort(key=lambda s: (s.stat_product, s.level, s.ivs), reverse=True)
+    if not ranked:
+        return ()
+    # This 98% modeling assumption is independent of usage data and population averages.
+    cutoff = 0.98 * ranked[0].stat_product
+    return tuple(stats for stats in ranked if stats.stat_product >= cutoff)
+
+
+def _species_iv_band(pokemon, ruleset, cpms):
+    base_stats = tuple(pokemon["baseStats"][stat] for stat in ("atk", "def", "hp"))
+    return _public_specimen_band(pokemon["speciesId"], base_stats, float(pokemon.get("levelFloor", 1)),
+                                 ruleset["cp_cap"], ruleset["maximum_level"], tuple(cpms))
+
+
+def _matchup_specimen_indices(opponents, their_moves, their_mega, own, own_moves, own_mega):
+    selected = {0}
+
+    def keep_splits(values):
+        low = high = next(values)
+        for index, value in enumerate(values, 1):
+            # The band is rank-ordered. A new extreme is the best-ranked
+            # specimen across each newly reached line from rank 1.
+            if not low <= value <= high:
+                selected.add(index)
+                low = min(low, value)
+                high = max(high, value)
+
+    rank_one = opponents[0]
+    # CMP uses underlying Attack, with strict sides on either side of a tie.
+    if rank_one.attack <= own.attack:
+        keep_splits(opponent.attack > own.attack for opponent in opponents)
+    if rank_one.attack >= own.attack:
+        keep_splits(opponent.attack < own.attack for opponent in opponents)
+    for move in their_moves:
+        multiplier = their_mega if move.is_mega_move else None
+        keep_splits(ordinary_damage(opponent, own, move, mega_move_multiplier=multiplier)
+                    for opponent in opponents)
+    for move in own_moves:
+        multiplier = own_mega if move.is_mega_move else None
+        # With integer HP, taking exactly HP damage faints the specimen.
+        keep_splits((opponent.hp - 1) // ordinary_damage(own, opponent, move, mega_move_multiplier=multiplier)
+                    for opponent in opponents)
+    return sorted(selected)
+
+
+def _opponent_iv_alternatives(catalog, builds, own, opponent, ruleset, cpms):
+    """Change one omitted-IV slot at a time from the rank-one lineup."""
+    cp_cap = ruleset["cp_cap"]
+    if cp_cap is None:
+        return
+    own_matchups = tuple((m.combatant, (m.fast, *m.charged), m.mega_move_multiplier)
+                         for m in own.members)
+    for slot, (build, member) in enumerate(zip(builds, opponent.members)):
+        if build.ivs is not None or build.level is not None:
+            continue
+        band = _species_iv_band(catalog.species[build.species_id], ruleset, cpms)
+        if len(band) <= 1:
+            continue
+        specimens = tuple(_modeled_specimen(catalog, build.species_id, stats, cpms, cp_cap)
+                          for stats in band[1:])
+        combatants = (member.combatant, *(fighter for fighter, _ in specimens))
+        moves = member.fast, *member.charged
+        selected = set()
+        for own_matchup in own_matchups:
+            selected.update(_matchup_specimen_indices(
+                combatants, moves, member.mega_move_multiplier, *own_matchup))
+        for index in sorted(selected - {0}):
+            fighter, form_options = specimens[index - 1]
+            alternative = replace(member, combatant=fighter, **form_options)
+            yield replace(opponent, members=opponent.members[:slot] + (alternative,) + opponent.members[slot + 1:])
 
 
 def public_rollout_builder(catalog, cpms, ruleset):
-    """Public reference stats and a legal source kit consistent with revealed moves."""
+    """Project observed attacks on a bounded set of legal joint stat profiles."""
+    cp_cap = ruleset["cp_cap"]
+    max_level = ruleset["maximum_level"]
+    cpms = tuple(cpms)
+
     @lru_cache(maxsize=512)
-    def build_member(species_id, observed_fast, observed_charged):
+    def build_members(species_id, types, observed_fast, observed_charged, conditions,
+                      own_stats, own_moves, own_mega):
+        if len(observed_fast) != 1 or not observed_charged:
+            return None
         pokemon = catalog.species.get(species_id)
-        if pokemon is None or pokemon.get("formChange") or pokemon.get("nativeStatBuffs"):
+        if (pokemon is None or species_id in SPECIAL_STATE_FORMS or
+                pokemon.get("formChange") or pokemon.get("nativeStatBuffs")):
             return None
-        observed_charged = set(observed_charged) - set(pokemon.get("extraChargedMoves", ()))
-        candidates = [
-            kit for kit in catalog.move_sets(species_id)
-            if (not observed_fast or observed_fast == (kit.fast_move,)) and
-            observed_charged <= set(kit.charged_moves)
-        ]
-        if not candidates:
+        source = public_combat_options(catalog, species_id, cpms, ruleset)
+        if source is None:
             return None
-        kit = max(candidates, key=lambda k: (
-            static_panel_score(catalog.moves[k.fast_move], [catalog.moves[m] for m in k.charged_moves], pokemon["types"]),
-            k.fast_move, k.charged_moves))
+        fast = next((move for move in source.fast if move.move_id == observed_fast[0]), None)
+        charged = tuple(sorted((move for move in source.charged if move.move_id in observed_charged),
+                               key=lambda move: move.is_mega_move))
+        if fast is None or len(charged) != len(observed_charged):
+            return None
+        mega_move_seen = charged[-1].is_mega_move
+        multiplier = source.mega_multiplier_range[1] if mega_move_seen else None
         try:
-            return modeled_member(catalog, Build(species_id, kit.fast_move, kit.charged_moves), cpms, ruleset=ruleset)
+            base_stats = tuple(pokemon["baseStats"][stat] for stat in ("atk", "def", "hp"))
+            band = _public_specimen_band(species_id, base_stats, float(pokemon.get("levelFloor", 1)),
+                                         cp_cap, max_level, cpms)
+            if not band:
+                return None
+            specimens = band[:1]
+            if own_stats is not None:
+                opponents = tuple(
+                    Combatant(species_id, types, s.attack, s.defense, s.hp, shadow=source.shadow,
+                              **public_rollout_stat_state(s.hp, *conditions))
+                    for s in band
+                )
+                selected = _matchup_specimen_indices(opponents, (fast, *charged), multiplier,
+                                                     own_stats, own_moves, own_mega)
+                specimens = tuple(band[i] for i in selected)
+            profiles = dict.fromkeys((s.attack, s.defense, s.hp) for s in specimens)
+            return tuple(
+                Member(Combatant(species_id, types, attack, defense, hp, hp, shadow=source.shadow),
+                       fast, charged, mega_third_enabled=mega_move_seen, mega_move_multiplier=multiplier)
+                for attack, defense, hp in profiles
+            )
         except (ValueError, SpecialMechanicRequired):
             return None
 
-    def from_public_history(seen):
-        return build_member(seen.species_id, seen.fast_moves_seen, seen.charged_moves_seen)
+    def from_public_history(seen, own_member):
+        conditions = own_stats = own_mega = None
+        own_moves = ()
+        if own_member is not None:
+            conditions = (seen.hp_percent_range, seen.attack_stage_range, seen.defense_stage_range)
+            combatant = own_member.combatant
+            # Only stats, typing, stages and moves affect the split lines.
+            own_stats = replace(combatant, hp=combatant.max_hp, energy=0, shields=0, switch_cooldown_turns=0)
+            own_moves = (own_member.fast, *own_member.charged)
+            own_mega = own_member.mega_move_multiplier
+        return build_members(seen.species_id, seen.types, seen.fast_moves_seen, seen.charged_moves_seen,
+                             conditions, own_stats, own_moves, own_mega)
 
-    return from_public_history
+    return PublicRolloutMemberBuilder(from_public_history)
 
 
 def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_released", ruleset=None):
@@ -775,15 +914,22 @@ def policy_names(value, *, own=False):
     return value
 
 
+def _unsupported_battle(exc):
+    return {"status": "unsupported", "reason": str(exc), "utility": None,
+            "events": [], "eligible_for_strategic_ranking": False}
+
+
 def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 execution_profile=None, execution_seed=0, charge_allowlists=None,
                 charge_phases=None, ruleset=None, elapsed_clock_model=None, own_replacement=None,
-                reserve_prior=None):
+                reserve_prior=None, cancelled=None, opponent_iv_band=False):
     from dataclasses import replace
+    check_cancelled(cancelled)
     if charge_allowlists is not None and charge_phases is not None:
         raise ValueError('charge allowlists and shield-phase commitments cannot be combined')
     try:
-        a, b = make_side(catalog, own, cpms, ruleset=ruleset), make_side(catalog, opponent, cpms, ruleset=ruleset)
+        a = make_side(catalog, own, cpms, ruleset=ruleset)
+        b = make_side(catalog, opponent, cpms, ruleset=ruleset, opponent=True)
         knowledge = None
         if any(POLICIES[p].charge in {'public_endgame', 'survival'} for p in (pa, pb)):
             knowledge = {}
@@ -820,23 +966,50 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
             effective_rules = ruleset or ruleset_preflight({"format_id": "great-hypothesis"}, catalog=catalog)
             projected_member = public_rollout_builder(catalog, cpms, effective_rules)
             evaluate = run_battle
-        trace = evaluate(a, b, replace(own_policy, cmp_tie=tie), opponent_policy,
-                         chance_seed=seed, max_turns=cap, execution_a=execution_profile,
-                         execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
-                         charge_phases_a=charge_phases, public_moves=knowledge,
-                         public_combat=combat_knowledge, fresh_battle=True, elapsed_clock_model=elapsed_clock_model,
-                         public_rollout_member=projected_member, reserve_prior=reserve_prior)
+        interrupt = (lambda: check_cancelled(cancelled)) if cancelled is not None else None
+        own_policy = replace(own_policy, cmp_tie=tie)
+        token = _planned_battle_interrupt.set(interrupt) if evaluate is _cached_planned_battle else None
+
+        def simulate(foe):
+            try:
+                trace = evaluate(a, foe, own_policy, opponent_policy,
+                                 chance_seed=seed, max_turns=cap, execution_a=execution_profile,
+                                 execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
+                                 charge_phases_a=charge_phases, public_moves=knowledge,
+                                 public_combat=combat_knowledge, fresh_battle=True, elapsed_clock_model=elapsed_clock_model,
+                                 public_rollout_member=projected_member, reserve_prior=reserve_prior,
+                                 **({'check_interrupt': interrupt} if token is None else {}))
+            except SpecialMechanicRequired as exc:
+                return _unsupported_battle(exc)
+            utility = (1 if trace.winner == "a" else 0 if trace.winner == "b"
+                       else .5 if trace.reason == "faint" else None)
+            return {"status": "resolved" if utility is not None else "incomplete",
+                    "reason": trace.reason, "winner": trace.winner, "utility": utility,
+                    "turns": trace.turns, "events": list(trace.events),
+                    "remaining_hp": {"a": [m.combatant.hp for m in trace.a.members],
+                                     "b": [m.combatant.hp for m in trace.b.members]},
+                    "eligible_for_strategic_ranking": trace.eligible_for_strategic_ranking}
+
+        try:
+            result = simulate(b)
+            if opponent_iv_band and (worst := result["utility"]) != 0:
+                effective_rules = ruleset or ruleset_preflight({"format_id": "great-hypothesis"}, catalog=catalog)
+                for variant in _opponent_iv_alternatives(catalog, opponent, a, b, effective_rules, cpms):
+                    check_cancelled(cancelled)
+                    possible = simulate(variant)
+                    utility = possible["utility"]
+                    # A witnessed loss already reaches the worst possible score.
+                    # Otherwise an unresolved specimen leaves the worst result unknown.
+                    if utility == 0:
+                        return possible
+                    if worst is not None and (utility is None or utility < worst):
+                        result, worst = possible, utility
+            return result
+        finally:
+            if token is not None:
+                _planned_battle_interrupt.reset(token)
     except SpecialMechanicRequired as exc:
-        return {"status": "unsupported", "reason": str(exc), "utility": None,
-                "events": [], "eligible_for_strategic_ranking": False}
-    utility = (1 if trace.winner == "a" else 0 if trace.winner == "b"
-               else .5 if trace.reason == "faint" else None)
-    return {"status": "resolved" if utility is not None else "incomplete",
-            "reason": trace.reason, "winner": trace.winner, "utility": utility,
-            "turns": trace.turns, "events": list(trace.events),
-            "remaining_hp": {"a": [m.combatant.hp for m in trace.a.members],
-                             "b": [m.combatant.hp for m in trace.b.members]},
-            "eligible_for_strategic_ranking": trace.eligible_for_strategic_ranking}
+        return _unsupported_battle(exc)
 
 
 def _bounds(cells):
@@ -923,6 +1096,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
             if result is None:
                 result = battle_cell(catalog, team, opponent, pa, pb, seed, BATTLE_CMP_TIE, cap, cpms,
                                      ruleset=ruleset, elapsed_clock_model=elapsed_clock_model,
+                                     cancelled=cancelled,
                                      **described["kwargs"])
                 validate_battle_result(result, max_turns=cap)
                 if cache is not None:
