@@ -191,15 +191,23 @@ class Catalog:
                         raise ValueError(f"{pokemon['speciesId']} refers to unknown {move_id}")
 
     @classmethod
-    def pinned(cls, path: Path = _GM_REFERENCE, *, source_only=False) -> "Catalog":
+    def pinned(cls, path: Path = _GM_REFERENCE, *, source_only=False, season=None) -> "Catalog":
         """Default battle catalog includes separately reviewed retained options.
 
         ``source_only=True`` reproduces the exact upstream feed for source
         monitoring and historical review; it is not the complete battle pool.
         Custom source paths stay exact unless callers expand them deliberately.
+        An explicit season applies its reviewed changes to the historical pin.
         """
-        raw = json.loads(Path(path).read_text(encoding="utf-8"))
-        if not source_only and Path(path).resolve() == _GM_REFERENCE.resolve():
+        bundled = Path(path).resolve() == _GM_REFERENCE.resolve()
+        if season is not None and (source_only or not bundled):
+            raise ValueError("Season overlays require the bundled battle catalog")
+        source_bytes = Path(path).read_bytes()
+        raw = json.loads(source_bytes)
+        if season is not None:
+            from .season_overlay import apply_season_overlay
+            raw = apply_season_overlay(raw, source_bytes, season)
+        if not source_only and bundled:
             from .battle_catalog import expand_battle_catalog
             raw = expand_battle_catalog(raw)
         return cls(raw)

@@ -23,6 +23,7 @@ from .today_log import _private_path
 from .team_roster_overlay import overlay_request, roster_diagnostics, validate_roster
 from .validation import evaluate_frozen
 from .scenario_ensemble import attach_ensemble
+from .season_overlay import SEASONS
 
 
 def run_request(catalog, request, *, kind=None, cache=None, progress=None, cancelled=None,
@@ -118,6 +119,8 @@ def summarize(catalog, report, *, top=5, holdout=None, roster_overlay=None):
         cap = "no CP limit" if rules["cp_cap"] is None else f"{rules['cp_cap']} CP"
         lines += [f"Applied ruleset: {rules['ruleset_id']} ({cap}); eligibility: {rules['eligibility_mode']}."]
         manifest = rules.get("release_manifest") or {}
+        if season := manifest.get("season_overlay"):
+            lines.append(f"Season overlay `{season['season_id']}`, effective {season['effective_at']}.")
         citation = manifest.get("citation") or {}
         if citation.get("upstream_timestamp") and citation.get("catalog_sha256"):
             lines.append(
@@ -240,6 +243,7 @@ def main(argv=None):
     parser.add_argument("--format-id", help="Anchor-mode label (default great-hypothesis), not a legality check")
     from .rulesets import RULESETS
     parser.add_argument('--ruleset-id', choices=list(RULESETS), help='Anchor-mode explicit league or Mega/cup rules; edit saved requests directly')
+    parser.add_argument("--season", choices=SEASONS, help="Apply a reviewed season data overlay")
     parser.add_argument("--output-dir", help="NEW private directory outside Git; never overwrite a saved run")
     parser.add_argument("--db", default=str(Path.home() / ".cache/countercurrent/experiments.sqlite3"))
     parser.add_argument("--holdout", help="Optional explicit frozen-evaluation request on separate opponents")
@@ -253,7 +257,7 @@ def main(argv=None):
     parser.add_argument('--loadout-atlas', help='Version-matched persistent exact-loadout index; requires a complete explicit search battery')
     args = parser.parse_args(argv)
     if args.capabilities:
-        print(json.dumps(capabilities(Catalog.pinned()), indent=2, sort_keys=True, allow_nan=False))
+        print(json.dumps(capabilities(Catalog.pinned(season=args.season)), indent=2, sort_keys=True, allow_nan=False))
         return 0
     if not args.output_dir:
         parser.error("--output-dir is required for a saved search")
@@ -283,7 +287,7 @@ def main(argv=None):
                     if args.ruleset_id.startswith('mega_')
                     else args.ruleset_id.split('_')[1] + '-hypothesis')
         roster = _read(args.roster) if args.roster else None
-        catalog = Catalog.pinned()
+        catalog = Catalog.pinned(season=args.season)
         if roster is not None:
             roster_diagnostics(catalog, roster)
         original_request = deepcopy(request)
@@ -320,6 +324,8 @@ def main(argv=None):
             _save(output, "prior-report.json", render(previous))
         manifest = {"schema_version": 1, "state": "prepared", "request_file": "request.json",
                     "eligible_for_strategic_ranking": False}
+        if "season_overlay" in catalog.raw:
+            manifest["season_overlay"] = catalog.raw["season_overlay"]
         _save(output, "manifest.json", render(manifest))
         if holdout_request is not None:
             _save(output, "holdout-request.json", render(holdout_request))

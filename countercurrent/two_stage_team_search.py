@@ -35,6 +35,7 @@ from .behavior_range import (BEHAVIOR_RANGE_BASIS, OPPONENT_BEHAVIOR_POLICIES,
                              format_behavior_range, opponent_behavior_range)
 from .experiment_cache import dependencies, digest
 from .rulesets import require_format_forms, require_released, ruleset_preflight
+from .season_overlay import SEASONS
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -272,7 +273,8 @@ def _tasks(members, configs, opponent_ids, teams, own_policy, opponent_policy, c
 
 def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_policy="protect_cheap",
         stage_a_draws=150, top=25, workers=8, cap=900, replacement="public_rollout", prior_k=3,
-        opponent_iv_band=False, stress_opponent_policies=(), stress_seeds=(), behavior_range=False, log=print):
+        opponent_iv_band=False, stress_opponent_policies=(), stress_seeds=(), behavior_range=False,
+        season=None, log=print):
     from dataclasses import replace as _replace
     from .catalog import Catalog, load_reference_cpm
     from .experiments import POLICIES, _LOADED_ENGINE_SHA256, policy_names
@@ -297,7 +299,7 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
     draw_ids, teams, provenance = load_draws(draws_path)
     if not 1 <= stage_a_draws <= len(draw_ids) or top < 1:
         raise ValueError("Invalid stage sizes")
-    catalog = Catalog.pinned()
+    catalog = Catalog.pinned(season=season) if season else Catalog.pinned()
     cpms = load_reference_cpm()
     ruleset = ruleset_preflight(requested_rules if requested_rules is not None else {"format_id": "great-hypothesis"},
                                 catalog=catalog)
@@ -425,6 +427,8 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
         lines = ["# Two-stage team search", "", "```", json.dumps(plan), "```", "",
                  f"Own `{own_policy}` (replacement `{replacement}`) vs `{opponent_policy}`. Score = W + 0.5 T over draws.", "",
                  f"| rank | team (lead; back {back_line}) | movesets | W | L | T | unresolved |", "|---|---|---|---|---|---|---|"]
+        if season:
+            lines[2:2] = [f"Season overlay `{season}`.", ""]
         for i, r in enumerate(final, 1):
             lines.append(f"| {i} | {r['team_lead']} | {r['config'].replace('|', ', ')} | {r['W']} | {r['L']} | {r['T']} | {r['unresolved']} |")
         if not final:
@@ -486,6 +490,7 @@ def main(argv=None):
     s.add_argument("--top", type=int, default=25)
     s.add_argument("--workers", type=int, default=8)
     s.add_argument("--cap", type=int, default=900)
+    s.add_argument("--season", choices=SEASONS, help="Apply a reviewed season data overlay")
     s.add_argument("--prior-k", type=int, default=3,
                    help="legacy usage-prior provenance for Master League (0 omits it)")
     s.add_argument("--replacement", default="public_rollout",
@@ -509,6 +514,7 @@ def main(argv=None):
                  prior_k=a.prior_k, opponent_iv_band=a.opponent_iv_band,
                  stress_opponent_policies=a.stress_opponent_policy, stress_seeds=a.stress_seed,
                  behavior_range=a.behavior_range,
+                 season=a.season,
                  log=lambda m: print(m, flush=True))
     return 0 if report["status"] == "ranked" else 1
 

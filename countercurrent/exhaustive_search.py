@@ -29,13 +29,14 @@ import sys
 
 from .catalog import Catalog, battle_stats, load_reference_cpm
 from .cup_config import CupSpec, eligible_species, load_cup, resolve_published_name, species_name_index
-from .experiment_cache import engine_fingerprint
+from .experiment_cache import digest, engine_fingerprint
 from .form_duel import form_duel, form_member
 from .iv_analysis import iv_options
 from .legality import modeled_acquisition_minima
 from .meta_opponent_log import FIELDS, parse_csv
 from .moveset_dominance import prune_movesets, static_panel_score
 from .rulesets import is_mega_form
+from .season_overlay import SEASONS
 from .shield_duel import Fighter, duel, make_fighter
 from .special_adapters import SUPPORTED_ENTRY_FORMS
 from .trait_index import SPECIAL_STATE_FORMS
@@ -712,6 +713,8 @@ def _write_summary(path: Path, report: dict) -> None:
         "## Best teams in this search",
         "",
     ]
+    if "season_overlay" in report:
+        lines[2:2] = [f"Season overlay `{report['season_overlay']['season_id']}`.", ""]
     if not report["best_teams"]:
         lines.append("No three-Pokémon team was scored.")
     for index, team in enumerate(report["best_teams"], start=1):
@@ -856,6 +859,9 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
             "sources": list(cup.sources),
         },
     }
+    if "season_overlay" in catalog.raw:
+        report["season_overlay"] = catalog.raw["season_overlay"]
+        report["catalog_sha256"] = digest(catalog.raw)
     (output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     _write_summary(output / "summary.md", report)
     db.close()
@@ -866,6 +872,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Exhaustive cup moveset and team search")
     parser.add_argument("--cup", required=True, help="Path to a cup JSON file")
     parser.add_argument("--output-dir", required=True, help="Directory for the SQLite cache and the report")
+    parser.add_argument("--season", choices=SEASONS, help="Apply a reviewed season data overlay")
     parser.add_argument("--workers", type=int, default=0, help="Processes for 1v1 scoring. 0 picks up to 4.")
     parser.add_argument("--meta-dir", default=str(_META), help="Folder of opponent CSV files")
     parser.add_argument("--chance-samples", type=int, default=DEFAULT_CHANCE_SAMPLES,
@@ -877,6 +884,7 @@ def main(argv=None) -> int:
     report = run_exhaustive(
         args.cup, args.output_dir, workers=workers, meta_dir=Path(args.meta_dir), progress=True,
         chance_samples=args.chance_samples, chance_seed=args.chance_seed,
+        catalog=Catalog.pinned(season=args.season) if args.season else None,
     )
     print(report["confidence"]["plain_summary"])
     print(f"Movesets scored: {report['counts']['loadouts_scored']}")

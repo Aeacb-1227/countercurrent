@@ -31,6 +31,7 @@ value is checked against its source and the commit message says so.
 | --- | --- | --- |
 | `data/pvpoke/gamemaster.json` | the pinned PvPoke Game Master | `countercurrent/catalog.py` (`Catalog.pinned`), `countercurrent/exhaustive_search.py`, `research_engine/gamemaster_settings.py`, `research_engine/source_fact_chain.py`, `scripts/pvpoke_parity/` |
 | `data/pvpoke/review-*.json` | the promotion record (sha256, upstream commit, timestamp) for the pin | `research_engine/source_fact_chain.py`, `tests/test_reviewed_source_2026_10_31.py`, `tests/test_reviewed_zoroark_source.py`, `research_engine/test_source_fact_chain.py` |
+| `data/pvpoke/daydream-destinations-2026-12-01.json` | dated, manually reviewed move and learnset overlay for the November pin | `Catalog.pinned(season="daydream-destinations")` and its CLI entry points |
 | `data/reference/cpms_pvpoke.json` | CP multipliers | `countercurrent/catalog.py`, `countercurrent/experiment_cache.py`, `countercurrent/cpm_source_monitor.py`, `research_engine/source_fact_chain.py` |
 | `data/reference/historical_access.json` | reviewed supplement (Return/Frustration, purified forms, released-form overrides, retained moves) | `countercurrent/battle_catalog.py`, `countercurrent/experiment_cache.py` (engine fingerprint) |
 | `research_engine/pinned_pvpoke_scalars.py`, `research_engine/type_chart.py` | damage constants and type chart from PvPoke `DamageCalculator.js` | every damage calculation |
