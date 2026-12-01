@@ -286,42 +286,23 @@ def score_pool(loadouts, panel, scenarios, db, workers: int, progress: bool = Fa
         return 0
     fighters = [(item.fighter, weight) for item, weight in _panel_weights(panel)]
 
-    def store(batch):
-        db.executemany(
-            "INSERT OR REPLACE INTO scores VALUES (?, ?, ?, ?, ?, ?)",
-            batch,
-        )
-        db.commit()
+    def checkpoint(results):
+        for index, rows in enumerate(results, start=1):
+            # A full opponent panel can take minutes per loadout. Commit its
+            # shield scenarios together as soon as the result is available.
+            with db:
+                db.executemany("INSERT OR REPLACE INTO scores VALUES (?, ?, ?, ?, ?, ?)", rows)
+            if progress and (index == 1 or index % 25 == 0 or index == len(pending)):
+                print(f"scored {index} of {len(pending)} new movesets", file=sys.stderr)
 
     if workers <= 1:
         _init_worker(fighters, scenarios)
-        batch = []
-        for index, payload in enumerate(pending, start=1):
-            batch.extend(_score_loadout(payload))
-            if index % 25 == 0:
-                store(batch)
-                batch = []
-                if progress:
-                    print(f"scored {index} of {len(pending)} new movesets", file=sys.stderr)
-        if batch:
-            store(batch)
-        return len(pending)
-
-    batch = []
-    finished = 0
-    with ProcessPoolExecutor(
-        max_workers=workers, initializer=_init_worker, initargs=(fighters, scenarios),
-    ) as pool:
-        for rows in pool.map(_score_loadout, pending, chunksize=8):
-            batch.extend(rows)
-            finished += 1
-            if finished % 25 == 0:
-                store(batch)
-                batch = []
-                if progress:
-                    print(f"scored {finished} of {len(pending)} new movesets", file=sys.stderr)
-    if batch:
-        store(batch)
+        checkpoint(map(_score_loadout, pending))
+    else:
+        with ProcessPoolExecutor(
+            max_workers=workers, initializer=_init_worker, initargs=(fighters, scenarios),
+        ) as pool:
+            checkpoint(pool.map(_score_loadout, pending))
     return len(pending)
 
 
@@ -596,10 +577,14 @@ def _identity(cup: CupSpec, loadouts, panel) -> str:
 
 
 def _write_summary(path: Path, report: dict) -> None:
+    counts = report["counts"]
     lines = [
         f"# {report['cup']['title']}",
         "",
         report["confidence"]["plain_summary"],
+        "",
+        f"Scored {counts['loadouts_scored']:,} candidate movesets against "
+        f"{counts['panel_loadouts']:,} opponent movesets from {counts['panel_species']:,} forms.",
         "",
         "## Best teams in this search",
         "",

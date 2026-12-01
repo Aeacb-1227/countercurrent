@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from contextlib import closing
 from dataclasses import replace
 from types import SimpleNamespace
 from unittest import mock
@@ -162,6 +163,34 @@ class ExhaustiveSearchTests(unittest.TestCase):
         means, _ = exhaustive_search._lookup_tables((other,), panel, table, cup.shield_scenarios)
         self.assertEqual([means[(other.loadout_id, item.loadout_id)] for item in panel],
                          [100, 300, 1000])
+
+    def test_completed_loadout_survives_interruption_during_next_loadout(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        cup_path = root / "cup.json"
+        cup_path.write_text(json.dumps(_tiny_cup()), encoding="utf-8")
+        cup = load_cup(cup_path)
+        catalog = Catalog.pinned()
+        loadouts, _, _ = exhaustive_search.build_pool(catalog, cup, load_reference_cpm())
+        first, second = loadouts[:2]
+        scenarios = ((0, 0), (1, 1))
+        score = exhaustive_search._score_loadout
+
+        def interrupt(payload):
+            if payload[0] == second.loadout_id:
+                raise KeyboardInterrupt
+            return score(payload)
+
+        path = root / "scores.sqlite"
+        with closing(exhaustive_search._open_cache(path, "test")) as db:
+            with mock.patch.object(exhaustive_search, "_score_loadout", side_effect=interrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    exhaustive_search.score_pool((first, second), (first,), scenarios, db, workers=1)
+        with closing(exhaustive_search._open_cache(path, "test")) as db:
+            self.assertEqual(exhaustive_search._done_ids(db, 2), {first.loadout_id})
+            self.assertEqual(exhaustive_search.score_pool(
+                (first, second), (first,), scenarios, db, workers=1,
+            ), 1)
+            self.assertEqual(exhaustive_search._done_ids(db, 2), {first.loadout_id, second.loadout_id})
 
 
 if __name__ == "__main__":
