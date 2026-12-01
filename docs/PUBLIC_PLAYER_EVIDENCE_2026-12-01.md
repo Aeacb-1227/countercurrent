@@ -64,3 +64,30 @@ print("Repeated ordered rows", sum(n for trio, n in later.items() if trio in ear
 print("Repeated trios", sum(n for trio, n in later.items() if frozenset(trio) in early_unordered))
 PY
 ```
+
+## Observed shield, bait, switch and farm decisions
+
+These are examples picked from commentary on the August 28–30, 2026 World
+Championships after the new battle system went live. The timestamps below
+refer to the linked Twitch transcripts. The transcripts are automated.
+Move names are included only where unambiguous, and commentary labels
+about intent are kept as such. This is tournament play with roster preview.
+[Official Day 1 broadcast](https://www.youtube.com/watch?v=EE56y2TsUVI)
+· [Day 1 transcript](https://www.twitchtranscripts.com/channel/pokemongo/2858803970)
+· [Championship Sunday rebroadcast transcript](https://www.twitchtranscripts.com/channel/pokemon/2861340878)
+
+| Transcript offset | Observed or reported choice | What it supports testing |
+| --- | --- | --- |
+| Day 1, 02:30:05–02:30:18 | The casters describe letting Guzzlord faint with two shields available and later allowing a weaker hit to land. | Saving shields for an endgame can beat the assumption that everyone spends the first available shield. |
+| Day 1, 03:13:58–03:14:19 | The casters describe using Acrobatics without baiting, a shield on Acrobatics, and a subsequent catch onto Lickilicky. | Threats can draw shields directly. A real target swap can redirect a committed charge. |
+| Day 1, 07:28:48–07:29:11 | The casters describe Galarian Corsola taking Aqua Tail, farming down and carrying energy forward. The next Night Shade is allowed to land while the defender saves shields. | A player may take damage to bank energy and leave shields for a different matchup. |
+| Championship Sunday, 03:08:13–03:08:23 | The casters call a charge a bait and describe a second Protect Shield being used on it. | Stress both shield and no-shield responses to a lower-cost threat. The item's bait label is the casters' interpretation. |
+
+These cases confirm that players sometimes preserve shields, commit to an
+expensive move, shield a commentator-described bait, catch a charge, or
+farm down. They give no denominator for how often players do so. Exact
+pre-decision HP, energy, equipment knowledge and rejected alternatives were
+not independently annotated. The cases therefore stay out of the shield
+predictor and out of population weights. Independent, format-matched
+decision data with negative cases and rating information are still needed
+for calibration. [Evidence gates](PREDICTION_VALIDATION.md)

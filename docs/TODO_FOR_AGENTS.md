@@ -146,7 +146,11 @@ recorded actions support the comparison. Track threat, remaining HP and shields,
 and credible bait energy. Name the tested policy and describe the evidence
 behind its decisions. The [December 1 evidence review](LIVE_CMP_AND_SHIELD_EVIDENCE_2026-12-01.md#shield-and-bait-calibration)
 found zero qualifying observations and records the comparison to run
-when eligible observations are available.
+when eligible observations are available. [Public tournament examples
+and observed lead/team counts](PUBLIC_PLAYER_EVIDENCE_2026-12-01.md) support
+testing these behaviors as hypotheses. Calibrated rates still need reviewed,
+format-matched actions, including eligible decisions where the player did
+not shield, bait or switch.
 
 ### Run exhaustive search for open Great League
 
