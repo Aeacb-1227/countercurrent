@@ -653,6 +653,7 @@ def _write_summary(path: Path, report: dict) -> None:
         f"# {report['cup']['title']}",
         "",
         report["confidence"]["plain_summary"],
+        report["confidence"]["recommendation_scope"],
         "",
         f"Scored {counts['loadouts_scored']:,} candidate movesets against "
         f"{counts['panel_loadouts']:,} opponent movesets from {counts['panel_species']:,} forms.",
@@ -707,6 +708,14 @@ def _write_summary(path: Path, report: dict) -> None:
         f"Special form-change or special-damage movesets left unscored: "
         f"{report['counts']['special_unscored']}."
     )
+    for species_id, reason in dict.fromkeys(
+        (item["species_id"], item["reason"]) for item in report["special_unscored"]
+    ):
+        lines.append(f"- `{species_id}` · `{reason}`")
+    if report["observed_opponents"]["forms_outside_panel"]:
+        forms = ", ".join(report["observed_opponents"]["forms_outside_panel"])
+        lines.extend(("", f"Observed forms outside the panel: {forms}."))
+    lines.append("")
     lines.append(report["confidence"]["probabilistic_buffs"])
     lines.append(report["confidence"]["panel"])
     lines.append(report["confidence"]["switch_clock"])
@@ -732,7 +741,8 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
     )
     counts.update(team_counts)
     counts["loadouts_scored"] = len(loadouts)
-    counts["panel_species"] = len({item.species_id for item in panel})
+    panel_forms = {item.species_id for item in panel}
+    counts["panel_species"] = len(panel_forms)
     counts["panel_loadouts"] = len(panel)
     counts["newly_scored"] = newly
     gm_sha = sha256(_GM.read_bytes()).hexdigest()
@@ -748,6 +758,7 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
         "cup": cup.as_public_dict(),
         "gamemaster_sha256": gm_sha,
         "counts": counts,
+        "special_unscored": list(special),
         "special_unscored_sample": list(special[:30]),
         "best_teams": best,
         "surprise_teams": surprise,
@@ -755,17 +766,22 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
         "observed_opponents": {
             "teams": len(meta["teams"]),
             "unresolved": meta["unresolved"][:30],
+            "forms_outside_panel": sorted(set(meta["species_ids"]) - panel_forms),
             "files": meta["files"],
             "note": meta["note"],
         },
         "usage_counts": {},
         "confidence": {
             "plain_summary": (
-                f"{cup.title} at {cup.cp_cap} CP. Every released Pokémon that passes the "
-                "cup file was given its legal movesets. Only strictly worse movesets were "
-                "removed. Scores are shield duels plus a labeled team model, not a ladder win rate."
+                f"{cup.title} at {cup.cp_cap} CP. The search scores ordinary source-declared kits "
+                "under the cup file. It combines independent shield duels into a team score."
             ),
             "not_a_ladder_win_rate": True,
+            "eligible_for_strategic_ranking": False,
+            "recommendation_scope": (
+                "These are exploratory rankings within the modeled panel. "
+                "Live eligibility, acquisition and team performance require independent verification."
+            ),
             "ivs": "Best stat product at or under the CP cap, from the CP formula. Not a claim about owned IVs.",
             "shields": "The candidate plans attacks and shield use against a known scripted opponent. The fixed opponent shields the earliest incoming charges. Team shields are outside these independent duels.",
             "switch_timing_model": "off",

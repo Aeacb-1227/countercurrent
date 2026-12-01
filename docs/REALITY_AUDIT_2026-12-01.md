@@ -140,6 +140,11 @@ scope and recommendation status explicit. This does not substitute for
 validated form-aware exhaustive scoring. [LAIC form audit](LAIC_FORM_CHANGE.md)
 · [BattleFlow LAIC sample](https://battleflow.app/usage/laic-cup/)
 
+**Implemented in reporting.** Exhaustive reports list all special exclusions
+and flag observed forms outside the opponent panel. They mark the result
+exploratory and ineligible for strategic ranking. Scoring dynamic forms in
+this exhaustive path still requires a form-aware matrix and verified mechanics.
+
 ## Game reality and verification boundaries
 
 | Area | Evidence and current behavior |

@@ -82,6 +82,21 @@ class ExhaustiveSearchTests(unittest.TestCase):
             again = run_exhaustive(cup_path, root / "out", workers=1, meta_dir=meta, catalog=catalog)
             self.assertEqual(again["counts"]["newly_scored"], 0)
 
+    def test_report_identifies_unscored_form_and_limits_recommendation_scope(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        cup = _tiny_cup()
+        cup["rules"][0]["ids"].append("cramorant")
+        cup_path = root / "cup.json"
+        cup_path.write_text(json.dumps(cup), encoding="utf-8")
+        report = run_exhaustive(cup_path, root / "out")
+        self.assertEqual(report["special_unscored"], [
+            {"species_id": "cramorant", "reason": "form_change_not_scored_by_the_ordinary_duel"},
+        ])
+        self.assertFalse(report["confidence"]["eligible_for_strategic_ranking"])
+        summary = (root / "out" / "summary.md").read_text()
+        self.assertIn("`cramorant`", summary)
+        self.assertIn("exploratory rankings within the modeled panel", summary)
+
     def test_changed_duel_engine_does_not_reuse_old_duel_scores(self):
         cup = _tiny_cup()
         with tempfile.TemporaryDirectory() as folder:
