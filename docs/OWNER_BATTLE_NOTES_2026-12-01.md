@@ -73,6 +73,7 @@ November pin and the PvPoke implementation supports the following distinctions.
 [Official CMP](https://pokemongo.com/news/combatrebalance-dec2019) ·
 [Official 2026 turn mechanics](https://pokemongo.com/news/pvp-updates2026) ·
 [Official 45-second confirmation](https://pokemongo.com/news/go-battle-league-precious-paths) ·
+[Official Mega/Primal limit](https://scopelyexplore.helpshift.com/hc/en/5-pokemon-go/faq/1208-primal-reversion/) ·
 [Daydream Destinations](https://pokemongo.com/news/go-battle-league-daydream-destinations) ·
 [Public play examples](PUBLIC_PLAYER_EVIDENCE_2026-12-01.md)
 
@@ -119,17 +120,68 @@ contingent decision states needed for action-rate calibration.
 [Panel generator](../scripts/team_order_eval_20261119.py) ·
 [Execution isolation](EXECUTION_SENSITIVITY.md)
 
-## Reproduced engine gaps
+## Engine fixes
 
-1. Explicit-action replay still runs its older post-charge scheduler. It
-   does not block fresh attacks or finish queued Fast Attacks on the same
-   turn as the approved native post-charge gate. This can change damage and
-   energy in a Rayquaza-like charge, catch or farm sequence.
-2. The dated Mega Master evaluation calls the cell API with a literal
-   `"a"`. The API formerly ignored it. After `a005a5b` restored explicit
-   choice, the dated evaluator can quietly favor its candidate on exact
-   Attack ties. It should explicitly use the historical simultaneous
-   control.
+1. `e72c08b` aligns explicit-action replay with the approved native
+   post-charge action gate. Replay blocks new attacks and resolves queued
+   Fast Attacks on the same modeled turn. Previously it could resolve
+   damage and credit energy later, or allow a fresh attack too soon.
+2. `635d49b` restores the dated Mega Master evaluator's original
+   simultaneous exact-CMP control. The script previously supplied `"a"`,
+   which the cell API used to ignore. Once `a005a5b` began honoring explicit
+   tie orders, the script would quietly favor its candidate on exact ties.
+   Use explicit ordered branches for sensitivity checks. The default live
+   priority question remains open.
+
+## Controlled engine checks
+
+These scenarios use pinned, assumed gear and 15/15/15 IVs at level 50 except
+level-51 Mega Metagross. They illustrate the mechanics the notes raised.
+They cannot establish the actual opponent equipment, choices or turn
+states in David's matches.
+
+- **Simultaneous switches and banked energy.** A recorded turn starts
+  Kyurem White with 20 energy and −2 Defense, Dusk Mane with 19 energy and
+  −1 Attack, and both switch clocks ready. The same frame sends in Mega
+  Metagross and Sacred Sword Ordinary Keldeo. Both swaps apply before
+  attacks and consume one shared action turn. The turn proxy ends at 89
+  for each player. Both outgoing members retain their energy and clear
+  their stages.
+- **Fire Blast Palkia.** Without shields and at 80 energy, Dragon Breath
+  Palkia Origin can use Fire Blast for 144 damage to Mega Metagross.
+  Regular Palkia deals 141. In the same Origin matchup, Aqua Tail deals
+  43 and Spacial Rend 46. Against a Metagross with 100 HP remaining, only
+  Fire Blast knocks it out. Public move bounds include Fire Blast as a
+  source-possible 80-energy threat even when the frozen panel does not
+  equip it. This demonstrates a potential reversal from the move choice.
+- **Fusion Flare against Primal Kyogre.** The assumed Kyurem White deals
+  42 damage for 45 energy with Fusion Flare and 68 for 60 energy with
+  Ice Burn. The pin gives Ice Burn a 30% chance to lower the target's
+  Defense one stage. With 45–59 energy, Fusion Flare is the only one of
+  those attacks ready. David did not report the energy, HP or shield
+  state, so the choice alone gives no verdict on the better line.
+- **Rayquaza endgame.** At neutral stages, full-power Mega Rayquaza
+  Dragon Ascent deals 142 to the tested Palkia Origin, whose maximum HP is
+  171. This makes the missing HP, stages and charge strength important.
+  In one explicit branch, start Rayquaza at 23 HP, 100 energy and −2
+  Attack, Palkia at 100 HP with one shield and Mega Metagross at 8 HP.
+  Treat the two moves absorbed by Metagross as Dragon Tails. The replay
+  shields the first Ascent, takes 95 from the second, and lands two Dragon
+  Breaths around the charges. Palkia leaves at 4 HP and 8 energy. Metagross
+  takes two 4-damage Dragon Tails and faints. Palkia returns, ends the
+  battle with Dragon Breath, and has 12 energy. None of the invented
+  starting numbers or the Attack debuff are evidence about the live fight.
+- **CMP and execution.** In a Mega Metagross mirror, underlying Attack
+  is 266.270 at level 51 with 15 Attack IV and 264.695 at level 50 with
+  15 IV. Dropping the level-51 IV to 10 yields 262.043 and reverses
+  priority. In a separate endgame control, a 1-HP Palkia Origin with 80
+  energy knocks out a 100-HP Mega Metagross with Fire Blast. A declared
+  100% missed-charge profile loses the same matchup and emits explicit
+  missed-input events. These are separate sensitivity results. The
+  owner outcomes contribute zero training or rank weight.
+
+[Explicit replay contract](RECORDED_ACTION_REPLAY.md) ·
+[Execution profiles](EXECUTION_SENSITIVITY.md)
 
 The [end-to-end audit and trajectory results](END_TO_END_REALITY_AUDIT_2026-12-01.md)
 remain the broader source and modeling review.
