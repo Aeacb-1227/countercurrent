@@ -148,24 +148,6 @@ recorded actions support the comparison. Track threat, remaining HP and shields,
 and credible bait energy. Name the tested policy and describe the evidence
 behind its decisions. See [per-hit shield planning](SHIELD_PLANNER.md).
 
-### Plan the two unscored LAIC form-change species
-
-**What.** The LAIC run left two species unscored because they change form:
-`cramorant` and `minior_core` (`form_change_not_scored_by_the_ordinary_duel`).
-Name any other form-change species the cup still excludes for the same reason,
-and write what a later sim has to handle. Do not give them a fake ordinary score.
-
-**Why.** Cramorant (Gulp Missile) and Minior (Meteor/Core) do not play like a
-normal fast-move duel. Scoring them as ordinary would be a wrong number.
-
-**Where.** `countercurrent/exhaustive_search.py` (the `formChange` skip) and
-`countercurrent/special_adapters.py`. The LAIC sample is in
-`docs/LAIC_2026_EXHAUSTIVE_TOP.md`.
-
-**Done when.** A short note lists `cramorant` and `minior_core`, the Game
-Master trigger for each, and the smallest next step that would score them
-without pretending the ordinary duel already does.
-
 ### Run exhaustive search for open Great League
 
 **What.** Run `python -m countercurrent.exhaustive_search` on
