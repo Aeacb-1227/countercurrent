@@ -421,9 +421,10 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
             }
         from .run_search import _save
         _save(out_dir, "report.json", json.dumps(report, indent=1))
+        back_line = "fixed in pool order" if replacement == "first" else "chosen in battle"
         lines = ["# Two-stage team search", "", "```", json.dumps(plan), "```", "",
                  f"Own `{own_policy}` (replacement `{replacement}`) vs `{opponent_policy}`. Score = W + 0.5 T over draws.", "",
-                 "| rank | team (lead; back chosen in battle) | movesets | W | L | T | unresolved |", "|---|---|---|---|---|---|---|"]
+                 f"| rank | team (lead; back {back_line}) | movesets | W | L | T | unresolved |", "|---|---|---|---|---|---|---|"]
         for i, r in enumerate(final, 1):
             lines.append(f"| {i} | {r['team_lead']} | {r['config'].replace('|', ', ')} | {r['W']} | {r['L']} | {r['T']} | {r['unresolved']} |")
         if not final:

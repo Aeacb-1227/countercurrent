@@ -217,6 +217,7 @@ class TwoStageOpponentIVTests(unittest.TestCase):
         self.assertEqual(result["score_bounds"], [2, 4])
         self.assertEqual(result["by_seed"]["1"]["W"], 2)
         self.assertIn("Default score bounds", (out / "summary.md").read_text())
+        self.assertIn("back fixed in pool order", (out / "summary.md").read_text())
 
     def test_opt_in_cli_uses_separate_cells_and_resumes(self):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))

@@ -12,6 +12,7 @@ It built on the [battle and decision audit](END_TO_END_REALITY_AUDIT_2026-12-01.
 | 3 | The dashboard behavior endpoint routes `switch` to an evaluator that accepts `switch_timing`. Even an empty valid request fails the scope check. | Normalize the dashboard alias and accept the CLI's canonical spelling. |
 | 4 | The charged-cast forecast assigns probability to a third ordinary charge when two different attacks are already publicly revealed. Its comparator can give that impossible move mass too. | Condition both distributions on the legal remaining attack labels. This is a supervised cast mix on reviewed observations. |
 | 5 | The exact IV CLI silently ignores a Fast Attack override for an opponent absent from the requested comparison. An empty attack after the colon silently falls back to a default. | Fail explicitly for unselected opponents and invalid or repeated overrides. |
+| 6 | The two-stage summary labels the back line “chosen in battle” when the analyst explicitly requested fixed faint replacement. | Identify the tested pool slot order in the fixed-order summary. |
 
 The saved-run manifest still separates discovery from holdout, verifies exact
 training/test opponent separation, and retains existing discovery order. The
