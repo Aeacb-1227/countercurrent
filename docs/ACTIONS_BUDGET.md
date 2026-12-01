@@ -52,6 +52,8 @@ completion. Its Tests job received a runner, passed setup, and hit the
 14-minute timeout during core unittest discovery and execution. The workflow
 now distributes core unittest modules across four slim jobs, with a fifth
 slim job for the research suite, dashboard checks, and offline smoke.
+The CLI evidence-inheritance test uses three small moveset pools and an
+explicitly different format ID to exercise the conversion in real battles.
 [Monitor](https://github.com/Aeacb-1227/countercurrent/actions/runs/46541879007) · [Coverage](https://github.com/Aeacb-1227/countercurrent/actions/runs/46577578155) · [Atlas](https://github.com/Aeacb-1227/countercurrent/actions/runs/46577578152) · [Tests job](https://github.com/Aeacb-1227/countercurrent/actions/runs/46577578117/job/142403816211)
 
 During an outage, the local unit and coverage commands in
