@@ -51,6 +51,7 @@ References for this table: [pinned damage calculator](https://github.com/pvpoke/
 | --- | --- |
 | CP, IVs, HP and stat product | CP floors `(baseAtk+IV) × sqrt(baseDef+IV) × sqrt(baseStam+IV) × CPM² / 10` at a minimum of 10. HP floors scaled Stamina with the same minimum, while effective Attack and Defense retain fractions. All 109 CPM values agree exactly with the pin's `Pokemon.js` array. All IV axes span 0–15. The per-form optimizer scans the permitted IV grid and searches the last half-level under the cap. Stat product multiplies unrounded Attack and Defense by integer HP. It does not imply better breakpoints, priority, matchup performance, or ownership. |
 | Half-level indexing | Confirmed defect: `cpm_for(24.5 - 1e-10)` accepts the number as close enough to a half-level and then looks up level 24.0, because it truncates the unrounded index. That can give different CP and HP for two equivalent level inputs. Use the index already accepted by half-level validation. |
+| A verified acquisition counterexample | Both automatic capped opponent IVs and exhaustive rank-1 Mew use an unobtainable 0/10/13, level 17.5 build at 1,500 CP. The documented Mew and Shiny Mew research starts at level 15 with at least 10 on each IV, and Mew cannot be traded. The best stat product with this floor is 10/15/13 at level 16.5 and 1,499 CP. Enforce the reviewed Mew rule for released-format modeled builds. Keep raw CP math available for explicit hypothetical stats. |
 | Level and party caps | Typical powered levels top out at 50 and Best Buddy can add one effective level. Native rulesets admit an explicit level-51 profile and at most one such profile per team. They cannot infer buddy status for lower effective levels. The supplied exhaustive cups currently cap their rank-1 profiles at level 50. Both routes enforce one Pokédex species per trio, including regional, Shadow and other alternate forms, and the one-Mega constraint where modeled. Trainer level, XL, TMs, trade access and joint historical equipment are distinct feasibility checks. |
 | Cups and versioning | Ordinary caps are 500, 1,500, 2,500, and uncapped Master. The two bundled exhaustive JSON cups are 1,500 CP. LAIC bans Fire/Dark/Steel/Fairy Pokémon, the stated categories and named forms, and excludes Mega Evolution in GBL. It must stay distinct from the in-person event and its PvPoke list. Regular Great excludes Mega forms. Pinned release flags and source slots do not certify current game eligibility. |
 | Little Cup rule drift | Confirmed defect: the native standard Little Cup requires first-stage Pokémon that can evolve. The exhaustive cup parser accepts `league: little`, but `eligible_species` applies no default evolution rule. With a 500 CP cap and no source list, the two routes can disagree about an evolved or non-evolving entry. Use the shared standard restriction while allowing explicitly different Little-format rules. |
@@ -59,6 +60,9 @@ References for this table: [pinned damage calculator](https://github.com/pvpoke/
 [Pinned CP implementation](https://github.com/pvpoke/pvpoke/blob/797820327642f49deb8e9706492090ccac680bc7/src/js/pokemon/Pokemon.js) ·
 [Official Best Buddy CP boost](https://scopelyexplore.helpshift.com/hc/en/5-pokemon-go/faq/1131-buddy-adventure/) ·
 [Official party rules](https://scopelyexplore.helpshift.com/hc/en/5-pokemon-go/faq/1156-go-battle-league/) ·
+[Official trade exclusions](https://scopelyexplore.helpshift.com/hc/en/5-pokemon-go/faq/1143-trading-pokemon/) ·
+[Mew acquisition history](https://bulbapedia.bulbagarden.net/wiki/Mew_(GO)) ·
+[Research encounter IVs and level](https://bulbapedia.bulbagarden.net/wiki/Special_Research) ·
 [Twilight Trails cup rules](https://pokemongo.com/news/go-battle-league-twilight-trails) ·
 [Reviewed LAIC eligibility](LAIC_2026_ELIGIBILITY.md).
 
@@ -98,7 +102,10 @@ or to select the study's narrow set of opponents.
    the outcomes. Preserve the default protected two-stage run.
 2. Reconcile standard Little Cup eligibility across both paths.
 3. Correct the CPM index. Check cached and direct stat calculations.
-4. Rerun the smallest baseline score gaps on a frozen Great League subpanel
+4. Enforce reviewed acquisition bounds for Mew, a verified counterexample
+   found during the cross-check. Do not infer acquisition floors for the
+   rest of the catalog from a tag.
+5. Rerun the smallest baseline score gaps on a frozen Great League subpanel
    at higher trajectory counts and multiple seeds, using the real matrix
    aggregation and fixed candidate builds. This is a sensitivity result for
    those builds. The current full Great League matrix remains a dedicated
