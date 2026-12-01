@@ -53,3 +53,20 @@ Veteran or population decision rates without representative input.
   and declared historical panels. A future move-data promotion requires the
   live-upstream reconciliation in the standing checklist.
   [Niantic season announcement](https://pokemongo.com/news/go-battle-league-daydream-destinations)
+
+## Switch cooldown verification
+
+The historical standard cooldown was 60 seconds before September 3, 2024.
+The Max Out adjustment used 50 seconds, which Niantic retained for Dual
+Destiny. Niantic cut it to 45 seconds on September 2, 2025, and reaffirmed
+45 seconds in Precious Paths. The December 2026 Daydream Destinations
+announcement has no newer cooldown change. The engine already uses 45,000
+milliseconds on its elapsed clock and 90 half-second action turns as its
+default proxy. No timer constant or scored report changes in this check.
+The action-turn proxy still omits elapsed time during charge animations.
+[Max Out](https://pokemongo.com/news/go-battle-league-max-out) ·
+[Dual Destiny](https://pokemongo.com/news/go-battle-league-dual-destiny) ·
+[Tales of Transformation](https://pokemongo.com/news/go-battle-league-tales-of-transformation) ·
+[Precious Paths](https://pokemongo.com/news/go-battle-league-precious-paths) ·
+[Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Trainer_Battle_(GO)) ·
+[PokeDaily changes](https://pokedaily.net/go/changes/)
