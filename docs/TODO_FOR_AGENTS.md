@@ -130,7 +130,9 @@ value is checked against its source and the commit message says so.
 Both engines apply higher underlying Attack priority. The native and exhaustive
 defaults resolve both Charged Attacks on an exact tie, matching the pinned PvPoke
 model and the regression fixtures. Check exact ties independently in live play
-before claiming that this default reproduces the game.
+before claiming that this default reproduces the game. The [live evidence
+review](LIVE_CMP_AND_SHIELD_EVIDENCE_2026-12-01.md#exact-attack-ties) records
+the available sources and a mirror setup that distinguishes the outcomes.
 
 ### Calibrate shield and bait decisions against game observations
 
@@ -142,7 +144,9 @@ baseline available for controlled comparisons.
 Use dated shield and throw observations from the battle logs only when the
 recorded actions support the comparison. Track threat, remaining HP and shields,
 and credible bait energy. Name the tested policy and describe the evidence
-behind its decisions. See [per-hit shield planning](SHIELD_PLANNER.md).
+behind its decisions. The [December 1 evidence review](LIVE_CMP_AND_SHIELD_EVIDENCE_2026-12-01.md#shield-and-bait-calibration)
+found zero qualifying observations and records the comparison to run
+when eligible observations are available.
 
 ### Run exhaustive search for open Great League
 
