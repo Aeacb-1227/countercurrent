@@ -113,6 +113,22 @@ def own_team(members, order, combo):
     return [member_row(members[i], members[i]["movesets"][j]) for i, j in zip(order, combo)]
 
 
+def _validate_cell(key, value):
+    if (type(key) is not str or not key or type(value) is not dict or
+            set(value) != {"utility", "winner", "status", "reason"} or
+            type(value["status"]) is not str or type(value["reason"]) is not str or not value["reason"]):
+        raise ValueError("Invalid compact battle cell fields")
+    status, winner, utility, reason = (value[k] for k in ("status", "winner", "utility", "reason"))
+    if status == "resolved":
+        outcomes = {"a": 1, "b": 0, None: .5}
+        if ((winner is not None and (type(winner) is not str or winner not in outcomes)) or
+                reason != "faint" or type(utility) not in (int, float) or utility != outcomes[winner]):
+            raise ValueError("Resolved utility must match the battle winner")
+    elif (status not in {"incomplete", "unsupported", "rejected"} or winner is not None or utility is not None or
+          (status == "incomplete" and reason not in {"turn_cap", "event_cap"})):
+        raise ValueError("Incomplete, unsupported and rejected cells must remain unscored")
+
+
 class CellStore:
     """Single-writer append journal. An interrupted final write can be retried."""
 
@@ -161,9 +177,12 @@ class CellStore:
                 self.out.truncate(offset)
                 self.recovered_partial_tail = True
                 return
-            if (type(row) is not dict or set(row) != {"key", "value"} or
-                    type(row["key"]) is not str or type(row["value"]) is not dict):
+            if type(row) is not dict or set(row) != {"key", "value"}:
                 raise ValueError(f"Invalid two-stage cell journal record at byte {offset}")
+            try:
+                self._check(row["key"], row["value"])
+            except ValueError as exc:
+                raise ValueError(f"Invalid two-stage cell journal record at byte {offset}: {exc}") from exc
             self.cells[row["key"]] = row["value"]
             if not terminated:
                 self.out.write(b"\n")
@@ -187,7 +206,15 @@ class CellStore:
                     self._put(key, value)
         return len(todo)
 
+    def _check(self, key, value):
+        _validate_cell(key, value)
+        if key in self.cells and self.cells[key] != value:
+            raise ValueError("Conflicting outcomes for the same cell key")
+
     def _put(self, key, value):
+        self._check(key, value)
+        if key in self.cells:
+            return
         self.out.write((json.dumps({"key": key, "value": value}, allow_nan=False) + "\n").encode())
         self.out.flush()
         self.cells[key] = value

@@ -390,6 +390,28 @@ class TwoStageAuditRegressions(unittest.TestCase):
         self.assertEqual(resumed["final_ranking"], fresh["final_ranking"])
         self.assertNotEqual(before["final_ranking"], fresh["final_ranking"])
 
+    def test_resume_rejects_semantically_invalid_and_conflicting_cells(self):
+        path = self.directory / "corrupt.jsonl"
+        win = {"utility": 1, "winner": "a", "status": "resolved", "reason": "faint"}
+        loss = {**win, "utility": 0, "winner": "b"}
+        for bad in ({**win, "utility": 0}, {**win, "utility": True}, {**win, "winner": []},
+                    {**win, "status": "incomplete", "reason": "turn_cap"}, loss):
+            with self.subTest(bad=bad):
+                data = "".join(json.dumps({"key": "cell", "value": value}) + "\n" for value in (win, bad))
+                path.write_text(data)
+                with self.assertRaisesRegex(ValueError, "record at byte"):
+                    with S.CellStore(path):
+                        self.fail("a bad compact outcome entered the store")
+                self.assertEqual(path.read_text(), data)
+        path.write_text("")
+        with S.CellStore(path) as store:
+            with self.assertRaisesRegex(ValueError, "utility must match"):
+                store._put("cell", {**win, "utility": 0})
+            store._put("cell", win)
+            store._put("cell", win)
+            self.assertEqual(store.cells, {"cell": win})
+        self.assertEqual(len(path.read_text().splitlines()), 1)
+
     def test_resume_repairs_torn_tail_and_deduplicates_calls_not_draws(self):
         self.logs = []
         self.write_draws(("first", "duplicate"))
