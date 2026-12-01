@@ -155,6 +155,8 @@ class PublicCounterplayContext:
     _damage: dict = field(default_factory=dict, init=False, repr=False, compare=False)
     _opponent_move_cache: dict[tuple[AbstractPosition, Move, bool], AbstractPosition] = field(
         default_factory=dict, init=False, repr=False, compare=False)
+    _continuation_cache: dict[tuple[AbstractPosition, int], tuple[float, int]] = field(
+        default_factory=dict, init=False, repr=False, compare=False)
 
     @classmethod
     def from_view(cls, view):
@@ -650,14 +652,25 @@ class PublicCounterplayContext:
     def maximin(self, pos, depth, budget):
         if depth <= 0 or pos.foe_hp == 0 or not any(pos.hp):
             return self.utility(pos)
+        key = pos, depth
+        cached = self._continuation_cache.get(key)
+        if cached is not None:
+            value, branches = cached
+            # Keep the same logical search limit even when work is reused.
+            budget[0] += branches
+            if budget[0] > MAX_BRANCHES:
+                raise UnresolvedCounterplay("branch_limit")
+            return value
         possible = self.actions(pos)
         if not possible:
             return self.utility(pos)
+        starting_budget = budget[0]
         best = float("-inf")
         for action in possible:
             _, worst = self.worst_continuation(
                 pos, action, depth - (action[0] != "replace"), budget)
             best = max(best, worst)
+        self._continuation_cache[key] = best, budget[0] - starting_budget
         return best
 
     def timed_banking_lines(self):
