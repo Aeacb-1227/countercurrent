@@ -35,6 +35,13 @@ frozen finalist kits and leads. Include each policy's unresolved bounds and
 retain the original ranking. [Policy definitions](../countercurrent/experiments.py)
 · [Two-stage runner](../countercurrent/two_stage_team_search.py)
 
+**Implemented.** Add repeatable `--stress-opponent-policy` arguments to the
+same two-stage search command, for example `public_threat_pressure`,
+`bank_then_throw`, and `public_rollout_switch`. The original ranking is
+retained. Each selected finalist keeps its exact loadouts and lead while
+facing each hypothesis on the same draws and fixed seed. Unresolved draws
+enter score bounds. This comparison uses the supplied teams and policies.
+
 ### 2. High — expected-stage outcomes can be physically impossible
 
 At a +3 stage, a +2 effect with 12.5% chance produces +3.125 as the mean

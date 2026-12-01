@@ -172,6 +172,34 @@ class TwoStageOpponentIVTests(unittest.TestCase):
                 else:
                     self.assertGreater(calls.call_count, 1)
 
+    def test_policy_stress_replays_the_exact_finalist_and_keeps_unknown_bounds(self):
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        members = [{"species_id": row["species_id"],
+                    "movesets": [{k: row[k] for k in ("fast_move", "charged_moves")}]} for row in self.team]
+        pool, draws, out = (directory / name for name in ("pool.json", "draws.json", "out"))
+        pool.write_text(json.dumps({"members": members}))
+        draws.write_text(json.dumps({"draws": [{"id": "one", "team": self.team}] * 2}))
+
+        def simulate(key, *, state):
+            cell_key, _, _, _, opponent_policy, *_ = key
+            if opponent_policy == "protect_cheap":
+                return cell_key, {"winner": "a", "utility": 1, "status": "resolved", "reason": "faint"}
+            return cell_key, {"winner": None, "utility": None, "status": "incomplete", "reason": "turn_cap"}
+
+        options = dict(own_policy="protect_cheap", stage_a_draws=1, top=1, workers=1,
+                       replacement="first", prior_k=0, log=lambda _: None)
+        with patch.object(S, "_battle", side_effect=simulate) as battle:
+            baseline = S.run(pool, draws, out, **options)
+            battle.reset_mock()
+            stress = S.run(pool, draws, out, stress_opponent_policies=("bank_then_throw",), **options)
+            self.assertEqual(battle.call_count, 1)
+        self.assertEqual(stress["final_ranking"], baseline["final_ranking"])
+        result = stress["policy_stress"]["finalists"][0]
+        self.assertEqual(result["config"], baseline["final_ranking"][0]["config"])
+        self.assertEqual(result["by_policy"]["protect_cheap"]["score_bounds"], [2, 2])
+        self.assertEqual(result["by_policy"]["bank_then_throw"]["unresolved"], 2)
+        self.assertEqual(result["worst_tested_score_bounds"], [0, 2])
+
     def test_opt_in_cli_uses_separate_cells_and_resumes(self):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
         members = [{"species_id": row["species_id"],

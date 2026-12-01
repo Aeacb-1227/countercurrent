@@ -240,12 +240,15 @@ def _tasks(members, configs, opponent_ids, teams, own_policy, opponent_policy, c
 
 def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_policy="protect_cheap",
         stage_a_draws=150, top=25, workers=8, cap=900, replacement="public_rollout", prior_k=3,
-        opponent_iv_band=False, log=print):
+        opponent_iv_band=False, stress_opponent_policies=(), log=print):
     from dataclasses import replace as _replace
     from .catalog import Catalog, load_reference_cpm
     from .experiments import POLICIES, _LOADED_ENGINE_SHA256, policy_names
     policy_names([own_policy], own=True)
     policy_names([opponent_policy])
+    stress_opponent_policies = tuple(stress_opponent_policies)
+    if stress_opponent_policies:
+        policy_names(list(stress_opponent_policies))
     _replace(POLICIES[own_policy], replacement=replacement)  # validates the replacement id
     if type(prior_k) is not int or prior_k < 0:
         raise ValueError("prior_k must be a nonnegative integer")
@@ -341,6 +344,31 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
             stage_b_all=sorted(stage_b, key=rank_key), stage_a_all=sorted(stage_a, key=rank_key))
         if opponent_iv_band:
             report["opponent_iv_band"] = True
+        if stress_opponent_policies:
+            policies = tuple(dict.fromkeys((opponent_policy, *stress_opponent_policies)))
+            frozen_ids = {row["config"] for row in final}
+            frozen = [(t, o, c) for t, o, c in b_configs if config_key(members, o, c) in frozen_ids]
+            comparisons = {row["config"]: {} for row in final}
+            for policy in policies:
+                stress_index = {}
+                new = store.fill(_tasks(members, frozen, sorted(set(draw_ids)), teams, own_policy, policy,
+                                        cap, ruleset, stress_index, replacement, prior, deps, opponent_iv_band),
+                                 workers, state)
+                log(f"POLICY_STRESS opponent={policy} new_cells={new}")
+                for key, by_policy in comparisons.items():
+                    outcome = score(store.cells, stress_index, key, draw_ids)
+                    outcome["score_bounds"] = [outcome["score"], outcome["score"] + outcome["unresolved"]]
+                    by_policy[policy] = outcome
+            report["policy_stress"] = {
+                "policies": list(policies), "draws": len(draw_ids), "seed": 0,
+                "basis": "Paired policy hypotheses over frozen finalists and the same draws. Human behavior rates are unknown.",
+                "finalists": [
+                    {"config": key, "by_policy": by_policy,
+                     "worst_tested_score_bounds": [min(row["score_bounds"][edge] for row in by_policy.values())
+                                                    for edge in (0, 1)]}
+                    for key, by_policy in comparisons.items()
+                ],
+            }
         from .run_search import _save
         _save(out_dir, "report.json", json.dumps(report, indent=1))
         lines = ["# Two-stage team search", "", "```", json.dumps(plan), "```", "",
@@ -352,6 +380,15 @@ def run(pool_path, draws_path, out_dir, *, own_policy="whole_battle", opponent_p
             lines += ["", "No finalist had a resolved battle. See report.json for unresolved and rejected cells."]
         if opponent_iv_band:
             lines += ["", "CP-capped opponents with omitted IVs use the worst result across the sampled IV lineups."]
+        if stress_opponent_policies:
+            stress = report["policy_stress"]
+            lines += ["", "## Opponent policy stress", "", stress["basis"], "",
+                      "| Frozen finalist | Worst tested score bounds |", "|---|---|"]
+            for row in stress["finalists"]:
+                lower, upper = row["worst_tested_score_bounds"]
+                config = row["config"].replace("|", ", ")
+                lines.append(f"| {config} | {lower:g}–{upper:g} of {len(draw_ids)} |")
+            lines += ["", "See report.json for wins, losses, ties and unresolved draws under each policy."]
         lines += ["", "Moveset indices refer to `movesets_considered` in report.json."]
         _save(out_dir, "summary.md", "\n".join(lines) + "\n")
         log("DONE " + str(out_dir / "report.json"))
@@ -390,6 +427,8 @@ def main(argv=None):
                    help="own faint-replacement policy (default public_rollout; 'first' = fixed slot order)")
     s.add_argument("--opponent-iv-band", action="store_true",
                    help="score the worst matchup-line IV variant when a capped opponent omits IVs")
+    s.add_argument("--stress-opponent-policy", action="append", default=[],
+                   help="replay frozen finalists against this additional policy on the same draws (repeatable)")
     e = sub.add_parser("export-ml-draws", help="write the frozen 2026-11-19 ML 600-draw battery")
     e.add_argument("out", type=Path)
     a = p.parse_args(argv)
@@ -398,7 +437,8 @@ def main(argv=None):
         return 0
     report = run(a.pool, a.draws, a.out_dir, own_policy=a.own_policy, opponent_policy=a.opponent_policy,
                  stage_a_draws=a.stage_a_draws, top=a.top, workers=a.workers, cap=a.cap, replacement=a.replacement,
-                 prior_k=a.prior_k, opponent_iv_band=a.opponent_iv_band, log=lambda m: print(m, flush=True))
+                 prior_k=a.prior_k, opponent_iv_band=a.opponent_iv_band,
+                 stress_opponent_policies=a.stress_opponent_policy, log=lambda m: print(m, flush=True))
     return 0 if report["status"] == "ranked" else 1
 
 
