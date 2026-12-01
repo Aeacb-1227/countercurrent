@@ -59,6 +59,37 @@ class ShieldDuelTests(unittest.TestCase):
         self.assertEqual(open_battle.winner, "a")
         self.assertGreater(shielded.hp_b, open_battle.hp_b)
 
+    def test_charge_effect_uses_expected_stage(self):
+        fast = Move("F", "normal", 20, energy_gain=1)
+        plain = Move("Z", "normal", 1, energy_cost=100)
+        right = make_fighter("b", ("normal",), 100, 100, 100, False, fast, (plain,))
+
+        for chance, effect, expected_hp in ((0, (1, 0), 83), (.5, (1, 0), 81),
+                                             (1, (1, 0), 79), (.5, (0, 0), 83)):
+            with self.subTest(chance=chance, effect=effect):
+                charge = Move("C", "normal", 0, energy_cost=35,
+                              buff_apply_chance=chance, buffs_self=effect)
+                left = make_fighter("a", ("normal",), 100, 100, 100, False, fast, (charge,))
+                result = duel(left, right, shields_b=1, turn_cap=3,
+                              plan_for=None, energy_a=35, trace=True)
+                self.assertEqual(result.hp_b, expected_hp)
+                self.assertEqual(result.shield_uses, ((1, "b"),))
+                self.assertFalse(result.chance_effects_ignored)
+
+    def test_simultaneous_expected_effects_apply_after_both_hits(self):
+        fast = Move("F", "normal", 20, energy_gain=1)
+        boost = Move("BOOST", "normal", 20, energy_cost=35,
+                     buff_apply_chance=.5, buffs_self=(2, 0))
+        drop = Move("DROP", "normal", 20, energy_cost=35,
+                    buff_apply_chance=.5, buffs_opponent=(-1, 0))
+        left = make_fighter("a", ("normal",), 100, 100, 100, False, fast, (boost,))
+        right = make_fighter("b", ("normal",), 100, 100, 100, False, fast, (drop,))
+
+        charged = duel(left, right, turn_cap=1, plan_for=None, energy_a=35, energy_b=35)
+        self.assertEqual((charged.hp_a, charged.hp_b), (84, 84))
+        after_fast = duel(left, right, turn_cap=3, plan_for=None, energy_a=35, energy_b=35)
+        self.assertEqual((after_fast.hp_a, after_fast.hp_b), (68, 66))
+
 
 if __name__ == "__main__":
     unittest.main()

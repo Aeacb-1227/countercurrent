@@ -32,7 +32,7 @@ from .iv_analysis import iv_options
 from .meta_opponent_log import FIELDS, parse_csv
 from .moveset_dominance import prune_movesets, static_panel_score
 from .rulesets import is_mega_form
-from .shield_duel import Fighter, duel, make_fighter
+from .shield_duel import CHANCE_EFFECT_MODEL, Fighter, duel, make_fighter
 
 from research_engine.battle_state_core import Move, type_effectiveness
 from research_engine.type_chart import TYPES
@@ -618,6 +618,7 @@ def _write_summary(path: Path, report: dict) -> None:
         f"Special form-change or special-damage movesets left unscored: "
         f"{report['counts']['special_unscored']}."
     )
+    lines.append(report["confidence"]["probabilistic_buffs"])
     lines.append(
         "Charged Attack timing in the team score uses engine turns, including the "
         "Game Master turn count. It is not a measured animation clock. See issue #119."
@@ -681,7 +682,7 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
             "shields": "The candidate plans Fast Attacks, Charged Attacks and shield use. The fixed opponent shields each incoming Charged Attack until it runs out of shields.",
             "switch_timing_model": "off",
             "panel": "One moveset per legal species, chosen by damage and energy before the duels. Not a usage ranking.",
-            "probabilistic_buffs": "Stat changes below 100% are not applied.",
+            "probabilistic_buffs": CHANCE_EFFECT_MODEL,
             "switch_clock": "Team timing uses engine turns and the legacy 90-turn switch clock. Real animation time is not solved (issue #119).",
             "sources": list(cup.sources),
         },

@@ -1,9 +1,9 @@
 """One-vs-one shield duel used by the exhaustive search.
 
 Side A plans against the existing damage/energy-based opponent policy.
-Shields protect the earliest attacks. Guaranteed stage changes are applied,
-chance effects are reported but not sampled, and the 360-turn cap is a
-simulation limit. An exact CMP tie resolves both charges simultaneously.
+The fixed opponent protects the earliest attacks. Chance effects use an
+expected-stage model, and the 360-turn cap is a simulation limit. An exact
+CMP tie resolves both charges simultaneously.
 """
 from __future__ import annotations
 
@@ -11,18 +11,25 @@ from dataclasses import dataclass
 from math import floor
 
 from research_engine.battle_state_core import (
-    ENERGY_CAP, Move, _effect_vectors, stage_multiplier, type_effectiveness,
+    ENERGY_CAP, MAX_STAGE, Move, _effect_vectors, effect_probability,
+    stage_multiplier, type_effectiveness,
 )
 from research_engine.charge_planner import (
     ChargeReplay, Decision, ShieldReplay, Outcome, Resources, maximize,
 )
 from research_engine.charge_reply import PVPOKE_STYLE_REPLY, ReplyMove, ReplyOffense, ReplySide, choose_reply
+from research_engine.gamemaster_settings import BUFF_DIVISOR
 from research_engine.pinned_pvpoke_scalars import (
     DAMAGE_WINDOW, PVP_BONUS, SHADOW_ATTACK, SHADOW_DEFENSE, STAB,
 )
 
 TURN_CAP = 360
-_STAGE = tuple(stage_multiplier(stage) for stage in range(-4, 5))
+CHANCE_EFFECT_MODEL = (
+    "The expected-stage model multiplies each Charged Attack stage change by its source chance. "
+    "Damage uses the resulting stages. This deterministic approximation does not measure proc rates "
+    "or average the outcomes of individual procs."
+)
+_STAGE = tuple(stage_multiplier(stage) for stage in range(-MAX_STAGE, MAX_STAGE + 1))
 _EFF: dict[tuple, float] = {}
 
 
@@ -35,13 +42,21 @@ def effectiveness(attack_type: str, defender_types: tuple[str, ...]) -> float:
     return value
 
 
+def _fractional_multiplier(stage: float) -> float:
+    return (BUFF_DIVISOR + stage) / BUFF_DIVISOR if stage >= 0 else BUFF_DIVISOR / (BUFF_DIVISOR - stage)
+
+
 def hit_damage(power: float, stab: float, attack: float, defense: float,
-               eff: float, attack_stage: int, defense_stage: int,
+               eff: float, attack_stage: int | float, defense_stage: int | float,
                shadow_attack: float, shadow_defense: float) -> int:
+    attack_multiplier = (_STAGE[attack_stage + MAX_STAGE] if type(attack_stage) is int
+                         else _fractional_multiplier(attack_stage))
+    defense_multiplier = (_STAGE[defense_stage + MAX_STAGE] if type(defense_stage) is int
+                          else _fractional_multiplier(defense_stage))
     raw = (
         power * stab
-        * ((attack * shadow_attack * _STAGE[attack_stage + 4])
-           / (defense * shadow_defense * _STAGE[defense_stage + 4]))
+        * ((attack * shadow_attack * attack_multiplier)
+           / (defense * shadow_defense * defense_multiplier))
         * eff * DAMAGE_WINDOW * PVP_BONUS
     )
     return floor(raw) + 1
@@ -92,7 +107,7 @@ def charge_spec(move: Move, species_types) -> ChargeSpec:
     return ChargeSpec(
         move.move_id, float(move.power), move.energy_cost, move.turns,
         STAB if move.move_type in species_types else 1.0, move.move_type,
-        self_vec[0], self_vec[1], opp_vec[0], opp_vec[1], move.buff_apply_chance,
+        self_vec[0], self_vec[1], opp_vec[0], opp_vec[1], effect_probability(move),
     )
 
 
@@ -117,7 +132,7 @@ class DuelResult:
     hp_a: int
     hp_b: int
     reason: str
-    chance_effects_ignored: bool
+    chance_effects_ignored: bool  # Retained for callers of the previous model.
     energy_a: int = 0
     energy_b: int = 0
     shields_a: int = 0
@@ -150,11 +165,11 @@ def battle_rating(hp_a: int, max_a: int, hp_b: int, max_b: int, winner: str | No
     return 500.0 + 250.0 * (left - right)
 
 
-def _clamp(stage: int) -> int:
-    if stage < -4:
-        return -4
-    if stage > 4:
-        return 4
+def _clamp(stage: int | float) -> int | float:
+    if stage < -MAX_STAGE:
+        return -MAX_STAGE
+    if stage > MAX_STAGE:
+        return MAX_STAGE
     return stage
 
 
@@ -183,13 +198,12 @@ def _choose(actor, energy, attack_stage, opponent, opp_hp, opp_def_stage, shield
 class _DuelState:
     hp: tuple[int, int]
     energy: tuple[int, int]
-    stages: tuple[tuple[int, int], tuple[int, int]]
+    stages: tuple[tuple[int | float, int | float], tuple[int | float, int | float]]
     pending: tuple[int, int]
     shields: tuple[int, int]
     spent: tuple[int, int] = (0, 0)
     turns: int = 0
     after_charge: bool = False
-    ignored: bool = False
 
 
 def _finished(state, turn_cap):
@@ -201,7 +215,7 @@ def _result(a, b, state, charges=(), *, opponent_policy="default", shield_uses=(
     reason = "faint" if not all(state.hp) else "turn_cap"
     winner = "a" if hp_a and not hp_b else "b" if hp_b and not hp_a else None
     return DuelResult(winner, battle_rating(hp_a, a.hp, hp_b, b.hp, winner),
-                      state.turns, hp_a, hp_b, reason, state.ignored,
+                      state.turns, hp_a, hp_b, reason, False,
                       *state.energy, *state.shields, charges=charges, opponent_policy=opponent_policy,
                       shield_uses=shield_uses)
 
@@ -241,7 +255,6 @@ def _turn(fighters, state, choices, trace=None, cmp_tie=None, shield=(True, True
     hp, energy, pending, shields, spent = map(list, (
         state.hp, state.energy, state.pending, state.shields, state.spent))
     stages = list(state.stages)
-    ignored = state.ignored
     if state.after_charge:
         # PvPoke a8c8179 Battle.js:341,409,548. Only queued fasts land.
         pending = [min(count, 1) for count in pending]
@@ -272,22 +285,22 @@ def _turn(fighters, state, choices, trace=None, cmp_tie=None, shield=(True, True
             spent[side] += 1
             if trace is not None:
                 trace.append((state.turns + 1, "ab"[side], move.move_id))
-            if move.chance == 1 and not simultaneous:
+            if move.chance and (move.self_attack or move.self_defense or move.opp_attack or move.opp_defense):
+                weight = 1 if move.chance == 1 else move.chance
                 attack, defense = stages[side]
                 opp_attack, opp_defense = stages[other]
-                stages[side] = (_clamp(attack + move.self_attack), _clamp(defense + move.self_defense))
-                stages[other] = (_clamp(opp_attack + move.opp_attack), _clamp(opp_defense + move.opp_defense))
-            ignored |= 0 < move.chance < 1
+                attack += weight * move.self_attack
+                defense += weight * move.self_defense
+                opp_attack += weight * move.opp_attack
+                opp_defense += weight * move.opp_defense
+                if not simultaneous:
+                    attack, defense = _clamp(attack), _clamp(defense)
+                    opp_attack, opp_defense = _clamp(opp_attack), _clamp(opp_defense)
+                stages[side] = attack, defense
+                stages[other] = opp_attack, opp_defense
         if simultaneous:
-            for side, (self_move, other_move) in enumerate(zip(choices, reversed(choices))):
-                attack, defense = state.stages[side]
-                if self_move.chance == 1:
-                    attack += self_move.self_attack
-                    defense += self_move.self_defense
-                if other_move.chance == 1:
-                    attack += other_move.opp_attack
-                    defense += other_move.opp_defense
-                stages[side] = (_clamp(attack), _clamp(defense))
+            # Damage used the shared pre-charge stages. Clamp only after both effects.
+            stages = [(_clamp(attack), _clamp(defense)) for attack, defense in stages]
 
     if all(hp):
         for side in (0, 1):
@@ -298,7 +311,7 @@ def _turn(fighters, state, choices, trace=None, cmp_tie=None, shield=(True, True
                 energy[side] = min(ENERGY_CAP, energy[side] + fighters[side].fast_gain)
     return _DuelState(tuple(hp), tuple(energy), tuple(stages),
                       tuple(max(0, count - 1) for count in pending), tuple(shields),
-                      tuple(spent), state.turns + 1, any(choices), ignored)
+                      tuple(spent), state.turns + 1, any(choices))
 
 
 # A 1v1 duel's state space is small, so the planner searches every charge to

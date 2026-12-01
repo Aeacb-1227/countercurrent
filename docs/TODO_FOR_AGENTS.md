@@ -136,24 +136,6 @@ defaults resolve both Charged Attacks on an exact tie, matching the pinned PvPok
 model and the regression fixtures. Check exact ties independently in live play
 before claiming that this default reproduces the game.
 
-### Apply sub-100% move effects as a labeled model
-
-**What.** Moves whose buff chance is below 100% currently never change stats
-in the exhaustive duel. Model them, either as an expected value or as a
-labeled sample. Say in the report that this is a model.
-
-**Why.** The Game Master stores chances such as 0.5 and 0.1. Ignoring them
-makes debuff and boost moves look like plain damage.
-
-**Where.** `countercurrent/shield_duel.py` (`_turn`,
-`chance_effects_ignored`) and `research_engine/battle_state_core.py`
-(`effect_probability`, `resolve_charged_move`).
-
-**Done when.** A chance below 1 changes the duel in a documented way. The
-report calls that a model, not a measured proc rate. Guaranteed effects (chance
-1) and moves with no effect stay exact. A test covers 100%, 0%, and a middle
-chance.
-
 ### Score more than one moveset per opponent species
 
 **What.** The opponent panel is one moveset per species, chosen by a static

@@ -57,7 +57,7 @@ behavior.
 | --- | --- | --- |
 | Shield use in the 1v1 | The candidate plans shielding per hit. The fixed opponent uses its earliest shields | Modeled policy. [Per-hit planner](SHIELD_PLANNER.md) |
 | Charged Attack choices | The candidate plans bank, bait and throw decisions. The fixed opponent uses cheapest ready with shields or highest damage ready without them | [Charge planner and fixed replies](CHARGE_PLANNER.md) |
-| Stat changes under 100% | Not applied. A guaranteed change is applied | The chance itself is from the Game Master. Skipping the roll is the model |
+| Chance-based Charged Attack stat changes | Each resolved charge adds its stage change multiplied by the Game Master's chance. Damage uses those stages, including fractional values. A 0% change adds zero and a 100% change applies in full | Deterministic expected-stage approximation in `shield_duel.py`. Damage flooring and stage caps mean it does not average individual proc outcomes |
 | CMP ties | Both Charges resolve on exact underlying Attack ties | PvPoke parity model. Live tie behavior remains unverified |
 | Opponent panel | One moveset per legal species, picked by damage and energy before the duels | So the matrix can finish. Not usage |
 | Team weights | Lead, switch, closer, coverage, shared-weakness penalty, timing weight | Defaults in `countercurrent/cup_config.py`, overridable in the cup file |
