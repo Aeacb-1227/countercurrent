@@ -164,26 +164,6 @@ The LAIC list must not be reused as the open-league answer.
 **Done when.** A committed summary lists the cup, the moveset count, the top
 teams with moves and IVs, and the same honesty note the LAIC file uses.
 
-### Write the formula sheet
-
-**What.** Add `docs/FORMULAS.md`. Every formula the engine uses for CP, stats,
-damage, energy, buff stages, timing, and stat product. Each line names the
-source file and the Game Master field or PvPoke file it comes from, plus the
-test that locks it.
-
-**Why.** Agents keep re-deriving numbers. One page should be enough to see
-where a number comes from and which test would fail if it drifted.
-
-**Where.** Formulas live in `countercurrent/catalog.py` (`battle_stats`),
-`research_engine/battle_state_core.py` (`ordinary_damage`, `stage_multiplier`),
-`research_engine/pinned_pvpoke_scalars.py`, and
-`research_engine/gamemaster_settings.py`. Tests:
-`tests/test_gamemaster_grounding.py` and
-`research_engine/test_source_fact_chain.py`.
-
-**Done when.** The doc covers those formulas, each with a file and a test
-name, and a person can match a formula in the doc to the code without guessing.
-
 ## Not this round
 
 ### Ultra League classification and Ultra League search
