@@ -52,6 +52,8 @@ class ExhaustiveSearchTests(unittest.TestCase):
             self.assertTrue(first["best_teams"])
             self.assertEqual(len(first["best_teams"][0]["order"]), 3)
             self.assertTrue(first["confidence"]["not_a_ladder_win_rate"])
+            self.assertEqual(first["cup"]["team_model"]["timing_weight"], 0)
+            self.assertIn("no switch actions or switch clock", first["confidence"]["switch_clock"])
             self.assertEqual(first["counts"]["panel_species"], 3)
             self.assertEqual(first["counts"]["panel_loadouts"], 6)
             self.assertIn("not a usage ranking", first["surprise_note"])

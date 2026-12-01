@@ -361,7 +361,7 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         return (state.turns + 1) in replay.turns
 
     def shieldable(state):
-        # The player sees the opponent's Charged Attack before choosing.
+        # The model predicts the choice of its scripted opponent.
         return state.shields[player] > 0 and fixed(state, reply) is not None
 
     def actions(state):

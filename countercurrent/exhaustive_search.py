@@ -4,8 +4,8 @@ The species, moves, stats, and cup bans come from the pinned Game Master plus
 the cup JSON. Popularity never removes a moveset. A moveset is removed only
 when another moveset on the same Pokémon strictly dominates it.
 
-The 1v1 score is a shield duel. The team score adds coverage, a lead/switch/
-closer order, and a simple switch-timing check. Those team weights are a model.
+The 1v1 score is a shield duel. The team score adds coverage and an ordered
+lead/switch/closer proxy. Those team weights are a model.
 The report says so. It is not a ladder win rate.
 
 Runs can stop and continue. Finished 1v1 scores stay in a SQLite file in the
@@ -660,10 +660,7 @@ def _write_summary(path: Path, report: dict) -> None:
     )
     lines.append(report["confidence"]["probabilistic_buffs"])
     lines.append(report["confidence"]["panel"])
-    lines.append(
-        "Charged Attack timing in the team score uses engine turns, including the "
-        "Game Master turn count. It is not a measured animation clock. See issue #119."
-    )
+    lines.append(report["confidence"]["switch_clock"])
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -721,12 +718,16 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
             ),
             "not_a_ladder_win_rate": True,
             "ivs": "Best stat product at or under the CP cap, from the CP formula. Not a claim about owned IVs.",
-            "shields": "The candidate plans Fast Attacks, Charged Attacks and shield use. The fixed opponent shields each incoming Charged Attack until it runs out of shields.",
+            "shields": "The candidate plans attacks and shield use against a known scripted opponent. The fixed opponent shields the earliest incoming charges. Team shields are outside these independent duels.",
             "switch_timing_model": "off",
             "panel": PANEL_MODEL,
             "probabilistic_buffs": CHANCE_EFFECT_MODEL,
             "chance_seeds": list(CHANCE_SEEDS),
-            "switch_clock": "Team timing uses engine turns and the legacy 90-turn switch clock. Real animation time is not solved (issue #119).",
+            "switch_clock": (
+                "This score combines independent zero-energy duels. There are no switch actions or switch clock. "
+                "The first-charge diagnostic compares the next member's charge time with the losing lead's duel length. "
+                f"Its configured score weight is {cup.team_model['timing_weight']:g}."
+            ),
             "sources": list(cup.sources),
         },
     }

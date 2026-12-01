@@ -61,7 +61,7 @@ behavior.
 | CMP ties | Both Charges resolve on exact underlying Attack ties | PvPoke parity model. Live tie behavior remains unverified |
 | Opponent panel | Up to two sets per species chosen by damage, energy and kit diversity, sharing equal species weight | [Exhaustive search](EXHAUSTIVE_SEARCH.md) |
 | Team weights | Lead, switch, closer, coverage, shared-weakness penalty, timing weight | Defaults in `countercurrent/cup_config.py`, overridable in the cup file |
-| Switch timing | Compares turns to the first charge with how long a losing lead lasted, on the engine turn clock | Engine turns plus the legacy 90-turn switch clock. Not wall-clock animation time. Issue #119 stays open |
+| First-charge proxy | Compares the reserve's zero-energy time to first charge with the losing lead's duel length. The default ranking weight is zero | The exhaustive team proxy has no switches or switch clock. A cup may explicitly weight the diagnostic |
 | 360-turn duel cap | Stops a duel that never faints | Search limit, not the match clock |
 | Format-matched opponent rows | Names from `data/meta` whose format id is listed on the cup | Counts of those files only. Missing moves use the selected panel movesets |
 

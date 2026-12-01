@@ -86,6 +86,10 @@ configured historical settings with a clear label.
 [Team scoring](../countercurrent/exhaustive_search.py)
 · [Default weights](../countercurrent/cup_config.py)
 
+**Implemented.** The default timing weight is zero. The report discloses
+that the proxy has no switch actions, switch clock or shared team shields.
+A cup with an explicit weight still uses the labeled first-charge proxy.
+
 ### 4. Medium — duplicate purified kits can still get opponent weight
 
 The existing folding is appropriate for battle-equivalent normal and

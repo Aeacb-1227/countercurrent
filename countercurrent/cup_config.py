@@ -31,7 +31,7 @@ DEFAULT_TEAM_MODEL = {
         "closer": 0.15,
     },
     "shared_weakness_penalty": 6.0,
-    "timing_weight": 25.0,
+    "timing_weight": 0.0,
     "strong_pool_size": 36,
     "surprise_gap": 20.0,
     "surprise_per_species": 2,
