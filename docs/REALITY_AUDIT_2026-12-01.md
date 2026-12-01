@@ -104,6 +104,10 @@ exact battle inputs and preserve distinct Return and IV builds.
 [Catalog supplement](../countercurrent/battle_catalog.py)
 · [Shadow and purification](https://scopelyexplore.helpshift.com/hc/en/5-pokemon-go/faq/1193-shadow-pokemon-purified-pokemon/)
 
+**Implemented.** Both team selection and the opponent panel now fold
+equivalent normal and purified kits by matching the actual battle inputs.
+Return, different IVs and distinct combat profiles retain their own entries.
+
 ### 5. Medium — balanced panel scoring hides the vulnerable kit and overstates sparse usage
 
 Two kits broaden coverage relative to one. The diversity rule is a static

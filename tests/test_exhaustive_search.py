@@ -166,6 +166,22 @@ class ExhaustiveSearchTests(unittest.TestCase):
         self.assertEqual([means[(other.loadout_id, item.loadout_id)] for item in panel],
                          [100, 300, 1000])
 
+    def test_panel_collapses_only_battle_equivalent_purified_kits(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        cup_path = root / "cup.json"
+        cup_path.write_text(json.dumps(_tiny_cup()), encoding="utf-8")
+        catalog = Catalog.pinned()
+        loadouts, _, _ = exhaustive_search.build_pool(catalog, load_cup(cup_path), load_reference_cpm())
+        normal = next(item for item in loadouts if item.species_id == "venusaur")
+        pure = replace(normal, loadout_id="twin", species_id="venusaur_purified", purified=True,
+                       fighter=replace(normal.fighter, species_id="venusaur_purified"))
+        return_kit = replace(pure, loadout_id="return", charged=("RETURN",))
+        different_stats = replace(pure, loadout_id="different",
+                                  fighter=replace(pure.fighter, attack=pure.fighter.attack + 1))
+        self.assertEqual(exhaustive_search.choose_panel(catalog, (normal, pure)), (normal,))
+        self.assertEqual(set(exhaustive_search.choose_panel(catalog, (normal, pure, return_kit, different_stats))),
+                         {normal, return_kit, different_stats})
+
     def test_completed_loadout_survives_interruption_during_next_loadout(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         cup_path = root / "cup.json"

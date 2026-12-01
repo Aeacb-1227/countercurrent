@@ -18,7 +18,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 import json
 import os
@@ -52,7 +52,8 @@ CHANCE_EFFECT_MODEL = (
 PANEL_MODEL = (
     "Up to two non-dominated movesets per species. Start with the highest static damage/energy "
     "score, then favor new charged types, a different Fast Attack, and new Charged Attacks, "
-    "in that order. Species have equal weight, split evenly among their sets. No usage data is used."
+    "in that order. Equivalent purified kits share their normal kit's place. Species have equal weight, "
+    "split evenly among their sets. No usage data is used."
 )
 
 
@@ -275,7 +276,7 @@ def build_pool(catalog, cup: CupSpec, cpms):
 def choose_panel(catalog, loadouts: tuple[Loadout, ...]) -> tuple[Loadout, ...]:
     """Choose a static anchor and a coverage or timing alternative per species."""
     by_species = {}
-    for loadout in loadouts:
+    for loadout in _collapse_purified_twins(loadouts):
         pokemon = catalog.species[loadout.species_id]
         fast = catalog.moves[loadout.fast]
         charged = [catalog.moves[move] for move in loadout.charged]
@@ -426,8 +427,12 @@ def _resim(members, opponents, scenarios):
 
 
 def _collapse_purified_twins(loadouts):
+    if not any(item.purified for item in loadouts):
+        return loadouts
+
     def build_key(item):
-        return item.fast, item.charged, item.ivs, item.level, item.cp
+        return (item.fast, item.charged, item.ivs, item.level, item.cp,
+                replace(item.fighter, species_id=""))
 
     normal = {
         (item.species_id, build_key(item))
