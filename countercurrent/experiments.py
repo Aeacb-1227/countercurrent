@@ -908,6 +908,7 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 execution_profile=None, execution_seed=0, charge_allowlists=None,
                 charge_phases=None, ruleset=None, elapsed_clock_model=None, own_replacement=None,
                 reserve_prior=None, cancelled=None, opponent_iv_band=False):
+    """Run a battle with the caller's explicit exact-Attack tie policy."""
     from dataclasses import replace
     check_cancelled(cancelled)
     if charge_allowlists is not None and charge_phases is not None:
@@ -944,8 +945,6 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
             if not any(move is not None and 0 < effect_probability(move) < 1
                        for member in members for move in (*member.charged, member.aura_wheel_dark)):
                 seed = None
-        # The battle API still accepts the legacy tie argument.
-        tie = BATTLE_CMP_TIE
         projected_member = None
         if any("public_rollout" in (policy.switch, policy.replacement) for policy in (own_policy, opponent_policy)):
             effective_rules = ruleset or ruleset_preflight({"format_id": "great-hypothesis"}, catalog=catalog)

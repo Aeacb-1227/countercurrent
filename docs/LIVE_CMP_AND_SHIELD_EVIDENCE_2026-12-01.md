@@ -28,6 +28,12 @@ resolution using the observed priority.
 [Native mirror regression](../research_engine/test_whole_battle_charge_planner.py) ·
 [Recorded-action replay](RECORDED_ACTION_REPLAY.md)
 
+The Python full-team `battle_cell` entry point also accepts an explicit
+`tie="a"` or `tie="b"` for sensitivity checks. Run both with the same
+builds and chance seed. These runs hold the selected side fixed on every
+exact tie in the cell. They are ordered endpoints for comparison, with
+no claim about the frequency or independence of live tie orders.
+
 ### Discriminating trial
 
 Use a consenting pair in a Great League Trainer Battle on the current system.
