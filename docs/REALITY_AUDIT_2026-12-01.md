@@ -41,6 +41,10 @@ same two-stage search command, for example `public_threat_pressure`,
 retained. Each selected finalist keeps its exact loadouts and lead while
 facing each hypothesis on the same draws and fixed seed. Unresolved draws
 enter score bounds. This comparison uses the supplied teams and policies.
+The whole-battle planner has both simulated builds and the opponent script.
+Its shield decision can anticipate the exact move. A human sees the prompt
+and must infer the move. Public-information policy tests retain a different
+knowledge boundary. [Per-hit planning](SHIELD_PLANNER.md)
 
 ### 2. High — expected-stage outcomes can be physically impossible
 
@@ -153,7 +157,7 @@ this exhaustive path still requires a form-aware matrix and verified mechanics.
 | Turns and fast/charge priority | Niantic describes end-of-turn fast damage/energy, charged actions beating same-turn lethal fast damage, simultaneous one-turn fast ties and swaps preceding incoming damage. The footage-linked community check supports swap, charge, then fast resolution. Both engines' blocked post-charge action turn and completion of queued long fast moves follow the pinned PvPoke implementation and fixture. Independent coverage of every long-attack edge case remains open. [Niantic 2026](https://pokemongo.com/news/pvp-updates2026) · [Footage analysis](https://github.com/mglerner/gopvpsim/blob/main/docs/validations/2026-09-03_new_turn_system_ground_truth.md) · [PvPoke parity](2026_TURN_MECHANICS_PARITY.md) |
 | CMP and ties | Higher underlying Attack wins CMP in the model. Both scoring paths resolve exact ties simultaneously by default. Niantic's 2019 rule said an exact tie randomly chooses who goes first. The 2026 announcement describes fast ties and leaves exact charged ties unstated. The Gengar mirror can double-faint in the default while either sequential order leaves a survivor. Keep the compatibility default and its live evidence gate. [2019 announcement](https://pokemongo.com/news/combatrebalance-dec2019) · [Discriminating trial](LIVE_CMP_AND_SHIELD_EVIDENCE_2026-12-01.md#exact-attack-ties) |
 | Shielding and effects | Pinned stage vectors and chance identify discrete effects. Damage is calculated before a resolved attack's stage change, effects can apply through a shield, and ordinary switching clears stat stages. Shield choices depend on what information is available and the simulator controls are policy assumptions. [Niantic buffs](https://pokemongo.com/news/combatrebalance-dec2019) · [Shield planner](SHIELD_PLANNER.md) |
-| Switch timer | Niantic documents one-turn ordinary swaps, zero-turn forced and end-of-charge swaps. The 90-turn default advances by model turns, missing real animation time. The native elapsed-clock option requires declared extra milliseconds and evidence provenance. No measured timing distribution was available to select a real default. [Niantic 2026](https://pokemongo.com/news/pvp-updates2026) · [Elapsed clock](ELAPSED_SWITCH_CLOCK_2026-11-06.md) |
+| Switch timer | Niantic documents a 45-second GBL timer, one-turn ordinary swaps, zero-turn forced and end-of-charge swaps. The 90-turn default advances by model turns, missing real animation time. The native elapsed-clock option requires declared extra milliseconds and evidence provenance. No measured timing distribution was available to select a real default. [Niantic 2026](https://pokemongo.com/news/pvp-updates2026) · [45-second rule](https://pokemongo.com/news/go-battle-league-tales-of-transformation) · [Elapsed clock](ELAPSED_SWITCH_CLOCK_2026-11-06.md) |
 | Forms and cup legality | Verified pinned triggers for Aegislash, Mimikyu, Morpeko, Cramorant and Core Minior against the adapter contracts. Public Cramorant tests confirm Surf/Dive and shield-preserved arming. Minior's official ban is for the championship, a different ruleset from GBL LAIC. The checked-in cup is the 1,500 CP GBL cup with the published exclusions, while Great League's max level is an explicit model bound. Source release and move lists cannot attest actual acquisition, Catch Cup catch date, or every Mega scaling case. [Cup census](LAIC_2026_ELIGIBILITY.md) · [Adapter tests](../tests/test_special_adapters.py) · [Cramorant battle checks](https://pokemongohub.net/post/meta/cramorant-form-change-mechanic-in-pokemon-go-explained/) · [Official Minior announcement](https://pokemongo.com/en/news/minior-meteor-showers-2026) · [Season rules](https://pokemongo.com/news/go-battle-league-twilight-trails) |
 
 ## Human reality and what the available data can support
@@ -166,8 +170,18 @@ this exhaustive path still requires a form-aware matrix and verified mechanics.
   full field, the chance of owning a build, or how much favorites matter.
   The complete-team runner can vary leads; slot order, replacements, IV
   assumptions and the supplied opponent draw set remain part of the result.
+  The checked-in November 6 Mega Great League snapshot makes the distinction
+  concrete. BattleFlow's 316 logged battles show Mimikyu at 17.5% overall and
+  10.8% in its closer list, with Melmetal leading its lead list at 6.1%. GO
+  Battle Log lists 19 Cramorant leads among 424 reports and 16 among the 311
+  reports at a 2,000 rating floor. These are overlapping cuts. The November
+  19 Mega Master sample lists 13 Crowned Zacian and 12 Mega Mewtwo Y first
+  slots among 88 complete current observations. The separate published
+  PokéSHIORI group lacks confirmed lead order in this repository's provenance.
   [GO Battle Log guide](https://gobattlelog.com/guide)
   · [Official team construction](https://www.pokemon.com/us/features/team-construction-tips-for-pokemon-go-competitive-play)
+  · [November 6 usage](../data/meta/2026-11-06-public-usage-snapshot.csv)
+  · [November 19 provenance](../data/meta/2026-11-19-ml-provenance.json)
 - **Shielding and bait.** An early protect-all rule can spend a shield on a
   cheap charge before a strong move is affordable. At plausible lethal
   energy, fear of the nuke can make that same cheap move credible. A
@@ -175,6 +189,10 @@ this exhaustive path still requires a form-aware matrix and verified mechanics.
   Coaching examples describe tactics, with no observed action counts
   from which to fit such probabilities by rating. The repository review
   found zero qualifying shield or throw events in 142 saved battles.
+  The official strategy guide encourages learning a second Charged Attack
+  as players move up the ranks. This supports testing equipped coverage,
+  with no estimate of how often players field a second move at each rating.
+  [Official attacks guide](https://www.pokemon.com/us/strategy/master-charged-attacks-and-fast-attacks-in-the-go-battle-league)
   [Strategy evidence and controls](STRATEGY_INTELLIGENCE_2026-11-05.md)
   · [Dated log review](LIVE_CMP_AND_SHIELD_EVIDENCE_2026-12-01.md)
 - **Fast versus charged, switching and farming.** Elite examples explain

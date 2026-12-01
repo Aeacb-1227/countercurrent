@@ -22,8 +22,13 @@ first maximizes the static damage and energy score. The second maximizes
 additional Charged Attack types, then prefers a different Fast Attack, then
 more new Charged Attacks. Static score, Fast Attack ID and Charged Attack IDs
 break remaining ties. Each species contributes equal total weight, divided
-evenly among its selected sets. This keeps the team's best answer to each
-individual kit visible. Selection does not use popularity or usage.
+evenly among its selected sets. Equivalent purified kits are folded before
+the panel is selected. Selection does not use popularity or usage. For each
+published team, the report includes the weakest sampled best response to a
+particular kit and shield scenario, with its outcome counts and rating range.
+The ranking averages eight reproducible integer-effect trajectories for
+matchups with chance-based effects. The planner still forecasts expected
+stages. Deterministic matchups run once.
 
 Form-change Pokémon (Aegislash, Morpeko, Mimikyu, Cramorant, Minior, and any
 other species whose Game Master entry has `formChange`) are listed and not
@@ -85,7 +90,9 @@ and Purified. It is not a ladder ranking.
 `data/meta` is checked for opponent teams whose format id is listed on the cup.
 Open Great League uses rows tagged `great` only. Mega Edition rows are not
 treated as the open league or as LAIC. Those files do not record moves, so the
-search uses the selected panel movesets for each species and says so.
+search uses the selected panel movesets for each matched species. The
+matched-species score is a separate presence-only diagnostic with a default
+rank weight of zero. The report lists observed forms outside the panel.
 
 ## LAIC eligibility classification
 
