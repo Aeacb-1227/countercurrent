@@ -152,7 +152,9 @@ when eligible observations are available.
 
 **What.** Run `python -m countercurrent.exhaustive_search` on
 `data/cups/open-great-league.json` and commit the top-teams summary the same
-way as the LAIC summary.
+way as the LAIC summary. The [preflight and resume record](OPEN_GREAT_LEAGUE_EXHAUSTIVE_STATUS.md)
+records the 85,775 candidate movesets and sampled runtime. The full
+ranking is still pending.
 
 **Why.** LAIC bans change the field. Open Great League is a separate question.
 The LAIC list must not be reused as the open-league answer.
