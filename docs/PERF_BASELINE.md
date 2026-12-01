@@ -1,5 +1,8 @@
 # Two-stage Great League performance baseline
 
+The [December 1 follow-up](PERF_FOLLOWUP_2026-12-01.md) measures the
+decision-work reductions and repeats the protected result checks.
+
 Engine commit `aadd66a6ca51feb886e6fd80c3d222a672a10088`, measured November 30, 2026.
 The fixture uses five candidate Pokémon, six distinct opposing teams, and
 eight ordered draws. Stage A uses the first five draws and Stage B rechecks
