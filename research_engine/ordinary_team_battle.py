@@ -262,7 +262,8 @@ class _ChanceCursor:
     index: int
 
     def random(self):
-        if self.index == len(self.draws):
+        # A live trajectory can consume more rolls than its forecast explored.
+        while self.index >= len(self.draws):
             self.draws.append(self.source.random())
         sample = self.draws[self.index]
         self.index += 1
