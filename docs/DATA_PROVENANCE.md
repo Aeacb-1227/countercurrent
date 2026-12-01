@@ -12,6 +12,11 @@ The checked-in Game Master has internal timestamp **2026-11-24 16:56:51**,
 `d8e690f82c24d4037e3bb15ff664b63ff7a11005e8255e40c903e1b01712009b`.
 See the [November promotion review](SOURCE_REVIEW_2026-11-25.md).
 
+Headless searches can opt into the December 1 GBL move and learnset update
+with `--season daydream-destinations`. The overlay is anchored to this exact
+November snapshot, and its fingerprint travels with seasonal reports.
+[Daydream data review](DAYDREAM_DESTINATIONS_DATA_2026-12-01.md)
+
 Earlier pins stay in Git and are not the live file:
 
 - 2026-10-09 import blob `12efea0394f67726db8b2a1f80e8aedd5e4a7a93`.

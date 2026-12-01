@@ -126,6 +126,14 @@ value is checked against its source and the commit message says so.
 
 ## Still to do
 
+### Review the remaining changes in PvPoke's December snapshot
+
+The December 1 move and learnset changes are available through the reviewed
+`daydream-destinations` overlay and match the published PvPoke snapshot. Its
+separate release and metadata changes need their own review before a full
+promotion. Keep the November pin reproducible for historical results.
+[Daydream data review](DAYDREAM_DESTINATIONS_DATA_2026-12-01.md)
+
 ### Verify exact Attack ties in live play
 
 Both engines apply higher underlying Attack priority. The native and exhaustive

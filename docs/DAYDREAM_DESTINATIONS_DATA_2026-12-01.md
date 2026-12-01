@@ -8,7 +8,7 @@ learnset additions across 28 named Pokémon.
 [Official season announcement](https://pokemongo.com/news/go-battle-league-daydream-destinations) ·
 [Energy and learnset cross-check](https://pokemongohub.net/post/guide/gbl-daydream-destinations-update/)
 
-The December 1 source monitor found PvPoke's November 24 snapshot
+The initial December 1 source monitor found PvPoke's November 24 snapshot
 (`797820327642f49deb8e9706492090ccac680bc7`) byte-identical to the existing
 pin. The Pokémon, move and other section diffs were empty, and the CPM
 source blob matched. The
@@ -39,5 +39,33 @@ Use `--season daydream-destinations` with `countercurrent.run_search`,
 or `countercurrent.battle_coverage`. Python callers can use
 `Catalog.pinned(season="daydream-destinations")`. Use a new result directory
 and keep the catalog provenance with saved reports. The existing default
-and dated reports retain their historical data. Upstream PvPoke still has no
-matching Daydream snapshot for an independent season parity fixture.
+and dated reports retain their historical data.
+
+PvPoke published its Daydream snapshot during this analysis. Its 13 move
+records agree with all 16 overlay fields. The 38 announced learnset additions
+are present, and the fast, charged, elite and legacy move sets match for all
+raw forms except Pyukumuku's separate Soak release. The upstream also changes
+Mega Clefable's release flag, Shaymin reference metadata and the format list.
+Those changes fall outside the announced GBL move packet. The damage and CPM
+source blobs are byte-identical to the November revision. The December raw
+Game Master SHA-256 is
+`1157db1c1d6577e2076cb8cabfd3898fb4c539d9488978185d95e79f55555b4f`.
+[Published PvPoke snapshot](https://github.com/pvpoke/pvpoke/blob/499f7ebcb201b8e615ea2f3423dbdcc1143bbd83/src/data/gamemaster.min.json)
+
+## Local verification
+
+Both protected pre-season scored-report hashes matched the performance
+baseline. Each policy also reproduced its 218 ordered outcome payloads and
+rendered summary byte for byte. A bounded exhaustive CLI smoke run over
+Boltund, Eelektrik and Flaaffy scored 38 pre-season sets and 105 Daydream sets
+in separate SQLite directories. All 2,288 battle-catalog forms kept their
+types, stats, level floors, release flags and tags. Format-matched opponent
+name resolution stayed identical for the checked-in Open Great League and
+2026 GO LAIC cup files. [Protected hashes](PERF_BASELINE.md)
+
+All eight seasonal coverage runs classified 2,288 forms with zero model
+gaps. They exercised 708–2,159 eligible entries per ruleset. The archived
+PvPoke fixture reproduced 435 of 435 winners and 434 final HP pairs in both
+engines. Both engines also matched PvPoke's published Daydream snapshot on
+28 of 28 winners and final HP pairs in focused 0–0 shield probes covering
+all 13 adjusted attacks plus Chilling Water.
