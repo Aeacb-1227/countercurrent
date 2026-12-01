@@ -357,10 +357,16 @@ and search flags. The opt-in run added `--opponent-iv-band` and used a fresh
 output directory. The rank-1 default still produced both baseline scored-report
 hashes and resolved all 218 cells for each policy.
 
+For the unprofiled timings, drop `-m cProfile -o "$bench_dir/$bench_policy.prof"`
+from the commands in [Reproduce](#reproduce). Run each mode in its own empty
+output directory.
+
 | Own policy | Measurement | Default wall (s) | Opt-in wall (s) | Wall ratio | Default cells | Opt-in cells |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | `public_counterplay` | cProfile | 42.263 | 769.725 | 18.21× | 218 | 216 |
+| `public_counterplay` | Unprofiled | 13.238 | 269.472 | 20.36× | 218 | 216 |
 
 The counterplay profile counted 4,483 top-level battle trajectories with
 sampling enabled, up from 218. Stage A scores fell for 16 of 48 configurations,
 changing the Stage B shortlist. The opt-in run resolved all 216 cells.
+The unprofiled counterplay reports matched the profiled bytes in both modes.
