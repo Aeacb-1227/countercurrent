@@ -255,16 +255,19 @@ def _reply_offense(attacker, defender, stages):
 
 def _turn(fighters, state, choices, trace=None, cmp_tie=None, shield=(True, True), shield_trace=None,
           effect_roll=None):
-    hp, energy, pending, shields, spent = map(list, (
-        state.hp, state.energy, state.pending, state.shields, state.spent))
-    stages = list(state.stages)
+    hp, energy, pending = map(list, (state.hp, state.energy, state.pending))
+    stages, shields, spent = state.stages, state.shields, state.spent
+    has_charge = any(choices)
     if state.after_charge:
         # PvPoke a8c8179 Battle.js:341,409,548. Only queued fasts land.
-        pending = [min(count, 1) for count in pending]
+        pending[0], pending[1] = min(pending[0], 1), min(pending[1], 1)
     else:
         for side, (fighter, move) in enumerate(zip(fighters, choices)):
             if move is None and not pending[side]:
                 pending[side] = fighter.fast_turns
+    if not state.after_charge and has_charge:
+        # Only charges can change these resources or require CMP.
+        stages, shields, spent = map(list, (stages, shields, spent))
         simultaneous = (all(choices) and cmp_tie is None
                         and fighters[0].attack == fighters[1].attack)
         a_first = (fighters[0].attack > fighters[1].attack or
@@ -315,8 +318,8 @@ def _turn(fighters, state, choices, trace=None, cmp_tie=None, shield=(True, True
                                                       (stages[side], stages[other])))
                 energy[side] = min(ENERGY_CAP, energy[side] + fighters[side].fast_gain)
     return _DuelState(tuple(hp), tuple(energy), tuple(stages),
-                      tuple(max(0, count - 1) for count in pending), tuple(shields),
-                      tuple(spent), state.turns + 1, any(choices))
+                      (max(0, pending[0] - 1), max(0, pending[1] - 1)), tuple(shields),
+                      tuple(spent), state.turns + 1, has_charge)
 
 
 # A 1v1 duel's state space is small, so the planner searches every charge to
