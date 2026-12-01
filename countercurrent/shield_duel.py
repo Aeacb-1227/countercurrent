@@ -1,14 +1,15 @@
 """One-vs-one shield duel used by the exhaustive search.
 
 Side A plans against the existing damage/energy-based opponent policy.
-The fixed opponent protects the earliest attacks. Chance effects use an
-expected-stage model, and the 360-turn cap is a simulation limit. An exact
-CMP tie resolves both charges simultaneously.
+The fixed opponent protects the earliest attacks. The planner forecasts with
+expected stages. A seeded rollout applies whole-stage effects. The 360-turn
+cap is a simulation limit. An exact CMP tie resolves both charges simultaneously.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from math import floor
+from random import Random
 
 from research_engine.battle_state_core import (
     ENERGY_CAP, MAX_STAGE, Move, _effect_vectors, effect_probability,
@@ -24,11 +25,6 @@ from research_engine.pinned_pvpoke_scalars import (
 )
 
 TURN_CAP = 360
-CHANCE_EFFECT_MODEL = (
-    "The expected-stage model multiplies each Charged Attack stage change by its source chance. "
-    "Damage uses the resulting stages. This deterministic approximation does not measure proc rates "
-    "or average the outcomes of individual procs."
-)
 _STAGE = tuple(stage_multiplier(stage) for stage in range(-MAX_STAGE, MAX_STAGE + 1))
 _EFF: dict[tuple, float] = {}
 
@@ -251,7 +247,8 @@ def _reply_offense(attacker, defender, stages):
                         damages(), _damage(attacker, defender, neutral), moves)
 
 
-def _turn(fighters, state, choices, trace=None, cmp_tie=None, shield=(True, True), shield_trace=None):
+def _turn(fighters, state, choices, trace=None, cmp_tie=None, shield=(True, True), shield_trace=None,
+          effect_roll=None):
     hp, energy, pending, shields, spent = map(list, (
         state.hp, state.energy, state.pending, state.shields, state.spent))
     stages = list(state.stages)
@@ -287,6 +284,8 @@ def _turn(fighters, state, choices, trace=None, cmp_tie=None, shield=(True, True
                 trace.append((state.turns + 1, "ab"[side], move.move_id))
             if move.chance and (move.self_attack or move.self_defense or move.opp_attack or move.opp_defense):
                 weight = 1 if move.chance == 1 else move.chance
+                if effect_roll is not None and weight < 1:
+                    weight = int(effect_roll() < weight)
                 attack, defense = stages[side]
                 opp_attack, opp_defense = stages[other]
                 attack += weight * move.self_attack
@@ -322,7 +321,7 @@ DUEL_HORIZON = TURN_CAP
 def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
          turn_cap: int = TURN_CAP, *, plan_for: str | None = "a",
          energy_a: int = 0, energy_b: int = 0, trace: bool = False,
-         cmp_tie: str | None = None, opponent_policy: str = "default",
+         cmp_tie: str | None = None, opponent_policy: str = "default", chance_seed: int | None = None,
          _charge_replay: tuple[ChargeReplay | None, ChargeReplay | None] = (None, None),
          _shield_replay: tuple[ShieldReplay | None, ShieldReplay | None] = (None, None),
          ) -> DuelResult:
@@ -331,6 +330,8 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
     The planner chooses the player's Charged Attacks and, on each turn the
     opponent throws one, whether to shield it. The opponent shields every
     Charged Attack while it has shields, which uses only public information.
+    A seed rolls discrete effects on executed actions. Planner branches use
+    expected stages and never consume or inspect the execution RNG.
     """
     if plan_for not in (None, "a", "b") or cmp_tie not in (None, "a", "b"):
         raise ValueError("Expected side a, side b, or None")
@@ -338,6 +339,9 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
         raise ValueError("Starting energy must be an integer in 0..100")
     if opponent_policy not in ("default", PVPOKE_STYLE_REPLY):
         raise ValueError("Expected default or pvpoke_style_reply opponent policy")
+    if chance_seed is not None and type(chance_seed) is not int:
+        raise ValueError("Chance seed must be an integer or None")
+    effect_roll = None if chance_seed is None else Random(chance_seed).random
     fighters = a, b
     initial_shields = shields_a, shields_b
     position = _DuelState((a.hp, b.hp), (energy_a, energy_b), ((0, 0), (0, 0)), (0, 0), initial_shields)
@@ -424,6 +428,6 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
                 limits = tuple(count + DUEL_HORIZON for count in position.spent)
                 cache.clear()
             choices[player], shield[player] = maximize(decision(position, limits, ready), advance, cache).action
-        position = _turn(fighters, position, choices, charges, cmp_tie, tuple(shield), shield_uses)
+        position = _turn(fighters, position, choices, charges, cmp_tie, tuple(shield), shield_uses, effect_roll)
     return _result(a, b, position, tuple(charges or ()), opponent_policy=opponent_policy,
                    shield_uses=tuple(shield_uses or ()))

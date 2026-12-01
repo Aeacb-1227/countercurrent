@@ -153,7 +153,7 @@ class ExhaustiveSearchTests(unittest.TestCase):
         ratings = dict(zip((item.fighter for item in panel), (100, 300, 1000)))
 
         def resolve(_a, b, *_shields):
-            return SimpleNamespace(rating=ratings[b], winner="a")
+            return SimpleNamespace(rating=ratings[b], winner="a", turns=1)
 
         with mock.patch.object(exhaustive_search, "duel", side_effect=resolve):
             with exhaustive_search._open_cache(root / "scores.sqlite", "test") as db:

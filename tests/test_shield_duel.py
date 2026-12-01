@@ -90,6 +90,19 @@ class ShieldDuelTests(unittest.TestCase):
         after_fast = duel(left, right, turn_cap=3, plan_for=None, energy_a=35, energy_b=35)
         self.assertEqual((after_fast.hp_a, after_fast.hp_b), (68, 66))
 
+    def test_seeded_effect_rolls_are_discrete_and_hidden_from_the_planner(self):
+        fast = Move("F", "normal", 20, energy_gain=1)
+        boost = Move("C", "normal", 0, energy_cost=35,
+                     buff_apply_chance=.5, buffs_self=(1, 0))
+        left = make_fighter("a", ("normal",), 100, 100, 200, False, fast, (boost,))
+        right = make_fighter("b", ("normal",), 100, 100, 100, False, fast,
+                             (Move("Z", "normal", 1, energy_cost=100),))
+        outcomes = [duel(left, right, shields_b=1, turn_cap=3, energy_a=35, trace=True,
+                         chance_seed=seed) for seed in (1, 2)]
+        self.assertEqual([result.charges for result in outcomes], [((1, "a", "C"),)] * 2)
+        self.assertEqual([result.hp_b for result in outcomes], [79, 83])
+        self.assertEqual([result.shield_uses for result in outcomes], [((1, "b"),)] * 2)
+
 
 if __name__ == "__main__":
     unittest.main()

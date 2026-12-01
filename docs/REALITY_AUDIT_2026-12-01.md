@@ -66,6 +66,13 @@ already rolls integer effects on execution, with seed 0 in this runner.
 · [Stage update and effect validation](../research_engine/battle_state_core.py)
 · [Community damage mechanics](https://bulbapedia.bulbagarden.net/wiki/Damage_(GO))
 
+**Implemented.** The exhaustive matrix uses eight seeded integer-stage
+trajectories for matchups with chance effects and one for deterministic
+matchups. The first rolls span eight probability ranges, and the remaining
+rolls follow each seed's stream. Matchups retain their original relative
+weight. The planner still uses expected stages as a forecast before rolls,
+and the native two-stage defaults are unchanged.
+
 ### 3. High — an unearned switch bonus can reorder exhaustive teams
 
 `_team_score` adds up to 25 points when the reserve's first-charge turn

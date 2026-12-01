@@ -33,15 +33,22 @@ from .iv_analysis import iv_options
 from .meta_opponent_log import FIELDS, parse_csv
 from .moveset_dominance import prune_movesets, static_panel_score
 from .rulesets import is_mega_form
-from .shield_duel import CHANCE_EFFECT_MODEL, Fighter, duel, make_fighter
+from .shield_duel import Fighter, duel, make_fighter
 
 from research_engine.battle_state_core import Move, type_effectiveness
 from research_engine.type_chart import TYPES
 
-CACHE_VERSION = "exhaustive-duel-1"
+CACHE_VERSION = "exhaustive-duel-2"
 _GM = Path(__file__).resolve().parent.parent / "data" / "pvpoke" / "gamemaster.json"
 _META = Path(__file__).resolve().parent.parent / "data" / "meta"
 _WORKER: dict = {}
+# One first RNG draw in each eighth of [0, 1). Later rolls follow each seed's stream.
+CHANCE_SEEDS = (49, 18, 60, 63, 33, 69, 78, 110)
+CHANCE_EFFECT_MODEL = (
+    "Matchups with chance-based stage effects use eight reproducible trajectories with integer proc stages. "
+    "The planner forecasts with expected stages before seeing each roll. Scores average the sampled "
+    "trajectories within each matchup. The finite sample gives scenario results with no population inference."
+)
 PANEL_MODEL = (
     "Up to two non-dominated movesets per species. Start with the highest static damage/energy "
     "score, then favor new charged types, a different Fast Attack, and new Charged Attacks, "
@@ -91,6 +98,35 @@ def _init_worker(panel, scenarios):
     _WORKER["scenarios"] = scenarios
 
 
+@dataclass(frozen=True, slots=True)
+class _Matchup:
+    rating: float
+    turns: float
+    min_rating: float
+    max_rating: float
+    wins: int
+    samples: int
+    nonwin_turns: int
+
+
+def _duel_matchup(fighter, opponent, scenario):
+    stochastic = any(
+        0 < move.chance < 1 and (move.self_attack or move.self_defense or move.opp_attack or move.opp_defense)
+        for move in (*fighter.charges, *opponent.charges)
+    )
+    if stochastic:
+        results = [duel(fighter, opponent, *scenario, chance_seed=seed) for seed in CHANCE_SEEDS]
+    else:
+        results = [duel(fighter, opponent, *scenario)]
+    ratings = [result.rating for result in results]
+    wins = sum(result.winner == "a" for result in results)
+    return _Matchup(
+        sum(ratings) / len(results), sum(result.turns for result in results) / len(results),
+        min(ratings), max(ratings), wins, len(results),
+        sum(result.turns for result in results if result.winner != "a"),
+    )
+
+
 def _score_loadout(payload):
     loadout_id, fighter = payload
     panel = _WORKER["panel"]
@@ -99,28 +135,25 @@ def _score_loadout(payload):
     wins = {scenario: 0 for scenario in scenarios}
     losses = {scenario: 0 for scenario in scenarios}
     loss_turns = {scenario: 0 for scenario in scenarios}
-    n = 0
+    samples = {scenario: 0 for scenario in scenarios}
     total_weight = 0.0
     for opponent, weight in panel:
-        n += 1
         total_weight += weight
         for scenario in scenarios:
-            result = duel(fighter, opponent, scenario[0], scenario[1])
+            result = _duel_matchup(fighter, opponent, scenario)
             totals[scenario] += weight * result.rating
-            if result.winner == "a":
-                wins[scenario] += 1
-            else:
-                losses[scenario] += 1
-                loss_turns[scenario] += result.turns
+            wins[scenario] += result.wins
+            samples[scenario] += result.samples
+            losses[scenario] += result.samples - result.wins
+            loss_turns[scenario] += result.nonwin_turns
     rows = []
     for scenario in scenarios:
-        count = n or 1
         rows.append((
             loadout_id,
             f"{scenario[0]}-{scenario[1]}",
             totals[scenario] / (total_weight or 1),
             wins[scenario],
-            count,
+            samples[scenario],
             (loss_turns[scenario] / losses[scenario]) if losses[scenario] else None,
         ))
     return rows
@@ -387,8 +420,8 @@ def _resim(members, opponents, scenarios):
     for member in needed.values():
         for opponent in opponents:
             for scenario in scenarios:
-                table[(member.loadout_id, opponent.loadout_id, scenario)] = duel(
-                    member.fighter, opponent.fighter, scenario[0], scenario[1])
+                table[(member.loadout_id, opponent.loadout_id, scenario)] = _duel_matchup(
+                    member.fighter, opponent.fighter, scenario)
     return table
 
 
@@ -692,6 +725,7 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
             "switch_timing_model": "off",
             "panel": PANEL_MODEL,
             "probabilistic_buffs": CHANCE_EFFECT_MODEL,
+            "chance_seeds": list(CHANCE_SEEDS),
             "switch_clock": "Team timing uses engine turns and the legacy 90-turn switch clock. Real animation time is not solved (issue #119).",
             "sources": list(cup.sources),
         },
