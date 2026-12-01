@@ -45,7 +45,7 @@ Inside the rollouts, our later replacements use the public `typed_pressure` choo
 
 `report.json` holds every Stage A configuration's result (`stage_a_all`), the movesets considered for each member (`movesets_considered`), the planned counts (`plan`) and the effective policies. A configuration needs at least one resolved battle to enter a ranking. If every battle is unresolved or rejected, the CLI saves diagnostics and exits with an error.
 
-Draws are weighted by occurrence, and each distinct opponent is battled once per configuration. Score is W + 0.5·T; ties on score break by W, then by configuration key. Unresolved and rejected cells are counted as neither win nor loss and are reported. Exact Attack ties resolve the PvPoke way. Any POLICIES id is selectable, including the opt-in `public_rollout_switch`.
+Draws are weighted by occurrence, and each distinct opponent contributes one scored cell per configuration. Score is W + 0.5·T. Ties on score break by W, then by configuration key. Unresolved and rejected cells are counted as neither win nor loss and are reported. Exact Attack ties resolve the PvPoke way. Any POLICIES id is selectable, including the opt-in `public_rollout_switch`.
 
 Outputs and the cell cache (`cells.jsonl`) must sit outside the repository. Cache keys include the loaded catalog and CPMs, engine fingerprint, effective rules, policies, and both source files used by an optional prior. Re-running with matching dependencies resumes completed cells. A single writer owns the journal. The reader recovers a torn final JSON record and reports corruption in earlier records.
 
@@ -61,9 +61,20 @@ Pool file (any league):
 
 Draws supply IDs and teams in draw order. When present, the draw file's ruleset must match the pool. The report records the effective rules, draw source metadata, and any mapping exceptions supplied in the input. Both sides use source-released forms by default. Set the pool ruleset's `eligibility_mode` to `source_all` for explicit source-wide research.
 
-In a CP-capped search, each opponent with omitted IVs uses one specimen at rank
-1 of the public forecast's 98% stat-product band. This rank-1 choice is a
-modeling assumption independent of usage data and population averages.
+By default, each CP-capped opponent with omitted IVs uses one specimen at
+rank 1 of the public forecast's 98% stat-product band. This rank-1 choice
+is a modeling assumption independent of usage data and population averages.
+
+Pass `--opponent-iv-band` to add the highest-ranked specimen across each
+reachable CMP, move-damage, or hits-survived line from rank 1 against each
+of the three actual candidate members. Selection uses their starting stats
+and equipped moves at full HP and neutral stages. The search tests the
+rank-1 lineup and changes one omitted-IV slot at a time. Explicit specimens
+and uncapped opponent builds keep their original stats. Each tested lineup
+uses the same policies and seed. The cell takes the worst result for the
+candidate team. A loss ends the cell early, and an unresolved simulation
+leaves the cell unresolved unless another tested lineup yields a loss.
+The report and cell cache identify when this option is enabled.
 
 To get the frozen 2026-11-19 Mega Master seed-0 600-draw battery:
 
@@ -82,6 +93,6 @@ python -m countercurrent.two_stage_team_search search \
 
 Results are written to `out/summary.md` and `out/report.json`.
 
-Stage A runs (pool C 3) × 3 leads × (moveset combinations) × (distinct opponents in the prefix) battles. Print the `PLAN` line first with a small `--stage-a-draws` if unsure. When the full roster is revealed, each `public_rollout` replacement plays out the battle per candidate, specimen combination, and possible active Fast Attack queue. `whole_battle` cells can take seconds each.
+Stage A runs (pool C 3) × 3 leads × (moveset combinations) × (distinct opponents in the prefix) cells. Each cell runs one battle by default and can run more with `--opponent-iv-band`. Print the `PLAN` line first with a small `--stage-a-draws` if unsure. When the full roster is revealed, each `public_rollout` replacement plays out the battle per candidate, specimen combination, and possible active Fast Attack queue. `whole_battle` cells can take seconds each.
 
 Limits: one fixed draw battery per run; the selection is exact for the declared pool, movesets and battery; no claim beyond them.

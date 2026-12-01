@@ -206,9 +206,7 @@ def modeled_stats(p, build, cpms, ruleset, *, opponent=False):
                     cp_cap is not None and natural.cp > cp_cap else natural)
     elif opponent and build.ivs is None and cp_cap is not None:
         # Rank 1 is a modeling assumption independent of usage data and population averages.
-        base_stats = tuple(p["baseStats"][stat] for stat in ("atk", "def", "hp"))
-        band = _public_specimen_band(p["speciesId"], base_stats, float(p.get("levelFloor", 1)),
-                                     cp_cap, ruleset["maximum_level"], tuple(cpms))
+        band = _species_iv_band(p, ruleset, cpms)
         stats = band[0] if band else None
     else:
         stats = (battle_stats(p, build.ivs or (15, 15, 15), 50 + bonus, cpms) if cp_cap is None else
@@ -226,6 +224,18 @@ def modeled_stats(p, build, cpms, ruleset, *, opponent=False):
             stats.level < p.get("levelFloor", 1)):
         raise SpecialMechanicRequired(f"No valid CP-cap {cp_cap}, <=level-{ruleset['maximum_level']} build")
     return stats
+
+
+def _modeled_specimen(catalog, species_id, stats, cpms, cp_cap):
+    pokemon = catalog.species[species_id]
+    form_options = form_configuration(catalog, species_id, stats, cpms, cp_cap)
+    minior = form_options.get("minior_stats")
+    fighter = Combatant(
+        species_id, tuple(pokemon["types"]),
+        minior.meteor_attack if minior is not None else stats.attack,
+        minior.meteor_defense if minior is not None else stats.defense,
+        stats.hp, stats.hp, shadow="shadow" in pokemon.get("tags", ()))
+    return fighter, form_options
 
 
 def modeled_member(catalog, build, cpms, *, ruleset=None, opponent=False):
@@ -253,17 +263,10 @@ def modeled_member(catalog, build, cpms, *, ruleset=None, opponent=False):
     if super_max and ('supermega' not in p.get('tags', ()) or len(p.get('extraChargedMoves', ())) != 1):
         raise SpecialMechanicRequired("Super Max extra move is unverified in the source")
     stats = modeled_stats(p, build, cpms, ruleset, opponent=opponent)
-    fighter = Combatant(build.species_id, tuple(p["types"]), stats.attack,
-                        stats.defense, stats.hp, stats.hp,
-                        shadow="shadow" in p.get("tags", ()))
+    fighter, form_options = _modeled_specimen(catalog, build.species_id, stats, cpms, cp_cap)
     fast = Move.from_gm(catalog.moves[build.fast_move])
-    form_options = form_configuration(catalog, build.species_id, stats, cpms, cp_cap)
     if 'aegislash_stats' in form_options:
         form_options['blade_fast'] = Move.from_gm(catalog.moves[build.fast_move.removeprefix('AEGISLASH_CHARGE_')])
-    if 'minior_stats' in form_options:
-        profile = form_options['minior_stats']
-        from dataclasses import replace
-        fighter = replace(fighter, attack=profile.meteor_attack, defense=profile.meteor_defense)
     charged = tuple(Move.from_gm(catalog.moves[m]) for m in build.charged_moves)
     # Niantic grants these source-listed third attacks at every Mega level;
     # Mega Level 4 increases the added attack's power by 30 percent.
@@ -315,6 +318,12 @@ def _public_specimen_band(species_id, base_stats, level_floor, cp_cap, max_level
     return tuple(stats for stats in ranked if stats.stat_product >= cutoff)
 
 
+def _species_iv_band(pokemon, ruleset, cpms):
+    base_stats = tuple(pokemon["baseStats"][stat] for stat in ("atk", "def", "hp"))
+    return _public_specimen_band(pokemon["speciesId"], base_stats, float(pokemon.get("levelFloor", 1)),
+                                 ruleset["cp_cap"], ruleset["maximum_level"], tuple(cpms))
+
+
 def _matchup_specimen_indices(opponents, their_moves, their_mega, own, own_moves, own_mega):
     selected = {0}
 
@@ -344,6 +353,33 @@ def _matchup_specimen_indices(opponents, their_moves, their_mega, own, own_moves
         keep_splits((opponent.hp - 1) // ordinary_damage(own, opponent, move, mega_move_multiplier=multiplier)
                     for opponent in opponents)
     return sorted(selected)
+
+
+def _opponent_iv_alternatives(catalog, builds, own, opponent, ruleset, cpms):
+    """Change one omitted-IV slot at a time from the rank-one lineup."""
+    cp_cap = ruleset["cp_cap"]
+    if cp_cap is None:
+        return
+    own_matchups = tuple((m.combatant, (m.fast, *m.charged), m.mega_move_multiplier)
+                         for m in own.members)
+    for slot, (build, member) in enumerate(zip(builds, opponent.members)):
+        if build.ivs is not None or build.level is not None:
+            continue
+        band = _species_iv_band(catalog.species[build.species_id], ruleset, cpms)
+        if len(band) <= 1:
+            continue
+        specimens = tuple(_modeled_specimen(catalog, build.species_id, stats, cpms, cp_cap)
+                          for stats in band[1:])
+        combatants = (member.combatant, *(fighter for fighter, _ in specimens))
+        moves = member.fast, *member.charged
+        selected = set()
+        for own_matchup in own_matchups:
+            selected.update(_matchup_specimen_indices(
+                combatants, moves, member.mega_move_multiplier, *own_matchup))
+        for index in sorted(selected - {0}):
+            fighter, form_options = specimens[index - 1]
+            alternative = replace(member, combatant=fighter, **form_options)
+            yield replace(opponent, members=opponent.members[:slot] + (alternative,) + opponent.members[slot + 1:])
 
 
 def public_rollout_builder(catalog, cpms, ruleset):
@@ -878,10 +914,15 @@ def policy_names(value, *, own=False):
     return value
 
 
+def _unsupported_battle(exc):
+    return {"status": "unsupported", "reason": str(exc), "utility": None,
+            "events": [], "eligible_for_strategic_ranking": False}
+
+
 def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 execution_profile=None, execution_seed=0, charge_allowlists=None,
                 charge_phases=None, ruleset=None, elapsed_clock_model=None, own_replacement=None,
-                reserve_prior=None, cancelled=None):
+                reserve_prior=None, cancelled=None, opponent_iv_band=False):
     from dataclasses import replace
     check_cancelled(cancelled)
     if charge_allowlists is not None and charge_phases is not None:
@@ -926,29 +967,49 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
             projected_member = public_rollout_builder(catalog, cpms, effective_rules)
             evaluate = run_battle
         interrupt = (lambda: check_cancelled(cancelled)) if cancelled is not None else None
+        own_policy = replace(own_policy, cmp_tie=tie)
         token = _planned_battle_interrupt.set(interrupt) if evaluate is _cached_planned_battle else None
+
+        def simulate(foe):
+            try:
+                trace = evaluate(a, foe, own_policy, opponent_policy,
+                                 chance_seed=seed, max_turns=cap, execution_a=execution_profile,
+                                 execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
+                                 charge_phases_a=charge_phases, public_moves=knowledge,
+                                 public_combat=combat_knowledge, fresh_battle=True, elapsed_clock_model=elapsed_clock_model,
+                                 public_rollout_member=projected_member, reserve_prior=reserve_prior,
+                                 **({'check_interrupt': interrupt} if token is None else {}))
+            except SpecialMechanicRequired as exc:
+                return _unsupported_battle(exc)
+            utility = (1 if trace.winner == "a" else 0 if trace.winner == "b"
+                       else .5 if trace.reason == "faint" else None)
+            return {"status": "resolved" if utility is not None else "incomplete",
+                    "reason": trace.reason, "winner": trace.winner, "utility": utility,
+                    "turns": trace.turns, "events": list(trace.events),
+                    "remaining_hp": {"a": [m.combatant.hp for m in trace.a.members],
+                                     "b": [m.combatant.hp for m in trace.b.members]},
+                    "eligible_for_strategic_ranking": trace.eligible_for_strategic_ranking}
+
         try:
-            trace = evaluate(a, b, replace(own_policy, cmp_tie=tie), opponent_policy,
-                             chance_seed=seed, max_turns=cap, execution_a=execution_profile,
-                             execution_seed_a=execution_seed, charge_allowlists_a=charge_allowlists,
-                             charge_phases_a=charge_phases, public_moves=knowledge,
-                             public_combat=combat_knowledge, fresh_battle=True, elapsed_clock_model=elapsed_clock_model,
-                             public_rollout_member=projected_member, reserve_prior=reserve_prior,
-                             **({'check_interrupt': interrupt} if token is None else {}))
+            result = simulate(b)
+            if opponent_iv_band and (worst := result["utility"]) != 0:
+                effective_rules = ruleset or ruleset_preflight({"format_id": "great-hypothesis"}, catalog=catalog)
+                for variant in _opponent_iv_alternatives(catalog, opponent, a, b, effective_rules, cpms):
+                    check_cancelled(cancelled)
+                    possible = simulate(variant)
+                    utility = possible["utility"]
+                    # A witnessed loss already reaches the worst possible score.
+                    # Otherwise an unresolved specimen leaves the worst result unknown.
+                    if utility == 0:
+                        return possible
+                    if worst is not None and (utility is None or utility < worst):
+                        result, worst = possible, utility
+            return result
         finally:
             if token is not None:
                 _planned_battle_interrupt.reset(token)
     except SpecialMechanicRequired as exc:
-        return {"status": "unsupported", "reason": str(exc), "utility": None,
-                "events": [], "eligible_for_strategic_ranking": False}
-    utility = (1 if trace.winner == "a" else 0 if trace.winner == "b"
-               else .5 if trace.reason == "faint" else None)
-    return {"status": "resolved" if utility is not None else "incomplete",
-            "reason": trace.reason, "winner": trace.winner, "utility": utility,
-            "turns": trace.turns, "events": list(trace.events),
-            "remaining_hp": {"a": [m.combatant.hp for m in trace.a.members],
-                             "b": [m.combatant.hp for m in trace.b.members]},
-            "eligible_for_strategic_ranking": trace.eligible_for_strategic_ranking}
+        return _unsupported_battle(exc)
 
 
 def _bounds(cells):
