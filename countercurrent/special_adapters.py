@@ -4,7 +4,7 @@ Battle-only forms remain ineligible as starting builds. A source update that
 changes these contracts fails closed rather than silently reusing a handler.
 This is code/source conformance, not independent live-game validation.
 """
-from research_engine.battle_state_core import SpecialMechanicRequired
+from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired
 from math import ceil, floor
 from .catalog import battle_stats
 from research_engine.special_mechanics_state import (
@@ -135,3 +135,23 @@ def form_configuration(catalog, species_id, stats, cpms, cp_cap):
                                                     alternate.attack, alternate.defense)}
     return {'minior_stats': MiniorFormStats(stats.attack, stats.defense,
                                            alternate.attack, alternate.defense)}
+
+
+def form_specimen(catalog, species_id, stats, cpms, cp_cap):
+    pokemon = catalog.species[species_id]
+    options = form_configuration(catalog, species_id, stats, cpms, cp_cap)
+    minior = options.get("minior_stats")
+    fighter = Combatant(
+        species_id, tuple(pokemon["types"]),
+        minior.meteor_attack if minior is not None else stats.attack,
+        minior.meteor_defense if minior is not None else stats.defense,
+        stats.hp, stats.hp, shadow="shadow" in pokemon.get("tags", ()))
+    return fighter, options
+
+
+def alternate_form_moves(catalog, species_id, fast_move):
+    if species_id == "aegislash_shield":
+        return {"blade_fast": Move.from_gm(catalog.moves[fast_move.removeprefix("AEGISLASH_CHARGE_")])}
+    if species_id == "morpeko_full_belly":
+        return {"aura_wheel_dark": Move.from_gm(catalog.moves["AURA_WHEEL_DARK"])}
+    return {}

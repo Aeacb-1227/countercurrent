@@ -2,8 +2,9 @@
 
 With the [November 24 PvPoke pin](SOURCE_REVIEW_2026-11-25.md) and the
 [GBL cup rules](../data/cups/2026-go-laic.json), exactly two released forms
-fit under 1,500 CP and reach the exhaustive search's `formChange` exclusion.
-Both are reported as `form_change_not_scored_by_the_ordinary_duel`.
+fit under 1,500 CP and need form-aware scoring. Cramorant and Core Minior
+were omitted from the historical exhaustive run. The current matrix admits
+both through the native state handlers.
 
 | Entry | Pinned Game Master trigger | State the duel needs |
 | --- | --- | --- |
@@ -15,16 +16,20 @@ The remaining released form-changing entry species fail cup rules first.
 Dark. The alternate forms are battle-only records. These classifications use
 `Catalog.pinned()` and `eligible_species()` with the bundled LAIC cup file.
 
-The smallest scoring increment is a form-aware 1v1 path for these two entries.
-Reuse the source checks and stat conversion in
-[`special_adapters.py`](../countercurrent/special_adapters.py) and the
-existing handlers in
-[`special_mechanics_state.py`](../research_engine/special_mechanics_state.py).
-Start with a small, labeled LAIC matchup panel at 0, 1 and 2 shields. Check
-that the wrapper agrees with the native battle model on missile activation,
-shielding, retaliation on faint, and Minior's strict HP boundary after both
-attack types. Compare ordinary matchups under matched policies before
-combining the two scoring paths. The full-team tests already cover these
-transitions in `test_special_adapters.py` and `test_dynamic_form_entries.py`.
-The exhaustive [LAIC report](LAIC_2026_EXHAUSTIVE_TOP.md) leaves both entries
-unscored.
+The exhaustive matrix now uses the reviewed source checks and stat
+conversions in [special adapters](../countercurrent/special_adapters.py),
+and the existing native mechanics in [the form duel adapter](../countercurrent/form_duel.py).
+Aegislash, Mimikyu and Morpeko enter the same route in cups that admit them.
+Battle-only phases remain ineligible as starting builds. An unrecognized
+contract is reported as an exclusion. Static move dominance is skipped for
+supported dynamic kits.
+
+In a pinned rank-1 1,500 CP test, Cramorant with Peck and Surf loses to
+Altaria with Dragon Breath and Sky Attack if the form is treated as ordinary.
+With the form handler active, a Gulp Missile retaliates for 22 HP, and
+Cramorant wins with 32 HP. This is a modeled matchup with zero shields on
+both sides. The comparison checks that the form changes the actual scored
+trajectory. [Regression](../tests/test_exhaustive_search.py)
+
+The dated [LAIC report](LAIC_2026_EXHAUSTIVE_TOP.md) still records the older
+run. No full matrix ranking has been regenerated.

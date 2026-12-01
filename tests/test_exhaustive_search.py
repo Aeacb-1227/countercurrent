@@ -96,20 +96,51 @@ class ExhaustiveSearchTests(unittest.TestCase):
             again = run_exhaustive(cup_path, root / "out", workers=1, meta_dir=meta, catalog=catalog)
             self.assertEqual(again["counts"]["newly_scored"], 0)
 
-    def test_report_identifies_unscored_form_and_limits_recommendation_scope(self):
+    def test_cup_matrix_scores_cramorant_with_a_worker_and_limits_recommendation_scope(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         cup = _tiny_cup()
         cup["rules"][0]["ids"].append("cramorant")
         cup_path = root / "cup.json"
         cup_path.write_text(json.dumps(cup), encoding="utf-8")
-        report = run_exhaustive(cup_path, root / "out")
-        self.assertEqual(report["special_unscored"], [
-            {"species_id": "cramorant", "reason": "form_change_not_scored_by_the_ordinary_duel"},
-        ])
+        report = run_exhaustive(cup_path, root / "out", workers=2, chance_samples=1)
+        self.assertEqual(report["special_unscored"], [])
+        self.assertGreater(report["counts"]["form_aware_loadouts"], 0)
+        self.assertEqual(report["counts"]["panel_species"], 4)
+        with closing(exhaustive_search.sqlite3.connect(root / "out" / "scores.sqlite")) as db:
+            n = db.execute("SELECT count(*) FROM scores WHERE loadout_id LIKE 'cramorant|%'").fetchone()[0]
+        self.assertEqual(n, report["counts"]["form_aware_loadouts"])
         self.assertFalse(report["confidence"]["eligible_for_strategic_ranking"])
         summary = (root / "out" / "summary.md").read_text()
-        self.assertIn("`cramorant`", summary)
+        self.assertIn("Form-aware loadouts scored:", summary)
         self.assertIn("exploratory rankings within the modeled panel", summary)
+
+    def test_native_form_route_admits_reviewed_forms_and_changes_the_missile_matchup(self):
+        from countercurrent.shield_duel import duel
+        from countercurrent.special_adapters import SUPPORTED_ENTRY_FORMS
+
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        cup_path = root / "cup.json"
+        raw = _tiny_cup()
+        raw["rules"][0]["ids"] = sorted(SUPPORTED_ENTRY_FORMS | {"altaria"})
+        cup_path.write_text(json.dumps(raw), encoding="utf-8")
+        cup = load_cup(cup_path)
+        catalog, cpms = Catalog.pinned(), load_reference_cpm()
+        kits, _, _ = exhaustive_search.build_pool(catalog, cup, cpms)
+        self.assertEqual({kit.species_id for kit in kits if kit.fighter.form_member}, SUPPORTED_ENTRY_FORMS)
+        cramorant = next(kit.fighter for kit in kits if kit.species_id == "cramorant"
+                         and kit.fast == "PECK" and kit.charged == ("SURF",))
+        altaria = next(kit.fighter for kit in kits if kit.species_id == "altaria"
+                       and kit.fast == "DRAGON_BREATH" and kit.charged == ("SKY_ATTACK",))
+        self.assertEqual(duel(replace(cramorant, form_member=None), altaria).winner, "b")
+        self.assertEqual(exhaustive_search._duel_matchup(cramorant, altaria, (0, 0)).wins, 1)
+        with mock.patch.object(exhaustive_search, "form_duel", wraps=exhaustive_search.form_duel) as native:
+            exhaustive_search._duel_matchup(altaria, cramorant, (0, 0))
+            native.assert_called_once_with(altaria, cramorant, 0, 0)
+        modified = catalog.snapshot()
+        modified.species["cramorant"]["formChange"]["trigger"] = "unreviewed"
+        kits, skips, _ = exhaustive_search.build_pool(modified, cup, cpms)
+        self.assertNotIn("cramorant", {kit.species_id for kit in kits})
+        self.assertTrue(any(row["reason"] == "unsupported_form_source_contract" for row in skips))
 
     def test_changed_duel_engine_does_not_reuse_old_duel_scores(self):
         cup = _tiny_cup()

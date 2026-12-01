@@ -30,7 +30,7 @@ from .rulesets import (preflight_own_forms, eligibility_mode, filter_pool, requi
                        is_mega_form, little_eligible)
 from .strategy_space import (battle_charge_moves, charge_masks, describe_commitment, mask_json,
                             strategy_mode)
-from .special_adapters import SUPPORTED_ENTRY_FORMS, form_configuration, special_state
+from .special_adapters import SUPPORTED_ENTRY_FORMS, alternate_form_moves, form_specimen, special_state
 from .team_characteristics import describe_team
 from .public_knowledge import public_move_options, public_combat_options
 from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired, effect_probability, ordinary_damage
@@ -226,18 +226,6 @@ def modeled_stats(p, build, cpms, ruleset, *, opponent=False):
     return stats
 
 
-def _modeled_specimen(catalog, species_id, stats, cpms, cp_cap):
-    pokemon = catalog.species[species_id]
-    form_options = form_configuration(catalog, species_id, stats, cpms, cp_cap)
-    minior = form_options.get("minior_stats")
-    fighter = Combatant(
-        species_id, tuple(pokemon["types"]),
-        minior.meteor_attack if minior is not None else stats.attack,
-        minior.meteor_defense if minior is not None else stats.defense,
-        stats.hp, stats.hp, shadow="shadow" in pokemon.get("tags", ()))
-    return fighter, form_options
-
-
 def modeled_member(catalog, build, cpms, *, ruleset=None, opponent=False):
     ruleset = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
     cp_cap = ruleset['cp_cap']
@@ -263,10 +251,9 @@ def modeled_member(catalog, build, cpms, *, ruleset=None, opponent=False):
     if super_max and ('supermega' not in p.get('tags', ()) or len(p.get('extraChargedMoves', ())) != 1):
         raise SpecialMechanicRequired("Super Max extra move is unverified in the source")
     stats = modeled_stats(p, build, cpms, ruleset, opponent=opponent)
-    fighter, form_options = _modeled_specimen(catalog, build.species_id, stats, cpms, cp_cap)
+    fighter, form_options = form_specimen(catalog, build.species_id, stats, cpms, cp_cap)
     fast = Move.from_gm(catalog.moves[build.fast_move])
-    if 'aegislash_stats' in form_options:
-        form_options['blade_fast'] = Move.from_gm(catalog.moves[build.fast_move.removeprefix('AEGISLASH_CHARGE_')])
+    form_options.update(alternate_form_moves(catalog, build.species_id, build.fast_move))
     charged = tuple(Move.from_gm(catalog.moves[m]) for m in build.charged_moves)
     # Niantic grants these source-listed third attacks at every Mega level;
     # Mega Level 4 increases the added attack's power by 30 percent.
@@ -285,9 +272,7 @@ def modeled_member(catalog, build, cpms, *, ruleset=None, opponent=False):
         charged += (mega_move,)
     if not fast.is_fast or any(not m.is_charged for m in charged):
         raise SpecialMechanicRequired("Selected source slots have no ordinary fast/charged energy route")
-    dark_wheel = (Move.from_gm(catalog.moves['AURA_WHEEL_DARK'])
-                  if build.species_id == 'morpeko_full_belly' else None)
-    return Member(fighter, fast, charged, special_state=state, aura_wheel_dark=dark_wheel,
+    return Member(fighter, fast, charged, special_state=state,
                   mega_third_enabled=mega_extra, mega_move_multiplier=multiplier, **form_options)
 
 
@@ -368,7 +353,7 @@ def _opponent_iv_alternatives(catalog, builds, own, opponent, ruleset, cpms):
         band = _species_iv_band(catalog.species[build.species_id], ruleset, cpms)
         if len(band) <= 1:
             continue
-        specimens = tuple(_modeled_specimen(catalog, build.species_id, stats, cpms, cp_cap)
+        specimens = tuple(form_specimen(catalog, build.species_id, stats, cpms, cp_cap)
                           for stats in band[1:])
         combatants = (member.combatant, *(fighter for fighter, _ in specimens))
         moves = member.fast, *member.charged

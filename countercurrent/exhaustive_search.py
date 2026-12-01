@@ -30,23 +30,27 @@ import sys
 from .catalog import Catalog, battle_stats, load_reference_cpm
 from .cup_config import CupSpec, eligible_species, load_cup, resolve_published_name, species_name_index
 from .experiment_cache import engine_fingerprint
+from .form_duel import form_duel, form_member
 from .iv_analysis import iv_options
 from .meta_opponent_log import FIELDS, parse_csv
 from .moveset_dominance import prune_movesets, static_panel_score
 from .rulesets import is_mega_form
 from .shield_duel import Fighter, duel, make_fighter
+from .special_adapters import SUPPORTED_ENTRY_FORMS
+from .trait_index import SPECIAL_STATE_FORMS
 
-from research_engine.battle_state_core import Move, type_effectiveness
+from research_engine.battle_state_core import Move, SpecialMechanicRequired, type_effectiveness
 from research_engine.type_chart import TYPES
 
-CACHE_VERSION = "exhaustive-duel-2"
+CACHE_VERSION = "exhaustive-duel-3"
 _GM = Path(__file__).resolve().parent.parent / "data" / "pvpoke" / "gamemaster.json"
 _META = Path(__file__).resolve().parent.parent / "data" / "meta"
 _WORKER: dict = {}
 DEFAULT_CHANCE_SAMPLES = 32
 CHANCE_EFFECT_MODEL = (
     "Matchups with chance-based stage effects use seeded trajectories with integer proc stages. "
-    "The planner forecasts with expected stages before seeing each roll. Scores average the sampled "
+    "Ordinary plans use expected stages; form-aware plans use the native engine's separate forecast stream. "
+    "Both plan before seeing the actual roll. Scores average the sampled "
     "trajectories within each matchup. Finite-sample ranks can change with a different seed or sample count."
 )
 PANEL_MODEL = (
@@ -131,14 +135,15 @@ class _Matchup:
 
 
 def _duel_matchup(fighter, opponent, scenario, chance_seeds=CHANCE_SEEDS):
+    runner = form_duel if fighter.form_member is not None or opponent.form_member is not None else duel
     stochastic = any(
         0 < move.chance < 1 and (move.self_attack or move.self_defense or move.opp_attack or move.opp_defense)
         for move in (*fighter.charges, *opponent.charges)
     )
     if stochastic:
-        results = [duel(fighter, opponent, *scenario, chance_seed=seed) for seed in chance_seeds]
+        results = [runner(fighter, opponent, *scenario, chance_seed=seed) for seed in chance_seeds]
     else:
-        results = [duel(fighter, opponent, *scenario)]
+        results = [runner(fighter, opponent, *scenario)]
     ratings = [result.rating for result in results]
     wins = sum(result.winner == "a" for result in results)
     losses = sum(result.winner == "b" for result in results)
@@ -222,10 +227,12 @@ def build_pool(catalog, cup: CupSpec, cpms):
     cannot_fit = 0
     for pokemon in species:
         sid = pokemon["speciesId"]
-        if pokemon.get("formChange"):
+        dynamic = sid in SUPPORTED_ENTRY_FORMS
+        if not dynamic and (pokemon.get("formChange") or pokemon.get("nativeStatBuffs")
+                            or sid in SPECIAL_STATE_FORMS - {"smeargle"}):
             special.append({
                 "species_id": sid,
-                "reason": "form_change_not_scored_by_the_ordinary_duel",
+                "reason": "unsupported_starting_form",
             })
             continue
         floor_level = float(pokemon.get("levelFloor") or 1)
@@ -240,7 +247,7 @@ def build_pool(catalog, cup: CupSpec, cpms):
             cannot_fit += 1
             continue
         sets = catalog.move_sets(sid, include_one_charge_variants=True)
-        kept, removed = prune_movesets(sets, catalog.moves)
+        kept, removed = (sets, 0) if dynamic else prune_movesets(sets, catalog.moves)
         dropped += removed
         try:
             summary = iv_options(
@@ -257,7 +264,7 @@ def build_pool(catalog, cup: CupSpec, cpms):
         for moveset in kept:
             fast = Move.from_gm(catalog.moves[moveset.fast_move])
             charged_moves = tuple(Move.from_gm(catalog.moves[move]) for move in moveset.charged_moves)
-            if fast.damage_method or any(move.damage_method for move in charged_moves):
+            if any(move.damage_method or move.is_mega_move for move in (fast, *charged_moves)):
                 special.append({
                     "species_id": sid,
                     "fast_move": moveset.fast_move,
@@ -269,6 +276,15 @@ def build_pool(catalog, cup: CupSpec, cpms):
                 sid, tuple(pokemon["types"]), stats.attack, stats.defense, stats.hp,
                 "shadow" in tags, fast, charged_moves,
             )
+            if dynamic:
+                try:
+                    member = form_member(catalog, sid, stats, cpms, cup.cp_cap, fast, charged_moves)
+                except SpecialMechanicRequired as exc:
+                    special.append({"species_id": sid, "fast_move": moveset.fast_move,
+                                    "charged_moves": list(moveset.charged_moves),
+                                    "reason": "unsupported_form_source_contract", "detail": str(exc)})
+                    continue
+                fighter = replace(fighter, form_member=member)
             charged_key = ",".join(moveset.charged_moves)
             loadouts.append(Loadout(
                 loadout_id=f"{sid}|{moveset.fast_move}|{charged_key}",
@@ -292,6 +308,7 @@ def build_pool(catalog, cup: CupSpec, cpms):
     exclusion_counts["cannot_fit_under_cp"] = cannot_fit
     exclusion_counts["dominated_movesets_removed"] = dropped
     exclusion_counts["special_unscored"] = len(special)
+    exclusion_counts["form_aware_loadouts"] = sum(item.fighter.form_member is not None for item in loadouts)
     return tuple(loadouts), tuple(special), exclusion_counts
 
 
@@ -689,6 +706,7 @@ def _write_summary(path: Path, report: dict) -> None:
         "",
         f"Scored {counts['loadouts_scored']:,} candidate movesets against "
         f"{counts['panel_loadouts']:,} opponent movesets from {counts['panel_species']:,} forms.",
+        f"Form-aware loadouts scored: {counts['form_aware_loadouts']:,}.",
         "",
         "## Best teams in this search",
         "",
@@ -811,7 +829,7 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
         "usage_counts": {},
         "confidence": {
             "plain_summary": (
-                f"{cup.title} at {cup.cp_cap} CP. The search scores ordinary source-declared kits "
+                f"{cup.title} at {cup.cp_cap} CP. The search scores supported source-declared kits "
                 "under the cup file. It combines independent shield duels into a team score."
             ),
             "not_a_ladder_win_rate": True,
@@ -822,6 +840,7 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
             ),
             "ivs": "Best stat product at or under the CP cap, from the CP formula. Not a claim about owned IVs.",
             "shields": "The candidate plans attacks and shield use against a known scripted opponent. The fixed opponent shields the earliest incoming charges. Team shields are outside these independent duels.",
+            "form_aware_duels": "Cells involving a supported dynamic entry use the native form handlers with one active member per side and the same fixed duel reply and turn cap. Form mechanics remain source models.",
             "switch_timing_model": "off",
             "panel": PANEL_MODEL,
             "probabilistic_buffs": CHANCE_EFFECT_MODEL,

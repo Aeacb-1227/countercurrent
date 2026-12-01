@@ -32,9 +32,13 @@ stages. Deterministic matchups run once. Use `--chance-samples` and
 `--chance-seed` with fresh output directories to check near-ties at higher
 precision and with independent samples.
 
-Form-change Pokémon (Aegislash, Morpeko, Mimikyu, Cramorant, Minior, and any
-other species whose Game Master entry has `formChange`) are listed and not
-given an ordinary score. A special damage move is treated the same way.
+Cells involving a reviewed dynamic entry (Aegislash, Morpeko, Mimikyu,
+Cramorant or Minior) use the native form handlers with one active member per
+side. They use the 360-turn cap and the same fixed reply as ordinary duels.
+The form-aware planner uses the native independent forecast stream for
+chance effects. Dynamic kits bypass ordinary dominance pruning because
+form triggers can matter. Unsupported starting states and unsupported
+equipped special damage stay listed as omissions. [LAIC forms](LAIC_FORM_CHANGE.md)
 
 ## Cup files
 

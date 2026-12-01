@@ -10,11 +10,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from math import floor
 from random import Random
+from typing import TYPE_CHECKING
 
 from research_engine.battle_state_core import (
-    ENERGY_CAP, MAX_STAGE, Move, _effect_vectors, effect_probability,
+    ENERGY_CAP, MAX_STAGE, Move, SpecialMechanicRequired, _effect_vectors, effect_probability,
     stage_multiplier, type_effectiveness,
 )
+
+if TYPE_CHECKING:
+    from research_engine.ordinary_team_battle import Member
 from research_engine.charge_planner import (
     ChargeReplay, Decision, ShieldReplay, Outcome, Resources, maximize,
 )
@@ -88,6 +92,8 @@ class Fighter:
     fast_type: str
     charges: tuple[ChargeSpec, ...]
     turns_to_first_charge: int
+    source_moves: tuple[Move, ...] = ()
+    form_member: Member | None = None
 
     @property
     def shadow_attack(self) -> float:
@@ -116,7 +122,7 @@ def make_fighter(species_id: str, types, attack: float, defense: float, hp: int,
         float(fast.power), fast.energy_gain, fast.turns,
         STAB if fast.move_type in types else 1.0, fast.move_type,
         tuple(charge_spec(move, types) for move in charged),
-        int(turns),
+        int(turns), (fast, *charged),
     )
 
 
@@ -333,6 +339,8 @@ def duel(a: Fighter, b: Fighter, shields_a: int = 0, shields_b: int = 0,
     A seed rolls discrete effects on executed actions. Planner branches use
     expected stages and never consume or inspect the execution RNG.
     """
+    if a.form_member is not None or b.form_member is not None:
+        raise SpecialMechanicRequired("Dynamic entries require the form-aware duel")
     if plan_for not in (None, "a", "b") or cmp_tie not in (None, "a", "b"):
         raise ValueError("Expected side a, side b, or None")
     if any(type(energy) is not int or not 0 <= energy <= ENERGY_CAP for energy in (energy_a, energy_b)):

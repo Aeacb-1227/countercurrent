@@ -1086,6 +1086,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                _plan_lead_only: bool = False,
                _lead_shield_replay: tuple[ShieldReplay | None, ShieldReplay | None] = (None, None),
                _opening_switch: int | None = None, _start_after_charge: bool = False,
+               _exhaustive_duel: bool = False,
                ) -> BattleRecord:
     """Run one explicit policy pairing, returning incomplete on event/turn cap.
 
@@ -1094,6 +1095,9 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
     """
     if policy_a.charge == PVPOKE_STYLE_REPLY:
         raise ValueError("pvpoke_style_reply is an opponent policy")
+    if _exhaustive_duel and (policy_a != DEFAULT_PLAYER or policy_b != DEFAULT_OPPONENT
+                             or any(side.remaining != (side.active,) for side in (a, b))):
+        raise ValueError("Exhaustive duels require one active member per side and fixed duel policies")
     if (type(max_turns) is not int or max_turns < 0 or
             type(max_events) is not int or max_events < 1):
         raise ValueError("turn/event caps must be integer counts")
@@ -1238,7 +1242,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
         def decision(p, search, ready):
             # Prefer the reference move only on an exact tie in a paired test.
             if ready:
-                preferred = replay_choice(search.player, ready) if replay_active(search.player) else ready[0]
+                if _exhaustive_duel:
+                    preferred = duel_reply(search.player, ready)
+                else:
+                    preferred = replay_choice(search.player, ready) if replay_active(search.player) else ready[0]
                 moves = (preferred, *(m for m in (*ready, None) if m != preferred))
             else:
                 moves = (None,)
@@ -1258,6 +1265,19 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             return tuple(move for move in side.current.charged
                          if (allowed is None or move.move_id in allowed[side.active])
                          and _current_charge_move(side, move).energy_cost <= side.current.combatant.energy)
+
+        def duel_reply(player, eligible):
+            if not eligible:
+                return None
+            actor, defender = (a, b) if player == 0 else (b, a)
+            moves = [(slot, _current_charge_move(actor, slot)) for slot in eligible]
+            if defender.shields:
+                return min(moves, key=lambda row: (row[1].energy_cost, row[1].power, row[1].move_id))[0]
+            attacker = actor.current.combatant
+            if isinstance(actor.current.special_state, AegislashState):
+                attacker = replace(attacker, attack=actor.current.aegislash_stats.blade_attack)
+            return max(moves, key=lambda row: (ordinary_damage(attacker, defender.current.combatant, row[1]),
+                                               -row[1].energy_cost, row[1].move_id))[0]
 
         def pvpoke_style_reply(player, allowed, other_allowed):
             sides = (a, b) if player == 0 else (b, a)
@@ -1308,8 +1328,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 search = live_windows[player]
                 if (search is None or search.matchup != matchup
                         or any(count >= limit for count, limit in zip(counts, search.limits))):
-                    search = _ChargeWindow(player, matchup,
-                                           tuple(count + MAX_CHARGES_PER_SIDE for count in counts))
+                    horizon = max_turns if _exhaustive_duel else MAX_CHARGES_PER_SIDE
+                    search = _ChargeWindow(player, matchup, tuple(count + horizon for count in counts))
                     live_windows[player] = search
                     planning_cache[player].clear()
                 move, planned_shield[player] = maximize(decision(checkpoint(), search, eligible), advance,
@@ -1482,6 +1502,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             def fixed(side, policy, view, view_factory, allowed, key, delayed, decisions, player):
                 if charged_last_turn or side.pending_fast:
                     return None
+                if _exhaustive_duel:
+                    return duel_reply(player, ready_moves(side, allowed))
                 if not main and policy.charge == "counterplay" and not ready_moves(side, allowed):
                     # A charge cannot be selected here. The switch resolver
                     # still evaluates counterplay when a swap is available.

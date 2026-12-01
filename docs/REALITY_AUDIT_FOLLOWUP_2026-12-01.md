@@ -50,3 +50,11 @@ the two-stage command. For example, compare `public_threat_pressure`,
 `public_rollout_switch`, and `pvpoke_style_reply` with seeds 0 and 1. The
 report exposes per-seed results and aggregate unresolved bounds for each
 policy. The supplied builds, finalist order, and default rank stay fixed.
+
+## 4. Form-aware exhaustive scoring
+
+Cramorant and Core Minior now produce ordinary matrix rows through the native
+single-active route. The route also covers Aegislash, Mimikyu and Morpeko
+where the cup admits them. Both live and forecast transitions use native
+form states. Independent game parity, unsupported special attacks, and the
+dedicated full run remain open. [Form crossover test](LAIC_FORM_CHANGE.md)
