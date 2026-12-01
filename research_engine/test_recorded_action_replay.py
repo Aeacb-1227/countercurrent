@@ -92,6 +92,17 @@ class RecordedActionsTests(unittest.TestCase):
                          [("b", "revealed_charged_move", "CHARGE")])
         self.assertEqual(casts[0][0], 2)
 
+    def test_canceled_cmp_charge_has_no_shield_prompt(self):
+        a = side("a", attack=300, energy=30, shields=1)
+        b = side("b", hp=10, energy=30)
+        charge = action("charge", move_id="CHARGE")
+        spent = run_recorded_actions(a, b, (frame(0, charge, charge),))
+        self.assertEqual(spent.a.shields, 1)
+        self.assertEqual(spent.b.current.combatant.energy, 30)
+        self.assertFalse(any(event.startswith("b:recorded_charge:") for event in spent.events))
+        with self.assertRaisesRegex(ValueError, "Spurious shield answer"):
+            run_recorded_actions(a, b, (frame(0, replace(charge, shield=False), charge),))
+
     def test_post_charge_swap_target_is_selected_not_first_bench(self):
         a = side("a", energy=30)
         b = side("b")

@@ -91,7 +91,8 @@ accurately annotated**, including difficult same-turn ordering choices.
 - \`{"mode":"swap","target":2}\`: ordinary quick swap to exact team slot
 - \`{"mode":"wait"}\`: explicit inactivity without an attack
 - \`"shield":true/false\`: required if an incoming Charged Attack can be
-  shielded, even if the defender is performing another recorded action
+  shielded, even if the defender is performing another recorded action.
+  Omit this field when CMP cancels the incoming move before a shield prompt.
 - \`"post_charge_target":2\`: optional chosen zero-turn destination at
   the end of a Charged Attack sequence; no inferred automatic safe swap
 - \`"forced_a_target":2\`, \`"forced_b_target":1\`: explicit forced

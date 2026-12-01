@@ -128,17 +128,12 @@ def _chosen_charge(side: SideState, act: TurnAction):
     return None
 
 
-def _response_policy(defender: SideState, act: TurnAction,
-                     incoming: bool) -> Policy:
-    if incoming:
-        if defender.shields > 0 and act.shield is None:
-            raise ValueError("Unknown shield response; cannot invent choice")
-        if defender.shields == 0 and act.shield is True:
-            raise ValueError("Cannot shield at zero shields")
-        return replace(_BASE, shield="protect" if act.shield is True else "preserve")
-    if act.shield is not None:
-        raise ValueError("Spurious shield answer without an incoming charge")
-    return _BASE
+def _response_policy(defender: SideState, act: TurnAction) -> Policy:
+    if defender.shields > 0 and act.shield is None:
+        raise ValueError("Unknown shield response; cannot invent choice")
+    if defender.shields == 0 and act.shield is True:
+        raise ValueError("Cannot shield at zero shields")
+    return replace(_BASE, shield="protect" if act.shield is True else "preserve")
 
 
 def _post_swap(side: SideState, target: int | None) -> SideState:
@@ -215,10 +210,8 @@ def run_recorded_actions(
             fast_starts.append(("b", fast.move_id))
             b = replace(b, pending_fast=fast.turns)
 
-        pa = _response_policy(a, frame.a, incoming=cb is not None)
-        pb = _response_policy(b, frame.b, incoming=ca is not None)
+        actual_casts = []
         if ca or cb:
-            actual_casts = []
             if (ca and cb and
                     a.current.combatant.attack == b.current.combatant.attack and
                     frame.cmp_tie_winner is None):
@@ -230,23 +223,28 @@ def run_recorded_actions(
             for who in order:
                 if who == "a" and ca and a.current.combatant.hp and b.current.combatant.hp:
                     p_actor = replace(_BASE, undercharge=frame.a.undercharge)
-                    a, b, event = _charge(a, b, ca, p_actor, pb, rng)
+                    a, b, event = _charge(a, b, ca, p_actor, _response_policy(b, frame.b), rng)
                     events.append("a:recorded_" + event + f":turn={elapsed + 1}")
                     actual_casts.append(("a", event.split(":", 2)[1]))
                 elif who == "b" and cb and a.current.combatant.hp and b.current.combatant.hp:
                     p_actor = replace(_BASE, undercharge=frame.b.undercharge)
-                    b, a, event = _charge(b, a, cb, p_actor, pa, rng)
+                    b, a, event = _charge(b, a, cb, p_actor, _response_policy(a, frame.a), rng)
                     events.append("b:recorded_" + event + f":turn={elapsed + 1}")
                     actual_casts.append(("b", event.split(":", 2)[1]))
+        else:
+            if (frame.a.post_charge_target is not None or
+                    frame.b.post_charge_target is not None):
+                raise ValueError("Post-charge window requested with no Charged Attack")
+        casters = {side for side, _ in actual_casts}
+        if ((frame.a.shield is not None and "b" not in casters) or
+                (frame.b.shield is not None and "a" not in casters)):
+            raise ValueError("Spurious shield answer without an incoming charge")
+        if actual_casts:
             emit("after_charged")
             if action_observer is not None:
                 for side, move_id in actual_casts:
                     action_observer(emitted_checkpoints - 1, side,
                                     "revealed_charged_move", move_id)
-        else:
-            if (frame.a.post_charge_target is not None or
-                    frame.b.post_charge_target is not None):
-                raise ValueError("Post-charge window requested with no Charged Attack")
         if after_charge:
             # Mirror the native scheduler's queued Fast Attack completion.
             if a.pending_fast > 1:
