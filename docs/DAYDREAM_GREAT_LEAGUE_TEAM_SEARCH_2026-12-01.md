@@ -1,5 +1,8 @@
 # Daydream Destinations Open Great League team search
 
+The companion practice sequence keeps two members and their moves at each
+step. [Owner practice path](DAYDREAM_GREAT_LEAGUE_LEARNING_PATH_2026-12-01.md)
+
 ## Best tested teams
 
 **Start with Galarian Corsola / Dunsparce / Guzzlord.** It led the main

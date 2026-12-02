@@ -1,0 +1,184 @@
+{
+  "0-reported-anchor": [
+    {
+      "species_id": "nidoqueen",
+      "fast_move": "MUD_SLAP",
+      "charged_moves": [
+        "EARTH_POWER",
+        "POISON_FANG"
+      ]
+    },
+    {
+      "species_id": "cramorant",
+      "fast_move": "PECK",
+      "charged_moves": [
+        "SURF",
+        "FLY"
+      ]
+    },
+    {
+      "species_id": "tinkaton",
+      "fast_move": "FAIRY_WIND",
+      "charged_moves": [
+        "GIGATON_HAMMER",
+        "BULLDOZE"
+      ]
+    }
+  ],
+  "1-galarian-corsola": [
+    {
+      "species_id": "corsola_galarian",
+      "fast_move": "ASTONISH",
+      "charged_moves": [
+        "NIGHT_SHADE",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "species_id": "cramorant",
+      "fast_move": "PECK",
+      "charged_moves": [
+        "SURF",
+        "FLY"
+      ]
+    },
+    {
+      "species_id": "tinkaton",
+      "fast_move": "FAIRY_WIND",
+      "charged_moves": [
+        "GIGATON_HAMMER",
+        "BULLDOZE"
+      ]
+    }
+  ],
+  "2-guzzlord": [
+    {
+      "species_id": "corsola_galarian",
+      "fast_move": "ASTONISH",
+      "charged_moves": [
+        "NIGHT_SHADE",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "species_id": "guzzlord",
+      "fast_move": "DRAGON_TAIL",
+      "charged_moves": [
+        "BRUTAL_SWING",
+        "CRUNCH"
+      ]
+    },
+    {
+      "species_id": "tinkaton",
+      "fast_move": "FAIRY_WIND",
+      "charged_moves": [
+        "GIGATON_HAMMER",
+        "BULLDOZE"
+      ]
+    }
+  ],
+  "3-wartortle": [
+    {
+      "species_id": "tinkaton",
+      "fast_move": "FAIRY_WIND",
+      "charged_moves": [
+        "GIGATON_HAMMER",
+        "BULLDOZE"
+      ]
+    },
+    {
+      "species_id": "guzzlord",
+      "fast_move": "DRAGON_TAIL",
+      "charged_moves": [
+        "BRUTAL_SWING",
+        "CRUNCH"
+      ]
+    },
+    {
+      "species_id": "wartortle",
+      "fast_move": "WATERFALL",
+      "charged_moves": [
+        "AQUA_JET",
+        "HYDRO_PUMP"
+      ]
+    }
+  ],
+  "4-mimikyu": [
+    {
+      "species_id": "mimikyu",
+      "fast_move": "SHADOW_CLAW",
+      "charged_moves": [
+        "SHADOW_SNEAK",
+        "PLAY_ROUGH"
+      ]
+    },
+    {
+      "species_id": "guzzlord",
+      "fast_move": "DRAGON_TAIL",
+      "charged_moves": [
+        "BRUTAL_SWING",
+        "CRUNCH"
+      ]
+    },
+    {
+      "species_id": "wartortle",
+      "fast_move": "WATERFALL",
+      "charged_moves": [
+        "AQUA_JET",
+        "HYDRO_PUMP"
+      ]
+    }
+  ],
+  "clodsire-reported-alternative": [
+    {
+      "species_id": "talonflame",
+      "fast_move": "INCINERATE",
+      "charged_moves": [
+        "FLY",
+        "FLAME_CHARGE"
+      ]
+    },
+    {
+      "species_id": "azumarill",
+      "fast_move": "BUBBLE",
+      "charged_moves": [
+        "ICE_BEAM",
+        "PLAY_ROUGH"
+      ]
+    },
+    {
+      "species_id": "clodsire",
+      "fast_move": "POISON_STING",
+      "charged_moves": [
+        "EARTHQUAKE",
+        "STONE_EDGE"
+      ]
+    }
+  ],
+  "vigoroth-step-3-alternative": [
+    {
+      "species_id": "tinkaton",
+      "fast_move": "FAIRY_WIND",
+      "charged_moves": [
+        "GIGATON_HAMMER",
+        "BULLDOZE"
+      ]
+    },
+    {
+      "species_id": "guzzlord",
+      "fast_move": "DRAGON_TAIL",
+      "charged_moves": [
+        "BRUTAL_SWING",
+        "CRUNCH"
+      ]
+    },
+    {
+      "species_id": "vigoroth",
+      "fast_move": "SCRATCH",
+      "charged_moves": [
+        "BRICK_BREAK",
+        "ROCK_SLIDE"
+      ]
+    }
+  ]
+}
