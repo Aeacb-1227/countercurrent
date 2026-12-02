@@ -15,12 +15,13 @@ sys.path.insert(0, str(ROOT))
 
 from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
 from countercurrent.cup_config import load_cup
-from countercurrent.exhaustive_search import _chance_panel, _duel_matchup, build_pool
+from countercurrent.exhaustive_search import _chance_panel, build_pool
 from countercurrent.experiment_cache import dependencies
-from countercurrent.form_duel import form_duel, form_member
+from countercurrent.form_duel import _side, form_member
 from countercurrent.season_overlay import DAYDREAM_DESTINATIONS
-from countercurrent.shield_duel import duel, make_fighter
+from countercurrent.shield_duel import TURN_CAP, DuelResult, battle_rating, duel, make_fighter
 from research_engine.battle_state_core import Move
+from research_engine.ordinary_team_battle import DEFAULT_OPPONENT, run_battle
 
 PANEL = ROOT / "data/reference/daydream_open_great_panel.json"
 CUP = ROOT / "data/cups/open-great-league.json"
@@ -35,26 +36,42 @@ def initialize(panel, screening):
     _WORKER = panel, screening
 
 
+def fight(fighter, opponent, shields, chance_seed):
+    if fighter.form_member is not None or opponent.form_member is not None:
+        record = run_battle(_side(fighter, shields[0]), _side(opponent, shields[1]),
+                            DEFAULT_OPPONENT, DEFAULT_OPPONENT,
+                            chance_seed=chance_seed, max_turns=TURN_CAP)
+        hp_a, hp_b = record.a.current.combatant.hp, record.b.current.combatant.hp
+        rating = battle_rating(hp_a, fighter.hp, hp_b, opponent.hp, record.winner)
+        return DuelResult(record.winner, rating, record.turns, hp_a, hp_b, record.reason, False)
+    return duel(fighter, opponent, *shields, plan_for=None, chance_seed=chance_seed)
+
+
 def evaluate_pair(payload):
     kit, fighter = payload
     panel, screening = _WORKER
     if screening:
-        # Screen into a shortlist with the fixed opponent policy on both
-        # sides. Dynamic entrants still use the native form route.
         ratings = [
-            (form_duel(fighter, opp, *shields, chance_seed=0)
-             if fighter.form_member is not None else duel(fighter, opp, *shields, plan_for=None)).rating
+            fight(fighter, opp, shields, 0).rating
             for _, opp in panel for shields in SHIELDS[:2]
         ]
         return kit, {"score": mean(ratings)}
     lines = []
     for opponent_id, opponent in panel:
+        stochastic = any(
+            0 < move.chance < 1 and (move.self_attack or move.self_defense or move.opp_attack or move.opp_defense)
+            for move in (*fighter.charges, *opponent.charges)
+        )
+        seeds = CHANCE_SEEDS if stochastic else (None,)
         for shields in SHIELDS:
-            result = _duel_matchup(fighter, opponent, shields, CHANCE_SEEDS)
+            results = [fight(fighter, opponent, shields, seed) for seed in seeds]
             lines.append({
-                "opponent": opponent_id, "shields": list(shields), "rating": result.rating,
-                "wins": result.wins, "losses": result.losses, "ties": result.ties,
-                "samples": result.samples,
+                "opponent": opponent_id, "shields": list(shields),
+                "rating": mean(result.rating for result in results),
+                "wins": sum(result.winner == "a" for result in results),
+                "losses": sum(result.winner == "b" for result in results),
+                "ties": sum(result.winner is None and result.reason == "faint" for result in results),
+                "samples": len(results),
             })
     return kit, {"score": mean(line["rating"] for line in lines), "matchups": lines}
 
@@ -149,7 +166,7 @@ def run(workers):
             fighter = exact_fighter(catalog, references[kit[0]], kit, cpms, cup.cp_cap)
             if fighter is not None:
                 choices[kit] = fighter
-        print(f"{label}: planning {len(choices)} kits × {len(panel)} opponents × {len(SHIELDS)} shields",
+        print(f"{label}: scoring {len(choices)} kits × {len(panel)} opponents × {len(SHIELDS)} shields",
               file=sys.stderr, flush=True)
         results = run_batch(choices, panel, workers)
         best = rank_rows(results)
