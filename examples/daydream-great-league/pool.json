@@ -1,0 +1,286 @@
+{
+  "ruleset": {
+    "format_id": "great",
+    "ruleset_id": "ordinary_great_1500_v1"
+  },
+  "members": [
+    {
+      "species_id": "melmetal",
+      "movesets": [
+        {
+          "fast_move": "THUNDER_SHOCK",
+          "charged_moves": [
+            "DOUBLE_IRON_BASH",
+            "DYNAMIC_PUNCH"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "mimikyu",
+      "movesets": [
+        {
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "SHADOW_SNEAK",
+            "PLAY_ROUGH"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "cramorant",
+      "movesets": [
+        {
+          "fast_move": "PECK",
+          "charged_moves": [
+            "SURF",
+            "FLY"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "florges",
+      "movesets": [
+        {
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "CHILLING_WATER",
+            "MOONBLAST"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "dunsparce",
+      "movesets": [
+        {
+          "fast_move": "ROLLOUT",
+          "charged_moves": [
+            "DRILL_RUN",
+            "ROCK_SLIDE"
+          ]
+        },
+        {
+          "fast_move": "ASTONISH",
+          "charged_moves": [
+            "DRILL_RUN",
+            "ROCK_SLIDE"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "corsola_galarian",
+      "movesets": [
+        {
+          "fast_move": "ASTONISH",
+          "charged_moves": [
+            "NIGHT_SHADE",
+            "POWER_GEM"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "corviknight",
+      "movesets": [
+        {
+          "fast_move": "SAND_ATTACK",
+          "charged_moves": [
+            "AIR_CUTTER",
+            "IRON_HEAD"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "vigoroth",
+      "movesets": [
+        {
+          "fast_move": "SCRATCH",
+          "charged_moves": [
+            "BRICK_BREAK",
+            "ROCK_SLIDE"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "quagsire",
+      "movesets": [
+        {
+          "fast_move": "MUD_SHOT",
+          "charged_moves": [
+            "AQUA_TAIL",
+            "STONE_EDGE"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "stunfisk_galarian",
+      "movesets": [
+        {
+          "fast_move": "MUD_SHOT",
+          "charged_moves": [
+            "ROCK_SLIDE",
+            "EARTHQUAKE"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "marowak",
+      "movesets": [
+        {
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "BONE_CLUB",
+            "ROCK_SLIDE"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "tinkaton",
+      "movesets": [
+        {
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "GIGATON_HAMMER",
+            "BULLDOZE"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "clefable",
+      "movesets": [
+        {
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "MYSTICAL_FIRE",
+            "MOONBLAST"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "clodsire",
+      "movesets": [
+        {
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "STONE_EDGE"
+          ]
+        },
+        {
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "SLUDGE_BOMB"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "stunfisk",
+      "movesets": [
+        {
+          "fast_move": "THUNDER_SHOCK",
+          "charged_moves": [
+            "MUD_BOMB",
+            "DISCHARGE"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "boltund",
+      "movesets": [
+        {
+          "fast_move": "VOLT_SWITCH",
+          "charged_moves": [
+            "DIG",
+            "PSYCHIC_FANGS"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "eelektrik",
+      "movesets": [
+        {
+          "fast_move": "VOLT_SWITCH",
+          "charged_moves": [
+            "AQUA_TAIL",
+            "DISCHARGE"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "flamigo",
+      "movesets": [
+        {
+          "fast_move": "PECK",
+          "charged_moves": [
+            "TRIPLE_AXEL",
+            "UPPER_HAND"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "starmie",
+      "movesets": [
+        {
+          "fast_move": "PSYWAVE",
+          "charged_moves": [
+            "AQUA_JET",
+            "TRIPLE_AXEL"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "guzzlord",
+      "movesets": [
+        {
+          "fast_move": "DRAGON_TAIL",
+          "charged_moves": [
+            "BRUTAL_SWING",
+            "CRUNCH"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "wartortle",
+      "movesets": [
+        {
+          "fast_move": "WATERFALL",
+          "charged_moves": [
+            "AQUA_JET",
+            "HYDRO_PUMP"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "golem_alolan",
+      "movesets": [
+        {
+          "fast_move": "VOLT_SWITCH",
+          "charged_moves": [
+            "BRICK_BREAK",
+            "ROCK_SLIDE"
+          ]
+        }
+      ]
+    }
+  ]
+}
