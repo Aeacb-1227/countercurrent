@@ -49,7 +49,8 @@ forms while keeping strong earlier teams. Reports measure evaluated coverage;
 catalog size and popularity do not establish search completeness or strength.
 
 Use `--season daydream-destinations` to select the December 1 battle-data
-overlay in the headless CLI. [Overlay sources and supported commands](docs/DAYDREAM_DESTINATIONS_DATA_2026-12-01.md)
+overlay in the headless CLI. [Overlay sources and supported commands](docs/DAYDREAM_DESTINATIONS_DATA_2026-12-01.md) ·
+[Open Great League comparison](docs/DAYDREAM_OPEN_GREAT_LEAGUE_2026-12-01.md)
 
 **On Android:** follow the [phone setup guide](docs/ANDROID.md). It includes a
 launcher that opens the dashboard in your browser; no computer is required.
