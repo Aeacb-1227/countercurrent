@@ -3,9 +3,9 @@
   "sources": {
     "usage": "https://battleflow.app/usage/great-league-mega-edition/",
     "secondary_ranking": "https://pogomate.com/en/battles/mega-great-league",
-    "secondary_usage": "https://battleflow.app/usage/great-league-mega-edition/#",
     "rules": "https://pokemongo.com/news/go-battle-league-daydream-destinations",
     "mega_clefable_release": "https://pokemongo.com/en/news/clefable-super-mega-raid-day-2026",
+    "chilling_water_plus_energy": "https://pokemon.gameinfo.io/en/moves/509-chilling-water-plus",
     "mega_slowbro_update": "https://pokemongo.com/en/news/tropical-paradise-2026"
   },
   "usage_window": {
@@ -328,6 +328,14 @@
       "charged_moves": [
         "DRILL_PECK",
         "DRILL_RUN"
+      ]
+    },
+    {
+      "species_id": "toxtricity",
+      "fast_move": "POISON_JAB",
+      "charged_moves": [
+        "WILD_CHARGE",
+        "POWER_UP_PUNCH"
       ]
     },
     {
