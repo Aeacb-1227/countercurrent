@@ -1,0 +1,640 @@
+{
+  "season": "daydream-destinations",
+  "sources": {
+    "usage": "https://battleflow.app/usage/great-league-mega-edition/",
+    "secondary_ranking": "https://pogomate.com/en/battles/mega-great-league",
+    "secondary_usage": "https://battleflow.app/usage/great-league-mega-edition/#",
+    "rules": "https://pokemongo.com/news/go-battle-league-daydream-destinations",
+    "mega_clefable_release": "https://pokemongo.com/en/news/clefable-super-mega-raid-day-2026",
+    "mega_slowbro_update": "https://pokemongo.com/en/news/tropical-paradise-2026"
+  },
+  "usage_window": {
+    "displayed_dates": "Dec 1–8, 2026",
+    "snapshot_date": "2026-12-04",
+    "displayed_battles": 997,
+    "usage_tenths_percent": {
+      "melmetal": 126,
+      "cramorant": 116,
+      "mimikyu": 112,
+      "clefable": 111,
+      "dunsparce": 91,
+      "altaria": 89,
+      "tinkaton": 84,
+      "clodsire": 67,
+      "marowak": 60,
+      "azumarill": 45,
+      "quagsire": 42,
+      "morpeko_full_belly": 42,
+      "corviknight": 41,
+      "marowak_shadow": 37,
+      "ninetales": 37,
+      "jellicent": 36,
+      "hydreigon_shadow": 36,
+      "machamp_shadow": 36,
+      "sableye_mega": 34,
+      "greninja": 34
+    },
+    "lead_tenths_percent": {
+      "clefable": 58,
+      "melmetal": 55,
+      "cramorant": 52,
+      "altaria": 34,
+      "tinkaton": 31,
+      "hydreigon_shadow": 31,
+      "marowak_shadow": 21,
+      "dunsparce": 20,
+      "mimikyu": 20,
+      "marowak": 18
+    }
+  },
+  "anchor": {
+    "species_id": "marowak_shadow",
+    "level": 33,
+    "ivs": [
+      1,
+      14,
+      14
+    ],
+    "cp": 1498
+  },
+  "partner_kits": [
+    {
+      "species_id": "melmetal",
+      "fast_move": "THUNDER_SHOCK",
+      "charged_moves": [
+        "DOUBLE_IRON_BASH",
+        "DYNAMIC_PUNCH"
+      ]
+    },
+    {
+      "species_id": "cramorant",
+      "fast_move": "PECK",
+      "charged_moves": [
+        "DIVE",
+        "FLY"
+      ]
+    },
+    {
+      "species_id": "mimikyu",
+      "fast_move": "SHADOW_CLAW",
+      "charged_moves": [
+        "SHADOW_SNEAK",
+        "PLAY_ROUGH"
+      ]
+    },
+    {
+      "species_id": "clefable",
+      "fast_move": "FAIRY_WIND",
+      "charged_moves": [
+        "SWIFT",
+        "MOONBLAST"
+      ]
+    },
+    {
+      "species_id": "dunsparce",
+      "fast_move": "ROLLOUT",
+      "charged_moves": [
+        "DRILL_RUN",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "altaria",
+      "fast_move": "DRAGON_BREATH",
+      "charged_moves": [
+        "FLAMETHROWER",
+        "MOONBLAST"
+      ]
+    },
+    {
+      "species_id": "tinkaton",
+      "fast_move": "FAIRY_WIND",
+      "charged_moves": [
+        "BULLDOZE",
+        "GIGATON_HAMMER"
+      ]
+    },
+    {
+      "species_id": "clodsire",
+      "fast_move": "POISON_STING",
+      "charged_moves": [
+        "EARTHQUAKE",
+        "STONE_EDGE"
+      ]
+    },
+    {
+      "species_id": "marowak",
+      "fast_move": "MUD_SLAP",
+      "charged_moves": [
+        "BONE_CLUB",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "azumarill",
+      "fast_move": "BUBBLE",
+      "charged_moves": [
+        "ICE_BEAM",
+        "PLAY_ROUGH"
+      ]
+    },
+    {
+      "species_id": "quagsire",
+      "fast_move": "MUD_SHOT",
+      "charged_moves": [
+        "AQUA_TAIL",
+        "STONE_EDGE"
+      ]
+    },
+    {
+      "species_id": "morpeko_full_belly",
+      "fast_move": "THUNDER_SHOCK",
+      "charged_moves": [
+        "AURA_WHEEL_ELECTRIC",
+        "PSYCHIC_FANGS"
+      ]
+    },
+    {
+      "species_id": "corviknight",
+      "fast_move": "SAND_ATTACK",
+      "charged_moves": [
+        "AIR_CUTTER",
+        "IRON_HEAD"
+      ]
+    },
+    {
+      "species_id": "marowak_shadow",
+      "fast_move": "MUD_SLAP",
+      "charged_moves": [
+        "BONE_CLUB",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "ninetales",
+      "fast_move": "EMBER",
+      "charged_moves": [
+        "WEATHER_BALL_FIRE",
+        "ENERGY_BALL"
+      ]
+    },
+    {
+      "species_id": "jellicent",
+      "fast_move": "HEX",
+      "charged_moves": [
+        "SURF",
+        "SHADOW_BALL"
+      ]
+    },
+    {
+      "species_id": "hydreigon_shadow",
+      "fast_move": "DRAGON_BREATH",
+      "charged_moves": [
+        "BRUTAL_SWING",
+        "FLY"
+      ]
+    },
+    {
+      "species_id": "machamp_shadow",
+      "fast_move": "KARATE_CHOP",
+      "charged_moves": [
+        "CROSS_CHOP",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "sableye_mega",
+      "fast_move": "SHADOW_CLAW",
+      "charged_moves": [
+        "DAZZLING_GLEAM",
+        "FOUL_PLAY"
+      ]
+    },
+    {
+      "species_id": "greninja",
+      "fast_move": "WATER_SHURIKEN",
+      "charged_moves": [
+        "HYDRO_CANNON",
+        "NIGHT_SLASH"
+      ]
+    },
+    {
+      "species_id": "florges",
+      "fast_move": "VINE_WHIP",
+      "charged_moves": [
+        "DISARMING_VOICE",
+        "CHILLING_WATER"
+      ]
+    },
+    {
+      "species_id": "corsola_galarian",
+      "fast_move": "ASTONISH",
+      "charged_moves": [
+        "NIGHT_SHADE",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "species_id": "quagsire_shadow",
+      "fast_move": "MUD_SHOT",
+      "charged_moves": [
+        "AQUA_TAIL",
+        "STONE_EDGE"
+      ]
+    },
+    {
+      "species_id": "vigoroth",
+      "fast_move": "COUNTER",
+      "charged_moves": [
+        "BODY_SLAM",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "corviknight_shadow",
+      "fast_move": "SAND_ATTACK",
+      "charged_moves": [
+        "AIR_CUTTER",
+        "IRON_HEAD"
+      ]
+    },
+    {
+      "species_id": "stunfisk_galarian",
+      "fast_move": "MUD_SHOT",
+      "charged_moves": [
+        "ROCK_SLIDE",
+        "EARTHQUAKE"
+      ]
+    },
+    {
+      "species_id": "vigoroth_shadow",
+      "fast_move": "COUNTER",
+      "charged_moves": [
+        "BODY_SLAM",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "altaria_shadow",
+      "fast_move": "DRAGON_BREATH",
+      "charged_moves": [
+        "FLAMETHROWER",
+        "MOONBLAST"
+      ]
+    },
+    {
+      "species_id": "sableye_shadow",
+      "fast_move": "SHADOW_CLAW",
+      "charged_moves": [
+        "FOUL_PLAY",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "species_id": "stunfisk",
+      "fast_move": "THUNDER_SHOCK",
+      "charged_moves": [
+        "MUD_BOMB",
+        "DISCHARGE"
+      ]
+    },
+    {
+      "species_id": "umbreon",
+      "fast_move": "SNARL",
+      "charged_moves": [
+        "FOUL_PLAY",
+        "LAST_RESORT"
+      ]
+    },
+    {
+      "species_id": "araquanid",
+      "fast_move": "BUG_BITE",
+      "charged_moves": [
+        "BUBBLE_BEAM",
+        "BUG_BUZZ"
+      ]
+    },
+    {
+      "species_id": "rillaboom",
+      "fast_move": "RAZOR_LEAF",
+      "charged_moves": [
+        "DRUM_BEATING",
+        "EARTH_POWER"
+      ]
+    },
+    {
+      "species_id": "fearow",
+      "fast_move": "PECK",
+      "charged_moves": [
+        "DRILL_PECK",
+        "DRILL_RUN"
+      ]
+    },
+    {
+      "species_id": "talonflame",
+      "fast_move": "INCINERATE",
+      "charged_moves": [
+        "FLY",
+        "BRAVE_BIRD"
+      ]
+    },
+    {
+      "species_id": "wigglytuff",
+      "fast_move": "CHARM",
+      "charged_moves": [
+        "SWIFT",
+        "ICY_WIND"
+      ]
+    },
+    {
+      "species_id": "raichu",
+      "fast_move": "VOLT_SWITCH",
+      "charged_moves": [
+        "THUNDER_PUNCH",
+        "SURF"
+      ]
+    },
+    {
+      "species_id": "ninetales_shadow",
+      "fast_move": "EMBER",
+      "charged_moves": [
+        "WEATHER_BALL_FIRE",
+        "ENERGY_BALL"
+      ]
+    },
+    {
+      "species_id": "clefable_mega",
+      "fast_move": "FAIRY_WIND",
+      "charged_moves": [
+        "SWIFT",
+        "MYSTICAL_FIRE"
+      ]
+    },
+    {
+      "species_id": "altaria_mega",
+      "fast_move": "DRAGON_BREATH",
+      "charged_moves": [
+        "FLAMETHROWER",
+        "MOONBLAST"
+      ]
+    },
+    {
+      "species_id": "venusaur_mega",
+      "fast_move": "VINE_WHIP",
+      "charged_moves": [
+        "FRENZY_PLANT",
+        "SLUDGE_BOMB"
+      ]
+    },
+    {
+      "species_id": "swampert_mega",
+      "fast_move": "MUD_SHOT",
+      "charged_moves": [
+        "HYDRO_CANNON",
+        "EARTHQUAKE"
+      ]
+    },
+    {
+      "species_id": "slowbro_mega",
+      "fast_move": "WATER_GUN",
+      "charged_moves": [
+        "SURF",
+        "ICE_BEAM"
+      ]
+    },
+    {
+      "species_id": "gyarados_mega",
+      "fast_move": "DRAGON_BREATH",
+      "charged_moves": [
+        "AQUA_TAIL",
+        "CRUNCH"
+      ]
+    },
+    {
+      "species_id": "ampharos_mega",
+      "fast_move": "VOLT_SWITCH",
+      "charged_moves": [
+        "BRUTAL_SWING",
+        "TRAILBLAZE"
+      ]
+    },
+    {
+      "species_id": "abomasnow_mega",
+      "fast_move": "POWDER_SNOW",
+      "charged_moves": [
+        "WEATHER_BALL_ICE",
+        "ENERGY_BALL"
+      ]
+    }
+  ],
+  "opponents": [
+    {
+      "team": [
+        "clefable",
+        "dunsparce",
+        "clodsire"
+      ],
+      "weight": 58
+    },
+    {
+      "team": [
+        "clefable",
+        "corviknight",
+        "hydreigon_shadow"
+      ],
+      "weight": 58
+    },
+    {
+      "team": [
+        "melmetal",
+        "altaria",
+        "mimikyu"
+      ],
+      "weight": 55
+    },
+    {
+      "team": [
+        "melmetal",
+        "sableye_mega",
+        "azumarill"
+      ],
+      "weight": 55
+    },
+    {
+      "team": [
+        "cramorant",
+        "mimikyu",
+        "melmetal"
+      ],
+      "weight": 52
+    },
+    {
+      "team": [
+        "cramorant",
+        "clodsire",
+        "tinkaton"
+      ],
+      "weight": 52
+    },
+    {
+      "team": [
+        "altaria",
+        "melmetal",
+        "marowak"
+      ],
+      "weight": 68
+    },
+    {
+      "team": [
+        "tinkaton",
+        "jellicent",
+        "ninetales"
+      ],
+      "weight": 62
+    },
+    {
+      "team": [
+        "hydreigon_shadow",
+        "corviknight",
+        "clodsire"
+      ],
+      "weight": 62
+    },
+    {
+      "team": [
+        "marowak_shadow",
+        "altaria",
+        "azumarill"
+      ],
+      "weight": 42
+    },
+    {
+      "team": [
+        "dunsparce",
+        "clefable",
+        "jellicent"
+      ],
+      "weight": 40
+    },
+    {
+      "team": [
+        "mimikyu",
+        "cramorant",
+        "morpeko_full_belly"
+      ],
+      "weight": 40
+    },
+    {
+      "team": [
+        "marowak",
+        "cramorant",
+        "tinkaton"
+      ],
+      "weight": 36
+    },
+    {
+      "team": [
+        "clodsire",
+        "dunsparce",
+        "corviknight"
+      ],
+      "weight": 40
+    },
+    {
+      "team": [
+        "azumarill",
+        "melmetal",
+        "ninetales"
+      ],
+      "weight": 28
+    },
+    {
+      "team": [
+        "quagsire",
+        "altaria",
+        "tinkaton"
+      ],
+      "weight": 26
+    },
+    {
+      "team": [
+        "morpeko_full_belly",
+        "mimikyu",
+        "marowak_shadow"
+      ],
+      "weight": 26
+    },
+    {
+      "team": [
+        "corviknight",
+        "hydreigon_shadow",
+        "quagsire"
+      ],
+      "weight": 24
+    },
+    {
+      "team": [
+        "ninetales",
+        "dunsparce",
+        "azumarill"
+      ],
+      "weight": 22
+    },
+    {
+      "team": [
+        "jellicent",
+        "melmetal",
+        "dunsparce"
+      ],
+      "weight": 22
+    },
+    {
+      "team": [
+        "machamp_shadow",
+        "altaria",
+        "jellicent"
+      ],
+      "weight": 22
+    },
+    {
+      "team": [
+        "sableye_mega",
+        "melmetal",
+        "cramorant"
+      ],
+      "weight": 20
+    },
+    {
+      "team": [
+        "greninja",
+        "clefable",
+        "corviknight"
+      ],
+      "weight": 20
+    },
+    {
+      "team": [
+        "clefable_mega",
+        "dunsparce",
+        "marowak"
+      ],
+      "weight": 12
+    },
+    {
+      "team": [
+        "venusaur_mega",
+        "tinkaton",
+        "dunsparce"
+      ],
+      "weight": 12
+    },
+    {
+      "team": [
+        "swampert_mega",
+        "altaria",
+        "mimikyu"
+      ],
+      "weight": 12
+    }
+  ]
+}
