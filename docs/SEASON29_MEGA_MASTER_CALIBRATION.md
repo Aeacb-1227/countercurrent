@@ -62,3 +62,69 @@ for the component checks. Use `--variant switch --threat-loadouts --comparison-t
 for the three legal equipment probes. Omit `--season` for the historical rules
 control. The JSON includes strict win mass, ties, unresolved mass, and
 half-tie score bounds. Real records report wins and losses.
+
+### Equipment sensitivity
+
+With the opponent on revealed matchup and unconditional protection, keeping
+the draws and seeds matched gives these mean half-tie scores across the three
+player policies. Cohorts can overlap.
+
+| Opponent present | Draws | Reference | One changed slot | Alternate |
+| --- | ---: | ---: | --- | ---: |
+| Mega Gyarados | 76 | 47.81% | Dragon Breath → Dragon Tail | 60.96% |
+| Xerneas | 63 | 59.79% | Close Combat → Thunder | 62.43% |
+| Primal Groudon | 25 | 69.33% | Dragon Tail → Mud Shot | 24.00% |
+
+Mud Shot is a substantial matchup lever and lands near the reported 1–3 in
+this branch. That observation cannot identify the actual Fast Attack. The
+tested Gyarados and Xerneas alternatives move away from the reported matchup
+rates. Both Fire Blast replacements on the two recalled Palkia encounters
+leave the target lineup's aggregate result unchanged for this policy. Those
+encounters came from a different owner lineup. In a separate test with the
+opponent using survival-aware charge timing, Fire Blast lowers the two-row
+score from 33.33% to 16.67%. The reversal depends on policy and alignment.
+
+The Daydream overlay changes four attacks already equipped in the frozen
+draws: Brutal Swing, Psystrike, Rock Slide and Sandsear Storm. It also
+changes source-visible choices beyond the opponents' selected kits. That
+matters to policies which consider public possibilities. [Reviewed season
+overlay](DAYDREAM_DESTINATIONS_DATA_2026-12-01.md)
+
+## Paired results
+
+Seed 0, Daydream overlay, 600 frozen draws, equal weight across the three
+player policies. Win rate counts only wins. The score gives ties half credit.
+All reported cells resolved.
+
+| Candidate team, lead first | Control win rate | Public-threat win rate | Control score | Public-threat score |
+| --- | ---: | ---: | ---: | ---: |
+| Origin Palkia / Xerneas / Mega Metagross | 71.39% | 56.44% | 71.56% | 57.00% |
+| Mega Mewtwo Y / Yveltal / Crowned Zacian | 59.89% | 40.44% | 60.44% | 40.56% |
+| Origin Dialga / Lunala / Primal Kyogre | 84.94% | 83.00% | 84.97% | 83.19% |
+| Crowned Zacian / Mega Mewtwo Y / Zekrom | 49.50% | 39.61% | 50.03% | 39.72% |
+
+| Target player policy | Control score | Public-threat score |
+| --- | ---: | ---: |
+| `typed_pressure_protect` | 54.17% | 47.75% |
+| `revealed_matchup_protect` | 83.17% | 54.58% |
+| `public_counterplay` | 77.33% | 68.67% |
+
+The reported 26–18 is 59.09%. The matched candidate is 2.65 points below
+that strict win rate. The control is 12.30 points above. The user supplied
+a separate 52.8% mean and 58.7% under `typed_pressure_protect` without the
+original run's full inputs. This experiment did not reproduce that baseline.
+The owner's overall 63–37 spans the counted session and is a separate
+denominator from the target lineup. The common-team comparisons have no
+verified live win rates.
+
+| Opponent present anywhere | Reported wins / losses | Control win rate | Public-threat win rate |
+| --- | ---: | ---: | ---: |
+| Mega Gyarados | 5 / 8 | 74.12% | 33.77% |
+| Xerneas | about 1 / 5 | 85.71% | 56.08% |
+| Primal Groudon | 1 / 3 | 42.67% | 46.67% |
+
+The candidate improves the Mega Gyarados comparison and still overstates
+the Xerneas result. Primal Groudon moves in the wrong direction with the
+reference kit. The equipment probe above shows why the Groudon moveset
+should be recorded in future samples. The aggregate alone cannot identify
+which simulation decisions caused any specific loss.
