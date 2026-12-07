@@ -52,6 +52,9 @@ def assess_public_shield(view) -> PublicShieldDecision:
         return PublicShieldDecision(False, "fainted")
     if own.disguise_intact:
         return PublicShieldDecision(False, "intact_disguise_absorbs_first_charge")
+    # Blocking an ordinary incoming charge still costs one HP.
+    if own.hp == 1:
+        return PublicShieldDecision(False, "shield_chip_would_faint_active")
     if not own.dynamic_form_forecast_supported or not isinstance(own.combatant, Combatant):
         return PublicShieldDecision(True, "unknown_own_defense_or_dynamic_form")
     snapshot, options = view.public_opponent, view.opponent_combat_options

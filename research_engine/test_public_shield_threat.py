@@ -115,6 +115,20 @@ class PublicShieldThreatTests(unittest.TestCase):
         self.assertEqual(r.b.shields, 1)
         self.assertEqual(r.oracle_assumptions, ())
 
+    def test_one_hp_active_keeps_shields_for_reserves(self):
+        attacker = side("enemy", fast=FAST, charged=(NUKE,), shields=0)
+        defender = side("own", fast=DEF_FAST, charged=(CHEAP,), hp=1)
+        attacker = attacker.replace_current(attacker.current.combatant.with_energy_delta(60))
+        result = run_battle(
+            attacker, defender, BASE, DEFEND, max_turns=1,
+            public_combat={"enemy0": replace(PUBLIC_SOURCE, species_id="enemy0")},
+        )
+        throw = next(event for event in result.events if event.startswith("a:charge:NUKE:"))
+        self.assertIn("shield=0", throw)
+        self.assertIn("reason=shield_chip_would_faint_active", throw)
+        self.assertEqual(result.b.members[0].combatant.hp, 0)
+        self.assertEqual(result.b.shields, 2)
+
     def test_validation_rejects_missing_view_instead_of_using_hidden_move(self):
         defender = side("own", fast=DEF_FAST, charged=(CHEAP,))
         attacker = Combatant("enemy", ("normal",), 100, 100, 100, 100)

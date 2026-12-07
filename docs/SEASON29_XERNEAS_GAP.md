@@ -13,3 +13,19 @@ The simulation probes will keep scenario, draw weights, builds, policy and
 seed paired except for the named intervention. The comparison will report
 strict wins and ties separately, along with the revision and result hashes.
 [Original calibration](SEASON29_MEGA_MASTER_CALIBRATION.md)
+
+## Shield chip correction
+
+The native resolver deals one HP through Protect Shields. The public
+lethal-threat rule previously spent a shield on a one-HP active, which
+still fainted. The public counterplay and reserve variants already
+recognized this condition for a known lethal hit. Moving the guard into
+the shared public-threat assessment covers unknown source and preserves
+the earlier checks for zero shields and intact Disguise. Fixed protect
+and preserve policies retain their existing rules.
+
+The isolated change moves strict simulated wins from 106/189 to 102/189
+(56.08% to 53.97%), with two ties each. The matched cohort
+`protect_cheap` control retains its full result hash
+`c288e97fb69c8f748297fb9f48823daf89271946cdcb48357a7264e6bd814449`.
+This shows a simulation policy defect accounts for part of the gap.
