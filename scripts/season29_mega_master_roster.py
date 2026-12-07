@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
-from itertools import combinations, permutations
+from itertools import combinations, islice, permutations
 import json
 from pathlib import Path
 from random import Random
@@ -27,6 +27,7 @@ SEASON = "daydream-destinations"
 OWN_POLICY = "revealed_matchup_protect"
 OPPONENT_POLICY = "public_threat_pressure"
 SEED = 0
+STAGES = ((4, 900), (24, 170), (96, 40), (600, None))
 
 
 def init(opponents, builds):
@@ -67,6 +68,34 @@ def survivors(rows, builds, limit, per_trio=2):
     return selected
 
 
+def stage_draws(original_draws):
+    """Put the first shuffled draw of each of the four commonest leads first."""
+    shuffled = list(original_draws)
+    Random(29).shuffle(shuffled)
+    frequent = Counter(row["species_ids"][0] for row in original_draws).most_common(4)
+    indices = [next(i for i, row in enumerate(shuffled) if row["species_ids"][0] == lead)
+               for lead, _ in frequent]
+    chosen = [shuffled[i] for i in indices]
+    return [row["id"] for row in chosen + [row for i, row in enumerate(shuffled) if i not in indices]]
+
+
+def score_stage(pool, orders, weighted, path):
+    # Retain finished blocks after interruption. Each stage has a single writer.
+    rows = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    if [tuple(row[0]) for row in rows] != orders[:len(rows)]:
+        raise ValueError(f"Saved stage does not match current candidates: {path}")
+    pending = ((order, weighted) for order in orders[len(rows):])
+    with path.open("a") as journal:
+        while batch := list(islice(pending, 256)):
+            block = list(pool.map(evaluate, batch, chunksize=8))
+            journal.writelines(json.dumps(row) + "\n" for row in block)
+            journal.flush()
+            rows.extend(block)
+            if len(rows) % 4096 == 0 or len(rows) == len(orders):
+                print(f"  {len(rows)}/{len(orders)} configurations scored", flush=True)
+    return rows
+
+
 def search(request, directory, workers, selected_groups=None):
     directory.mkdir(parents=True, exist_ok=True)
     catalog = Catalog.pinned(season=SEASON)
@@ -74,8 +103,7 @@ def search(request, directory, workers, selected_groups=None):
     original_draws = frozen.sample600()
     opponent_teams, exceptions = frozen.opponent_teams(catalog, original_draws)
     opponents = {key: calibration.team_json(team) for key, team in opponent_teams.items()}
-    draws = [row["id"] for row in original_draws]
-    Random(29).shuffle(draws)
+    draws = stage_draws(original_draws)
     groups = {"base": {}, **request["additions"], "keldeo": request["keldeo"]}
     profiles = []
     profiles_by_id = {}
@@ -91,7 +119,7 @@ def search(request, directory, workers, selected_groups=None):
     base = tuple(sorted(request["base"]))
     declared = dict(season=SEASON, ruleset=frozen.RULESET, own_policy=OWN_POLICY,
                     opponent_policy=OPPONENT_POLICY, chance_seed=SEED,
-                    draws=draws, opponent_equipment_exceptions=exceptions,
+                    draws=draws, stages=STAGES, opponent_equipment_exceptions=exceptions,
                     profiles=profiles, dependencies=dependencies(catalog))
     manifest = directory / "manifest.json"
     payload = json.dumps(declared, indent=2) + "\n"
@@ -117,19 +145,11 @@ def search(request, directory, workers, selected_groups=None):
                 for order in permutations(profiles_by_id[sid][0] for sid in trio)
             ]
             summary = {}
-            for phase, (size, cap) in enumerate(((4, 900), (24, 170), (96, 40), (600, None)), 1):
-                path = directory / f"{group}-{phase}.json"
+            for phase, (size, cap) in enumerate(STAGES, 1):
+                path = directory / f"{group}-{phase}.jsonl"
                 weighted = tuple(Counter(draws[:size]).items())
-                if path.exists():
-                    rows = json.loads(path.read_text())
-                    if [tuple(row[0]) for row in rows] != orders:
-                        raise ValueError(f"Saved stage does not match current candidates: {path}")
-                else:
-                    print(f"{group} stage {phase}: {len(orders)} candidates × {len(weighted)} opponent builds", flush=True)
-                    rows = list(pool.map(evaluate, ((order, weighted) for order in orders), chunksize=8))
-                    temporary = path.with_suffix(".tmp")
-                    temporary.write_text(json.dumps(rows) + "\n")
-                    temporary.replace(path)
+                print(f"{group} stage {phase}: {len(orders)} candidates × {len(weighted)} opponent builds", flush=True)
+                rows = score_stage(pool, orders, weighted, path)
                 summary[str(size)] = len(rows)
                 if cap is not None:
                     orders = [tuple(order) for order in survivors(rows, profiles, cap)]
