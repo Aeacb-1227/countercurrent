@@ -1,0 +1,128 @@
+"""Matched Mega Master comparisons against the frozen and owner stress panels."""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+from fractions import Fraction
+from itertools import product
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from countercurrent.catalog import Catalog, load_reference_cpm
+from countercurrent.experiment_cache import dependencies, digest
+from countercurrent.experiments import BATTLE_CMP_TIE, battle_cell, parse_team, team_json
+from countercurrent.rulesets import ruleset_preflight
+from research_engine.elapsed_clock import ElapsedClockModel
+from scripts import owner_mega_master_stress as stress
+from scripts import team_order_eval_20261119 as frozen
+
+POLICIES = ("typed_pressure_protect", "revealed_matchup_protect", "public_counterplay")
+THREATS = ("gyarados_mega", "xerneas", "groudon_primal")
+XERNEAS = dict(species_id="xerneas", fast_move="GEOMANCY",
+               charged_moves=["CLOSE_COMBAT", "MOONBLAST"], ivs=[15, 15, 15], level=50)
+OWNER = [frozen.PO, XERNEAS, frozen.MM]
+
+
+def _init(season, teams, opponents):
+    global CATALOG, CPMS, RULESET, TEAMS, OPPONENTS
+    CATALOG = Catalog.pinned(season=season)
+    CPMS = load_reference_cpm()
+    RULESET = ruleset_preflight(frozen.RULESET, catalog=CATALOG)
+    TEAMS = {key: parse_team(CATALOG, team) for key, team in teams.items()}
+    OPPONENTS = {key: parse_team(CATALOG, team) for key, team in opponents.items()}
+
+
+def _cell(task):
+    team, foe, policy, reply, seed, charge_ms = task
+    result = battle_cell(CATALOG, TEAMS[team], OPPONENTS[foe], policy, reply,
+                         seed, BATTLE_CMP_TIE, stress.CAP, CPMS, ruleset=RULESET,
+                         own_replacement="first",
+                         elapsed_clock_model=ElapsedClockModel(charge_ms) if charge_ms is not None else None)
+    return result["utility"]
+
+
+def evaluate(*, season=None, seeds=(0,), workers=3, variants=("baseline",)):
+    catalog = Catalog.pinned(season=season)
+    draws = frozen.sample600()
+    builds, exceptions = frozen.opponent_teams(catalog, draws)
+    opponents = {key: team_json(team) for key, team in builds.items()}
+    frequencies = Counter(draw["id"] for draw in draws)
+    teams = {"owner": OWNER}
+    for key, _ in frequencies.most_common(3):
+        teams[key] = opponents[key]
+
+    panels = {"frozen": {key: Fraction(count, len(draws)) for key, count in frequencies.items()}}
+    owner_rows, owner_sha = stress.build_panel(catalog)
+    panels["stress"] = Counter()
+    for row in owner_rows:
+        cases = row["cases"]
+        for case in cases:
+            key = digest(case["team"])
+            opponents[key] = case["team"]
+            panels["stress"][key] += Fraction(1, len(owner_rows) * len(cases))
+
+    # Keep each hypothesis matched to the same teams, equipment and seeds.
+    presets = {
+        "baseline": ("protect_cheap", None),
+        "typed": ("typed_pressure_protect", None),
+        "switch": ("revealed_matchup_protect", None),
+        "hold": ("revealed_matchup_preserve", None),
+        "clock": ("revealed_matchup_protect", 8000),
+        "bank": ("bank_for_coverage_protect", None),
+    }
+    by_variant = {}
+    with ProcessPoolExecutor(workers, initializer=_init, initargs=(season, teams, opponents)) as pool:
+        for variant in variants:
+            reply, charge_ms = presets[variant]
+            tasks = list(product(teams, opponents, POLICIES, (reply,), seeds, (charge_ms,)))
+            values = dict(zip(tasks, pool.map(_cell, tasks, chunksize=4), strict=True))
+
+            def summarize(team, policy, weights):
+                return stress._bounds(
+                    ({"utility": values[team, foe, policy, reply, seed, charge_ms]}, weight / len(seeds))
+                    for foe, weight in weights.items() for seed in seeds)
+
+            results = {}
+            for team in teams:
+                results[team] = {}
+                for name, weights in panels.items():
+                    groups = {"all": weights}
+                    for species in THREATS:
+                        subset = {foe: weight for foe, weight in weights.items()
+                                  if any(member["species_id"] == species for member in opponents[foe])}
+                        mass = sum(subset.values())
+                        if mass:
+                            groups[species] = {foe: weight / mass for foe, weight in subset.items()}
+                    results[team][name] = {
+                        group: {policy: summarize(team, policy, weights) for policy in POLICIES}
+                        for group, weights in groups.items()
+                    }
+            by_variant[variant] = dict(opponent_policy=reply, extra_ms_per_charge=charge_ms, results=results)
+            print(f"Completed {variant}", file=sys.stderr, flush=True)
+    return dict(season=season, ruleset=frozen.RULESET, seeds=seeds, teams=teams,
+                dependencies=dependencies(catalog), owner_source_sha256=owner_sha,
+                equipment_exceptions=exceptions, variants=by_variant)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--season", choices=("daydream-destinations",))
+    parser.add_argument("--seed", type=int, action="append")
+    parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("--variant", action="append", choices=("baseline", "typed", "switch", "hold", "clock", "bank"))
+    args = parser.parse_args()
+    seeds = args.seed or [0]
+    if args.workers < 1 or min(seeds) < 0 or len(set(seeds)) != len(seeds):
+        parser.error("Use distinct nonnegative seeds and at least one worker")
+    report = evaluate(season=args.season, seeds=seeds, workers=args.workers,
+                      variants=args.variant or ("baseline",))
+    args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+
+
+if __name__ == "__main__":
+    main()
