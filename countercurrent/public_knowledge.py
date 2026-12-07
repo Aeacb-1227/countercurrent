@@ -75,8 +75,8 @@ def public_combat_options(catalog, species_id, cpms, ruleset):
     """Public source bounds, independent of an opposing Build/SideState.
 
     Source attacks remain hypotheses. Unknown dynamic routes return unknown.
-    Mega envelopes include the modeled +2 effective-level bonus and all source
-    Mega multipliers, never the hidden opponent's selected Mega level.
+    Mega envelopes include the ruleset's effective-level bonus and all source
+    Mega multipliers, without using the hidden opponent's selected Mega level.
     """
     species = catalog.species.get(species_id)
     if species is None:
@@ -88,7 +88,8 @@ def public_combat_options(catalog, species_id, cpms, ruleset):
         return None
     try:
         base = tuple(species['baseStats'][key] for key in ('atk', 'def', 'hp'))
-        bonus = 2 if 'supermega' in species.get('tags', ()) else 0
+        supermega = 'supermega' in species.get('tags', ()) and ruleset['mega_allowed']
+        bonus = ruleset['mega_supermax_battle_level_bonus'] if supermega else 0
         level_floor, min_ivs = modeled_acquisition_minima(
             species, ruleset.get("eligibility_mode", "source_released"))
         bounds = _stat_bounds(base, level_floor, ruleset['cp_cap'],
@@ -99,7 +100,7 @@ def public_combat_options(catalog, species_id, cpms, ruleset):
         charged = tuple(Move.from_gm(catalog.moves[mid]) for mid, *_ in options.charged)
         return PublicCombatOptions(species_id, *bounds, fast, charged,
             shadow='shadow' in species.get('tags', ()),
-            mega_multiplier_range=(MEGA_BONUS[0], MEGA_BONUS[-1]) if bonus else (1., 1.),
+            mega_multiplier_range=(MEGA_BONUS[0], MEGA_BONUS[-1]) if supermega else (1., 1.),
             regular_charged_slots=(None if species.get('formChange') or species_id == 'morpeko_full_belly'
                                    else species.get('maximumChargedSlots', 2)))
     except (KeyError, TypeError, ValueError):

@@ -43,3 +43,16 @@ The matched Xerneas cohort produces the same full result hash as the
 one-HP correction alone
 (`eaf8f4567e94a9d75847810e2a7d546d60b491509efd4a773f3f3a4423a0b258`).
 The regression fixture verifies the incorrect shield directly.
+
+## Super Max public stat bounds
+
+The public combat envelope always added two effective levels for Super Mega
+forms. The Mega Master ruleset grants zero extra battle levels at Super Max.
+The forecast now uses the ruleset bonus for its stat envelope and separately
+retains the extra attack's Mega multiplier. This affects source-based public
+forecasts involving eligible Super Mega forms, including Mega Mewtwo Y in
+the Xerneas cohort.
+
+The matched cohort result hash changes to
+`1d2b992ab5454acf3f2478c60448ea3763fd06168be24e1ac61b5afec5528326`.
+Win, loss and tie counts remain 102, 85 and 2.
