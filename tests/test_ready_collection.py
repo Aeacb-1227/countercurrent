@@ -4,7 +4,6 @@ from io import StringIO
 import json
 from pathlib import Path
 import tempfile
-import time
 import unittest
 from unittest.mock import patch
 
@@ -64,13 +63,13 @@ class ReadyCollectionTests(unittest.TestCase):
             app = Application(directory)
             try:
                 job = app.call('/api/team-builder', {'schema_version': 1, 'kind': 'experiment', 'request': effective})
-                deadline = time.monotonic() + 10
-                while time.monotonic() < deadline:
-                    state = app.job(job['job_id'])
-                    if state['status'] not in ('queued', 'running'):
-                        break
-                    time.sleep(.01)
+                self.assertEqual(job['status'], 'queued')
+                # This checks dispatch and replay, so wait for this job's worker
+                # to finish persisting the result before reading the API state.
+                app.jobs[job['job_id']]['future'].result()
+                state = app.job(job['job_id'])
                 self.assertEqual(state['status'], 'complete', state['error'])
+                self.assertEqual(state['result']['run_id'], self.result['run_id'])
                 self.assertEqual(state['result']['results'], expected)
             finally:
                 app.close()
