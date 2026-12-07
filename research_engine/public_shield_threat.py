@@ -69,6 +69,9 @@ def assess_public_shield(view) -> PublicShieldDecision:
             not set(public.fast_moves_seen).issubset(m.move_id for m in options.fast) or
             not set(public.charged_moves_seen).issubset(m.move_id for m in options.charged)):
         return PublicShieldDecision(True, "inconsistent_public_source_or_reveals")
+    possible = options.possible_charged(public.charged_moves_seen)
+    if possible is None:
+        return PublicShieldDecision(True, "inconsistent_public_source_or_reveals")
     energy = public.energy_range
     # Source-wide *upper* attack and public upper Attack stage are not hidden
     # exact stats. This deliberately overincludes possible lethality.
@@ -79,7 +82,7 @@ def assess_public_shield(view) -> PublicShieldDecision:
         attack_stage=public.attack_stage_range[1], shadow=options.shadow,
     )
     credible = []
-    for move in options.charged:
+    for move in possible:
         if move.energy_cost > energy[1]:
             continue  # The experienced opponent could not have this energy yet.
         try:

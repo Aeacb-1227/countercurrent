@@ -29,3 +29,17 @@ The isolated change moves strict simulated wins from 106/189 to 102/189
 `protect_cheap` control retains its full result hash
 `c288e97fb69c8f748297fb9f48823daf89271946cdcb48357a7264e6bd814449`.
 This shows a simulation policy defect accounts for part of the gap.
+
+## Fully revealed Charged Attack slots
+
+The public-threat assessment kept considering unrevealed regular Charged
+Attacks after all regular slots had been revealed. It now constrains static
+source pools once the public reveal fills those slots. A separate Mega
+attack can still be credible. Dynamic forms retain the source-wide rule,
+and contradictory reveals take the conservative fallback. The public
+reserve policy uses the same candidate pool for its follow-up check.
+
+The matched Xerneas cohort produces the same full result hash as the
+one-HP correction alone
+(`eaf8f4567e94a9d75847810e2a7d546d60b491509efd4a773f3f3a4423a0b258`).
+The regression fixture verifies the incorrect shield directly.

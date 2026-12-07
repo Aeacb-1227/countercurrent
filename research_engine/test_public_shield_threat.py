@@ -115,6 +115,25 @@ class PublicShieldThreatTests(unittest.TestCase):
         self.assertEqual(r.b.shields, 1)
         self.assertEqual(r.oracle_assumptions, ())
 
+    def test_two_revealed_regular_moves_exclude_unseen_regular_nuke_only(self):
+        other = replace(CHEAP, move_id="OTHER")
+        extra = replace(NUKE, move_id="MEGA_NUKE", is_mega_move=True)
+        source = replace(PUBLIC_SOURCE, charged=(CHEAP, other, NUKE, extra),
+                         regular_charged_slots=2)
+        view = view_at_energy(100, source=source)
+        snapshot = view.public_opponent
+
+        def assess(*revealed):
+            member = replace(snapshot.members[0], charged_moves_seen=revealed)
+            return assess_public_shield(replace(view, public_opponent=replace(snapshot, members=(member,))))
+
+        self.assertEqual(assess("CHEAP", "MEGA_NUKE").credible_lethal_moves, ("MEGA_NUKE", "NUKE"))
+        self.assertEqual(assess("CHEAP", "OTHER").credible_lethal_moves, ("MEGA_NUKE",))
+        self.assertEqual(assess("CHEAP", "OTHER", "NUKE").reason, "inconsistent_public_source_or_reveals")
+        source_without_mega = replace(source, charged=(CHEAP, other, NUKE))
+        view = replace(view, opponent_combat_options=source_without_mega)
+        self.assertFalse(assess("CHEAP", "OTHER").shield)
+
     def test_one_hp_active_keeps_shields_for_reserves(self):
         attacker = side("enemy", fast=FAST, charged=(NUKE,), shields=0)
         defender = side("own", fast=DEF_FAST, charged=(CHEAP,), hp=1)

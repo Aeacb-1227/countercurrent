@@ -99,6 +99,8 @@ def public_combat_options(catalog, species_id, cpms, ruleset):
         charged = tuple(Move.from_gm(catalog.moves[mid]) for mid, *_ in options.charged)
         return PublicCombatOptions(species_id, *bounds, fast, charged,
             shadow='shadow' in species.get('tags', ()),
-            mega_multiplier_range=(MEGA_BONUS[0], MEGA_BONUS[-1]) if bonus else (1., 1.))
+            mega_multiplier_range=(MEGA_BONUS[0], MEGA_BONUS[-1]) if bonus else (1., 1.),
+            regular_charged_slots=(None if species.get('formChange') or species_id == 'morpeko_full_belly'
+                                   else species.get('maximumChargedSlots', 2)))
     except (KeyError, TypeError, ValueError):
         return None

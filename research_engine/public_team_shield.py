@@ -54,7 +54,7 @@ def assess_team_reserve_shield(view):
             observed_fast[0].move_type != view.opponent_fast_type):
         return base
 
-    possible = tuple(move for move in options.charged
+    possible = tuple(move for move in options.possible_charged(public.charged_moves_seen)
                      if move.energy_cost <= public.energy_range[1])
     # This first increment cannot value stat-changing charge moves correctly.
     # Reject, rather than silently assume that an unshielded debuff has no cost.
