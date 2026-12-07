@@ -112,11 +112,12 @@ def search(request, directory, workers, selected_groups=None):
     for pool in (request["base"], *groups.values()):
         for species, builds in pool.items():
             require_released(catalog, [species], "source_released", context="Roster")
-            for build in builds:
-                row = dict(build, species_id=species)
-                if row not in profiles:
-                    profiles_by_id.setdefault(species, []).append(len(profiles))
-                    profiles.append(row)
+            if len(builds) != 1 or species in profiles_by_id:
+                raise ValueError(f"Supply one unique reference build for {species}")
+            row = dict(builds[0], species_id=species)
+            parse_build(catalog, row)
+            profiles_by_id[species] = len(profiles)
+            profiles.append(row)
     lookup = {sid: catalog.species[sid] for sid in profiles_by_id}
     base = tuple(sorted(request["base"]))
     declared = dict(season=SEASON, ruleset=frozen.RULESET, own_policy=OWN_POLICY,
@@ -132,7 +133,9 @@ def search(request, directory, workers, selected_groups=None):
     def legal(trio):
         if len({lookup[sid]["dex"] for sid in trio}) != 3:
             return False
-        return sum(is_mega_form(lookup[sid]) for sid in trio) <= rules["mega_limit_per_team"]
+        megas = sum(is_mega_form(lookup[sid]) for sid in trio)
+        buddies = sum(profiles[profiles_by_id[sid]]["level"] > 50 for sid in trio)
+        return megas <= rules["mega_limit_per_team"] and buddies <= 1
 
     with ProcessPoolExecutor(workers, initializer=init, initargs=(opponents, profiles)) as pool:
         for group in selected_groups or groups:
@@ -143,7 +146,7 @@ def search(request, directory, workers, selected_groups=None):
                 trios = combinations(base, 3)
             orders = [
                 order for trio in trios if legal(trio)
-                for order in permutations(profiles_by_id[sid][0] for sid in trio)
+                for order in permutations(profiles_by_id[sid] for sid in trio)
             ]
             summary = {}
             previous_draws = Counter()

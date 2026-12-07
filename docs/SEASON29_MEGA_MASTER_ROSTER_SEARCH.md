@@ -72,7 +72,7 @@ at a time. They leave the full joint space of multi-slot changes, moves,
 levels and policies unevaluated. The search establishes the best tested
 configurations under this historical panel and seasonal mechanics.
 
-When a Keldeo finalist exceeds the base score, the threshold run fixes the
+When a Keldeo finalist reaches or exceeds the base score, the threshold run fixes the
 winning order, equipment, partners and player policy and varies Keldeo's
 level at every half-step from 15 through the legal maximum for that lineup.
 It reports the first strict crossing. Separate half-levels can straddle

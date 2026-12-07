@@ -117,7 +117,7 @@ def threshold(directory, workers):
     base = json.loads((directory / "base-refined.json").read_text())["finalists"][0]
     best = json.loads((directory / "keldeo-refined.json").read_text())["finalists"][0]
     result = dict(base=base, best_keldeo=best, levels=[], first_strict_crossing=None)
-    if best["score"] > base["score"]:
+    if best["score"] >= base["score"]:
         team = best["team"]
         slot = next(i for i, member in enumerate(team) if member["species_id"] in KELDEO)
         member = team[slot]
