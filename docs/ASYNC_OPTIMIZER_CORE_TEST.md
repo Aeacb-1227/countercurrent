@@ -46,3 +46,8 @@ failed on main and passed on the fix. Each broad run had 12 simulation
 workers sharing the test's CPU at the optimizer test. The workers were
 paused during part of the preceding tests and stopped after the optimizer
 test to keep the rest of discovery independent of the stress workload.
+
+Both broad runs finished all 942 tests. Main had one failure, the async
+optimizer test, with the job still running at one completed cell out of
+three planned visits. The fix at
+`5fea252b8b9bcdd585e421352a5fc30bd3314800` passed all 942 tests.
