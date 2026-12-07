@@ -14,18 +14,20 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from countercurrent.catalog import Catalog
+from countercurrent import experiments
 from countercurrent.experiments import POLICIES, battle_cell, parse_team, team_json
 from scripts import season29_mega_master_calibration as calibration
 
 THREAT = "public_threat_pressure"
 XERNEAS = "xerneas"
 SEASON = "daydream-destinations"
+DATA_PROBES = {"historical_data": "historical", "historical_psystrike": "historical_psystrike"}
 FIXED_CONTROLS = ("protect_cheap", "typed_pressure_protect", "revealed_matchup_protect")
 
 
 def variants(catalog):
     base = (THREAT, None, None, None, None)
-    probes = {"reference": base, "historical_data": (*base[:4], "historical")}
+    probes = dict.fromkeys(("reference", *DATA_PROBES), base)
     for name, shield, charge in (
         ("protect", "protect", "typed_pressure"),
         ("preserve", "preserve", "typed_pressure"),
@@ -49,13 +51,43 @@ def variants(catalog):
     return probes
 
 
-def initialize(season, opponents):
-    calibration._init(season, {"owner": calibration.OWNER}, opponents)
+def initialize(data, opponents):
+    calibration._init(None if data == "historical" else SEASON, {"owner": calibration.OWNER}, opponents)
+    if data == "historical_psystrike":
+        historical = Catalog.pinned()
+        calibration.CATALOG.moves["PSYSTRIKE"].update(historical.moves["PSYSTRIKE"])
     variants(calibration.CATALOG)
 
 
+def audit_energy(run, counts):
+    """Compare inferred energy to exact living-member energy at aligned phases."""
+    def audited(*args, **kwargs):
+        observed = None
+
+        def public(phase, view_a, view_b):
+            nonlocal observed
+            observed = (phase, view_a, view_b)
+
+        def exact(phase, a, b, turn):
+            if observed[0] != phase:
+                raise AssertionError(f"Unpaired phase {phase} at turn {turn}")
+            for view, foe in zip(observed[1:], (b, a), strict=True):
+                members = {m.combatant.species_id: m.combatant for m in foe.members}
+                for seen in view.members:
+                    specimen = members[seen.species_id]
+                    if specimen.hp > 0:
+                        if seen.energy_range != (specimen.energy, specimen.energy):
+                            raise AssertionError(
+                                f"{specimen.species_id} at {phase} turn {turn}: "
+                                f"public {seen.energy_range}, actual {specimen.energy}")
+                        counts[phase] += 1
+
+        return run(*args, **kwargs, public_observer=public, phase_observer=exact)
+    return audited
+
+
 def evaluate_cell(task):
-    scenario, policy, seed, (reply, charge_ms, slot, charges, owner_fast) = task
+    scenario, policy, seed, (reply, charge_ms, slot, charges, owner_fast), audit = task
     catalog = calibration.CATALOG
     own = calibration.TEAMS["owner"]
     foe = calibration.OPPONENTS[scenario]
@@ -71,13 +103,20 @@ def evaluate_cell(task):
         rows = team_json(own)
         rows[2 if owner_fast == "BULLET_PUNCH" else 0]["fast_move"] = owner_fast
         own = parse_team(catalog, rows)
-    result = battle_cell(
-        catalog, own, foe, policy, reply, seed, calibration.BATTLE_CMP_TIE,
-        calibration.stress.CAP, calibration.CPMS, ruleset=calibration.RULESET,
-        own_replacement="first",
-        elapsed_clock_model=(calibration.ElapsedClockModel(charge_ms) if charge_ms is not None else None),
-    )
-    return result["utility"], calibration.digest(result)
+    runner = experiments.run_battle
+    counts = Counter()
+    if audit:
+        experiments.run_battle = audit_energy(runner, counts)
+    try:
+        result = battle_cell(
+            catalog, own, foe, policy, reply, seed, calibration.BATTLE_CMP_TIE,
+            calibration.stress.CAP, calibration.CPMS, ruleset=calibration.RULESET,
+            own_replacement="first",
+            elapsed_clock_model=(calibration.ElapsedClockModel(charge_ms) if charge_ms is not None else None),
+        )
+    finally:
+        experiments.run_battle = runner
+    return result["utility"], calibration.digest(result), counts
 
 
 def summarize(rows, weights):
@@ -92,7 +131,7 @@ def summarize(rows, weights):
     }
 
 
-def run(workers, seeds, selection, *, full_panel=False):
+def run(workers, seeds, selection, *, full_panel=False, check_energy=False):
     catalog = Catalog.pinned(season=SEASON)
     draws = [draw for draw in calibration.frozen.sample600() if full_panel or XERNEAS in draw["species_ids"]]
     weights = Counter(draw["id"] for draw in draws)
@@ -105,20 +144,23 @@ def run(workers, seeds, selection, *, full_panel=False):
         raise ValueError("Full-panel runs require explicit fixed-control probes")
     cells = list(product(scenarios, calibration.POLICIES, seeds))
     outputs = {}
-    for historical in (False, True):
-        group = [name for name in names if (probes[name][-1] == "historical") == historical]
+    for data in (SEASON, *DATA_PROBES.values()):
+        group = [name for name in names if DATA_PROBES.get(name, SEASON) == data]
         if not group:
             continue
         with ProcessPoolExecutor(workers, initializer=initialize,
-                                 initargs=(None if historical else SEASON, opponents)) as pool:
+                                 initargs=(data, opponents)) as pool:
             for name in group:
-                tasks = [(*cell, probes[name]) for cell in cells]
-                # The historical marker picks the worker catalog only.
-                if historical:
-                    tasks = [(*cell, (*probes[name][:-1], None)) for cell in cells]
+                tasks = [(*cell, probes[name], check_energy and name == "reference") for cell in cells]
                 results = list(pool.map(evaluate_cell, tasks, chunksize=4))
-                rows = [(*cell, *result) for cell, result in zip(cells, results, strict=True)]
+                rows = [(*cell, utility, trace_hash)
+                        for cell, (utility, trace_hash, _) in zip(cells, results, strict=True)]
                 outputs[name] = {"overall": summarize(rows, weights), "cells": rows}
+                if check_energy and name == "reference":
+                    counts = Counter()
+                    for _, _, checked in results:
+                        counts.update(checked)
+                    outputs[name]["energy_checks_by_phase"] = counts
                 print(f"{name} {outputs[name]['overall']}", file=sys.stderr, flush=True)
     reference = outputs["reference"]["cells"]
     for report in outputs.values():
@@ -142,9 +184,12 @@ def main():
     parser.add_argument("--seed", type=int, action="append")
     parser.add_argument("--probe", action="append")
     parser.add_argument("--full-panel", action="store_true")
+    parser.add_argument("--audit-energy", action="store_true")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    args.out.write_text(json.dumps(run(args.workers, args.seed or [0], args.probe, full_panel=args.full_panel), indent=2) + "\n")
+    output = run(args.workers, args.seed or [0], args.probe,
+                 full_panel=args.full_panel, check_energy=args.audit_energy)
+    args.out.write_text(json.dumps(output, indent=2) + "\n")
 
 
 if __name__ == "__main__":
