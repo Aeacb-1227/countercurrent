@@ -51,7 +51,7 @@ def evaluate(task):
 
 def rank(row):
     order, wins, ties, _ = row
-    return -(2 * wins + ties), -wins, order
+    return -(2 * wins + ties), -wins, tuple(order)
 
 
 def survivors(rows, builds, limit, per_trio=2):
