@@ -47,7 +47,7 @@ def _init(state):
     _WORKER_STATE = state
 
 
-def _battle(task, *, state=None):
+def _battle(task, *, state=None, elapsed_clock_model=None):
     from countercurrent.experiments import battle_cell, parse_team
     key, own, opponent, own_policy, opponent_policy, cap, replacement, opponent_iv_band, *seeds = task
     c, cpms, rules = _WORKER_STATE if state is None else state
@@ -55,7 +55,7 @@ def _battle(task, *, state=None):
         value = battle_cell(c, parse_team(c, own), parse_team(c, opponent), own_policy, opponent_policy,
                             seeds[0] if seeds else 0, "simultaneous", cap, cpms, ruleset=rules,
                             own_replacement=replacement,
-                            opponent_iv_band=opponent_iv_band)
+                            opponent_iv_band=opponent_iv_band, elapsed_clock_model=elapsed_clock_model)
         return key, {k: value.get(k) for k in ("utility", "winner", "status", "reason")}
     except ValueError as exc:
         return key, {"utility": None, "winner": None, "status": "rejected", "reason": str(exc)}
