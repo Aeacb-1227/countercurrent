@@ -111,14 +111,14 @@ def _bounds(cells):
 
 
 def evaluate(*, own_policy="public_counterplay", opponent_policy="protect_cheap",
-             seeds=(0,), workers=1, with_frozen_baseline=False, team=None):
+             seeds=(0,), workers=1, with_frozen_baseline=False, team=None, season=None):
     policy_names([own_policy], own=True)
     policy_names([opponent_policy])
     if (not seeds or len(set(seeds)) != len(seeds)
             or any(type(seed) is not int or seed < 0 for seed in seeds)
             or type(workers) is not int or workers < 1):
         raise ValueError("Use distinct nonnegative seeds and at least one worker")
-    catalog = Catalog.pinned()
+    catalog = Catalog.pinned(season=season)
     cpms = load_reference_cpm()
     deps = dependencies(catalog)
     if deps["engine_sha256"] != _LOADED_ENGINE_SHA256:
@@ -171,6 +171,8 @@ def evaluate(*, own_policy="public_counterplay", opponent_policy="protect_cheap"
         "owner_replacement": "first", "seeds": list(seeds), "turn_cap": CAP,
         "rows": panel, "excluded": EXCLUDED, "stress": _bounds(stress_cells),
     }
+    if season is not None:
+        report["season"] = season
     if with_frozen_baseline:
         count = sum(main_counts.values()) * len(seeds)
         main_cells = [(results[key, seed], Fraction(multiplicity, count))
@@ -216,6 +218,7 @@ def main(argv=None):
     parser.add_argument("--opponent-policy", default="protect_cheap")
     parser.add_argument("--with-frozen-baseline", action="store_true")
     parser.add_argument("--behavior-range", action="store_true")
+    parser.add_argument("--season", choices=("daydream-destinations",))
     parser.add_argument("--team", type=Path, help="Exact ordered team JSON array (default David's November 22 team)")
     args = parser.parse_args(argv)
     team = json.loads(args.team.read_text(encoding="utf-8")) if args.team else None
@@ -224,7 +227,7 @@ def main(argv=None):
     run = evaluate_behavior_range if args.behavior_range else evaluate
     report = run(own_policy=args.own_policy, opponent_policy=args.opponent_policy,
                  seeds=tuple(args.seed) or (0,), workers=args.workers,
-                 with_frozen_baseline=args.with_frozen_baseline, team=team)
+                 with_frozen_baseline=args.with_frozen_baseline, team=team, season=args.season)
     args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     print(json.dumps({key: report[key] for key in ("stress", "baseline", "blend", "opponent_behavior")
                       if key in report}))

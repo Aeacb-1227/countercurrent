@@ -21,6 +21,15 @@ from scripts import owner_mega_master_stress as stress
 from scripts import team_order_eval_20261119 as frozen
 
 POLICIES = ("typed_pressure_protect", "revealed_matchup_protect", "public_counterplay")
+OPPONENT_SCENARIOS = {
+    "baseline": ("protect_cheap", None),
+    "typed": ("typed_pressure_protect", None),
+    "switch": ("revealed_matchup_protect", None),
+    "hold": ("revealed_matchup_preserve", None),
+    "threat": ("public_threat_pressure", None),
+    "clock": ("revealed_matchup_protect", 8000),
+    "bank": ("bank_for_coverage_protect", None),
+}
 THREATS = ("gyarados_mega", "xerneas", "groudon_primal")
 XERNEAS = dict(species_id="xerneas", fast_move="GEOMANCY",
                charged_moves=["CLOSE_COMBAT", "MOONBLAST"], ivs=[15, 15, 15], level=50)
@@ -57,27 +66,25 @@ def evaluate(*, season=None, seeds=(0,), workers=3, variants=("baseline",)):
 
     panels = {"frozen": {key: Fraction(count, len(draws)) for key, count in frequencies.items()}}
     owner_rows, owner_sha = stress.build_panel(catalog)
-    panels["stress"] = Counter()
+    for name in ("stress", "stress_reference", "fire_blast_reference", "fire_blast_alternate"):
+        panels[name] = Counter()
     for row in owner_rows:
         cases = row["cases"]
+        reference_count = sum(not case["fire_blast"] for case in cases)
         for case in cases:
             key = digest(case["team"])
             opponents[key] = case["team"]
             panels["stress"][key] += Fraction(1, len(owner_rows) * len(cases))
+            if not case["fire_blast"]:
+                panels["stress_reference"][key] += Fraction(1, len(owner_rows) * reference_count)
+            if row["battle_id"] in stress.FIRE_BLAST_ROWS:
+                group = "fire_blast_alternate" if case["fire_blast"] else "fire_blast_reference"
+                panels[group][key] += Fraction(1, len(stress.FIRE_BLAST_ROWS) * reference_count)
 
-    # Keep each hypothesis matched to the same teams, equipment and seeds.
-    presets = {
-        "baseline": ("protect_cheap", None),
-        "typed": ("typed_pressure_protect", None),
-        "switch": ("revealed_matchup_protect", None),
-        "hold": ("revealed_matchup_preserve", None),
-        "clock": ("revealed_matchup_protect", 8000),
-        "bank": ("bank_for_coverage_protect", None),
-    }
     by_variant = {}
     with ProcessPoolExecutor(workers, initializer=_init, initargs=(season, teams, opponents)) as pool:
         for variant in variants:
-            reply, charge_ms = presets[variant]
+            reply, charge_ms = OPPONENT_SCENARIOS[variant]
             tasks = list(product(teams, opponents, POLICIES, (reply,), seeds, (charge_ms,)))
             values = dict(zip(tasks, pool.map(_cell, tasks, chunksize=4), strict=True))
 
@@ -114,7 +121,7 @@ def main():
     parser.add_argument("--season", choices=("daydream-destinations",))
     parser.add_argument("--seed", type=int, action="append")
     parser.add_argument("--workers", type=int, default=3)
-    parser.add_argument("--variant", action="append", choices=("baseline", "typed", "switch", "hold", "clock", "bank"))
+    parser.add_argument("--variant", action="append", choices=OPPONENT_SCENARIOS)
     args = parser.parse_args()
     seeds = args.seed or [0]
     if args.workers < 1 or min(seeds) < 0 or len(set(seeds)) != len(seeds):
