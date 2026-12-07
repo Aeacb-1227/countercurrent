@@ -37,9 +37,9 @@ def init(opponents, builds):
 
 
 def evaluate(task):
-    order, draws, policy = task
+    order, draws, policy, totals = task
     calibration.TEAMS[order] = tuple(BUILDS[index] for index in order)
-    wins = ties = unresolved = 0
+    wins, ties, unresolved = totals
     for foe, weight in draws:
         value = calibration._cell((order, foe, policy, OPPONENT_POLICY, SEED, None))
         wins += weight * (value == 1)
@@ -79,12 +79,14 @@ def stage_draws(original_draws):
     return [row["id"] for row in chosen + [row for i, row in enumerate(shuffled) if i not in indices]]
 
 
-def score_stage(pool, orders, weighted, path, *, policy=OWN_POLICY):
+def score_stage(pool, orders, weighted, path, *, policy=OWN_POLICY, prior=None):
     # Retain finished blocks after interruption. Each stage has a single writer.
     rows = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
     if [tuple(row[0]) for row in rows] != orders[:len(rows)]:
         raise ValueError(f"Saved stage does not match current candidates: {path}")
-    pending = ((order, weighted, policy) for order in orders[len(rows):])
+    prior = prior or {}
+    pending = ((order, weighted, policy, prior.get(order, (0, 0, 0)))
+               for order in orders[len(rows):])
     with path.open("a") as journal:
         while batch := list(islice(pending, 256)):
             block = list(pool.map(evaluate, batch, chunksize=8))
@@ -133,9 +135,8 @@ def search(request, directory, workers, selected_groups=None):
         return sum(is_mega_form(lookup[sid]) for sid in trio) <= rules["mega_limit_per_team"]
 
     with ProcessPoolExecutor(workers, initializer=init, initargs=(opponents, profiles)) as pool:
-        for group, extras in groups.items():
-            if selected_groups is not None and group not in selected_groups:
-                continue
+        for group in selected_groups or groups:
+            extras = groups[group]
             if extras:
                 trios = ((extra, *pair) for extra in extras for pair in combinations(base, 2))
             else:
@@ -145,11 +146,16 @@ def search(request, directory, workers, selected_groups=None):
                 for order in permutations(profiles_by_id[sid][0] for sid in trio)
             ]
             summary = {}
+            previous_draws = Counter()
+            previous_rows = {}
             for phase, (size, cap) in enumerate(STAGES, 1):
                 path = directory / f"{group}-{phase}.jsonl"
-                weighted = tuple(Counter(draws[:size]).items())
-                print(f"{group} stage {phase}: {len(orders)} candidates × {len(weighted)} opponent builds", flush=True)
-                rows = score_stage(pool, orders, weighted, path)
+                cumulative_draws = Counter(draws[:size])
+                weighted = tuple((cumulative_draws - previous_draws).items())
+                print(f"{group} stage {phase}: {len(orders)} candidates, {size} cumulative draws", flush=True)
+                rows = score_stage(pool, orders, weighted, path, prior=previous_rows)
+                previous_draws = cumulative_draws
+                previous_rows = {tuple(order): (w, t, u) for order, w, t, u in rows}
                 summary[str(size)] = len(rows)
                 if cap is not None:
                     orders = [tuple(order) for order in survivors(rows, profiles, cap)]

@@ -62,8 +62,9 @@ first surviving forced entry.
 
 Ranking scores give one point per draw won and half a point per tie. When
 scores match, strict wins break the tie. Unresolved draw mass is tracked
-separately. Opponent scenarios are cached as one result per configuration,
-with identical draws counted at their original multiplicities.
+separately. Repeated opponent IDs within a stage share an evaluation for each
+configuration. Later screens add new draw weight to the completed stage
+totals.
 
 The four-scenario screen can eliminate promising orders or teams. The kit,
 buddy and own-policy refinements cover selected trios with one build edit
