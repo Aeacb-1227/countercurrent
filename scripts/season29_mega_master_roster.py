@@ -28,6 +28,8 @@ OWN_POLICY = "revealed_matchup_protect"
 OPPONENT_POLICY = "public_threat_pressure"
 SEED = 0
 STAGES = ((4, 900), (24, 170), (96, 40), (600, None))
+KELDEO_STAGES = ((4, 500), (24, 120), (96, 30), (600, None))
+ACQUISITION_STAGES = ((4, 350), (24, 90), (96, 24), (600, None))
 
 
 def init(opponents, builds):
@@ -120,9 +122,11 @@ def search(request, directory, workers, selected_groups=None):
             profiles.append(row)
     lookup = {sid: catalog.species[sid] for sid in profiles_by_id}
     base = tuple(sorted(request["base"]))
+    plans = {group: STAGES if group == "base" else KELDEO_STAGES if group == "keldeo"
+             else ACQUISITION_STAGES for group in groups}
     declared = dict(season=SEASON, ruleset=frozen.RULESET, own_policy=OWN_POLICY,
                     opponent_policy=OPPONENT_POLICY, chance_seed=SEED,
-                    draws=draws, stages=STAGES, opponent_equipment_exceptions=exceptions,
+                    draws=draws, stages=plans, opponent_equipment_exceptions=exceptions,
                     profiles=profiles, dependencies=dependencies(catalog))
     manifest = directory / "manifest.json"
     payload = json.dumps(declared, indent=2) + "\n"
@@ -151,7 +155,7 @@ def search(request, directory, workers, selected_groups=None):
             summary = {}
             previous_draws = Counter()
             previous_rows = {}
-            for phase, (size, cap) in enumerate(STAGES, 1):
+            for phase, (size, cap) in enumerate(plans[group], 1):
                 path = directory / f"{group}-{phase}.jsonl"
                 cumulative_draws = Counter(draws[:size])
                 weighted = tuple((cumulative_draws - previous_draws).items())

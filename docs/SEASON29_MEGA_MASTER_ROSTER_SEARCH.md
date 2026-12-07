@@ -45,8 +45,11 @@ reference kit per form. The engine requires distinct Pokédex species and
 allows at most one Mega or Primal. The first screen uses four ordered
 scenarios, one for each of the four most frequent leads in the frozen draws.
 Subsequent screens use nested 24-, 96- and 600-draw panels. The advancing
-budgets are 900, 170 and 40 configurations per group, with at most two
-configurations per unordered trio at each cutoff. The first three screens
+budgets are 900, 170 and 40 configurations for the base search, 500, 120
+and 30 for the two-form Keldeo search, and 350, 90 and 24 for each single-form
+acquisition. Every cutoff admits at most two configurations per unordered
+trio. The smaller addition pools advance a larger share of their opening
+configurations. The first three screens
 use `revealed_matchup_protect` and first surviving forced entry. The same
 player policy and forced-entry override apply in the fourth screen.
 
