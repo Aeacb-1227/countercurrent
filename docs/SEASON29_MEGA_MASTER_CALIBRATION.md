@@ -128,3 +128,46 @@ the Xerneas result. Primal Groudon moves in the wrong direction with the
 reference kit. The equipment probe above shows why the Groudon moveset
 should be recorded in future samples. The aggregate alone cannot identify
 which simulation decisions caused any specific loss.
+
+## What changed the modeled result
+
+Target lineup, Daydream overlay, seed 0, frozen panel. These comparisons
+measure sensitivity of the simulator. Opponent action-level evidence is
+insufficient to fit policy frequencies to ranked play.
+
+| Opponent comparison | Mean score | What varies |
+| --- | ---: | --- |
+| First-shield control | 71.56% | Cheap ready throws, no voluntary swaps, first surviving replacement |
+| Typed pressure | 69.83% | Typed charge selection and typed forced replacement |
+| Revealed matchup | 66.78% | Reactive voluntary swaps and a revealed-Fast-Attack replacement heuristic relative to typed pressure |
+| Revealed matchup, call all | 85.69% | Shield decisions only relative to revealed matchup |
+| Revealed matchup, public threat | 57.00% | Shield decisions only relative to revealed matchup |
+| Revealed matchup, elapsed clock | 61.56% | Hypothetical charge animation advances the switch timer relative to revealed matchup |
+| Bank for coverage | 64.97% | Charge choice and banking relative to typed pressure |
+| Survival-aware charging | 53.72% | Charge choice, farming and survival assessment relative to typed pressure |
+| Public counterplay | 39.83% | Bounded public charge, shield and switch decisions together |
+
+Shield choice is the largest isolated behavior effect in these comparisons.
+The public-threat policy can call an early cheap throw when no source-possible
+lethal move is affordable. A cheap throw under shields is not by itself a
+verified bait. The coverage-banking option still prefers the cheaper move
+while a shield remains. Its change measures waiting for unshielded coverage,
+not a human bait rate. The switches comparison also changes forced replacement,
+so its full difference cannot be assigned to voluntary switching alone.
+
+Using only the historical encounter rows reweights the same treatment from
+71.56% → 57.00% to 81.67% → 62.08% in mean scores. The difference is a
+panel sensitivity. The Season 29 overlay itself moves the matched frozen
+control from 70.83% to 71.56%. Switching the chance seed to 1 moves strict
+wins from 71.28% to 56.39% in the same paired owner comparison. The data
+support keeping the public-threat comparison opt-in with both panels visible.
+There is no basis to assign live weights to the policies, movesets or
+elapsed timing variants.
+
+## Verification
+
+All 377 research-engine tests passed, along with 28 targeted owner-stress,
+elapsed-clock integration and two-stage search tests. A broad core attempt
+overlapped an engine edit and was stopped. A fresh fail-fast run reached the
+app optimizer's 10-second limit while the simulations were running. That
+app test passed in isolation. A complete core pass was not established.
