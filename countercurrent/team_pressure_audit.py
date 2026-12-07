@@ -16,12 +16,14 @@ import json
 from math import ceil
 
 from .catalog import Catalog, battle_stats, best_legal_level, load_reference_cpm, representative_stats
+from .public_knowledge import public_combat_options
 from .rulesets import RULESET_ID, require_format_forms, ruleset_preflight
 from .team_coaching_contracts import TeamMember, validate_source_team_member, validate_distinct_source_species
 from .trait_index import SPECIAL_STATE_FORMS
 from research_engine.battle_state_core import (
     Combatant, Move, SpecialMechanicRequired, ordinary_damage, type_effectiveness,
 )
+from research_engine.public_combat import attack_priority
 
 _MAX_THREATS = 100
 
@@ -195,6 +197,8 @@ def audit_team_request(catalog: Catalog, payload: dict) -> dict:
             raise ValueError("Invalid published opponent reference: " + opponent_id)
         opp = _fighter(p, opp_stats)
         dynamic_opponent = _dynamic(p)
+        opposing_stats = None if dynamic_opponent else public_combat_options(
+            catalog, opponent_id, cpms, ruleset)
         potential = [
             Move.from_gm(catalog.moves[m])
             for m in p["fastMoves"] + p["chargedMoves"]
@@ -232,6 +236,9 @@ def audit_team_request(catalog: Catalog, payload: dict) -> dict:
                     None if dynamic or dynamic_opponent else
                     "wins" if fighter.attack > opp.attack else
                     "loses" if fighter.attack < opp.attack else "ties"),
+                "cmp_across_opposing_attack_range": (
+                    attack_priority(fighter.attack, opposing_stats.attack_range)
+                    if not dynamic and opposing_stats is not None else "unknown"),
             })
         strong = [x["species_id"] for x in coverage
                   if x["has_super_effective_charged_option"]]
@@ -240,6 +247,8 @@ def audit_team_request(catalog: Catalog, payload: dict) -> dict:
             "source_released_flag": p.get("released"),
             "opponent_ivs_origin": "pvpoke_published_reference",
             "opponent_reference_ivs": list(opp_stats.ivs),
+            "opponent_source_attack_range": (
+                list(opposing_stats.attack_range) if opposing_stats is not None else None),
             "opponent_moves_equipped": "unknown",
             "potential_source_move_pool_not_equipped_moves":
                 [x.move_id for x in potential],
@@ -274,7 +283,7 @@ def audit_team_request(catalog: Catalog, payload: dict) -> dict:
         "caveats": [
             "A source-defined attack is not necessarily currently obtainable or equipped.",
             "Opponent sample is a caller-supplied unweighted list, not a random GBL sample.",
-            "Reference IVs are not actual opponent IVs and CMP may flip.",
+            "The reference CMP relation uses one sample. The source Attack range gives a guaranteed priority only when the working Attack is strictly outside it. An overlap leaves the actual relation uncertain.",
             "First/two-charge turn counts are energy milestones, not turn-queue or CMP simulations.",
             "Dynamic forms and special moves require separately validated mechanics.",
             "A sole super-effective option is a coverage risk flag, never proof of an unwinnable backline.",

@@ -19,14 +19,14 @@ from typing import Any, Mapping, Optional, Sequence, Tuple
 if __package__:
     from .gamemaster_settings import BUFF_DIVISOR, MAX_BUFF_STAGES
     from .pinned_pvpoke_scalars import (
-        DAMAGE_WINDOW, DEEP_RESISTED, MEGA_BONUS, PVP_BONUS, RESISTED,
+        DAMAGE_WINDOW, DEEP_RESISTED, MEGA_BONUS, PVP_BONUS, RESISTED,  # noqa: F401 (MEGA_BONUS is re-exported)
         SHADOW_ATTACK, SHADOW_DEFENSE, STAB, SUPER_EFFECTIVE,
     )
     from .type_chart import DEEP as _DEEP, RESIST as _RESIST, SUPER as _SUPER
 else:
     from gamemaster_settings import BUFF_DIVISOR, MAX_BUFF_STAGES
     from pinned_pvpoke_scalars import (
-        DAMAGE_WINDOW, DEEP_RESISTED, MEGA_BONUS, PVP_BONUS, RESISTED,
+        DAMAGE_WINDOW, DEEP_RESISTED, MEGA_BONUS, PVP_BONUS, RESISTED,  # noqa: F401 (MEGA_BONUS is re-exported)
         SHADOW_ATTACK, SHADOW_DEFENSE, STAB, SUPER_EFFECTIVE,
     )
     from type_chart import DEEP as _DEEP, RESIST as _RESIST, SUPER as _SUPER
@@ -398,8 +398,8 @@ def resolve_simultaneous_fast_moves(a: Combatant, move_a: Move, b: Combatant, mo
     # the pre-resolution state, then apply both, so a simultaneous faint still lands both attacks.
     dmg_to_b = ordinary_damage(a, b, move_a)
     dmg_to_a = ordinary_damage(b, a, move_b)
-    new_a = a.with_hp_delta(-dmg_to_a).with_energy_delta(move_a.energy_gain)
-    new_b = b.with_hp_delta(-dmg_to_b).with_energy_delta(move_b.energy_gain)
+    new_a = replace(a, hp=max(0, a.hp - dmg_to_a), energy=min(ENERGY_CAP, a.energy + move_a.energy_gain))
+    new_b = replace(b, hp=max(0, b.hp - dmg_to_b), energy=min(ENERGY_CAP, b.energy + move_b.energy_gain))
     return FastResolution(new_a, new_b, dmg_to_a, dmg_to_b)
 
 

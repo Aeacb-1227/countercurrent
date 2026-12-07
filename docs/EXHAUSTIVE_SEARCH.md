@@ -17,15 +17,38 @@ trio of every Pokémon. The report gives the best teams and a separate list of
 teams that use a close alternate moveset. If the repo has no battle log for
 that exact format, the alternate list is not called a usage ranking.
 
-Form-change Pokémon (Aegislash, Morpeko, Mimikyu, Cramorant, Minior, and any
-other species whose Game Master entry has `formChange`) are listed and not
-given an ordinary score. A special damage move is treated the same way.
+The opponent panel selects up to two remaining movesets per species. The
+first maximizes the static damage and energy score. The second maximizes
+additional Charged Attack types, then prefers a different Fast Attack, then
+more new Charged Attacks. Static score, Fast Attack ID and Charged Attack IDs
+break remaining ties. Each species contributes equal total weight, divided
+evenly among its selected sets. Equivalent purified kits are folded before
+the panel is selected. Selection does not use popularity or usage. For each
+published team, the report includes the weakest sampled best response to a
+particular kit and shield scenario, with its outcome counts and rating range.
+The ranking averages 32 reproducible integer-effect trajectories for
+matchups with chance-based effects. The planner still forecasts expected
+stages. Deterministic matchups run once. Use `--chance-samples` and
+`--chance-seed` with fresh output directories to check near-ties at higher
+precision and with independent samples.
+
+Cells involving a reviewed dynamic entry (Aegislash, Morpeko, Mimikyu,
+Cramorant or Minior) use the native form handlers with one active member per
+side. They use the 360-turn cap and the same fixed reply as ordinary duels.
+The form-aware planner uses the native independent forecast stream for
+chance effects. Dynamic kits bypass ordinary dominance pruning because
+form triggers can matter. Unsupported starting states and unsupported
+equipped special damage stay listed as omissions. [LAIC forms](LAIC_FORM_CHANGE.md)
 
 ## Cup files
 
 Bans live in `data/cups/*.json`. A new cup is a new file. It needs a CP cap, a
 league, the ban rules, and an https source. It can also point at a Game Master
 cup with `pvpoke_cup` if that cup's include/exclude list is the rule you want.
+For `league: "little"`, the default requires Pokémon that can evolve and
+have never evolved. Use `"little_first_stage_only": false` for a cup whose
+published rules allow other stages, and include any further bans or lists
+from those rules.
 
 Shipped files:
 
@@ -77,15 +100,14 @@ and Purified. It is not a ladder ranking.
 `data/meta` is checked for opponent teams whose format id is listed on the cup.
 Open Great League uses rows tagged `great` only. Mega Edition rows are not
 treated as the open league or as LAIC. Those files do not record moves, so the
-search uses the panel moveset for that species and says so.
+search uses the selected panel movesets for each matched species. The
+matched-species score uses encounter counts as a separate diagnostic with a
+default rank weight of zero. The report gives observed lead and form counts,
+source kinds, and dates. Resolved names in a partially unresolved row still
+count. The report lists observed forms outside the panel.
 
-## A later classification dataset
+## LAIC eligibility classification
 
-A separate dataset was expected on branch `gpt/pvp-classification`, under
-`data/classification/`, with a folder per league and cup files under `cups/`.
-That branch exists, but as of this change it does not contain
-`data/classification/`. This search does not read or edit that branch. If the
-folder shows up later, role labels could be joined onto these results by
-species id. Any number in that dataset (stats, power, energy, turns) would
-still have to be checked against the pinned Game Master before it was allowed
-to change a score.
+The [November-pin LAIC eligibility census](LAIC_2026_ELIGIBILITY.md) records
+the cup filter, moveset and form counts, and why entries were excluded. It
+can be reproduced without running the duel matrix.

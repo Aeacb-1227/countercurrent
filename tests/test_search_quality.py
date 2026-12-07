@@ -30,8 +30,8 @@ class SearchQualityTests(unittest.TestCase):
         result = benchmark_request(self.catalog, payload, candidate_budgets=[2, 6], search_seeds=[0, 1])
         self.assertEqual(payload, before)
         self.assertEqual(result["reference_team_count"], 6)
-        self.assertEqual(result["cell_visits"], 48)
-        self.assertEqual(result["planned_cell_visit_bound"], 48)
+        self.assertEqual(result["cell_visits"], 24)
+        self.assertEqual(result["planned_cell_visit_bound"], 24)
         reference = result["reference_report"]
         reference_ids = {row["team_id"] for row in reference["results"]}
         for trial in result["trials"]:
@@ -65,7 +65,7 @@ class SearchQualityTests(unittest.TestCase):
         payload = request()
         with patch("countercurrent.experiments.battle_cell", side_effect=AssertionError("ran")):
             with self.assertRaisesRegex(ValueError, "cell visits"):
-                benchmark_request(self.catalog, payload, candidate_budgets=[2, 6], search_seeds=[0, 1], max_cell_visits=47)
+                benchmark_request(self.catalog, payload, candidate_budgets=[2, 6], search_seeds=[0, 1], max_cell_visits=23)
             payload["request"]["experiment"].pop("anchors")
             with self.assertRaisesRegex(ValueError, "space exceeds 200"):
                 benchmark_request(self.catalog, payload)

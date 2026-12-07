@@ -20,7 +20,7 @@ from itertools import combinations
 from math import ceil, floor, isfinite, sqrt
 import json
 import re
-from typing import Any, Dict, Iterable, Iterator, List, Mapping, MutableMapping, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
 if __package__:
     from .pinned_pvpoke_scalars import (
@@ -485,7 +485,6 @@ class LiveBattleDataAdapter:
                 self_debuff = True
 
         energies = sorted(float(c.get("energy") or 999) for c in charges if float(c.get("energy") or 0) > 0)
-        powers = sorted((float(c.get("power") or 0), float(c.get("energy") or 999)) for c in charges)
         bait_nuke = False
         if len(charges) >= 2 and energies:
             cheap = min(charges, key=lambda c: float(c.get("energy") or 999))

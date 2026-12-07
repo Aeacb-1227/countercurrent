@@ -12,14 +12,22 @@ table of which types hit which.
 """
 from __future__ import annotations
 
+from types import MappingProxyType
+
 TYPES = (
     "normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison",
     "ground", "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark",
     "steel", "fairy",
 )
 
+
+def _freeze(chart):
+    # Cached damage relies on the same type relationships for every lookup.
+    return MappingProxyType({attack: frozenset(defenders) for attack, defenders in chart.items()})
+
+
 # attack type -> defender types that take super-effective damage
-SUPER = {
+SUPER = _freeze({
     "normal": set(),
     "fire": {"grass", "ice", "bug", "steel"},
     "water": {"fire", "ground", "rock"},
@@ -38,10 +46,10 @@ SUPER = {
     "dark": {"psychic", "ghost"},
     "steel": {"ice", "rock", "fairy"},
     "fairy": {"fighting", "dragon", "dark"},
-}
+})
 
 # attack type -> defender types that resist
-RESIST = {
+RESIST = _freeze({
     "normal": {"rock", "steel"},
     "fire": {"fire", "water", "rock", "dragon"},
     "water": {"water", "grass", "dragon"},
@@ -60,10 +68,10 @@ RESIST = {
     "dark": {"fighting", "dark", "fairy"},
     "steel": {"fire", "water", "electric", "steel"},
     "fairy": {"fire", "poison", "steel"},
-}
+})
 
 # attack type -> defender types that take the immunity-style deep resistance
-DEEP = {
+DEEP = _freeze({
     "normal": {"ghost"},
     "electric": {"ground"},
     "fighting": {"ghost"},
@@ -72,4 +80,4 @@ DEEP = {
     "psychic": {"dark"},
     "ghost": {"normal"},
     "dragon": {"fairy"},
-}
+})

@@ -8,7 +8,7 @@ start of each battle.
 """
 from __future__ import annotations
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 from math import exp, isfinite, log, sqrt
 import json
 from typing import Iterable

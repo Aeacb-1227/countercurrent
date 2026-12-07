@@ -8,14 +8,13 @@ bait counts, catches, farms, endgames, or optimal human play.
 from copy import deepcopy
 import json
 from pathlib import Path
-import tempfile
 import unittest
 from unittest.mock import patch
 
 from countercurrent.catalog import Catalog
 from countercurrent.charge_strategy import compare_charge_strategies
 from countercurrent.execution_sensitivity import evaluate_execution
-from countercurrent.experiment_cache import ExperimentCache, digest
+from countercurrent.experiment_cache import digest
 from countercurrent.experiments import experiment_request, parse_team, team_json
 from countercurrent.rulesets import ruleset_preflight
 from countercurrent.strategy_space import battle_charge_moves, charge_masks, mask_count_bound
@@ -90,7 +89,7 @@ class ShieldPhaseCommitmentTests(unittest.TestCase):
         self.assertLess(row['full_equipment_policy_results']['protect_cheap']['battery_utility_bounds'][0],
                         row['battery_utility_bounds'][0])
         self.assertFalse(phased['contingent_strategy_space_exhausted'])
-        self.assertEqual((len(row['strategy_results']), row['total_cells']), (9, 18))
+        self.assertEqual((len(row['strategy_results']), row['total_cells']), (9, 9))
         for strategy in row['strategy_results']:
             if 'charge_phases' not in strategy:
                 self.assertGreaterEqual(objective(row), (
@@ -105,7 +104,7 @@ class ShieldPhaseCommitmentTests(unittest.TestCase):
         ]
         parent = experiment_request(self.catalog, raw)
         row = parent['results'][0]
-        self.assertEqual(row['total_cells'], 2)
+        self.assertEqual(row['total_cells'], 1)
         self.assertEqual(row['best_tested_charge_phases'], raw['charge_phases'])
         self.assertNotIn('best_tested_charge_allowlists', row)
         later = {'format_id': raw['format_id'], 'scenarios': deepcopy(raw['scenarios']),
@@ -115,7 +114,7 @@ class ShieldPhaseCommitmentTests(unittest.TestCase):
         held = evaluate_frozen(self.catalog, parent, later)
         frozen = held['results_in_frozen_discovery_order_not_test_ranked'][0]
         self.assertEqual(frozen['best_tested_charge_phases'], raw['charge_phases'])
-        self.assertEqual(frozen['total_cells'], 2)
+        self.assertEqual(frozen['total_cells'], 1)
         execution = evaluate_execution(self.catalog, parent, {'profiles': [{'id': 'zero'}], 'execution_seeds': [0]})
         practical = execution['teams_in_frozen_discovery_order'][0]
         self.assertEqual(practical['frozen_charge_phases'], raw['charge_phases'])
@@ -124,9 +123,9 @@ class ShieldPhaseCommitmentTests(unittest.TestCase):
         self.assertEqual(practical['ideal_utility_bounds'], row['battery_utility_bounds'])
 
     def test_phase_budget_and_malformed_commitments_fail_before_cells(self):
-        raw = {**base_request(), 'charge_strategy_mode': 'shield_phases', 'max_battles': 17}
+        raw = {**base_request(), 'charge_strategy_mode': 'shield_phases', 'max_battles': 8}
         with patch('countercurrent.experiments.battle_cell') as battle:
-            with self.assertRaisesRegex(ValueError, '18 cells'):
+            with self.assertRaisesRegex(ValueError, '9 cells'):
                 experiment_request(self.catalog, raw)
             battle.assert_not_called()
         rejected = base_request()

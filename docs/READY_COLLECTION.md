@@ -32,8 +32,13 @@ requires all of these explicitly supplied facts:
 | `move_evidence` | `user_confirmed` or `recording_verified`; the latter requires a traceable source reference |
 | `fast_move`, `charged_moves` | Actual equipped source-compatible attacks, one or two charged slots |
 | `ivs` | Three supplied integers in 0..15; source reference IVs are never substituted |
-| `cp` | Supplied current integer CP, at most 1500 |
+| `cp` | Supplied current integer CP |
 | `level` | Optional effective battle level; finite half-level. This route currently supports at most level 50 |
+
+The selected ruleset determines the ordinary CP cap. In a capped Mega format,
+the shared battle adapter models eligible Megas and Primals at a temporary
+lower level when necessary. The report keeps the supplied specimen's CP and
+level and records the modeled battle CP alongside them.
 
 An ownership flag without a concrete specimen does not create a stat profile.
 No power-up, second move, TM, evolution, buddy activation or acquisition is

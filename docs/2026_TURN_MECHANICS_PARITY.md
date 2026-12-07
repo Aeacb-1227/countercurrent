@@ -11,6 +11,45 @@ slots exist, while their independent live parity remains open.
 plan, not a statement that Countercurrent can simulate accurate full 3v3
 battles or assign validated win probabilities.
 
+## November 22 owner decision on post-charge move timing
+
+On 22 November 2026 the owner chose PvPoke's post-Charged Attack turn rule
+for both `shield_duel` and ordinary `run_battle`. A Charged Attack resolves
+in its own turn, ahead of Fast Attacks due in that turn. The following turn
+blocks new attacks and admits switches under the engine's switch rules.
+Any Fast Attack still queued lands then and credits energy once. PvPoke
+uses a 500 ms action cooldown for a Charged Attack and resets both active
+Pokémon's action cooldowns to 500 ms after it resolves. The same timing
+applies to all Charged Attacks, including Muddy Water with `turns: 2` in
+the pinned Game Master.
+
+Sources at PvPoke commit `a8c8179` are [Battle.js lines 326–343 for the new
+action gate](https://github.com/pvpoke/pvpoke/blob/a8c817915e2978b433a38317b93dce267b64bde7/src/js/battle/Battle.js#L326-L343),
+[lines 401–411 for the queued Fast Attack](https://github.com/pvpoke/pvpoke/blob/a8c817915e2978b433a38317b93dce267b64bde7/src/js/battle/Battle.js#L401-L411),
+and [lines 303–308](https://github.com/pvpoke/pvpoke/blob/a8c817915e2978b433a38317b93dce267b64bde7/src/js/battle/Battle.js#L303-L308),
+[377–379](https://github.com/pvpoke/pvpoke/blob/a8c817915e2978b433a38317b93dce267b64bde7/src/js/battle/Battle.js#L377-L379),
+and [546–550](https://github.com/pvpoke/pvpoke/blob/a8c817915e2978b433a38317b93dce267b64bde7/src/js/battle/Battle.js#L546-L550)
+for decrementing, setting, and resetting the cooldown. The
+[gopvpsim 2026-09-03 note](https://github.com/mglerner/gopvpsim/blob/main/docs/validations/2026-09-03_new_turn_system_ground_truth.md)
+uses footage to support same-turn priority of swaps, charged damage and
+effects, then fast damage. The exact post-charge action gate comes from
+the November PvPoke revision above.
+
+Against the committed 435-case 0–0 shield fixture, both engines went
+from 349 to 434 exact final HP matches and from 432 to 435 winner matches.
+The research run used the stay policy with one living member per side.
+Shadow Ninetales with Ember and Solar Beam ends on 63 HP against Whimsicott
+with Razor Leaf and Hurricane. The sole HP difference is Aron versus
+Flamigo, with Aron on 64 HP in Countercurrent and 62 HP in PvPoke.
+That gap is PvPoke's move choice, not turn timing. Flamigo reaches 56
+energy (Brave Bird costs 55) on turn 14, the turn after Aron's Body Slam.
+On turn 15 PvPoke's `ActionLogic.decideAction` picks one more Wing Attack
+(2 damage) and throws Brave Bird on turn 17. The research engine throws it on
+turn 15 (event log); the shield duel ends on the same 64 HP. Measured with PvPoke `a8c8179` in debug mode on 22 November 2026.
+
+[Whole-battle Charged Attack planning](CHARGE_PLANNER.md) documents the
+planner, the fixed-policy controls and the two objective comparisons.
+
 ## November 6 opt-in elapsed-clock increment
 
 [The implementation checkpoint](ELAPSED_SWITCH_CLOCK_2026-11-06.md) records
@@ -71,10 +110,7 @@ The ordinary research trajectory now includes an explicit
 available bench member at the end of a Charged Attack resolution sequence
 when the switch timer is ready. It applies no extra turn cost, starts a
 90-turn cooldown, preserves energy and resets stage changes on exit.
-Back-to-back Charged Attacks no longer incur an invented mandatory
-post-charge idle turn. Fast Attacks that remain queued after a Charged Attack
-now decrement one turn rather than being compressed to one remaining turn.
-These are controlled logic/ordering corrections, not proof of complete parity.
+Attack timing uses the November 22 rule above.
 
 The policy deliberately **abstains from zero-turn voluntary swapping while a
 Fast Attack is pending**; exact 2026 fast leak / end-of-charge overlapping

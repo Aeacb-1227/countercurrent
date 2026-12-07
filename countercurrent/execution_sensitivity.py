@@ -11,8 +11,8 @@ from pathlib import Path
 from .catalog import Catalog, load_reference_cpm
 from .experiment_cache import (ExperimentCache, cached_battle_result, dependencies, digest, engine_fingerprint,
                                validate_battle_result)
-from .experiments import (_LOADED_ENGINE_SHA256, _bounds, battle_cell, check_cancelled, count, obj,
-                          parse_scenarios, parse_team, policy_names, text_id)
+from .experiments import (BATTLE_CMP_TIE, _LOADED_ENGINE_SHA256, _bounds, battle_cell, check_cancelled, count, obj,
+                          parse_elapsed_clock, parse_scenarios, parse_team, policy_names, text_id)
 from .validation import freeze_discovery
 from .rulesets import ruleset_preflight
 from .strategy_space import battle_charge_moves, mask_json, phase_json, validate_phases
@@ -55,6 +55,7 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
     profiles, execution_seeds, budget = _profiles(request)
     frozen = freeze_discovery(catalog, discovery)
     native = discovery['request']
+    clock = parse_elapsed_clock(frozen['elapsed_clock_model'])
     ruleset = ruleset_preflight(native, catalog=catalog)
     scenarios = parse_scenarios(catalog, frozen['training_scenarios'])
     opponent_policies = policy_names(native.get('opponent_policies', ['protect_cheap', 'preserve_expensive']))
@@ -64,14 +65,14 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
             len(set(game_seeds)) != len(game_seeds)):
         raise ValueError('Frozen game seeds are malformed')
     cap = count(native.get('max_turns', 900), 1, 10000, 'max_turns')
-    base_cells = len(frozen['teams']) * len(scenarios) * len(opponent_policies) * len(game_seeds) * 2
+    base_cells = len(frozen['teams']) * len(scenarios) * len(opponent_policies) * len(game_seeds)
     planned = base_cells * (1 + len(profiles) * len(execution_seeds))
     if planned > budget:
         raise ValueError(f'Complete paired execution battery requires {planned} cells, exceeding max_cells={budget}')
     cpms = load_reference_cpm()
     deps = dependencies(catalog)
     total_weight = sum(s[2] for s in scenarios)
-    base_count = len(opponent_policies) * len(game_seeds) * 2
+    base_count = len(opponent_policies) * len(game_seeds)
     rows, done = [], 0
     for frozen_row in frozen['teams']:
         own = parse_team(catalog, frozen_row['team'])
@@ -86,12 +87,14 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
         phase_tuple = validate_phases(own, phases, equipped=equipped) if phases is not None else None
         ideal, disturbed = [], {identity: [] for identity, _ in profiles}
         deltas, examples = {identity: [] for identity, _ in profiles}, {identity: [] for identity, _ in profiles}
-        for (sid, opponent, weight, basis), opponent_policy, game_seed, tie in product(
-                scenarios, opponent_policies, game_seeds, ('a', 'b')):
+        for (sid, opponent, weight, basis), opponent_policy, game_seed in product(
+                scenarios, opponent_policies, game_seeds):
             check_cancelled(cancelled)
             base_key = {'dependencies': deps, 'own': frozen_row['team'],
                         'opponent': [b.json() for b in opponent], 'pa': policy, 'pb': opponent_policy,
-                        'seed': game_seed, 'tie': tie, 'cap': cap, 'ruleset_id': ruleset['ruleset_id']}
+                        'seed': game_seed, 'tie': BATTLE_CMP_TIE, 'cap': cap, 'ruleset_id': ruleset['ruleset_id']}
+            if clock is not None:
+                base_key['elapsed_clock_model'] = asdict(clock)
             if phase_tuple is not None:
                 base_key['charge_phases'] = phase_json(phase_tuple)
             elif restricted:
@@ -108,7 +111,8 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
                     battle_kwargs = ({'charge_phases': phase_tuple} if phase_tuple is not None else
                                      {'charge_allowlists': tuple(tuple(moves) for moves in allowed)} if restricted else {})
                     value = battle_cell(catalog, own, opponent, policy, opponent_policy,
-                        game_seed, tie, cap, cpms, execution_profile=profile, execution_seed=execution_seed, ruleset=ruleset,
+                        game_seed, BATTLE_CMP_TIE, cap, cpms, execution_profile=profile, execution_seed=execution_seed,
+                        ruleset=ruleset, elapsed_clock_model=clock, cancelled=cancelled,
                         **battle_kwargs)
                     validate_battle_result(value, max_turns=cap)
                     if cache is not None:
@@ -119,7 +123,7 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
                 return value
             nominal = cell()
             descriptor = {'scenario_id': sid, 'opponent_policy': opponent_policy,
-                          'game_seed': game_seed, 'cmp_tie': tie}
+                          'game_seed': game_seed, 'cmp_tie': BATTLE_CMP_TIE}
             base_weight = weight / total_weight / base_count
             ideal.append({**descriptor, 'weight': base_weight, 'result': nominal})
             for identity, profile in profiles:
@@ -160,6 +164,7 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
     return {'status': 'paired_hypothetical_own_execution_sensitivity',
             'format_id': frozen['format_id'], 'discovery_run_id': frozen['discovery_run_id'],
             'dependencies': deps, 'request': request, 'cell_visits_including_cache_reuse': done,
+            'elapsed_clock_model': frozen['elapsed_clock_model'],
             'teams_in_frozen_discovery_order': rows, 'policy_reselected': False,
             'opponent_execution_disturbed': False, 'game_rng_shared_with_execution_rng': False,
             'human_execution_calibrated': False, 'eligible_for_strategic_ranking': False,

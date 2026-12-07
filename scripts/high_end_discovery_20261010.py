@@ -7,7 +7,6 @@ Frozen-policy holdout measures scenario sensitivity, not a real GBL win rate.
 from __future__ import annotations
 
 import json
-from collections import Counter
 from pathlib import Path
 from random import Random
 
@@ -267,7 +266,6 @@ def main():
         print("RESEARCH_HOLDOUT_COMPLETE "+label,flush=True)
     # Holdout may explain whether discovery winner generalizes; do not
     # retroactively reselect a strategy and call it validated.
-    baseline_key=team_key(BASELINE)
     best_discovery=ranked[0]
     source_census={
         "source_forms":len(census),"modelable_species_groups":len(all_groups),

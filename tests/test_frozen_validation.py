@@ -63,7 +63,7 @@ class FrozenValidationTests(unittest.TestCase):
         calls = []
         report = evaluate_frozen(self.catalog, self.discovery(), self.heldout(),
                                  progress=lambda done, total: calls.append((done, total)))
-        expected = len(report["results_in_frozen_discovery_order_not_test_ranked"]) * 2
+        expected = len(report["results_in_frozen_discovery_order_not_test_ranked"])
         self.assertEqual(calls, [(i, expected) for i in range(1, expected + 1)])
 
     def test_stale_source_refused(self):

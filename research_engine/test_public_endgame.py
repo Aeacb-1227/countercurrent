@@ -187,6 +187,9 @@ class PublicEndgameTests(unittest.TestCase):
 
     def test_revealed_expensive_spend_allows_catch_avoidance_in_full_battle(self):
         a, b, source = battle_fixture(20, 90, 1)
+        # PvPoke a8c8179 Battle.js:341–343 blocks one FAST after the shielded
+        # NUKE. Supply its 1 energy so our NUKE is ready on the catch turn.
+        a = a.replace_current(a.current.combatant.with_energy_delta(FAST.energy_gain))
         baseline = replace(BASE, shield='protect')
         opponent = replace(BASE, switch='sacrifice')
         old = run_battle(a, b, baseline, opponent, max_turns=300)

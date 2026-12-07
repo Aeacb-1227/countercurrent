@@ -6,10 +6,8 @@ from pathlib import Path
 import unittest
 
 from countercurrent.catalog import Catalog
-from countercurrent.experiment_cache import digest
 from countercurrent.meta_opponent_log import MetaOpponentTeam
-from countercurrent.scenario_ensemble import (attach_ensemble, canonical_observations,
-                                             prepare_ensemble, project_meta_teams)
+from countercurrent.scenario_ensemble import (attach_ensemble, prepare_ensemble, project_meta_teams)
 
 ROOT = Path(__file__).resolve().parents[1]
 

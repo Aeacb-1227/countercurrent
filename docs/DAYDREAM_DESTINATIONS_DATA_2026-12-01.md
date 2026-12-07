@@ -1,0 +1,75 @@
+# Daydream Destinations battle data
+
+The season began December 1, 2026 at 4 p.m. Eastern. Niantic publishes the
+attack list, new power values and the direction of the energy changes.
+Pokémon GO Hub supplies the specific Trainer Battle energy costs and gains.
+The local overlay records 16 changed fields on 13 moves and 38 selectable
+learnset additions across 28 named Pokémon.
+[Official season announcement](https://pokemongo.com/news/go-battle-league-daydream-destinations) ·
+[Energy and learnset cross-check](https://pokemongohub.net/post/guide/gbl-daydream-destinations-update/)
+
+The initial December 1 source monitor found PvPoke's November 24 snapshot
+(`797820327642f49deb8e9706492090ccac680bc7`) byte-identical to the existing
+pin. The Pokémon, move and other section diffs were empty, and the CPM
+source blob matched. The
+[overlay file](../data/pvpoke/daydream-destinations-2026-12-01.json) names its
+base SHA-256, exact old and new fields, and sources. It leaves the upstream
+pin and its historical review in place. A later upstream promotion should
+reconcile this overlay field by field before retiring it.
+
+All named attacks already have pinned definitions. Chilling Water uses
+60 power, 45 energy and a guaranteed one-stage opposing Attack drop.
+It is the ordinary Charged Attack. Mega Slowbro's separate Chilling Water+
+release belongs to the Tropical Paradise event and falls outside these
+GBL list changes.
+[Chilling Water move data](https://db.pokemongohub.net/move/488) ·
+[Separate Mega Slowbro announcement](https://pokemongo.com/en/news/tropical-paradise-2026)
+
+The announcement supplies the named base identities. The overlay models the
+announced moves as regular selectable attacks on those identities. Shadow
+and Mega entries of the same form inherit the equipment, and purified
+entries follow the existing derived-form rules. This applies 89 moves to
+69 simulator entries after expansion. PvPoke uses one Pyroar battle entry
+for both announced genders. Kanto Golem and Hisuian Avalugg keep their
+separate learnsets. No release flag, CP floor, damage rule or move effect was
+changed. Individual TM access on a live specimen remains outside this check.
+
+Use `--season daydream-destinations` with `countercurrent.run_search`,
+`countercurrent.two_stage_team_search search`, `countercurrent.exhaustive_search`
+or `countercurrent.battle_coverage`. Python callers can use
+`Catalog.pinned(season="daydream-destinations")`. Use a new result directory
+and keep the catalog provenance with saved reports. The existing default
+and dated reports retain their historical data.
+
+PvPoke published its Daydream snapshot during this analysis. Its 13 move
+records agree with all 16 overlay fields. The 38 announced learnset additions
+are present, and the fast, charged, elite and legacy move sets match for all
+raw forms except Pyukumuku's separate Soak release. The upstream also changes
+Mega Clefable's release flag, Shaymin reference metadata and the format list.
+Those changes fall outside the announced GBL move packet. The damage and CPM
+source blobs are byte-identical to the November revision. The December raw
+Game Master SHA-256 is
+`1157db1c1d6577e2076cb8cabfd3898fb4c539d9488978185d95e79f55555b4f`.
+[Published PvPoke snapshot](https://github.com/pvpoke/pvpoke/blob/499f7ebcb201b8e615ea2f3423dbdcc1143bbd83/src/data/gamemaster.min.json)
+
+## Local verification
+
+Both protected pre-season scored-report hashes matched the performance
+baseline. Each policy also reproduced its 218 ordered outcome payloads and
+rendered summary byte for byte. A bounded exhaustive CLI smoke run over
+Boltund, Eelektrik and Flaaffy scored 38 pre-season sets and 105 Daydream sets
+in separate SQLite directories. All 2,288 battle-catalog forms kept their
+types, stats, level floors, release flags and tags. Format-matched opponent
+name resolution stayed identical for the checked-in Open Great League and
+2026 GO LAIC cup files. A fresh seasonal Open Great League loadout atlas
+accounted for every form and reported zero missing forms. Stat inputs and
+CPMs matched, and a fresh Eelektrik stat partition built successfully.
+[Protected hashes](PERF_BASELINE.md)
+
+All eight seasonal coverage runs classified 2,288 forms with zero model
+gaps. They exercised 708–2,159 eligible entries per ruleset. The archived
+PvPoke fixture reproduced 435 of 435 winners and 434 final HP pairs in both
+engines. Replaying those same cases against PvPoke's published Daydream
+snapshot produced the same agreement counts. Both engines also matched
+28 of 28 winners and final HP pairs in focused 0–0 shield probes covering
+all 13 adjusted attacks plus Chilling Water on the new snapshot.

@@ -1,26 +1,22 @@
 name: Exact moveset atlas
+# Free-tier budget: runs on main and on request only (not on every pull-request
+# push), on the 1-vCPU runner. See docs/ACTIONS_BUDGET.md.
 on:
   push:
     branches: [main]
-    paths:
-      - 'countercurrent/*.py'
-      - 'research_engine/*.py'
-      - 'data/pvpoke/gamemaster.json'
-      - 'data/reference/cpms_pvpoke.json'
-      - 'data/reference/historical_access.json'
-      - '.github/workflows/loadout-atlas.yml'
-  pull_request:
-    paths:
-      - 'countercurrent/*.py'
-      - 'research_engine/*.py'
-      - 'data/pvpoke/gamemaster.json'
-      - 'data/reference/cpms_pvpoke.json'
-      - 'data/reference/historical_access.json'
-      - '.github/workflows/loadout-atlas.yml'
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
   workflow_dispatch:
+concurrency:
+  group: atlas-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
 jobs:
   materialize:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -53,4 +49,4 @@ jobs:
         with:
           name: exact-moveset-manifest-${{ matrix.ruleset }}
           path: ${{ env.ATLAS_DIR }}/manifest.json
-          retention-days: 14
+          retention-days: 7

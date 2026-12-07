@@ -72,7 +72,7 @@ def ruleset_preflight(request, *, catalog=None):
     tokens = set(re.findall(r"[a-z0-9]+", label.lower()))
     mega_allowed = identity in MEGA_RULESETS
     halloween = identity == 'mega_halloween_1500_v1'
-    unsupported = tokens & {"willpower", "retro", "fantasy", "premier", "classic", "color"}
+    unsupported = tokens & {"willpower", "retro", "fantasy", "premier", "classic", "color", "laic"}
     if ('mega' in tokens) != mega_allowed:
         unsupported.add('mega_format_label_mismatch')
     if ('halloween' in tokens) != halloween:
@@ -82,6 +82,8 @@ def ruleset_preflight(request, *, catalog=None):
     if 'cup' in tokens and league != 'little' and not halloween:
         unsupported.add('cup')
     compact = "".join(re.findall(r"[a-z0-9]+", label.lower()))
+    if compact in {"2026golaic", "golaic", "2026laic", "laic2026"}:
+        unsupported.add("laic")
     source_cups = {"".join(re.findall(r"[a-z0-9]+", cup["name"].lower()))
                    for cup in (getattr(catalog, 'raw', {}).get("cups", []) if catalog is not None else [])
                    if type(cup) is dict and type(cup.get("name")) is str and cup["name"] not in {"all", "custom", "gobattleleague"}}
@@ -116,7 +118,7 @@ def ruleset_preflight(request, *, catalog=None):
             "mega_forms_supported": mega_allowed,
             "mega_limit_per_team": 1 if mega_allowed else 0,
             "cup_allowed_types": sorted(CUP_TYPES[identity]) if identity in CUP_TYPES else None,
-            "mega_supermax_battle_level_bonus": 2 if mega_allowed else None,
+            "mega_supermax_battle_level_bonus": (0 if cap is None else 2) if mega_allowed else None,
             "charged_slots_per_member": [1, 2], "eligibility_mode": mode,
             "format_label": label, "format_label_selects_rules": False,
             "release_basis": "pinned_source_boolean_flag" if mode == "source_released" else "unrestricted_source_research",

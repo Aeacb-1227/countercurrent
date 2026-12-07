@@ -10,7 +10,6 @@ from unittest.mock import patch
 
 from countercurrent.app import Application
 from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
-from countercurrent.experiments import experiment_request
 from countercurrent.ready_collection import ready_specimen_pool, search_ready_collection, main
 from countercurrent.run_search import run_request
 from countercurrent.validation import freeze_discovery
@@ -179,3 +178,26 @@ class ReadyCollectionTests(unittest.TestCase):
             self.assertEqual([(r['team'], r['best_tested_policy']) for r in held['results_in_frozen_discovery_order_not_test_ranked']],
                              [(r['team'], r['best_tested_policy']) for r in report['results']])
             self.assertEqual(json.loads((output / 'manifest.json').read_text())['holdout_file'], 'holdout.json')
+
+    def test_ready_mega_preserves_the_specimen_and_reports_downscaled_battle_cp(self):
+        cpms = load_reference_cpm()
+        sid = "charizard_mega_y"
+        native_cp = battle_stats(self.catalog.species[sid], (15, 15, 15), 50, cpms).cp
+        self.assertGreater(native_cp, 1500)
+        data = roster()
+        data["specimens"] = data["specimens"][:2] + [
+            {"specimen_id": "test-mega", "species_id": sid, "fast_move": "AIR_SLASH",
+             "charged_moves": ["AIR_CUTTER", "BLAST_BURN"], "ivs": [15, 15, 15],
+             "cp": native_cp, "level": 50, "build_ready": True, "move_evidence": "user_confirmed"}]
+        settings = request()
+        settings["experiment"].update(format_id="great-mega-hypothesis", ruleset_id="mega_great_1500_v1")
+        result = search_ready_collection(self.catalog, settings, data)
+        self.assertTrue(result["results"])
+        for row in result["results"]:
+            member, cp = next((member, cp) for member, cp in zip(row["team"], row["modeled_cp_by_slot"])
+                              if member["species_id"] == sid)
+            self.assertEqual(member["level"], 50)
+            self.assertLessEqual(cp, 1500)
+        check = result["collection_scope"]["specimen_checks"][-1]
+        self.assertEqual(check["status"], "eligible_supplied_ready_profile")
+        self.assertEqual(check["supplied_cp"], native_cp)

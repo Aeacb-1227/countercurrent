@@ -67,7 +67,8 @@ def sample_opponents(catalog, settings, *, cancelled=None):
 
 def guided_evaluation(catalog, discovery, request, *, cache=None, progress=None, cancelled=None):
     from .validation import evaluate_frozen
-    obj(request, {"format_id", "scenario_count", "scenario_seed", "seeds", "opponent_policies", "ruleset_id", "cp_cap", "eligibility_mode"},
+    obj(request, {"format_id", "scenario_count", "scenario_seed", "seeds", "opponent_policies", "ruleset_id", "cp_cap",
+                  "eligibility_mode", "elapsed_clock_model"},
         {"format_id", "scenario_seed"})
     deps = dependencies(catalog)
     from .validation import freeze_discovery

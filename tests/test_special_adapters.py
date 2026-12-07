@@ -3,11 +3,11 @@ from dataclasses import fields, replace
 import unittest
 
 from countercurrent.catalog import Catalog, load_reference_cpm
-from countercurrent.experiments import Build, POLICIES, experiment_request, make_side, modeled_member, parse_team, source_pool
+from countercurrent.experiments import POLICIES, experiment_request, make_side, parse_team, source_pool
 from research_engine.battle_state_core import SpecialMechanicRequired
 from research_engine.ordinary_team_battle import _charge, _policy_view, _fast_completions, run_battle
 from research_engine.observable_policy import choose_charge, choose_banked_charge, choose_disguise_pressure
-from research_engine.special_mechanics_state import MimikyuState, MorpekoState, CramorantState
+from research_engine.special_mechanics_state import MorpekoState, CramorantState
 
 
 def build(sid, fast, *charged):

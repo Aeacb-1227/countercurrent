@@ -4,19 +4,32 @@
 
 | Dataset | File | Reference | Observed upstream blob |
 | --- | --- | --- | --- |
-| Species, form, moveset, moves | `data/pvpoke/gamemaster.json` | [PvPoke source](https://github.com/pvpoke/pvpoke/blob/6477226670913974993c1f7c936331d55cd7d893/src/data/gamemaster.min.json) | `9374876be31f1575a10b6478d7966206527cc7dd` |
-| Half-level CP multipliers, 1.0 through 55.0 | `data/reference/cpms_pvpoke.json` | [PvPoke Pokémon implementation](https://github.com/pvpoke/pvpoke/blob/master/src/js/pokemon/Pokemon.js) | `a6a0bfbae03a81b6a0772252908ff1865e9ebdfc` |
+| Species, form, moveset, moves | `data/pvpoke/gamemaster.json` | [PvPoke source](https://github.com/pvpoke/pvpoke/blob/797820327642f49deb8e9706492090ccac680bc7/src/data/gamemaster.min.json) | `a3c436908774a3b0e26f2dbc0f430fe1e4b4fd5c` |
+| Half-level CP multipliers, 1.0 through 55.0 | `data/reference/cpms_pvpoke.json` | [PvPoke Pokémon implementation](https://github.com/pvpoke/pvpoke/blob/797820327642f49deb8e9706492090ccac680bc7/src/js/pokemon/Pokemon.js) | `2935ecf78fece4e088c1717d730afd2d66145b3c` |
 
-The table is the checked-in Game Master, not the 2026-10-09 import blob. Internal timestamp **2026-10-29 05:02:09**; 1,752 species/form records and 354 move records. Raw SHA-256 `2ab858404ba403a8555cf16aab3e1a426b2688d4e911b8bd1b7531cef6ec7c5a`. Reviewed field differences, announcement limits and rollback are in [SOURCE_REVIEW_2026-10-31.md](SOURCE_REVIEW_2026-10-31.md).
+The checked-in Game Master has internal timestamp **2026-11-24 16:56:51**,
+1,753 species/form records and 357 move records. Its SHA-256 is
+`d8e690f82c24d4037e3bb15ff664b63ff7a11005e8255e40c903e1b01712009b`.
+See the [November promotion review](SOURCE_REVIEW_2026-11-25.md).
+
+Headless searches can opt into the December 1 GBL move and learnset update
+with `--season daydream-destinations`. The overlay is anchored to this exact
+November snapshot, and its fingerprint travels with seasonal reports.
+[Daydream data review](DAYDREAM_DESTINATIONS_DATA_2026-12-01.md)
 
 Earlier pins stay in Git and are not the live file:
 
 - 2026-10-09 import blob `12efea0394f67726db8b2a1f80e8aedd5e4a7a93`.
 - Reviewed promotion `data/pvpoke/review-2026-10-12.json`: internal timestamp **2026-10-10 00:17:18**, 1,751 species/form records, 352 move records, sha256 `b0d532faaba5e81f449ff5af4943ffb419bcaa119e7f75ddaa16334ccb326f55`, upstream commit `c15fb6f7e8613169740d904d6f96baa1824de480`.
+- [October 31 promotion](SOURCE_REVIEW_2026-10-31.md) used upstream commit
+  `6477226670913974993c1f7c936331d55cd7d893` and SHA-256
+  `2ab858404ba403a8555cf16aab3e1a426b2688d4e911b8bd1b7531cef6ec7c5a`.
 
 Source format follows PvPoke conventions. PvPoke is MIT-licensed; original license reproduced in `third_party/PVPOKE_LICENSE.txt`.
 
-The October 21 and October 23 `Pokemon.js` blobs differ from `a6a0bfbae03a81b6a0772252908ff1865e9ebdfc`, but the extracted 109-value `cpms` array matches this file. The extra JavaScript is Minior form-level code and is not imported. The multiplier pin did not move.
+The November `Pokemon.js` hash changed. All 109 multiplier values still
+match the checked-in table. The provenance was refreshed after comparing the
+array and reviewing the separate Super Max level behavior.
 
 **These are reference snapshots, not first-party Niantic certification.** PvPoke's `released` field is retained as a third-party declaration. Move pools indicate what the source model treats as selectable; they do not establish an Elite TM, legacy, field availability, or cup rule independent of the source.
 
@@ -32,7 +45,7 @@ When the source reports a Great League reference IV spread below the species `le
 
 ## Automatic checks
 
-On the main branch, `.github/workflows/monitor.yml` is scheduled at minute 17 every three hours. It downloads the upstream Game Master **and** the raw PvPoke `Pokemon.js` source associated with the pinned CP multiplier table. It checks integrity, records version fingerprints, and compares Game Master records and the complete JavaScript blob SHA to their pinned versions before uploading review artifacts. Any JavaScript change creates a review alert, even with an unchanged Game Master, but may only reflect unrelated code edits—not altered multipliers. The issue deduplication key combines both observed sources. Pinned values are **never** updated automatically. When a material Game Master or CPM-source change is detected it opens a review issue per combined source fingerprint; it does **not** automatically update the pinned snapshot.
+On the main branch, `.github/workflows/monitor.yml` is scheduled twice a day (11:17 and 23:17 UTC), and every three hours on December 1–3 for the Season 29 data drop, to stay inside the GitHub Free Actions allowance (see [ACTIONS_BUDGET.md](ACTIONS_BUDGET.md)). It downloads the upstream Game Master **and** the raw PvPoke `Pokemon.js` source associated with the pinned CP multiplier table. It checks integrity, records version fingerprints, and compares Game Master records and the complete JavaScript blob SHA to their pinned versions before uploading review artifacts. Any JavaScript change creates a review alert, even with an unchanged Game Master, but may only reflect unrelated code edits—not altered multipliers. The issue deduplication key combines both observed sources. Pinned values are **never** updated automatically. When a material Game Master or CPM-source change is detected it opens a review issue per combined source fingerprint; it does **not** automatically update the pinned snapshot.
 
 Scheduled GitHub Actions can be delayed or omitted. The monitor is not instantaneous, and a malformed upstream feed may fail the job before an issue can be created. Workflow failures should therefore also be watched.
 
