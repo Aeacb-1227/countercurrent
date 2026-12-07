@@ -178,12 +178,12 @@ class LocalAppTests(unittest.TestCase):
                 "max_candidates": 2, "locked_slots": [0],
                 "scenarios": [{"id": "optimizer-fiction", "team": TEAM, "basis": "hypothesis"}],
                 "own_policies": ["typed_pressure_protect"], "opponent_policies": ["protect_cheap"], "seeds": [0]}})
-        deadline = time.monotonic() + 10
-        while time.monotonic() < deadline:
-            job = self.api("/api/jobs/" + submitted["job_id"])
-            if job["status"] in {"complete", "failed"}:
-                break
-            time.sleep(.02)
+        self.assertEqual(submitted["status"], "queued")
+        job_id = submitted["job_id"]
+        # Cold reference-IV searches compete for CPU with other simulations.
+        # Wait for the submitted worker before checking the public job result.
+        self.app.jobs[job_id]["future"].result(timeout=60)
+        job = self.api("/api/jobs/" + job_id)
         self.assertEqual(job["status"], "complete", job)
         self.assertEqual(job["result"]["optimization"]["rounds_completed"], 2)
         self.assertFalse(job["result"]["eligible_for_strategic_ranking"])
