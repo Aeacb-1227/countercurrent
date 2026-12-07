@@ -1,19 +1,22 @@
 # Season 29 move update (December 2026)
 
-**Status on 2026-11-22: announced, not shipped.** The pinned Game Master is
-unchanged. Do not simulate Season 29 until the shipped data passes the check
-below.
+**Release status.** Daydream Destinations began December 1, 2026 at 4 p.m.
+Eastern. PvPoke published the move and learnset changes in snapshot
+[`499f7eb`](https://github.com/pvpoke/pvpoke/blob/499f7ebcb201b8e615ea2f3423dbdcc1143bbd83/src/data/gamemaster.min.json).
+Countercurrent offers the reviewed move and learnset changes through
+`--season daydream-destinations` in supported commands. The default uses the
+November 24 pin. A full December snapshot promotion still requires review.
+[Official season announcement](https://pokemongo.com/news/go-battle-league-daydream-destinations) ·
+[Overlay and snapshot review](DAYDREAM_DESTINATIONS_DATA_2026-12-01.md)
 
-The changes were shown during the 2027 LAIC livestream on 2026-11-21. There is
-no written pokemongo.com post yet. The stream graphic gives exact Trainer Battle
-power for most changes and only a direction ("increased" or "decreased") for
-energy. PvPoke master (last Game Master commit 2026-11-20) does not include
-them yet. Sources and the full list are in
-[`data/announcements/gbl-season29-2026-12.json`](../data/announcements/gbl-season29-2026-12.json).
+The [checker spec](../data/announcements/gbl-season29-2026-12.json) records the
+November 21 LAIC announcement and its frozen October 29 comparison baseline.
+The stream gave exact powers and directions for energy changes. The December
+snapshot supplies the exact values.
 
 ## Announced attack changes (Trainer Battles)
 
-| Move | Field | Pre-season (pinned) | Announced |
+| Move | Field | Pre-season baseline | Announced |
 | --- | --- | --- | --- |
 | Rock Throw | energy gain | 5 (8 power, 2 turns) | decreased |
 | Psystrike | energy | 45 | increased |
@@ -45,30 +48,44 @@ Drampa Heat Wave; Clefable Mystical Fire; Regice Ice Beam; Starmie and Flamigo
 Triple Axel; Litleo and Pyroar Swift; Tyrunt Psychic Fangs; Regirock Meteor
 Beam; Omastar Scald.
 
-Open disagreement: one summary says Eelektrik and Eelektross get Leech Life
-instead of Lunge. Two say Lunge. The checker assumes Lunge; the shipped data
-decides.
+The published PvPoke snapshot includes Lunge for Eelektrik and Eelektross,
+resolving the conflicting pre-release summaries for this candidate.
 
-## Applying it when the data ships
+## Checking a candidate and reviewing promotion
 
-1. Run `python -m countercurrent.season_update` (checks PvPoke master against
-   the frozen pre-season pin). Exit 0 means every announced item matches; 1
-   means a contradiction; 2 means still pending. `UNANNOUNCED` lines are
-   changes the stream did not mention. Review each one.
-2. Run `python scripts/season29_probe.py <candidate file>` and compare with the
-   table below.
-3. Promote the snapshot the usual way (new `data/pvpoke/review-*.json`, a
-   source review doc, and an update to the tests that lock the current pin, such
-   as `tests/test_reviewed_source_2026_10_31.py`). Record the exact new energies
-   in the review doc.
-4. After promotion, earlier search results, saved histories, loadout atlases and
-   docs such as `LAIC_2026_EXHAUSTIVE_TOP.md` are pre-season results. Rebuild
-   any atlas and rerun searches before using them for Season 29.
+Run `python -m countercurrent.season_update --candidate <file>` against a local
+snapshot. Omitting `--candidate` checks PvPoke master. The default baseline is
+the frozen version named in the spec, so later changes to the repository pin
+do not shift the comparison.
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Every announcement check passed. The report can still include `UNANNOUNCED` differences. |
+| `1` | At least one announcement check failed, even if other items are pending. |
+| `2` | At least one announcement check is pending and none failed. |
+
+This behavior is intentional. The checker answers whether the candidate
+matches the announcement and surfaces other move and learnset changes for
+human review. Review every `UNANNOUNCED` entry and use the full source diff to
+check release flags, metadata and other changes outside the checker's scope
+before promoting the snapshot.
+[Data-update checklist](TODO_FOR_AGENTS.md#standing-rule-every-data-update-re-verifies-what-depends-on-it)
+
+The December 1 snapshot above returned exit `0` with 76 `PASS` checks and
+13 `UNANNOUNCED` entries against the frozen baseline. Those entries include
+Mega learnset inheritance and separate changes such as Pyukumuku's Soak.
+The snapshot shows Rock Throw gaining 4 energy, and costs of 50 for
+Psystrike, 40 for Rock Slide, 50 for Mud Bomb, 45 for Dig, 40 for Triple Axel
+and 35 for Synchronoise.
+
+Run `python scripts/season29_probe.py <candidate file>` to reproduce the
+damage table. All nine candidate rows below matched the December 1 snapshot.
+Keep pre-season results and caches tied to their original data and rerun
+searches and rebuild atlases before using them for Season 29.
 
 ## Damage probe (Great League, fixed IVs)
 
-`scripts/season29_probe.py` uses the engine's own damage function. Energy does
-not affect these numbers, so they are exact once the powers ship.
+`scripts/season29_probe.py` uses the engine's own damage function. The damage values use the fixed builds and published powers.
 
 | Attacker | Move | Defender | Pre-season damage (hits to KO) | Season 29 damage (hits to KO) |
 | --- | --- | --- | --- | --- |
