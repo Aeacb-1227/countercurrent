@@ -169,11 +169,7 @@ def prune_movesets(sets, move_table):
 
 
 def static_panel_score(fast_move: dict, charged_moves: list[dict], species_types) -> float:
-    """Pick one opponent moveset per species before any battle is run.
-
-    This is only a tie-break so the matrix has one representative. It is not a
-    viability score and it does not remove the other movesets from scoring.
-    """
+    """Order panel candidates by neutral damage and energy before any duels."""
     types = set(species_types)
     fast_turns = fast_move.get("turns") or 1
     fast_power = float(fast_move.get("power") or 0)

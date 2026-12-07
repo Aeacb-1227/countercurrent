@@ -10,9 +10,9 @@ from unittest.mock import patch
 
 from countercurrent import two_stage_team_search as S
 from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
-from countercurrent.experiments import _public_specimen_band, battle_cell, parse_team, team_json
+from countercurrent.experiments import _matchup_specimen_indices, _public_specimen_band, battle_cell, parse_team, team_json
 from countercurrent.rulesets import ruleset_preflight
-from research_engine.battle_state_core import Combatant, SpecialMechanicRequired, ordinary_damage
+from research_engine.battle_state_core import Combatant, Move, SpecialMechanicRequired, ordinary_damage
 from research_engine.ordinary_team_battle import BattleRecord, run_battle
 
 RULESET = dict(format_id="master-mega", ruleset_id="mega_master_uncapped_v1")
@@ -104,10 +104,8 @@ class TwoStageOpponentIVTests(unittest.TestCase):
         band = self._band(member)
         kept = {band[0]}
         for rival in own.members:
-            if band[0].attack <= rival.combatant.attack:
-                kept.add(next((c for c in band if c.attack > rival.combatant.attack), band[0]))
-            if band[0].attack >= rival.combatant.attack:
-                kept.add(next((c for c in band if c.attack < rival.combatant.attack), band[0]))
+            for relation in (float.__lt__, float.__eq__, float.__gt__):
+                kept.add(next((c for c in band if relation(c.attack, rival.combatant.attack)), band[0]))
             damage_lines = [
                 [ordinary_damage(c, rival.combatant, move) for c in band]
                 for move in (member.fast, *member.charged)]
@@ -122,6 +120,14 @@ class TwoStageOpponentIVTests(unittest.TestCase):
                                else (n <= threshold for n in values))
                     kept.add(next(c for c, crossed in zip(band, crosses) if crossed))
         return kept
+
+    def test_iv_band_keeps_the_highest_ranked_exact_cmp_tie(self):
+        own = Combatant("own", ("normal",), 100.0, 100.0, 80, 80)
+        band = [Combatant("other", ("normal",), attack, 100.0, 80, 80)
+                for attack in (101.0, 100.0, 100.0, 99.0)]
+        same_damage = Move("FAST", "normal", 1, energy_gain=3)
+        selected = _matchup_specimen_indices(band, (same_damage,), None, own, (same_damage,), None)
+        self.assertEqual(selected, [0, 1, 3])
 
     def test_opt_in_samples_matchup_lines_one_omitted_slot_at_a_time(self):
         opponent = [self.team[0], {**self.team[1], "ivs": [15, 15, 15]}, self.team[2]]
@@ -171,6 +177,47 @@ class TwoStageOpponentIVTests(unittest.TestCase):
                     self.assertEqual(calls.call_count, n_calls)
                 else:
                     self.assertGreater(calls.call_count, 1)
+
+    def test_policy_stress_replays_the_exact_finalist_and_keeps_unknown_bounds(self):
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        members = [{"species_id": row["species_id"],
+                    "movesets": [{k: row[k] for k in ("fast_move", "charged_moves")}]} for row in self.team]
+        pool, draws, out = (directory / name for name in ("pool.json", "draws.json", "out"))
+        pool.write_text(json.dumps({"members": members}))
+        draws.write_text(json.dumps({"draws": [{"id": "one", "team": self.team}] * 2}))
+
+        def simulate(key, *, state):
+            cell_key, _, _, _, opponent_policy, *_ = key
+            if opponent_policy == "protect_cheap" or key[-1] == 1:
+                return cell_key, {"winner": "a", "utility": 1, "status": "resolved", "reason": "faint"}
+            return cell_key, {"winner": None, "utility": None, "status": "incomplete", "reason": "turn_cap"}
+
+        options = dict(own_policy="protect_cheap", stage_a_draws=1, top=1, workers=1,
+                       replacement="first", prior_k=0, log=lambda _: None)
+        with patch.object(S, "_battle", side_effect=simulate) as battle:
+            baseline = S.run(pool, draws, out, **options)
+            battle.reset_mock()
+            stress = S.run(pool, draws, out, stress_opponent_policies=("bank_then_throw",), **options)
+            self.assertEqual(battle.call_count, 1)
+            battle.reset_mock()
+            multiple = S.run(pool, draws, out, stress_opponent_policies=("bank_then_throw",),
+                             stress_seeds=(0, 1), **options)
+            self.assertEqual(battle.call_count, 2)
+        self.assertEqual(stress["final_ranking"], baseline["final_ranking"])
+        result = stress["policy_stress"]["finalists"][0]
+        self.assertEqual(result["config"], baseline["final_ranking"][0]["config"])
+        self.assertEqual(result["by_policy"]["protect_cheap"]["score_bounds"], [2, 2])
+        self.assertEqual(result["by_policy"]["bank_then_throw"]["unresolved"], 2)
+        self.assertEqual(result["worst_tested_score_bounds"], [0, 2])
+        self.assertEqual(result["opponent_behavior_range"],
+                         {"low": [0, 1], "typical": [.5, 1], "high": [1, 1]})
+        self.assertNotIn("policy_stress", baseline)
+        self.assertEqual(multiple["final_ranking"], baseline["final_ranking"])
+        result = multiple["policy_stress"]["finalists"][0]["by_policy"]["bank_then_throw"]
+        self.assertEqual(result["score_bounds"], [2, 4])
+        self.assertEqual(result["by_seed"]["1"]["W"], 2)
+        self.assertIn("Default score bounds", (out / "summary.md").read_text())
+        self.assertIn("back fixed in pool order", (out / "summary.md").read_text())
 
     def test_opt_in_cli_uses_separate_cells_and_resumes(self):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -344,6 +391,28 @@ class TwoStageAuditRegressions(unittest.TestCase):
         self.assertEqual(resumed["final_ranking"], fresh["final_ranking"])
         self.assertNotEqual(before["final_ranking"], fresh["final_ranking"])
 
+    def test_resume_rejects_semantically_invalid_and_conflicting_cells(self):
+        path = self.directory / "corrupt.jsonl"
+        win = {"utility": 1, "winner": "a", "status": "resolved", "reason": "faint"}
+        loss = {**win, "utility": 0, "winner": "b"}
+        for bad in ({**win, "utility": 0}, {**win, "utility": True}, {**win, "winner": []},
+                    {**win, "status": "incomplete", "reason": "turn_cap"}, loss):
+            with self.subTest(bad=bad):
+                data = "".join(json.dumps({"key": "cell", "value": value}) + "\n" for value in (win, bad))
+                path.write_text(data)
+                with self.assertRaisesRegex(ValueError, "record at byte"):
+                    with S.CellStore(path):
+                        self.fail("a bad compact outcome entered the store")
+                self.assertEqual(path.read_text(), data)
+        path.write_text("")
+        with S.CellStore(path) as store:
+            with self.assertRaisesRegex(ValueError, "utility must match"):
+                store._put("cell", {**win, "utility": 0})
+            store._put("cell", win)
+            store._put("cell", win)
+            self.assertEqual(store.cells, {"cell": win})
+        self.assertEqual(len(path.read_text().splitlines()), 1)
+
     def test_resume_repairs_torn_tail_and_deduplicates_calls_not_draws(self):
         self.logs = []
         self.write_draws(("first", "duplicate"))
@@ -398,6 +467,21 @@ class TwoStageAuditRegressions(unittest.TestCase):
                     self.search()
                 self.write_pool(eligibility_mode="source_all")
                 self.assertEqual(self.search("explicit-" + str(index))["status"], "ranked")
+
+    def test_little_cup_rejects_ineligible_forms_before_creating_the_journal(self):
+        self.logs = []
+        little = dict(format_id="little-hypothesis", ruleset_id="ordinary_little_500_v1")
+        legal = [_member(self.catalog, name, 1, 5) for name in ("bulbasaur", "charmander", "squirtle")]
+        illegal = [_member(self.catalog, "ivysaur", 1, 5), *legal[1:]]
+        for pool, foes, label in ((illegal, legal, "Candidate pool"), (legal, illegal, "Opponent draws")):
+            with self.subTest(label=label):
+                self.members = pool
+                self.foes = [S.member_row(member, member["movesets"][0]) for member in foes]
+                self.write_pool(**little)
+                self.write_draws(ruleset=little)
+                with self.assertRaisesRegex(ValueError, label + ".*Little Cup evolution rules: ivysaur"):
+                    self.search()
+                self.assertFalse((self.directory / "out" / "cells.jsonl").exists())
 
 
 if __name__ == "__main__":

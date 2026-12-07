@@ -29,6 +29,13 @@ availability feed to expire.
 `eligibility="source_all"`. Submitted teams, anchors, alternatives, and
 opponent scenarios go through the same decision before battles.
 
+Released-format battle builds also apply Mew's reviewed acquisition floor of
+level 15 and IVs of at least 10 per stat. It applies to automatic capped
+profiles and explicit builds, plus the public forecasting envelope for Mew.
+Explicit `source_all` research can still model hypothetical stats. Other forms
+retain their existing source constraints until their acquisition is reviewed.
+[Mew evidence](END_TO_END_REALITY_AUDIT_2026-12-01.md#cp-availability-and-formats)
+
 A move is admitted when it appears in that form's `fastMoves` or
 `chargedMoves`. `eliteMoves` and `legacyMoves` add the classes `source_elite`
 and `source_legacy` on the result's `source_legality` record. They stay

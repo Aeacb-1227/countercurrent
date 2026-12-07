@@ -10,20 +10,21 @@ the declared resource utility. Both shields may rationally be preserved.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field, replace
+from functools import cached_property
 import json
 from math import ceil
 
 if __package__:
     from .battle_state_core import Combatant, Move, SpecialMechanicRequired, ordinary_damage, _effect_vectors
     from .observable_policy import choose_charge
-    from .public_combat import PublicCombatOptions
+    from .public_combat import PublicCombatOptions, attack_priority
     from .public_team_shield import assess_team_reserve_shield
     from .public_shield_threat import PublicShieldDecision
     from .public_survival import incoming_forecast
 else:
     from battle_state_core import Combatant, Move, SpecialMechanicRequired, ordinary_damage, _effect_vectors
     from observable_policy import choose_charge
-    from public_combat import PublicCombatOptions
+    from public_combat import PublicCombatOptions, attack_priority
     from public_team_shield import assess_team_reserve_shield
     from public_shield_threat import PublicShieldDecision
     from public_survival import incoming_forecast
@@ -154,6 +155,8 @@ class PublicCounterplayContext:
     sidelined_resources: tuple[tuple[int, int, int], ...] = ()
     _damage: dict = field(default_factory=dict, init=False, repr=False, compare=False)
     _opponent_move_cache: dict[tuple[AbstractPosition, Move, bool], AbstractPosition] = field(
+        default_factory=dict, init=False, repr=False, compare=False)
+    _continuation_cache: dict[tuple[AbstractPosition, int], tuple[float, int]] = field(
         default_factory=dict, init=False, repr=False, compare=False)
 
     @classmethod
@@ -316,13 +319,21 @@ class PublicCounterplayContext:
                + (SURVIVOR_WEIGHT if pos.foe_hp > 0 else 0)
                + ENERGY_WEIGHT * pos.foe_energy_upper / 100
                + SHIELD_WEIGHT * pos.foe_shields)
+        for term in self._foe_bench_terms:
+            foe += term
+        return own - foe
+
+    @cached_property
+    def _foe_bench_terms(self):
         # Previously revealed living opponents on the BENCH still have
         # resources. If an opponent counter-switches, the active changes,
         # but those resources do not vanish or materialize. Use only known
-        # public HP/energy upper envelopes; unseen slots are never filled.
+        # public HP/energy upper envelopes. Keep the terms in observation
+        # order so utility accumulates them with the same floating-point steps.
         snapshot = self.view.public_opponent
         sidelined = {seen_index: (hp, energy) for seen_index, hp, energy
                      in self.sidelined_resources}
+        terms = []
         for member in snapshot.members:
             if member.seen_index == snapshot.active_seen_index or member.fainted:
                 continue
@@ -333,10 +344,10 @@ class PublicCounterplayContext:
                 member.seen_index,
                 (ceil(option.max_hp_range[1] * member.hp_percent_range[1] / 100),
                  member.energy_range[1]))
-            foe += (HP_WEIGHT * hp_up / option.max_hp_range[1]
-                    + (SURVIVOR_WEIGHT if hp_up else 0)
-                    + ENERGY_WEIGHT * energy_up / 100)
-        return own - foe
+            terms.append(HP_WEIGHT * hp_up / option.max_hp_range[1]
+                         + (SURVIVOR_WEIGHT if hp_up else 0)
+                         + ENERGY_WEIGHT * energy_up / 100)
+        return tuple(terms)
 
     def actions(self, pos):
         if pos.foe_hp == 0:
@@ -361,12 +372,8 @@ class PublicCounterplayContext:
         Neither attack-stage buffs nor Shadow damage bonuses alter CMP.
         """
         own_attack = self.view.own[pos.active].combatant.attack
-        low, high = self.options.attack_range
-        if own_attack > high:
-            return ("own_first",)
-        if own_attack < low:
-            return ("opponent_first",)
-        return ("own_first", "opponent_first")
+        priority = attack_priority(own_attack, self.options.attack_range)
+        return ("own_first", "opponent_first") if priority == "uncertain" else (priority,)
 
     def own_charge_outcomes(self, pos, move, opponent_shields):
         """Spend energy only if our queued Charged Attack actually fires."""
@@ -451,11 +458,15 @@ class PublicCounterplayContext:
         dmg = self.incoming_damage(pos, move)
         hp = list(pos.hp)
         hp[pos.active] = max(0, hp[pos.active] - (1 if shield else dmg))
-        after = replace(pos, hp=tuple(hp),
-                        own_shields=pos.own_shields - int(shield),
-                        foe_energy_upper=(pos.foe_energy_upper - move.energy_cost
-                                          if move.is_charged else
-                                          min(100, pos.foe_energy_upper + move.energy_gain)))
+        foe_energy = (pos.foe_energy_upper - move.energy_cost if move.is_charged
+                      else min(100, pos.foe_energy_upper + move.energy_gain))
+        after = AbstractPosition(
+            hp=tuple(hp), energy=pos.energy, active=pos.active,
+            own_shields=pos.own_shields - int(shield), foe_hp=pos.foe_hp,
+            foe_energy_upper=foe_energy, foe_shields=pos.foe_shields, switch_ready=pos.switch_ready,
+            own_attack_stages=pos.own_attack_stages, own_defense_stages=pos.own_defense_stages,
+            foe_attack_stage=pos.foe_attack_stage, foe_defense_stage=pos.foe_defense_stage,
+        )
         self._opponent_move_cache[key] = after
         return after
 
@@ -654,14 +665,25 @@ class PublicCounterplayContext:
     def maximin(self, pos, depth, budget):
         if depth <= 0 or pos.foe_hp == 0 or not any(pos.hp):
             return self.utility(pos)
+        key = pos, depth
+        cached = self._continuation_cache.get(key)
+        if cached is not None:
+            value, branches = cached
+            # Keep the same logical search limit even when work is reused.
+            budget[0] += branches
+            if budget[0] > MAX_BRANCHES:
+                raise UnresolvedCounterplay("branch_limit")
+            return value
         possible = self.actions(pos)
         if not possible:
             return self.utility(pos)
+        starting_budget = budget[0]
         best = float("-inf")
         for action in possible:
             _, worst = self.worst_continuation(
                 pos, action, depth - (action[0] != "replace"), budget)
             best = max(best, worst)
+        self._continuation_cache[key] = best, budget[0] - starting_budget
         return best
 
     def timed_banking_lines(self):

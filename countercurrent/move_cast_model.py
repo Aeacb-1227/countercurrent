@@ -41,6 +41,13 @@ def _mix(rows, moves, strength=4.0):
     return {m:counts[m]/(n+strength) for m in moves}, n, len({r.battle_key for r,_ in weighted})
 
 
+def _condition(distribution, possible):
+    if len(possible) == len(distribution):
+        return distribution
+    total = sum(distribution[move] for move in possible)
+    return {move: distribution[move] / total for move in possible}
+
+
 class CastMixBaseline:
     def __init__(self, records, catalog, *, min_context_battles=20,
                  min_species_battles=35):
@@ -68,6 +75,11 @@ class CastMixBaseline:
         if len(moves)<2:
             return {"status":"insufficient_evidence","probabilities":None,
                     "reason":"no_meaningful_charge_choice"}
+        revealed = set(context.previously_revealed_casts)
+        if not revealed <= set(moves) or len(revealed) > 2:
+            return {"status":"insufficient_evidence","probabilities":None,
+                    "reason":"conflicting_revealed_charges"}
+        possible = tuple(move for move in moves if len(revealed) < 2 or move in revealed)
         group=[r for r in self.records if
                r.context.facing_species==context.facing_species and
                r.context.previously_revealed_casts==context.previously_revealed_casts and
@@ -83,7 +95,7 @@ class CastMixBaseline:
                     "distinct_battles":len({r.battle_key for r in self.records})}
         probabilities,effective_n,support=_mix(picked,moves)
         return {"status":"exploratory_cast_frequencies",
-                "probabilities":probabilities,"support_effective_battles":effective_n,
+                "probabilities":_condition(probabilities, possible), "support_effective_battles":effective_n,
                 "distinct_battles":support,"level":level,
                 "warning":("Distribution of observed cast labels, NOT equipped charged "
                            "movesets, intended bait rate, or field-validated predictions.")}
@@ -119,7 +131,8 @@ def evaluate_casts(records, catalog, *, min_train=35,min_test=12):
             return {"status":"insufficient_evidence","reason":"holdout_prediction_abstained",
                     "train_battles":ntrain,"test_battles":ntest}
         coverage+=1
-        for label,distribution in (("model",prediction["probabilities"]),("baseline",base)):
+        cast_mix = prediction["probabilities"]
+        for label,distribution in (("model", cast_mix), ("baseline", _condition(base, cast_mix))):
             losses[label]+=-weight*log(max(1e-12,distribution[r.cast_move]))
         total+=weight
     return {"status":"evaluated_on_held_out_sample",

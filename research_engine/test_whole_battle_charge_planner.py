@@ -1,6 +1,7 @@
 import os
 import unittest
 from dataclasses import replace
+from random import Random
 from unittest.mock import patch
 
 if __package__:
@@ -15,6 +16,19 @@ else:
 
 OLD_GREEDY = Policy("protect", "cheap", "throw_ready", "stay", False, "a")
 Member, SideState, run_battle = engine.Member, engine.SideState, engine.run_battle
+
+
+class ForecastCursorTests(unittest.TestCase):
+    def test_forecast_cursor_can_start_ahead_of_its_materialized_draws(self):
+        source = Random(7)
+        expected_source = Random(7)
+        expected = [expected_source.random() for _ in range(7)]
+        tape = [source.random()]
+        branch = engine._ChanceCursor(source, tape, 5)
+        self.assertEqual(branch.random(), expected[5])
+        replay = engine._ChanceCursor(source, tape, 1)
+        self.assertEqual(replay.random(), expected[1])
+        self.assertEqual(branch.random(), expected[6])
 
 
 def soonest_ko(outcome):

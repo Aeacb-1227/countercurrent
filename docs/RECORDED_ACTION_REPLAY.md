@@ -86,12 +86,13 @@ accurately annotated**, including difficult same-turn ordering choices.
 - \`{"mode":"fast"}\`: begin a Fast Attack now
 - \`{"mode":"continue"}\`: previously queued Fast Attack still underway
 - \`{"mode":"charge","move_id":"EXACT_SOURCE_MOVE_ID"}\`: spend energy
-  and throw this exact equipped Charged Attack (optional explicit
-  \`"undercharge":true\`); refuse unequipped or unaffordable attacks
+  and throw this exact equipped Charged Attack. Unequipped or unaffordable
+  attacks are rejected. Supply a numerical strength to model an undercharge.
 - \`{"mode":"swap","target":2}\`: ordinary quick swap to exact team slot
 - \`{"mode":"wait"}\`: explicit inactivity without an attack
 - \`"shield":true/false\`: required if an incoming Charged Attack can be
-  shielded, even if the defender is performing another recorded action
+  shielded, even if the defender is performing another recorded action.
+  Omit this field when CMP cancels the incoming move before a shield prompt.
 - \`"post_charge_target":2\`: optional chosen zero-turn destination at
   the end of a Charged Attack sequence; no inferred automatic safe swap
 - \`"forced_a_target":2\`, \`"forced_b_target":1\`: explicit forced
@@ -104,6 +105,21 @@ fallback. A missing or illegal action raises an error. Exhaustion of
 annotated frames returns \`reason="recorded_actions_exhausted"\` with no
 winner, not a fabricated defeat/victory. A terminal fainted team can
 produce an explicit terminal BattleRecord.
+
+For an exact or explicitly hypothetical charge strength, add
+`"charge_multiplier": 0.75` to the charge action. Values from 0.25
+through 1 use the ordinary damage formula and do not change the energy
+cost or shield chip. Omit the value for a full charge. A boolean
+`"undercharge": true` by itself still fails because it supplies no
+strength. This field carries an input assumption, with no inference from
+the in-game rating or swipe animation. [Charge quality reference](https://bulbapedia.bulbagarden.net/wiki/Trainer_Battle_(GO)#Activating_Charged_Attacks)
+
+On the action turn after a resolved charge, use `continue` for a queued
+Fast Attack or `wait` if none is pending. An otherwise legal ordinary swap
+is also accepted. Fresh attacks are blocked. A queued Fast Attack completes
+that turn under the same November PvPoke timing rule as the native simulator.
+The optional zero-turn `post_charge_target` still belongs to the charge's
+own frame. [Timing basis](2026_TURN_MECHANICS_PARITY.md)
 
 For the standalone local video comparator CLI, serialize the same
 `action_uses` map emitted above as a companion **event list**, without

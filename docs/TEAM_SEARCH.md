@@ -32,7 +32,8 @@ Use rank 1 alone when the own matchup member is unavailable. For Altaria in
 `great-hypothesis`, that is 0/14/15 at level 29 and 1,497 CP. Otherwise, use the
 actual own Pokémon that stays in or enters for each rollout. Keep rank 1 plus
 the highest-ranked in-band spread across each reachable line from rank 1.
-CMP uses underlying Attack. Breakpoints use the floored damage of each
+CMP uses underlying Attack and keeps each reachable higher, equal and
+lower Attack outcome. Breakpoints use the floored damage of each
 observed opposing attack, and bulkpoints use how many hits of each own move
 the opponent survives. Both use the forecast's current HP and stat stages.
 Deduplicate by Attack, Defense, and maximum HP. Each rollout action is

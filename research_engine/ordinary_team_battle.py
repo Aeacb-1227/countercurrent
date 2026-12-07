@@ -262,7 +262,8 @@ class _ChanceCursor:
     index: int
 
     def random(self):
-        if self.index == len(self.draws):
+        # A live trajectory can consume more rolls than its forecast explored.
+        while self.index >= len(self.draws):
             self.draws.append(self.source.random())
         sample = self.draws[self.index]
         self.index += 1
@@ -534,17 +535,23 @@ def _execute_charge(side: SideState, intended: Move | None,
     return ready[actual] if actual is not None else None
 
 
+def _public_shield_assessment(policy, view):
+    if policy.shield not in {"public_threat", "team_reserve", "counterplay"}:
+        return None
+    if view is None:
+        raise ValueError("Public threat shield policy needs a public-information view")
+    if policy.shield == "counterplay":
+        return assess_public_counterplay_shield(view)
+    if policy.shield == "team_reserve":
+        return assess_team_reserve_shield(view)
+    return assess_public_shield(view)
+
+
 def _shield(side: SideState, policy: Policy, incoming: Move, target: Combatant, attacker: Combatant,
             *, defender_view: PolicyView | None = None) -> bool:
-    # No hidden incoming move/equipment/energy is used by public threat policy.
-    if policy.shield in {"public_threat", "team_reserve", "counterplay"}:
-        if defender_view is None:
-            raise ValueError("Public threat shield policy needs a public-information view")
-        decision = (assess_public_counterplay_shield(defender_view)
-                    if policy.shield == "counterplay" else
-                    assess_team_reserve_shield(defender_view)
-                    if policy.shield == "team_reserve" else assess_public_shield(defender_view))
-        return bool(side.shields) and decision.shield
+    assessment = _public_shield_assessment(policy, defender_view)
+    if assessment is not None:
+        return bool(side.shields) and assessment.shield
     if side.shields == 0 or policy.shield == "preserve":
         return False
     if policy.shield == "protect":
@@ -733,23 +740,37 @@ def _rollout_value(record) -> tuple[float, float]:
     return utility, float(own - opp)
 
 
+def _rollout_minimum(values, incumbent):
+    """Stop once a later candidate's worst result cannot beat the incumbent."""
+    worst = None
+    for value in values:
+        if worst is None or value < worst:
+            worst = value
+        if incumbent is not None and worst <= incumbent:
+            break
+    return worst
+
+
 def public_rollout_replacement(side, view, policy, forecast, *, after_charge=False):
     """Choose a forced entry by its worst outcome across public forecasts."""
     options = tuple(i for i in side.remaining if i != side.active)
     if len(options) == 1:
         return options[0]
     rollout = _rollout_policy(policy)
-    scores = {}
+    best_option, best_score = None, None
     for option in options:
         start = side.swap(option, forced=True)
         models = public_opponent_completions(view.public_opponent, view.opponent_shields, forecast,
                                              own_member=start.current)
         if not models:
             return choose_matchup_replacement(view)
-        scores[option] = min(_rollout_value(_run_public_rollout(start, opponent, rollout, PUBLIC_ROLLOUT_OPPONENT,
-                                                               forecast, after_charge=after_charge))
-                             for opponent in models)
-    return max(scores, key=scores.get)
+        values = (_rollout_value(_run_public_rollout(start, opponent, rollout, PUBLIC_ROLLOUT_OPPONENT,
+                                                     forecast, after_charge=after_charge))
+                  for opponent in models)
+        score = _rollout_minimum(values, best_score)
+        if best_score is None or score > best_score:
+            best_option, best_score = option, score
+    return best_option
 
 
 def public_rollout_switch(side, view, policy, forecast, *, after_charge=False) -> Optional[int]:
@@ -758,7 +779,7 @@ def public_rollout_switch(side, view, policy, forecast, *, after_charge=False) -
     if not options or not side.switch_ready or side.pending_fast:
         return None
     rollout = _rollout_policy(policy)
-    scores = {}
+    best_option, best_score = None, None
     for option in (None, *options):
         own_member = side.current if option is None else side.members[option]
         opponents = public_opponent_completions(view.public_opponent, view.opponent_shields, forecast,
@@ -776,9 +797,12 @@ def public_rollout_switch(side, view, policy, forecast, *, after_charge=False) -
         records = (_run_public_rollout(start, opponent, rollout, model, forecast,
                                        opening_switch=opening, after_charge=after_charge)
                    for opponent in opponents for model in models)
-        scores[option] = min(record.objective("a", opponent_starting_shields=view.opponent_shields)
-                             .levels()[:PUBLIC_ROLLOUT_DECIDING_LEVELS] for record in records)
-    return max(scores, key=scores.get)
+        values = (record.objective("a", opponent_starting_shields=view.opponent_shields)
+                  .levels()[:PUBLIC_ROLLOUT_DECIDING_LEVELS] for record in records)
+        score = _rollout_minimum(values, best_score)
+        if best_score is None or score > best_score:
+            best_option, best_score = option, score
+    return best_option
 
 
 def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | None = None,
@@ -837,6 +861,7 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
             execution_defender: ExecutionInputs | None = None, turn: int = 0,
             public_stage_observer=None, defender_view: PolicyView | None = None,
             shield_override: bool | None = None,
+            charge_multiplier: float | None = None,
             ) -> tuple[SideState, SideState, str]:
     attacking = actor.current.combatant
     defending = replace(defender.current.combatant, shields=defender.shields)
@@ -849,14 +874,13 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
         attacking = replace(attacking, attack=stats.blade_attack, defense=stats.blade_defense)
         actor = actor.replace_member(replace(actor.current, special_state=AegislashState("blade")))
     move = _current_charge_move(actor, move)
-    shield = _shield(defender, policy_defender, move, defending, attacking,
-                     defender_view=defender_view)
-    shield_provenance = ((assess_public_counterplay_shield(defender_view)
-                          if policy_defender.shield == "counterplay" else
-                          assess_team_reserve_shield(defender_view)
-                          if policy_defender.shield == "team_reserve" else
-                          assess_public_shield(defender_view)).event()
-                         if policy_defender.shield in {"public_threat", "team_reserve", "counterplay"} else None)
+    assessment = _public_shield_assessment(policy_defender, defender_view)
+    if assessment is None:
+        shield = _shield(defender, policy_defender, move, defending, attacking)
+        shield_provenance = None
+    else:
+        shield = bool(defender.shields) and assessment.shield
+        shield_provenance = assessment.event()
     if shield_override is not None:
         # A planned or replayed per-hit shield choice replaces the fixed policy.
         shield = bool(defender.shields) and shield_override
@@ -868,9 +892,11 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
     applied = rng.random() < chance if rng is not None and 0 < chance < 1 else chance == 1
     stage_actor, stage_defender = _effect_vectors(move) if applied else ((0, 0), (0, 0))
     public_stage_changes = [(stage_actor, stage_defender)]
+    if charge_multiplier is None:
+        charge_multiplier = .5 if policy_actor.undercharge else 1.0
     outcome = resolve_charged_move(
         attacking, defending, move, shield=shield,
-        charge_multiplier=.5 if policy_actor.undercharge else 1.0,
+        charge_multiplier=charge_multiplier,
         mega_move_multiplier=(actor.current.mega_move_multiplier if move.is_mega_move else None),
         effect_applies=applied,
     )
@@ -1085,6 +1111,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                _plan_lead_only: bool = False,
                _lead_shield_replay: tuple[ShieldReplay | None, ShieldReplay | None] = (None, None),
                _opening_switch: int | None = None, _start_after_charge: bool = False,
+               _exhaustive_duel: bool = False,
                ) -> BattleRecord:
     """Run one explicit policy pairing, returning incomplete on event/turn cap.
 
@@ -1093,6 +1120,9 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
     """
     if policy_a.charge == PVPOKE_STYLE_REPLY:
         raise ValueError("pvpoke_style_reply is an opponent policy")
+    if _exhaustive_duel and (policy_a != DEFAULT_PLAYER or policy_b != DEFAULT_OPPONENT
+                             or any(side.remaining != (side.active,) for side in (a, b))):
+        raise ValueError("Exhaustive duels require one active member per side and fixed duel policies")
     if (type(max_turns) is not int or max_turns < 0 or
             type(max_events) is not int or max_events < 1):
         raise ValueError("turn/event caps must be integer counts")
@@ -1237,7 +1267,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
         def decision(p, search, ready):
             # Prefer the reference move only on an exact tie in a paired test.
             if ready:
-                preferred = replay_choice(search.player, ready) if replay_active(search.player) else ready[0]
+                if _exhaustive_duel:
+                    preferred = duel_reply(search.player, ready)
+                else:
+                    preferred = replay_choice(search.player, ready) if replay_active(search.player) else ready[0]
                 moves = (preferred, *(m for m in (*ready, None) if m != preferred))
             else:
                 moves = (None,)
@@ -1257,6 +1290,19 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             return tuple(move for move in side.current.charged
                          if (allowed is None or move.move_id in allowed[side.active])
                          and _current_charge_move(side, move).energy_cost <= side.current.combatant.energy)
+
+        def duel_reply(player, eligible):
+            if not eligible:
+                return None
+            actor, defender = (a, b) if player == 0 else (b, a)
+            moves = [(slot, _current_charge_move(actor, slot)) for slot in eligible]
+            if defender.shields:
+                return min(moves, key=lambda row: (row[1].energy_cost, row[1].power, row[1].move_id))[0]
+            attacker = actor.current.combatant
+            if isinstance(actor.current.special_state, AegislashState):
+                attacker = replace(attacker, attack=actor.current.aegislash_stats.blade_attack)
+            return max(moves, key=lambda row: (ordinary_damage(attacker, defender.current.combatant, row[1]),
+                                               -row[1].energy_cost, row[1].move_id))[0]
 
         def pvpoke_style_reply(player, allowed, other_allowed):
             sides = (a, b) if player == 0 else (b, a)
@@ -1307,8 +1353,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 search = live_windows[player]
                 if (search is None or search.matchup != matchup
                         or any(count >= limit for count, limit in zip(counts, search.limits))):
-                    search = _ChargeWindow(player, matchup,
-                                           tuple(count + MAX_CHARGES_PER_SIDE for count in counts))
+                    horizon = max_turns if _exhaustive_duel else MAX_CHARGES_PER_SIDE
+                    search = _ChargeWindow(player, matchup, tuple(count + horizon for count in counts))
                     live_windows[player] = search
                     planning_cache[player].clear()
                 move, planned_shield[player] = maximize(decision(checkpoint(), search, eligible), advance,
@@ -1481,6 +1527,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             def fixed(side, policy, view, view_factory, allowed, key, delayed, decisions, player):
                 if charged_last_turn or side.pending_fast:
                     return None
+                if _exhaustive_duel:
+                    return duel_reply(player, ready_moves(side, allowed))
                 if not main and policy.charge == "counterplay" and not ready_moves(side, allowed):
                     # A charge cannot be selected here. The switch resolver
                     # still evaluates counterplay when a swap is available.

@@ -21,10 +21,12 @@ class TeamOrderEvalTests(unittest.TestCase):
         self.assertEqual(self.exceptions, [])
 
     def test_cell_reports_a_resolved_outcome(self):
-        from countercurrent.experiments import team_json
+        from countercurrent.experiments import BATTLE_CMP_TIE, team_json
         sid = self.sample[0]["id"]
-        _, value = T._cell(("x", T.ORDERS["1_WK_MM_PO"], team_json(self.opponents[sid]),
-                            "protect_cheap", "protect_cheap"))
+        with patch.object(T, "battle_cell", wraps=T.battle_cell) as cell:
+            _, value = T._cell(("x", T.ORDERS["1_WK_MM_PO"], team_json(self.opponents[sid]),
+                                "protect_cheap", "protect_cheap"))
+        self.assertEqual(cell.call_args.args[6], BATTLE_CMP_TIE)
         self.assertIn(value["winner"], ("a", "b", None))
         self.assertEqual(value["status"], "resolved")
 

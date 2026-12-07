@@ -42,6 +42,7 @@ class TurnAction:
     shield: bool | None = None
     post_charge_target: int | None = None
     undercharge: bool = False
+    charge_multiplier: float | None = None
 
     def __post_init__(self):
         if self.mode not in MODES:
@@ -51,14 +52,17 @@ class TurnAction:
         if self.mode == "charge":
             if type(self.move_id) is not str or not self.move_id:
                 raise ValueError("Charge actions need an exact move ID")
-            if self.undercharge:
-                # The ordinary research runner currently hardcodes one
-                # 50%-damage undercharge example. A real recording does not
-                # imply this exact coefficient; do not silently reuse it.
+            if self.charge_multiplier is not None and (
+                    type(self.charge_multiplier) not in (int, float) or
+                    not .25 <= self.charge_multiplier <= 1):
+                raise ValueError("Charge multiplier must be a number in [0.25, 1]")
+            if self.undercharge and self.charge_multiplier is None:
                 raise SpecialMechanicRequired(
                     "Exact undercharge damage strength is not replay-verified")
-        elif self.move_id is not None or self.undercharge:
-            raise ValueError("Non-charge action cannot contain move or undercharge")
+            if self.undercharge and self.charge_multiplier == 1:
+                raise ValueError("A full charge contradicts an explicit undercharge")
+        elif self.move_id is not None or self.undercharge or self.charge_multiplier is not None:
+            raise ValueError("Non-charge action cannot contain a move or charge strength")
         if self.mode == "swap":
             if type(self.target) is not int or self.target not in (0, 1, 2):
                 raise ValueError("Swap action needs target team index")
@@ -128,17 +132,12 @@ def _chosen_charge(side: SideState, act: TurnAction):
     return None
 
 
-def _response_policy(defender: SideState, act: TurnAction,
-                     incoming: bool) -> Policy:
-    if incoming:
-        if defender.shields > 0 and act.shield is None:
-            raise ValueError("Unknown shield response; cannot invent choice")
-        if defender.shields == 0 and act.shield is True:
-            raise ValueError("Cannot shield at zero shields")
-        return replace(_BASE, shield="protect" if act.shield is True else "preserve")
-    if act.shield is not None:
-        raise ValueError("Spurious shield answer without an incoming charge")
-    return _BASE
+def _response_policy(defender: SideState, act: TurnAction) -> Policy:
+    if defender.shields > 0 and act.shield is None:
+        raise ValueError("Unknown shield response; cannot invent choice")
+    if defender.shields == 0 and act.shield is True:
+        raise ValueError("Cannot shield at zero shields")
+    return replace(_BASE, shield="protect" if act.shield is True else "preserve")
 
 
 def _post_swap(side: SideState, target: int | None) -> SideState:
@@ -175,6 +174,7 @@ def run_recorded_actions(
     rng = Random(chance_seed) if chance_seed is not None else None
     events = []
     elapsed = 0
+    after_charge = False
     emitted_checkpoints = 0
 
     def emit(phase):
@@ -189,6 +189,8 @@ def run_recorded_actions(
         a = _forced_recorded(a, frame.forced_a_target)
         b = _forced_recorded(b, frame.forced_b_target)
         emit("ready")
+        if after_charge and any(action.mode in {"fast", "charge"} for action in (frame.a, frame.b)):
+            raise ValueError("Fresh attacks are blocked on the post-charge action turn")
         ca = _chosen_charge(a, frame.a)
         cb = _chosen_charge(b, frame.b)
         if frame.a.mode == "swap":
@@ -212,10 +214,8 @@ def run_recorded_actions(
             fast_starts.append(("b", fast.move_id))
             b = replace(b, pending_fast=fast.turns)
 
-        pa = _response_policy(a, frame.a, incoming=cb is not None)
-        pb = _response_policy(b, frame.b, incoming=ca is not None)
+        actual_casts = []
         if ca or cb:
-            actual_casts = []
             if (ca and cb and
                     a.current.combatant.attack == b.current.combatant.attack and
                     frame.cmp_tie_winner is None):
@@ -226,24 +226,37 @@ def run_recorded_actions(
                                tie_breaker=frame.cmp_tie_winner or "a"))
             for who in order:
                 if who == "a" and ca and a.current.combatant.hp and b.current.combatant.hp:
-                    p_actor = replace(_BASE, undercharge=frame.a.undercharge)
-                    a, b, event = _charge(a, b, ca, p_actor, pb, rng)
+                    a, b, event = _charge(
+                        a, b, ca, _BASE, _response_policy(b, frame.b), rng,
+                        charge_multiplier=frame.a.charge_multiplier)
                     events.append("a:recorded_" + event + f":turn={elapsed + 1}")
                     actual_casts.append(("a", event.split(":", 2)[1]))
                 elif who == "b" and cb and a.current.combatant.hp and b.current.combatant.hp:
-                    p_actor = replace(_BASE, undercharge=frame.b.undercharge)
-                    b, a, event = _charge(b, a, cb, p_actor, pa, rng)
+                    b, a, event = _charge(
+                        b, a, cb, _BASE, _response_policy(a, frame.a), rng,
+                        charge_multiplier=frame.b.charge_multiplier)
                     events.append("b:recorded_" + event + f":turn={elapsed + 1}")
                     actual_casts.append(("b", event.split(":", 2)[1]))
+        else:
+            if (frame.a.post_charge_target is not None or
+                    frame.b.post_charge_target is not None):
+                raise ValueError("Post-charge window requested with no Charged Attack")
+        casters = {side for side, _ in actual_casts}
+        if ((frame.a.shield is not None and "b" not in casters) or
+                (frame.b.shield is not None and "a" not in casters)):
+            raise ValueError("Spurious shield answer without an incoming charge")
+        if actual_casts:
             emit("after_charged")
             if action_observer is not None:
                 for side, move_id in actual_casts:
                     action_observer(emitted_checkpoints - 1, side,
                                     "revealed_charged_move", move_id)
-        else:
-            if (frame.a.post_charge_target is not None or
-                    frame.b.post_charge_target is not None):
-                raise ValueError("Post-charge window requested with no Charged Attack")
+        if after_charge:
+            # Mirror the native scheduler's queued Fast Attack completion.
+            if a.pending_fast > 1:
+                a = replace(a, pending_fast=1)
+            if b.pending_fast > 1:
+                b = replace(b, pending_fast=1)
         a, b = _fast_completions(a, b)
         emit("after_fast_resolution")
         if action_observer is not None:
@@ -253,7 +266,8 @@ def run_recorded_actions(
         a, b = a.tick(), b.tick()
         elapsed += 1
         emit("after_tick")
-        if ca or cb:
+        after_charge = ca is not None or cb is not None
+        if after_charge:
             a = _post_swap(a, frame.a.post_charge_target)
             b = _post_swap(b, frame.b.post_charge_target)
             if frame.a.post_charge_target is not None:
@@ -285,7 +299,7 @@ def frames_from_json(raw: dict) -> tuple[TurnFrame, ...]:
         raise ValueError("Invalid recorded-action JSON schema")
     parsed = []
     allowed_action = {"mode", "move_id", "target", "shield",
-                      "post_charge_target", "undercharge"}
+                      "post_charge_target", "undercharge", "charge_multiplier"}
     allowed_frame = {"turn", "a", "b", "cmp_tie_winner",
                      "forced_a_target", "forced_b_target"}
     for entry in raw["frames"]:

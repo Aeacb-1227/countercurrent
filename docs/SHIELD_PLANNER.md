@@ -9,8 +9,9 @@ spent, switch clock), then opposing value, then fewer turns.
 
 - A shield choice exists on every turn the opponent can throw a Charged Attack
   while the planning side has a shield left. The planner branches on shield
-  and no shield. The player sees the opponent's throw before choosing, as in
-  the game.
+  and no shield. It can predict the exact move of its scripted opponent. In
+  live play the defender gets a shield prompt and has to infer the move from
+  what they have seen and the opponent's possible energy and equipment.
 - The shield duel searches every legal charge, timing and shield choice to
   the end of the duel. A test compares it with an independent exhaustive
   search on sampled 1-1 and 2-2 fixture cases.

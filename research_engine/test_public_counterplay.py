@@ -9,7 +9,7 @@ from observable_policy import OwnMember, PolicyView
 from ordinary_team_battle import Member, SideState, _policy_view, _shield, run_battle
 from public_battle_history import PublicHistory
 from public_combat import PublicCombatOptions
-from public_counterplay import (PublicCounterplayContext, analyze_public_counterplay,
+from public_counterplay import (MAX_BRANCHES, PublicCounterplayContext, UnresolvedCounterplay, analyze_public_counterplay,
                                 assess_public_counterplay_shield)
 from scenario_policy_battery import Policy
 
@@ -91,6 +91,18 @@ def revealed_bench_view(*, remaining=2, known_source=True, last_switch_turn=0,
 
 
 class PublicCounterplayTests(unittest.TestCase):
+    def test_reused_continuation_preserves_the_logical_branch_limit(self):
+        context = PublicCounterplayContext.from_view(view())
+        position = context.initial()
+        first, cached = [0], [0]
+        value = context.maximin(position, 1, first)
+        self.assertGreater(first[0], 0)
+        with patch.object(PublicCounterplayContext, "branch", side_effect=AssertionError("repeated search")):
+            self.assertEqual(context.maximin(position, 1, cached), value)
+            self.assertEqual(cached, first)
+            with self.assertRaisesRegex(UnresolvedCounterplay, "branch_limit"):
+                context.maximin(position, 1, [MAX_BRANCHES - first[0] + 1])
+
     def test_opponent_move_cache_uses_full_inputs_within_one_context(self):
         context = PublicCounterplayContext.from_view(view())
         position = context.initial()

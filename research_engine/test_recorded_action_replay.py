@@ -1,9 +1,11 @@
 import unittest
+from dataclasses import replace
 
-from battle_state_core import Combatant, Move
-from ordinary_team_battle import Member, SideState
+from battle_state_core import Combatant, Move, ordinary_damage
+from ordinary_team_battle import Member, SideState, run_battle
 from recorded_action_replay import TurnAction, TurnFrame, run_recorded_actions, frames_from_json
 from phase_trace_parity import capture_phase, compare_phase_traces
+from scenario_policy_battery import Policy
 
 
 FAST = Move("FAST", "normal", 5, energy_gain=10, turns=2)
@@ -62,6 +64,28 @@ class RecordedActionsTests(unittest.TestCase):
         with self.assertRaisesRegex(SpecialMechanicRequired, "undercharge"):
             TurnAction("charge", move_id="NUKE", undercharge=True)
 
+    def test_explicit_charge_multiplier_reaches_resolver_and_keeps_energy_cost(self):
+        a = side("a", energy=100)
+        b = side("b")
+        frames = frames_from_json({"schema_version": 1, "frames": [
+            {"turn": 0, "a": {"mode": "charge", "move_id": "NUKE", "charge_multiplier": .25},
+             "b": {"mode": "wait"}},
+        ]})
+        result = run_recorded_actions(a, b, frames)
+        expected = ordinary_damage(a.current.combatant, b.current.combatant, NUKE, charge_multiplier=.25)
+        self.assertEqual(result.b.current.combatant.hp, 350 - expected)
+        self.assertEqual(result.a.current.combatant.energy, 40)
+        shielded = run_recorded_actions(a, replace(b, shields=1), (
+            frame(0, frames[0].a, action("wait", shield=True)),))
+        self.assertEqual(shielded.b.current.combatant.hp, 349)
+        for invalid in (True, .2, 1.1, float("nan"), float("inf"), "0.5"):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "Charge multiplier"):
+                action("charge", move_id="NUKE", charge_multiplier=invalid)
+        with self.assertRaisesRegex(ValueError, "charge strength"):
+            action("wait", charge_multiplier=.75)
+        with self.assertRaisesRegex(ValueError, "contradicts"):
+            action("charge", move_id="NUKE", charge_multiplier=1, undercharge=True)
+
     def test_explicit_cmp_tie_priority(self):
         a, b = side("a", energy=30), side("b", energy=30)
         out = run_recorded_actions(a, b, (
@@ -90,6 +114,17 @@ class RecordedActionsTests(unittest.TestCase):
                          [("b", "revealed_charged_move", "CHARGE")])
         self.assertEqual(casts[0][0], 2)
 
+    def test_canceled_cmp_charge_has_no_shield_prompt(self):
+        a = side("a", attack=300, energy=30, shields=1)
+        b = side("b", hp=10, energy=30)
+        charge = action("charge", move_id="CHARGE")
+        spent = run_recorded_actions(a, b, (frame(0, charge, charge),))
+        self.assertEqual(spent.a.shields, 1)
+        self.assertEqual(spent.b.current.combatant.energy, 30)
+        self.assertFalse(any(event.startswith("b:recorded_charge:") for event in spent.events))
+        with self.assertRaisesRegex(ValueError, "Spurious shield answer"):
+            run_recorded_actions(a, b, (frame(0, replace(charge, shield=False), charge),))
+
     def test_post_charge_swap_target_is_selected_not_first_bench(self):
         a = side("a", energy=30)
         b = side("b")
@@ -107,16 +142,33 @@ class RecordedActionsTests(unittest.TestCase):
         self.assertEqual(trace[-1]["phase"], "after_post_charge_swap")
         self.assertEqual(trace[-1]["a"]["active"], 2)
 
+    def test_post_charge_action_gate_matches_native_queued_fast_completion(self):
+        a = side("a", energy=100)
+        b = side("b")
+        long_fast = replace(FAST, turns=4)
+        b = b.replace_member(replace(b.current, fast=long_fast))
+        charge = action("charge", move_id="CHARGE")
+        opening = frame(0, charge, action("fast"))
+        played = run_recorded_actions(a, b, (opening, frame(1, "wait", "continue")))
+        stay = Policy("preserve", "cheap", "throw_ready", "stay", False, "a")
+        native = run_battle(a, b, stay, stay, max_turns=2)
+        self.assertEqual((played.a, played.b), (native.a, native.b))
+        self.assertEqual(played.b.pending_fast, 0)
+        self.assertEqual(played.b.current.combatant.energy, long_fast.energy_gain)
+        for illegal in ("fast", charge):
+            with self.subTest(illegal=illegal), self.assertRaisesRegex(ValueError, "post-charge action turn"):
+                run_recorded_actions(a, b, (opening, frame(1, illegal, "continue")))
+
     def test_forced_swap_requires_recorded_target(self):
         a = side("a", hp=40)
         b = side("b", energy=30, attack=300)
         opening = frame(0, action("wait"), action("charge", move_id="CHARGE"))
-        next_turn = frame(1, action("fast"), action("fast"))
+        next_turn = frame(1, "wait", "wait")
         with self.assertRaisesRegex(ValueError, "Missing recorded forced"):
             run_recorded_actions(a, b, (opening, next_turn))
         result = run_recorded_actions(a, b, (
             opening,
-            frame(1, action("fast"), action("fast"), forced_a_target=2),
+            frame(1, "wait", "wait", forced_a_target=2),
         ))
         self.assertEqual(result.a.active, 2)
         self.assertEqual(result.a.members[0].combatant.hp, 0)

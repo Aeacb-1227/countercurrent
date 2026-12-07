@@ -5,8 +5,8 @@ grounded when it is read from the pinned PvPoke Game Master or from the
 checked-in PvPoke files that the Game Master does not contain. A model is a
 choice about how a player behaves. Models are not ladder facts.
 
-The pinned Game Master is `data/pvpoke/gamemaster.json` (timestamp 2026-10-29).
-It is a PvPoke snapshot, not a Niantic server capture.
+The pinned Game Master is the November 24, 2026 PvPoke snapshot in
+`data/pvpoke/gamemaster.json`. [Source review](SOURCE_REVIEW_2026-11-25.md)
 
 ## Read from the Game Master
 
@@ -57,13 +57,13 @@ behavior.
 | --- | --- | --- |
 | Shield use in the 1v1 | The candidate plans shielding per hit. The fixed opponent uses its earliest shields | Modeled policy. [Per-hit planner](SHIELD_PLANNER.md) |
 | Charged Attack choices | The candidate plans bank, bait and throw decisions. The fixed opponent uses cheapest ready with shields or highest damage ready without them | [Charge planner and fixed replies](CHARGE_PLANNER.md) |
-| Stat changes under 100% | Not applied. A guaranteed change is applied | The chance itself is from the Game Master. Skipping the roll is the model |
+| Chance-based Charged Attack stat changes | Exhaustive ranks average 32 seeded trajectories when a matchup has a stochastic stage effect. An executed charge applies a whole stage change on a successful roll | Ordinary planning forecasts expected stages. Native form planning uses a separate forecast stream. The finite sample describes modeled outcomes |
 | CMP ties | Both Charges resolve on exact underlying Attack ties | PvPoke parity model. Live tie behavior remains unverified |
-| Opponent panel | One moveset per legal species, picked by damage and energy before the duels | So the matrix can finish. Not usage |
+| Opponent panel | Up to two sets per species chosen by damage, energy and kit diversity, sharing equal species weight | [Exhaustive search](EXHAUSTIVE_SEARCH.md) |
 | Team weights | Lead, switch, closer, coverage, shared-weakness penalty, timing weight | Defaults in `countercurrent/cup_config.py`, overridable in the cup file |
-| Switch timing | Compares turns to the first charge with how long a losing lead lasted, on the engine turn clock | Engine turns plus the legacy 90-turn switch clock. Not wall-clock animation time. Issue #119 stays open |
+| First-charge proxy | Compares the reserve's zero-energy time to first charge with the losing lead's duel length. The default ranking weight is zero | The exhaustive team proxy has no switches or switch clock. A cup may explicitly weight the diagnostic |
 | 360-turn duel cap | Stops a duel that never faints | Search limit, not the match clock |
-| Format-matched opponent rows | Names from `data/meta` whose format id is listed on the cup | Counts of those files only. Missing moves are filled with the panel moveset and the report says so |
+| Format-matched opponent rows | Names from `data/meta` whose format id is listed on the cup | Counts of those files only. Missing moves use the selected panel movesets |
 
 The ordinary three-Pokémon battle still uses its existing policies (protect,
 preserve, and the public-counterplay family). Those policies are documented

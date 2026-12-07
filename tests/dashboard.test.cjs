@@ -44,6 +44,35 @@ test('league selection sends an explicit matching ruleset and format', () => {
     assert.equal(request.ruleset_id, rules);
     assert.equal(request.format_id, league + '-hypothesis');
   }
+  for (const [rules, label] of [
+    ['mega_great_1500_v1', 'great-mega-hypothesis'],
+    ['mega_ultra_2500_v1', 'ultra-mega-hypothesis'],
+    ['mega_master_uncapped_v1', 'master-mega-hypothesis'],
+    ['mega_halloween_1500_v1', 'mega-halloween-cup-hypothesis'],
+  ]) {
+    h.element('ruleset').value = rules;
+    h.element('ruleset').listeners.change();
+    const request = h.run('request({generated:true})');
+    assert.equal(request.ruleset_id, rules);
+    assert.equal(request.format_id, label);
+  }
+  assert.equal(
+    h.run('rulesetLabel({league:"master",ruleset_id:"mega_master_uncapped_v1",mega_allowed:true,cp_cap:null})'),
+    'Master League · Mega Edition · No CP limit',
+  );
+});
+
+test('behavior range keeps unresolved bounds and labels the declared policy median', () => {
+  const h = harness(() => new Promise(() => {}));
+  const display = h.run(`behaviorRangeText({
+    opponent_behavior_range:{low:[0,0.2],typical:[0.45,0.45],high:[0.95,0.95]},
+    best_tested_policy:'protect_cheap',
+    policy_results:{protect_cheap:{opponent_policy_bounds:{protect_cheap:[0,0.2], custom:[0.95,0.95]}}}
+  })`);
+  assert.match(display, /0\.00%–20\.00% \/ 45\.00% \/ 95\.00%/);
+  assert.match(display, /median across Protect shields · cheap charge, custom/);
+  assert.match(display, /Human frequencies are unknown/);
+  assert.equal(h.run('behaviorRangeText({})'), '');
 });
 
 test('double tapping holdout submits one job', async () => {
@@ -151,7 +180,7 @@ function ivCard(values = ['', '', '']) {
     '.species': {value: 'quagsire'}, '.fast': {value: 'MUD_SHOT'},
     '.c1': {value: 'AQUA_TAIL'}, '.c2': {value: 'STONE_EDGE'},
     '.anchor': {checked: true}, '.lock-moves': {checked: true},
-    '.lock-position': {checked: true},
+    '.lock-position': {checked: true}, '.level': {value: ''}, '.mega-level': {value: ''},
   };
   ['attack', 'defense', 'hp'].forEach((name, i) => {inputs['.iv-' + name] = {value: values[i]};});
   return {querySelector: selector => inputs[selector], inputs};
@@ -186,6 +215,30 @@ test('loading a reference example clears prior explicit IV inputs', () => {
   h.context.card = ivCard(['1', '2', '3']);
   h.run('cards = () => [card]; fillMoves = () => {}; fillTeam([{species_id:"quagsire"}])');
   assert.equal(h.run('readIVs(card)'), undefined);
+});
+
+test('team and core requests preserve explicit levels and source-supported Mega Levels', () => {
+  const h = harness(async () => {});
+  const card = ivCard(['15', '15', '15']);
+  h.context.card = card;
+  card.inputs['.species'].value = 'mewtwo_mega_y';
+  card.inputs['.fast'].value = 'PSYCHO_CUT';
+  card.inputs['.c1'].value = 'PSYSTRIKE';
+  card.inputs['.c2'].value = 'SHADOW_BALL';
+  card.inputs['.level'].value = '51';
+  card.inputs['.mega-level'].value = '4';
+  h.element('mode').value = 'core';
+  h.run('species = new Map([["mewtwo_mega_y", {mega_levels:[1,2,3,4]}]]); cards = () => [card]');
+  assert.equal(h.run('readTeam()[0].level'), 51);
+  assert.equal(h.run('readTeam()[0].mega_level'), 4);
+  assert.equal(h.run('request().anchors[0].level'), 51);
+  assert.equal(h.run('request().anchors[0].mega_level'), 4);
+  assert.equal(h.run('specimenLabel(readTeam()[0])'), 'IVs 15/15/15 · level 51 · Mega Level 4');
+  card.inputs['.level'].value = '49.25';
+  assert.throws(() => h.run('readTeam()'), /half-level/);
+  card.inputs['.level'].value = '50.5';
+  h.run('species.get("mewtwo_mega_y").mega_levels.pop()');
+  assert.throws(() => h.run('readTeam()'), /supported by the exact form/);
 });
 
 test('ownership projection sends only team identity after discovery, without scores or policy edits', () => {

@@ -10,12 +10,14 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 
+from .rulesets import little_eligible
 from .source_cup_filters import source_cup_matching_ids
 
 CUP_KEYS = frozenset({
     "cup_id", "title", "league", "cp_cap", "max_level", "allow_shadows",
     "allow_megas", "eligibility", "rules", "sources", "observed_format_ids",
     "usage_cups", "shield_scenarios", "team_model", "notes", "pvpoke_cup",
+    "little_first_stage_only",
 })
 RULE_OPS = frozenset({"ban_types", "ban_tags", "ban_species", "allow_species_ids"})
 LEAGUES = frozenset({"little", "great", "ultra", "master"})
@@ -31,13 +33,13 @@ DEFAULT_TEAM_MODEL = {
         "closer": 0.15,
     },
     "shared_weakness_penalty": 6.0,
-    "timing_weight": 25.0,
+    "timing_weight": 0.0,
     "strong_pool_size": 36,
     "surprise_gap": 20.0,
     "surprise_per_species": 2,
     "top_teams": 15,
     "top_surprise_teams": 10,
-    "observed_weight": 0.35,
+    "observed_weight": 0.0,
 }
 DEFAULT_SHIELDS = ((0, 0), (1, 1), (2, 2))
 _CUPS = Path(__file__).resolve().parent.parent / "data" / "cups"
@@ -90,6 +92,7 @@ class CupSpec:
     notes: tuple
     pvpoke_cup: str | None
     path: str
+    little_first_stage_only: bool = True
 
     def as_public_dict(self) -> dict:
         return {
@@ -110,6 +113,8 @@ class CupSpec:
             "notes": self.notes,
             "pvpoke_cup": self.pvpoke_cup,
             "path": self.path,
+            **({"little_first_stage_only": self.little_first_stage_only}
+               if self.league == "little" else {}),
         }
 
 
@@ -139,6 +144,9 @@ def load_cup(path: str | Path) -> CupSpec:
     league = raw["league"]
     if league not in LEAGUES:
         raise ValueError("Cup league must be little, great, ultra, or master")
+    first_stage_only = raw.get("little_first_stage_only", True)
+    if "little_first_stage_only" in raw and (league != "little" or type(first_stage_only) is not bool):
+        raise ValueError("little_first_stage_only must be a boolean on Little Cup configs")
     cp_cap = _positive_int(raw["cp_cap"], "cp_cap")
     if cp_cap < 10:
         raise ValueError("cp_cap must be at least 10")
@@ -206,6 +214,8 @@ def load_cup(path: str | Path) -> CupSpec:
             if type(value) not in (int, float) or isinstance(value, bool) or value < 0:
                 raise ValueError("team_model." + key + " must be a non-negative number")
             model[key] = float(value)
+    if not 0 <= model["observed_weight"] <= 1:
+        raise ValueError("team_model.observed_weight must be between zero and one")
     for key in ("strong_pool_size", "surprise_per_species", "top_teams", "top_surprise_teams"):
         if key in override:
             model[key] = _positive_int(override[key], "team_model." + key)
@@ -230,6 +240,7 @@ def load_cup(path: str | Path) -> CupSpec:
         notes=_string_tuple(raw.get("notes", []), "notes"),
         pvpoke_cup=pvpoke.strip() if type(pvpoke) is str else None,
         path=str(path),
+        little_first_stage_only=first_stage_only,
     )
 
 
@@ -323,6 +334,9 @@ def eligible_species(catalog, cup: CupSpec) -> tuple[dict, dict]:
         "outside_pvpoke_cup": 0,
         "no_moves": 0,
     }
+    first_stage_only = cup.league == "little" and cup.little_first_stage_only
+    if first_stage_only:
+        counts["outside_little_evolution_rules"] = 0
     for sid, pokemon in catalog.species.items():
         if cup.eligibility == "source_released" and pokemon.get("released") is not True:
             counts["unreleased"] += 1
@@ -345,6 +359,9 @@ def eligible_species(catalog, cup: CupSpec) -> tuple[dict, dict]:
             continue
         if not pokemon.get("fastMoves") or not pokemon.get("chargedMoves"):
             counts["no_moves"] += 1
+            continue
+        if first_stage_only and not little_eligible(pokemon):
+            counts["outside_little_evolution_rules"] += 1
             continue
         kept.append(pokemon)
     kept.sort(key=lambda pokemon: pokemon["speciesId"])

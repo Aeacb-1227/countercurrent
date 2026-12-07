@@ -148,24 +148,26 @@ def compare_ivs(catalog: Catalog, focal_id: str, *, opponents: tuple[str,...]=()
     if fast not in focal_pool:
         raise ValueError("Invalid focal fast move")
     _move(catalog,fast)
-    spreads=all_spreads(focal_species,cpms,cp_cap,max_level,min_ivs,
-                        stat_cache=stat_cache)
-    if not spreads:
-        raise ValueError("No feasible focal spreads under the stated constraints")
-    best=max(spreads,key=lambda x:(x.stat_product,x.defense,x.hp))
-    choices={focal_id:catalog.species[focal_id]}
+    choices={focal_id:focal_species}
     for other in opponents:
         if other not in catalog.species:
             raise ValueError("Unknown opponent species "+other)
         choices[other]=catalog.species[other]
     opponent_fast=opponent_fast or {}
     opponent_ivs=opponent_ivs or {}
+    if set(opponent_fast)-set(choices):
+        raise ValueError("Opponent Fast Attack given without a corresponding named opponent")
     if set(opponent_ivs)-set(choices):
         raise ValueError("Opponent IV given without a corresponding named opponent")
+    spreads=all_spreads(focal_species,cpms,cp_cap,max_level,min_ivs,
+                        stat_cache=stat_cache)
+    if not spreads:
+        raise ValueError("No feasible focal spreads under the stated constraints")
+    best=max(spreads,key=lambda x:(x.stat_product,x.defense,x.hp))
     tasks=[]
     skipped=[]
     for other,p in choices.items():
-        move_id=opponent_fast.get(other) or (p.get("fastMoves") or [None])[0]
+        move_id=opponent_fast.get(other, (p.get("fastMoves") or [None])[0])
         if move_id is None or move_id not in p["fastMoves"]:
             raise ValueError("Invalid opponent fast move for "+other)
         try:

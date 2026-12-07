@@ -1,13 +1,9 @@
 # To-do for agents
 
-Read this before starting new engine work. The owner wants these items done
-in the order below. Finish one item, commit it, and remove it from this list.
-Do not start Ultra League work. It stays here on purpose.
-
-Current order: classification for the 2026 GO LAIC Cup, then open Great League,
-then the team-builder accuracy fixes (including the shield model), then a LAIC
-meta prediction. Ultra League classification and Ultra League search stay listed
-and are not part of that order.
+Read this before starting new engine work. Finish one item, commit it, and
+remove it from this list. The [2026 GO LAIC Cup eligibility census](LAIC_2026_ELIGIBILITY.md)
+logs the completed source-backed classification. The remaining work is listed
+below. Ultra League classification and search are outside this round.
 
 ## Standing rule: every data update re-verifies what depends on it
 
@@ -35,6 +31,7 @@ value is checked against its source and the commit message says so.
 | --- | --- | --- |
 | `data/pvpoke/gamemaster.json` | the pinned PvPoke Game Master | `countercurrent/catalog.py` (`Catalog.pinned`), `countercurrent/exhaustive_search.py`, `research_engine/gamemaster_settings.py`, `research_engine/source_fact_chain.py`, `scripts/pvpoke_parity/` |
 | `data/pvpoke/review-*.json` | the promotion record (sha256, upstream commit, timestamp) for the pin | `research_engine/source_fact_chain.py`, `tests/test_reviewed_source_2026_10_31.py`, `tests/test_reviewed_zoroark_source.py`, `research_engine/test_source_fact_chain.py` |
+| `data/pvpoke/daydream-destinations-2026-12-01.json` | dated, manually reviewed move and learnset overlay for the November pin | `Catalog.pinned(season="daydream-destinations")` and its CLI entry points |
 | `data/reference/cpms_pvpoke.json` | CP multipliers | `countercurrent/catalog.py`, `countercurrent/experiment_cache.py`, `countercurrent/cpm_source_monitor.py`, `research_engine/source_fact_chain.py` |
 | `data/reference/historical_access.json` | reviewed supplement (Return/Frustration, purified forms, released-form overrides, retained moves) | `countercurrent/battle_catalog.py`, `countercurrent/experiment_cache.py` (engine fingerprint) |
 | `research_engine/pinned_pvpoke_scalars.py`, `research_engine/type_chart.py` | damage constants and type chart from PvPoke `DamageCalculator.js` | every damage calculation |
@@ -129,63 +126,22 @@ value is checked against its source and the commit message says so.
 
 ## Still to do
 
-### Collapse purified duplicates in search output
+### Review the remaining changes in PvPoke's December snapshot
 
-**What.** In exhaustive-search team lists, show a purified form as its own row
-only when it has Return or its IVs differ from the matching normal form.
-Otherwise fold it into the normal form.
-
-**Why.** The LAIC top list repeated the same core as normal, Shadow, and
-Purified. Purified copies without Return are the same Pokémon with the same
-stats. They crowded out other teams.
-
-**Where.** `countercurrent/exhaustive_search.py` (`Loadout.purified`,
-`build_teams`) and `countercurrent/battle_catalog.py` (where purified forms
-and Return are added).
-
-**Done when.** A team report does not list a purified twin that lacks Return
-and uses the same IVs as the normal form. A purified form with Return, or with
-different IVs, still appears and is labeled. A test covers both cases.
+The December 1 move and learnset changes are available through the reviewed
+`daydream-destinations` overlay and match the published PvPoke snapshot. Its
+separate release and metadata changes need their own review before a full
+promotion. Keep the November pin reproducible for historical results.
+[Daydream data review](DAYDREAM_DESTINATIONS_DATA_2026-12-01.md)
 
 ### Verify exact Attack ties in live play
 
 Both engines apply higher underlying Attack priority. The native and exhaustive
 defaults resolve both Charged Attacks on an exact tie, matching the pinned PvPoke
 model and the regression fixtures. Check exact ties independently in live play
-before claiming that this default reproduces the game.
-
-### Apply sub-100% move effects as a labeled model
-
-**What.** Moves whose buff chance is below 100% currently never change stats
-in the exhaustive duel. Model them, either as an expected value or as a
-labeled sample. Say in the report that this is a model.
-
-**Why.** The Game Master stores chances such as 0.5 and 0.1. Ignoring them
-makes debuff and boost moves look like plain damage.
-
-**Where.** `countercurrent/shield_duel.py` (`_turn`,
-`chance_effects_ignored`) and `research_engine/battle_state_core.py`
-(`effect_probability`, `resolve_charged_move`).
-
-**Done when.** A chance below 1 changes the duel in a documented way. The
-report calls that a model, not a measured proc rate. Guaranteed effects (chance
-1) and moves with no effect stay exact. A test covers 100%, 0%, and a middle
-chance.
-
-### Score more than one moveset per opponent species
-
-**What.** The opponent panel is one moveset per species, chosen by a static
-damage/energy score. Use several viable, non-dominated movesets per species.
-
-**Why.** One moveset hides coverage and bait that a real opponent can bring.
-Popularity must not decide which sets are kept.
-
-**Where.** `countercurrent/exhaustive_search.py` (`choose_panel`) and
-`countercurrent/moveset_dominance.py` (`static_panel_score`).
-
-**Done when.** Each species can contribute more than one panel moveset. The
-rule that picks them is written down and does not use usage. A test shows two
-kept sets for a species that has two non-dominated options.
+before claiming that this default reproduces the game. The [live evidence
+review](LIVE_CMP_AND_SHIELD_EVIDENCE_2026-12-01.md#exact-attack-ties) records
+the available sources and a mirror setup that distinguishes the outcomes.
 
 ### Calibrate shield and bait decisions against game observations
 
@@ -197,39 +153,31 @@ baseline available for controlled comparisons.
 Use dated shield and throw observations from the battle logs only when the
 recorded actions support the comparison. Track threat, remaining HP and shields,
 and credible bait energy. Name the tested policy and describe the evidence
-behind its decisions. See [per-hit shield planning](SHIELD_PLANNER.md).
+behind its decisions. The [December 1 evidence review](LIVE_CMP_AND_SHIELD_EVIDENCE_2026-12-01.md#shield-and-bait-calibration)
+found zero qualifying observations and records the comparison to run
+when eligible observations are available. [Public tournament examples
+and observed lead/team counts](PUBLIC_PLAYER_EVIDENCE_2026-12-01.md) support
+testing these behaviors as hypotheses. Calibrated rates still need reviewed,
+format-matched actions, including eligible decisions where the player did
+not shield, bait or switch.
 
-### Review the next upstream Game Master change
-
-The [November 25 promotion](SOURCE_REVIEW_2026-11-25.md) pins PvPoke's November
-24 snapshot. Run `python -m countercurrent.source_monitor --output build/source-monitor`
-to download an upstream candidate and write the diff against the current pin.
-The monitor writes the candidate to the output directory for review. Follow
-the data-update checklist above for any promotion.
-
-### Plan the two unscored LAIC form-change species
-
-**What.** The LAIC run left two species unscored because they change form:
-`cramorant` and `minior_core` (`form_change_not_scored_by_the_ordinary_duel`).
-Name any other form-change species the cup still excludes for the same reason,
-and write what a later sim has to handle. Do not give them a fake ordinary score.
-
-**Why.** Cramorant (Gulp Missile) and Minior (Meteor/Core) do not play like a
-normal fast-move duel. Scoring them as ordinary would be a wrong number.
-
-**Where.** `countercurrent/exhaustive_search.py` (the `formChange` skip) and
-`countercurrent/special_adapters.py`. The LAIC sample is in
-`docs/LAIC_2026_EXHAUSTIVE_TOP.md`.
-
-**Done when.** A short note lists `cramorant` and `minior_core`, the Game
-Master trigger for each, and the smallest next step that would score them
-without pretending the ordinary duel already does.
+[David's Mega Master notes](OWNER_BATTLE_NOTES_2026-12-01.md) add separate
+panel coverage evidence and prompts for controlled replay. They supply no
+action timestamps, measured timer, or outcome weights for ranking.
+The [supplemental stress panel](OWNER_MEGA_MASTER_STRESS_2026-12-01.md)
+keeps the observed opponent orders and alternate loadouts outside default
+rankings. The [opponent behavior range](OPPONENT_BEHAVIOR_RANGE.md) exposes
+matched sensitivity alongside the original score while empirical calibration
+remains open. [Rating and decision audit](AUDIT_REALISM_AND_PLAYER_DECISIONS_2026-12-01.md)
 
 ### Run exhaustive search for open Great League
 
 **What.** Run `python -m countercurrent.exhaustive_search` on
 `data/cups/open-great-league.json` and commit the top-teams summary the same
-way as the LAIC summary.
+way as the LAIC summary. The [preflight and resume record](OPEN_GREAT_LEAGUE_EXHAUSTIVE_STATUS.md)
+records the 85,775 candidate movesets and sampled runtime. The full run
+needs a dedicated machine. The shared workspace run stopped after saving
+ten complete loadouts. The full ranking is pending.
 
 **Why.** LAIC bans change the field. Open Great League is a separate question.
 The LAIC list must not be reused as the open-league answer.
@@ -241,25 +189,30 @@ The LAIC list must not be reused as the open-league answer.
 **Done when.** A committed summary lists the cup, the moveset count, the top
 teams with moves and IVs, and the same honesty note the LAIC file uses.
 
-### Write the formula sheet
+### Validate a LAIC meta forecast
 
-**What.** Add `docs/FORMULAS.md`. Every formula the engine uses for CP, stats,
-damage, energy, buff stages, timing, and stat product. Each line names the
-source file and the Game Master field or PvPoke file it comes from, plus the
-test that locks it.
+The [retrospective usage baseline](LAIC_2026_META_BACKTEST.md) predicts seven
+of the second window's ten most-used forms and six of the top ten leads in
+the same provider's sample. The switch table shows who appeared in that role
+without the timing or battle state needed to validate a switch policy.
+A forward or team-level forecast still needs dated, format-matched team
+observations and a reserved later sample.
 
-**Why.** Agents keep re-deriving numbers. One page should be enough to see
-where a number comes from and which test would fail if it drifted.
+### Profile repeated forecast work before the next speed pass
 
-**Where.** Formulas live in `countercurrent/catalog.py` (`battle_stats`),
-`research_engine/battle_state_core.py` (`ordinary_damage`, `stage_multiplier`),
-`research_engine/pinned_pvpoke_scalars.py`, and
-`research_engine/gamemaster_settings.py`. Tests:
-`tests/test_gamemaster_grounding.py` and
-`research_engine/test_source_fact_chain.py`.
+The [counterplay and cup benchmark](PERF_SMALL_PHASE_2026-12-01.md) records
+the current timings, fixture and output checks.
 
-**Done when.** The doc covers those formulas, each with a file and a test
-name, and a person can match a formula in the doc to the code without guessing.
+- In the ordinary cup duel, profile repeated expected-stage planner states
+  across chance trajectories for the same fighters and shield start. Test a
+  bounded shared cache whose keys retain the complete state and horizon.
+  Each trajectory still needs independent execution RNG and trace. Compare
+  per-seed outcomes, cold and resumed reports, and ordered score rows.
+- In public counterplay, measure the per-turn cost of rebuilding source
+  projections from immutable teams and move metadata. Reuse validated
+  static facts where a public reveal leaves them unchanged. Keep HP, energy,
+  stages, switch state and known information in the live projection.
+  Verify both protected hashes and summaries.
 
 ## Not this round
 

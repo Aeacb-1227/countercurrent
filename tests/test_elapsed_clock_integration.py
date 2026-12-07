@@ -8,9 +8,9 @@ from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
-from countercurrent.catalog import Catalog
+from countercurrent.catalog import Catalog, load_reference_cpm
 from countercurrent.experiment_cache import ExperimentCache
-from countercurrent.experiments import battle_cell, experiment_request
+from countercurrent.experiments import battle_cell, experiment_request, parse_team
 from countercurrent.execution_sensitivity import evaluate_execution
 from countercurrent.validation import evaluate_frozen
 
@@ -35,6 +35,21 @@ def request():
         "opponent_policies": ["protect_cheap"],
         "seeds": [0],
     }
+
+
+class ExperimentCmpTests(unittest.TestCase):
+    def test_cell_preserves_explicit_cmp_order_on_lethal_mirror(self):
+        catalog = Catalog.pinned()
+        gengar = dict(species_id="gengar", fast_move="HEX", charged_moves=["SHADOW_BALL"],
+                      level=18, ivs=[15, 15, 15])
+        team = parse_team(catalog, [gengar, *TEAM[1:]])
+        cpms = load_reference_cpm()
+        for tie, expected in (("a", ["a"]), ("b", ["b"]), ("simultaneous", ["a", "b"])):
+            with self.subTest(tie=tie):
+                cell = battle_cell(catalog, team, team, "preserve_expensive",
+                                   "preserve_expensive", 0, tie, 13, cpms)
+                charges = [event.split(":")[0] for event in cell["events"] if ":SHADOW_BALL:" in event]
+                self.assertEqual(charges, expected)
 
 
 class ExperimentElapsedClockTests(unittest.TestCase):
