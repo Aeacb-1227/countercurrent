@@ -22,6 +22,7 @@ from scripts import owner_mega_master_stress as stress
 from scripts import team_order_eval_20261119 as frozen
 
 POLICIES = ("typed_pressure_protect", "revealed_matchup_protect", "public_counterplay")
+PAIRED_VARIANTS = ("baseline", "threat")
 OPPONENT_SCENARIOS = {
     "baseline": ("protect_cheap", None),
     "typed": ("typed_pressure_protect", None),
@@ -31,6 +32,7 @@ OPPONENT_SCENARIOS = {
     "clock": ("revealed_matchup_protect", 8000),
     "bank": ("bank_for_coverage_protect", None),
     "counterplay": ("public_counterplay", None),
+    "survival": ("survival_protect", None),
 }
 # One source-legal slot change per reported threat, for sensitivity only.
 # Neither source recommendations nor the aggregate outcomes identify live kits.
@@ -63,7 +65,7 @@ def _cell(task):
     return result["utility"]
 
 
-def evaluate(*, season=None, seeds=(0,), workers=3, variants=("baseline",), comparison_teams=3, threat_loadouts=False):
+def evaluate(*, season=None, seeds=(0,), workers=3, variants=PAIRED_VARIANTS, comparison_teams=3, threat_loadouts=False):
     catalog = Catalog.pinned(season=season)
     deps = dependencies(catalog)
     if deps["engine_sha256"] != _LOADED_ENGINE_SHA256:
@@ -158,7 +160,8 @@ def main():
                         help="Include matched alternative equipment for each reported threat")
     parser.add_argument("--comparison-teams", type=int, default=3,
                         help="Number of most frequently drawn ordered teams to score alongside the owner")
-    parser.add_argument("--variant", action="append", choices=OPPONENT_SCENARIOS)
+    parser.add_argument("--variant", action="append", choices=OPPONENT_SCENARIOS,
+                        help="Opponent scenario (default: baseline and public threat)")
     args = parser.parse_args()
     seeds = args.seed or [0]
     if args.workers < 1 or min(seeds) < 0 or len(set(seeds)) != len(seeds):
@@ -166,7 +169,7 @@ def main():
     if args.comparison_teams < 0 or (args.variant and len(set(args.variant)) != len(args.variant)):
         parser.error("Use a nonnegative comparison-team count and distinct variants")
     report = evaluate(season=args.season, seeds=seeds, workers=args.workers,
-                      variants=args.variant or ("baseline",), comparison_teams=args.comparison_teams,
+                      variants=args.variant or PAIRED_VARIANTS, comparison_teams=args.comparison_teams,
                       threat_loadouts=args.threat_loadouts)
     args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
 
