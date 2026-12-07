@@ -32,7 +32,14 @@ OPPONENT_SCENARIOS = {
     "bank": ("bank_for_coverage_protect", None),
     "counterplay": ("public_counterplay", None),
 }
-THREATS = ("gyarados_mega", "xerneas", "groudon_primal")
+# One source-legal slot change per reported threat, for sensitivity only.
+# Neither source recommendations nor the aggregate outcomes identify live kits.
+THREAT_LOADOUTS = {
+    "gyarados_mega": {"fast_move": "DRAGON_TAIL"},
+    "xerneas": {"charged_moves": ["THUNDER", "MOONBLAST"]},
+    "groudon_primal": {"fast_move": "MUD_SHOT"},
+}
+THREATS = tuple(THREAT_LOADOUTS)
 XERNEAS = dict(species_id="xerneas", fast_move="GEOMANCY",
                charged_moves=["CLOSE_COMBAT", "MOONBLAST"], ivs=[15, 15, 15], level=50)
 OWNER = [frozen.PO, XERNEAS, frozen.MM]
@@ -56,7 +63,7 @@ def _cell(task):
     return result["utility"]
 
 
-def evaluate(*, season=None, seeds=(0,), workers=3, variants=("baseline",), comparison_teams=3):
+def evaluate(*, season=None, seeds=(0,), workers=3, variants=("baseline",), comparison_teams=3, threat_loadouts=False):
     catalog = Catalog.pinned(season=season)
     deps = dependencies(catalog)
     if deps["engine_sha256"] != _LOADED_ENGINE_SHA256:
@@ -85,6 +92,22 @@ def evaluate(*, season=None, seeds=(0,), workers=3, variants=("baseline",), comp
             if row["battle_id"] in stress.FIRE_BLAST_ROWS:
                 group = "fire_blast_alternate" if case["fire_blast"] else "fire_blast_reference"
                 panels[group][key] += Fraction(1, len(stress.FIRE_BLAST_ROWS) * reference_count)
+
+    if threat_loadouts:
+        # Each reference and alternate panel shares the very same draw counts.
+        for species, change in THREAT_LOADOUTS.items():
+            reference = {key: weight for key, weight in panels["frozen"].items()
+                         if any(member["species_id"] == species for member in opponents[key])}
+            mass = sum(reference.values())
+            panels[f"{species}_reference"] = {key: weight / mass for key, weight in reference.items()}
+            alternate = Counter()
+            for key, weight in reference.items():
+                team = [{**member, **change} if member["species_id"] == species else member
+                        for member in opponents[key]]
+                alt_key = digest(team)
+                opponents[alt_key] = team
+                alternate[alt_key] += weight / mass
+            panels[f"{species}_alternate"] = alternate
 
     by_variant = {}
     with ProcessPoolExecutor(workers, initializer=_init, initargs=(season, teams, opponents)) as pool:
@@ -131,6 +154,8 @@ def main():
     parser.add_argument("--season", choices=("daydream-destinations",))
     parser.add_argument("--seed", type=int, action="append")
     parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("--threat-loadouts", action="store_true",
+                        help="Include matched alternative equipment for each reported threat")
     parser.add_argument("--comparison-teams", type=int, default=3,
                         help="Number of most frequently drawn ordered teams to score alongside the owner")
     parser.add_argument("--variant", action="append", choices=OPPONENT_SCENARIOS)
@@ -141,7 +166,8 @@ def main():
     if args.comparison_teams < 0 or (args.variant and len(set(args.variant)) != len(args.variant)):
         parser.error("Use a nonnegative comparison-team count and distinct variants")
     report = evaluate(season=args.season, seeds=seeds, workers=args.workers,
-                      variants=args.variant or ("baseline",), comparison_teams=args.comparison_teams)
+                      variants=args.variant or ("baseline",), comparison_teams=args.comparison_teams,
+                      threat_loadouts=args.threat_loadouts)
     args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
 
 
