@@ -37,11 +37,11 @@ def init(opponents, builds):
 
 
 def evaluate(task):
-    order, draws = task
+    order, draws, policy = task
     calibration.TEAMS[order] = tuple(BUILDS[index] for index in order)
     wins = ties = unresolved = 0
     for foe, weight in draws:
-        value = calibration._cell((order, foe, OWN_POLICY, OPPONENT_POLICY, SEED, None))
+        value = calibration._cell((order, foe, policy, OPPONENT_POLICY, SEED, None))
         wins += weight * (value == 1)
         ties += weight * (value == .5)
         unresolved += weight * (value is None)
@@ -79,12 +79,12 @@ def stage_draws(original_draws):
     return [row["id"] for row in chosen + [row for i, row in enumerate(shuffled) if i not in indices]]
 
 
-def score_stage(pool, orders, weighted, path):
+def score_stage(pool, orders, weighted, path, *, policy=OWN_POLICY):
     # Retain finished blocks after interruption. Each stage has a single writer.
     rows = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
     if [tuple(row[0]) for row in rows] != orders[:len(rows)]:
         raise ValueError(f"Saved stage does not match current candidates: {path}")
-    pending = ((order, weighted) for order in orders[len(rows):])
+    pending = ((order, weighted, policy) for order in orders[len(rows):])
     with path.open("a") as journal:
         while batch := list(islice(pending, 256)):
             block = list(pool.map(evaluate, batch, chunksize=8))

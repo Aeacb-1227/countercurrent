@@ -72,9 +72,9 @@ def collect(teams):
     return profiles, list(orders)
 
 
-def export(profiles, rows, total):
+def export(profiles, rows, total, policy=search.OWN_POLICY):
     return [dict(team=[profiles[i] for i in order], wins=w, ties=t, unresolved=u,
-                 score=(w + t / 2) / total)
+                 score=(w + t / 2) / total, policy=policy)
             for order, w, t, u in sorted(rows, key=search.rank)]
 
 
@@ -92,12 +92,24 @@ def refine(directory, group, workers, roster):
         picks = [tuple(order) for order in search.survivors(rows, profiles, 25 if group == "base" else 8)]
         weighted = tuple(Counter(draws).items())
         full = search.score_stage(pool, picks, weighted, directory / f"{group}-kit-full.jsonl")
-    results = export(profiles, full, len(draws))
-    candidates = sorted(prior + results, key=lambda row: (-row["score"], -row["wins"]))
-    distinct = {json.dumps(row["team"], sort_keys=True): row for row in reversed(candidates)}
+    reference = [dict(row, policy=search.OWN_POLICY) for row in prior] + export(profiles, full, len(draws))
+    candidates = sorted(reference, key=lambda row: (-row["score"], -row["wins"]))
+    best_by_trio = one_per_trio(candidates, 15 if group == "base" else 4)
+    policy_profiles, policy_orders = collect(row["team"] for row in best_by_trio)
+    results = []
+    with ProcessPoolExecutor(workers, initializer=search.init, initargs=(opponents, policy_profiles)) as pool:
+        for policy in search.calibration.POLICIES:
+            if policy == search.OWN_POLICY:
+                continue
+            path = directory / f"{group}-policy-{policy}.jsonl"
+            rows = search.score_stage(pool, policy_orders, weighted, path, policy=policy)
+            results.extend(export(policy_profiles, rows, len(draws), policy))
+    combined = sorted(candidates + results, key=lambda row: (-row["score"], -row["wins"]))
+    distinct = {(json.dumps(row["team"], sort_keys=True), row["policy"]): row for row in reversed(combined)}
     finalists = sorted(distinct.values(), key=lambda row: (-row["score"], -row["wins"]))
     (directory / f"{group}-refined.json").write_text(
-        json.dumps(dict(screened=len(rows), rescored=len(full), finalists=finalists), indent=2) + "\n")
+        json.dumps(dict(kit_screened=len(orders), kit_rescored=len(full),
+                        policy_candidates=len(policy_orders), finalists=finalists), indent=2) + "\n")
 
 
 def threshold(directory, workers):
@@ -116,7 +128,8 @@ def threshold(directory, workers):
         )
         with ProcessPoolExecutor(workers, initializer=search.init, initargs=(opponents, profiles)) as pool:
             weighted = tuple(Counter(draws).items())
-            rows = search.score_stage(pool, orders, weighted, directory / "keldeo-levels.jsonl")
+            rows = search.score_stage(pool, orders, weighted, directory / "keldeo-levels.jsonl",
+                                      policy=best["policy"])
         levels = sorted(export(profiles, rows, len(draws)), key=lambda row: row["team"][slot]["level"])
         result["levels"] = [dict(level=row["team"][slot]["level"], score=row["score"], wins=row["wins"],
                                  ties=row["ties"], unresolved=row["unresolved"]) for row in levels]
