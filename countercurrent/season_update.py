@@ -99,13 +99,19 @@ def check(spec: dict, baseline: dict, candidate: dict) -> dict:
                     if mid not in cm:
                         items.append({"item": label, "status": "FAIL", "detail": "move id missing from candidate"})
                         continue
-                    if mid in rec.get(key, []):
+                    restricted = [
+                        field for field in ("eliteMoves", "legacyMoves")
+                        if mid in rec.get(field, ())
+                    ]
+                    detail = f"{slot} move"
+                    if restricted:
+                        status = "FAIL"
+                        detail += f" announced as ordinary but flagged in {', '.join(restricted)}"
+                    elif mid in rec.get(key, ()):
                         status = "PASS"
-                    elif mid in rec.get("eliteMoves", []):
-                        status = "FAIL"  # announced as an ordinary addition, shipped as elite-only
                     else:
                         status = "PENDING"
-                    items.append({"item": label, "status": status, "detail": f"{slot} move"})
+                    items.append({"item": label, "status": status, "detail": detail})
 
     # Any other move whose battle fields changed between the two files.
     named = {c["move"] for c in spec["attack_changes"]}
