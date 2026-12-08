@@ -62,7 +62,7 @@ It uses the version-1 wrapper: `{"schema_version": 1, "kind": "optimize", "reque
 
 `--budget quick`, `standard`, or `broad` explicitly sets 12/64/200 candidate teams and 5,000/50,000/100,000 maximum cell visits. These discovery presets use `sampling: balanced`, prioritizing least-represented forms and carrying previous form exposure into later-round restarts. They keep scenarios, policies, seeds, anchors, source pool and rounds intact. The original input and effective request are both saved. Profiles apply to search mode, not submitted-team review; oversized batteries fail rather than silently lose scenarios/policies.
 
-The coverage ledger counts forms actually represented in the evaluated teams and lists eligible modelable forms still absent. Alternate forms that cannot coexist with an anchored Pokédex species and forms excluded by a full three-member core are reported separately. More forms covered does not prove more accurate real-game predictions, and representing a form does not exhaust its moves, partners, IVs, order or strategies. Do not equate the 1,752-form source catalog with evaluation of all those forms.
+The coverage ledger counts forms actually represented in the evaluated teams and lists eligible modelable forms still absent. Alternate forms that cannot coexist with an anchored Pokédex species and forms excluded by a full three-member core are reported separately. More forms covered does not prove more accurate real-game predictions, and representing a form does not exhaust its moves, partners, IVs, order or strategies. Use the coverage ledger to distinguish catalog inventory from evaluated forms.
 
 ## Continue discovery without losing earlier teams
 

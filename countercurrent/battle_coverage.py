@@ -13,6 +13,7 @@ from .catalog import Catalog, load_reference_cpm
 from .experiment_cache import dependencies
 from .experiments import Build, POLICIES, make_side, source_pool
 from .rulesets import RULESETS, ruleset_preflight
+from .season_overlay import SEASONS
 from research_engine.ordinary_team_battle import run_battle
 
 
@@ -59,6 +60,7 @@ def audit_battle_coverage(catalog, *, ruleset_id='ordinary_great_1500_v1', exerc
                                 events=len(trace.events), equipment=build.json()))
     return dict(schema_version=1, ruleset_id=ruleset_id, dependencies=dependencies(catalog),
         battle_catalog_supplement=catalog.raw.get('battle_catalog'),
+        **({"season_overlay": catalog.raw["season_overlay"]} if "season_overlay" in catalog.raw else {}),
         inventory_forms=len(catalog.species), released_inventory_forms=sum(p['released'] for p in catalog.species.values()),
         modelable_forms=sum(r['modelable_loadouts'] > 0 for r in census),
         modelable_equipment_profiles=sum(r['modelable_loadouts'] for r in census),
@@ -75,8 +77,10 @@ def main():
     parser.add_argument('--ruleset-id',choices=RULESETS,default='ordinary_great_1500_v1')
     parser.add_argument('--exercise-entries',action='store_true')
     parser.add_argument('--require-no-model-gaps',action='store_true')
+    parser.add_argument("--season", choices=SEASONS, help="Apply a reviewed season data overlay")
     args=parser.parse_args()
-    report=audit_battle_coverage(Catalog.pinned(),ruleset_id=args.ruleset_id,exercise_entries=args.exercise_entries)
+    report=audit_battle_coverage(Catalog.pinned(season=args.season),ruleset_id=args.ruleset_id,
+                                exercise_entries=args.exercise_entries)
     print(json.dumps(report,sort_keys=True,indent=2))
     if args.require_no_model_gaps and not report['no_unexpected_model_exclusions']:
         raise SystemExit(1)

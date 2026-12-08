@@ -6,14 +6,16 @@ from research_engine.pinned_pvpoke_scalars import MEGA_BONUS
 from functools import lru_cache
 from math import floor, sqrt
 
+from .legality import modeled_acquisition_minima
+
 
 @lru_cache(maxsize=4096)
-def _stat_bounds(base, level_floor, cp_cap, maximum_level, cpms):
+def _stat_bounds(base, level_floor, cp_cap, maximum_level, cpms, min_ivs=(0, 0, 0)):
     """Enclose every IV and half-level, including underpowered specimens.
 
     CP increases with each IV. The largest value of one stat at each level
-    therefore occurs with the other two IVs zero. Enumerating all sixteen IVs
-    for that stat is sufficient; no default/rank-one opponent is substituted.
+    therefore occurs with the other two IVs at their floors. Enumerating the
+    allowed IVs for that stat is sufficient without a reference opponent.
     """
     low = int((level_floor - 1) * 2)
     high = int((maximum_level - 1) * 2)
@@ -23,14 +25,15 @@ def _stat_bounds(base, level_floor, cp_cap, maximum_level, cpms):
         a, d, h = (v + iv for v, iv in zip(base, ivs))
         return (max(10, floor(a * sqrt(d) * sqrt(h) * cpm * cpm / 10)),
                 a * cpm, d * cpm, max(10, floor(h * cpm)))
-    minimum = stats((0, 0, 0), cpms[low])
+    minimum = stats(min_ivs, cpms[low])
     if cp_cap is not None and minimum[0] > cp_cap:
         return None
     maxima = list(minimum[1:])
     for cpm in cpms[low:high + 1]:
         for slot in range(3):
-            for iv in range(16):
-                ivs = [0, 0, 0]; ivs[slot] = iv
+            for iv in range(min_ivs[slot], 16):
+                ivs = list(min_ivs)
+                ivs[slot] = iv
                 result = stats(ivs, cpm)
                 if cp_cap is None or result[0] <= cp_cap:
                     maxima[slot] = max(maxima[slot], result[slot + 1])
@@ -86,8 +89,10 @@ def public_combat_options(catalog, species_id, cpms, ruleset):
     try:
         base = tuple(species['baseStats'][key] for key in ('atk', 'def', 'hp'))
         bonus = 2 if 'supermega' in species.get('tags', ()) else 0
-        bounds = _stat_bounds(base, float(species.get('levelFloor', 1)), ruleset['cp_cap'],
-                              ruleset['maximum_level'] + bonus, tuple(cpms))
+        level_floor, min_ivs = modeled_acquisition_minima(
+            species, ruleset.get("eligibility_mode", "source_released"))
+        bounds = _stat_bounds(base, level_floor, ruleset['cp_cap'],
+                              ruleset['maximum_level'] + bonus, tuple(cpms), min_ivs)
         if bounds is None:
             return None
         fast = tuple(Move.from_gm(catalog.moves[mid]) for mid, *_ in options.fast)

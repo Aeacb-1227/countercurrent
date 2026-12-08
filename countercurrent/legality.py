@@ -14,6 +14,16 @@ _UNRELEASED = "source_unreleased_under_selected_eligibility"
 _MISSING_FLAG = "source_release_flag_missing_or_not_boolean"
 
 
+def modeled_acquisition_minima(pokemon, mode):
+    """Apply independently reviewed exact-form floors to released-format models."""
+    level = float(pokemon.get("levelFloor", 1))
+    if mode == "source_released" and pokemon["speciesId"] == "mew":
+        # Both released variants come from level-15 research and cannot be
+        # traded for a reroll. See the acquisition evidence in the end-to-end audit.
+        return max(level, 15.0), (10, 10, 10)
+    return level, (0, 0, 0)
+
+
 def form_admitted(pokemon, mode):
     """Decide whether one source form may enter the selected eligibility mode.
 
@@ -153,6 +163,7 @@ def release_manifest(catalog, mode):
         "independent_corroboration": None,
         "obtainable_equipment_verified": False,
         "battle_catalog_supplement": catalog.raw.get('battle_catalog'),
+        **({"season_overlay": catalog.raw["season_overlay"]} if "season_overlay" in catalog.raw else {}),
         "uncertainty": (
             "Release status is PvPoke's pokemon.released boolean on this pinned snapshot. "
             "The upstream_timestamp is the snapshot's own timestamp. "

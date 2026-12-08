@@ -2,13 +2,14 @@
 from dataclasses import replace
 import json
 import unittest
+from unittest.mock import patch
 
-from battle_state_core import Combatant, Move
+from battle_state_core import Combatant, Move, ordinary_damage
 from observable_policy import OwnMember, PolicyView
 from ordinary_team_battle import Member, SideState, _policy_view, _shield, run_battle
 from public_battle_history import PublicHistory
 from public_combat import PublicCombatOptions
-from public_counterplay import (PublicCounterplayContext, analyze_public_counterplay,
+from public_counterplay import (MAX_BRANCHES, PublicCounterplayContext, UnresolvedCounterplay, analyze_public_counterplay,
                                 assess_public_counterplay_shield)
 from scenario_policy_battery import Policy
 
@@ -90,6 +91,64 @@ def revealed_bench_view(*, remaining=2, known_source=True, last_switch_turn=0,
 
 
 class PublicCounterplayTests(unittest.TestCase):
+    def test_reused_continuation_preserves_the_logical_branch_limit(self):
+        context = PublicCounterplayContext.from_view(view())
+        position = context.initial()
+        first, cached = [0], [0]
+        value = context.maximin(position, 1, first)
+        self.assertGreater(first[0], 0)
+        with patch.object(PublicCounterplayContext, "branch", side_effect=AssertionError("repeated search")):
+            self.assertEqual(context.maximin(position, 1, cached), value)
+            self.assertEqual(cached, first)
+            with self.assertRaisesRegex(UnresolvedCounterplay, "branch_limit"):
+                context.maximin(position, 1, [MAX_BRANCHES - first[0] + 1])
+
+    def test_opponent_move_cache_uses_full_inputs_within_one_context(self):
+        context = PublicCounterplayContext.from_view(view())
+        position = context.initial()
+        cases = (
+            (position, FOE_BAIT, False),
+            (replace(position, foe_shields=0), FOE_BAIT, False),
+            (position, replace(FOE_BAIT, power=16), False),
+            (position, FOE_BAIT, True),
+        )
+        for pos, move, shield in cases:
+            with self.subTest(pos=pos, power=move.power, shield=shield):
+                fresh = replace(context).after_opponent_move(pos, move, shield)
+                first = context.after_opponent_move(pos, move, shield)
+                self.assertEqual(first, fresh)
+                self.assertIs(context.after_opponent_move(replace(pos), replace(move), shield), first)
+        self.assertEqual(set(context._opponent_move_cache), set(cases))
+
+        other = replace(context, enemy=replace(context.enemy, attack=260))
+        self.assertEqual(other.initial(), position)
+        self.assertNotEqual(other.after_opponent_move(*cases[0]), context.after_opponent_move(*cases[0]))
+
+    def test_damage_reuses_combatants_at_matching_stages(self):
+        snapshot = view()
+        own = replace(snapshot.own[0], charge_multiplier=0.5)
+        context = PublicCounterplayContext.from_view(replace(snapshot, own=(own, *snapshot.own[1:])))
+        pos = context.initial()
+
+        with patch("public_counterplay.ordinary_damage", wraps=ordinary_damage) as damage:
+            self.assertEqual(context.incoming_damage(pos, FOE_BAIT),
+                             ordinary_damage(context.enemy, own.combatant, FOE_BAIT))
+            self.assertEqual(context.outgoing_damage(pos, OWN_NUKE),
+                             ordinary_damage(own.combatant, context.target, OWN_NUKE, charge_multiplier=0.5))
+        incoming, outgoing = damage.call_args_list
+        self.assertIs(incoming.args[0], context.enemy)
+        self.assertIs(incoming.args[1], own.combatant)
+        self.assertIs(outgoing.args[0], own.combatant)
+        self.assertIs(outgoing.args[1], context.target)
+
+        staged = replace(pos, foe_attack_stage=1, foe_defense_stage=2,
+                         own_attack_stages=(-1, 0, 0), own_defense_stages=(-2, 0, 0))
+        self.assertEqual(context.incoming_damage(staged, FOE_BAIT), ordinary_damage(
+            replace(context.enemy, attack_stage=1), replace(own.combatant, defense_stage=-2), FOE_BAIT))
+        self.assertEqual(context.outgoing_damage(staged, OWN_NUKE), ordinary_damage(
+            replace(own.combatant, attack_stage=-1), replace(context.target, defense_stage=2),
+            OWN_NUKE, charge_multiplier=0.5))
+
     def test_known_revealed_bench_counter_switch_is_a_real_worst_response(self):
         v = revealed_bench_view()
         context = PublicCounterplayContext.from_view(v)
@@ -623,11 +682,17 @@ class PublicCounterplayTests(unittest.TestCase):
         self_team = SideState(tuple(Member(Combatant(
             "own" + str(i), ("steel",), 110, 130, 120, 120),
             OWN_FAST, (OWN_BAIT, OWN_NUKE)) for i in range(3)))
-        record = run_battle(self_team, enemy, COUNTERPLAY, SIMPLE,
-                            public_combat={"foe0": replace(PUBLIC, species_id="foe0"),
-                                           "foe1": replace(PUBLIC, species_id="foe1"),
-                                           "foe2": replace(PUBLIC, species_id="foe2")},
-                            fresh_battle=True, max_turns=35)
+        sources = {f"foe{i}": replace(PUBLIC, species_id=f"foe{i}")
+                   for i in range(3)}
+        with patch("ordinary_team_battle.analyze_public_counterplay",
+                   wraps=analyze_public_counterplay) as analyze:
+            record = run_battle(self_team, enemy, COUNTERPLAY, SIMPLE,
+                                public_combat=sources, fresh_battle=True, max_turns=35)
+        # Charge and switch selection share the same pre-action view. A new
+        # view after the charged sequence still gets its own analysis.
+        views = [call.args[0] for call in analyze.call_args_list]
+        self.assertGreater(len(views), 1)
+        self.assertEqual(len(views), len({id(v) for v in views}))
         self.assertTrue(any("a:counterplay:turn=" in e for e in record.events),
                         record.events)
         self.assertEqual(record.oracle_assumptions, ())

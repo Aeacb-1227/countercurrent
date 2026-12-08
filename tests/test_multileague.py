@@ -1,5 +1,4 @@
 from copy import deepcopy
-from dataclasses import replace
 import json
 from pathlib import Path
 import subprocess
@@ -8,9 +7,8 @@ import tempfile
 import unittest
 
 from countercurrent.catalog import Catalog, battle_stats, load_reference_cpm
-from countercurrent.experiments import Build, experiment_request, make_side, parse_team, search_candidates, source_pool
+from countercurrent.experiments import experiment_request, make_side, parse_team, search_candidates, source_pool
 from countercurrent.experiment_cache import ExperimentCache
-from countercurrent.guided_search import sample_opponents
 from countercurrent.rulesets import ruleset_preflight
 from countercurrent.validation import evaluate_frozen
 from countercurrent.execution_sensitivity import evaluate_execution
@@ -53,7 +51,7 @@ class MultiLeagueTests(unittest.TestCase):
                 side=make_side(self.catalog,parse_team(self.catalog,raw['team']),self.cpms,ruleset=rules)
                 result=experiment_request(self.catalog,raw)
                 self.assertEqual(result['ruleset']['cp_cap'],cap)
-                self.assertEqual(result['results'][0]['resolved_cells'],2)
+                self.assertEqual(result['results'][0]['resolved_cells'],1)
                 self.assertFalse(result['eligible_for_strategic_ranking'])
                 if cap is None:
                     expected=battle_stats(self.catalog.species['garchomp'],(15,15,15),50,self.cpms)
@@ -81,7 +79,7 @@ class MultiLeagueTests(unittest.TestCase):
             experiment_request(self.catalog,request('ultra'),cache=cache)
             self.assertEqual(cache.hits,hits)
             experiment_request(self.catalog,request('ultra'),cache=cache)
-            self.assertEqual(cache.hits,hits+2)
+            self.assertEqual(cache.hits,hits+1)
 
     def test_uncapped_master_accepts_one_exact_level_51_buddy(self):
         raw=request('master');raw['team'][0].update(ivs=[15,15,15],level=51)
@@ -89,7 +87,7 @@ class MultiLeagueTests(unittest.TestCase):
         side=make_side(self.catalog,parse_team(self.catalog,raw['team']),self.cpms,ruleset=rules)
         expected=battle_stats(self.catalog.species['garchomp'],(15,15,15),51,self.cpms)
         self.assertEqual(side.current.combatant.attack,expected.attack)
-        self.assertEqual(experiment_request(self.catalog,raw)['results'][0]['resolved_cells'],2)
+        self.assertEqual(experiment_request(self.catalog,raw)['results'][0]['resolved_cells'],1)
         raw['team'][1].update(ivs=[15,15,15],level=51)
         with self.assertRaisesRegex(ValueError,'one explicitly boosted'):parse_team(self.catalog,raw['team'])
 

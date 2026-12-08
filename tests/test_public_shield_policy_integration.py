@@ -53,7 +53,7 @@ class PublicShieldWorkflowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             with ExperimentCache(Path(directory) / "run.sqlite") as cache:
                 one = experiment_request(self.catalog, request(), cache=cache)
-                self.assertEqual(one["battery_cells"], 12)
+                self.assertEqual(one["battery_cells"], 6)
                 row = one["results"][0]
                 self.assertEqual(set(row["policy_results"]), set(request()["own_policies"]))
                 self.assertFalse(one["human_behavior_model_used"])
@@ -74,10 +74,10 @@ class PublicShieldWorkflowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             with ExperimentCache(Path(directory) / "reserve.sqlite") as cache:
                 experiment = experiment_request(self.catalog, raw, cache=cache)
-                self.assertEqual(experiment["battery_cells"], 12)
+                self.assertEqual(experiment["battery_cells"], 6)
                 self.assertEqual(set(experiment["results"][0]["policy_results"]),
                                  set(raw["own_policies"]))
-                self.assertEqual(experiment["results"][0]["total_cells"], 12)
+                self.assertEqual(experiment["results"][0]["total_cells"], 6)
                 self.assertFalse(experiment["human_behavior_model_used"])
                 self.assertFalse(experiment["eligible_for_strategic_ranking"])
                 with patch("countercurrent.experiments.battle_cell",

@@ -64,7 +64,7 @@ class ThirdAdversarialBattery(unittest.TestCase):
             "seeds":[57,83],"max_turns":750,"max_battles":1000,
         }
         result = experiment_request(Catalog.pinned(), request)
-        self.assertEqual(result["battery_cells"], 480)
+        self.assertEqual(result["battery_cells"], 240)
         self.assertEqual(len(result["results"]), 5)
         self.assertFalse(result["eligible_for_strategic_ranking"])
         print("THIRD_BATTERY_BEGIN",flush=True)

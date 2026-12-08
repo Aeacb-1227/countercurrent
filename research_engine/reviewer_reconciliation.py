@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 from hashlib import sha256
 import json
-from pathlib import Path
 
 if __package__:
     from .observational_parity import (

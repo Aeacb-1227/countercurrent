@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import argparse
 from hashlib import sha256
-from itertools import combinations
 import json
 
 from .catalog import Catalog

@@ -76,6 +76,10 @@ class LocalAppTests(unittest.TestCase):
         result = self.api("/api/catalog")
         self.assertEqual(len(result["species"]), len(self.app.catalog.species))
         self.assertEqual(len(result["moves"]), len(self.app.catalog.moves))
+        species = {row["id"]: row for row in result["species"]}
+        self.assertEqual(species["palkia_origin"]["mega_levels"], [])
+        self.assertEqual(species["metagross_mega"]["mega_levels"], [1, 2, 3])
+        self.assertEqual(species["mewtwo_mega_y"]["mega_levels"], [1, 2, 3, 4])
 
     def test_roster_validation_reports_specimen_source_conflicts(self):
         result=self.api("/api/roster-validate", {"roster":{"flags":[],"specimens":[
@@ -123,9 +127,10 @@ class LocalAppTests(unittest.TestCase):
         self.assertEqual(traits["results"][0]["species_id"], "quagsire")
 
     def test_async_experiment_end_to_end(self):
+        mirror = [dict(member, ivs=[0, 15, 15]) for member in TEAM]
         result = self.api("/api/experiment", {"mode": "review", "format_id": "great-hypothesis",
-                          "team": TEAM, "alternatives": [], "max_candidates": 1,
-                          "scenarios": [{"id": "mirror", "team": TEAM, "basis": "hypothesis"}],
+                          "team": mirror, "alternatives": [], "max_candidates": 1,
+                          "scenarios": [{"id": "mirror", "team": mirror, "basis": "hypothesis"}],
                           "own_policies": ["protect_cheap"], "opponent_policies": ["protect_cheap"], "seeds": [0]})
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
@@ -173,12 +178,12 @@ class LocalAppTests(unittest.TestCase):
                 "max_candidates": 2, "locked_slots": [0],
                 "scenarios": [{"id": "optimizer-fiction", "team": TEAM, "basis": "hypothesis"}],
                 "own_policies": ["typed_pressure_protect"], "opponent_policies": ["protect_cheap"], "seeds": [0]}})
-        deadline = time.monotonic() + 10
-        while time.monotonic() < deadline:
-            job = self.api("/api/jobs/" + submitted["job_id"])
-            if job["status"] in {"complete", "failed"}:
-                break
-            time.sleep(.02)
+        self.assertEqual(submitted["status"], "queued")
+        job_id = submitted["job_id"]
+        # Cold reference-IV searches compete for CPU with other simulations.
+        # Wait for the submitted worker before checking the public job result.
+        self.app.jobs[job_id]["future"].result(timeout=60)
+        job = self.api("/api/jobs/" + job_id)
         self.assertEqual(job["status"], "complete", job)
         self.assertEqual(job["result"]["optimization"]["rounds_completed"], 2)
         self.assertFalse(job["result"]["eligible_for_strategic_ranking"])
@@ -271,6 +276,20 @@ class LearningIntegrationTests(unittest.TestCase):
         result = behavior_report(self.catalog, self.request())
         self.assertEqual(result["evaluation"]["status"], "insufficient_evidence")
         self.assertFalse(result["automatic_training_enabled"])
+
+    def test_switch_report_accepts_the_dashboard_alias_and_cli_evidence_kind(self):
+        raw = self.request()
+        raw["records"] = [{
+            "source": "fixture", "battle_id": "1", "event_id": "1", "date": "2026-10-09",
+            "format_id": "great-hypothesis", "league": "great", "source_kind": "firsthand",
+            "role": "opponent", "kind": "switch_timing", "actor_species": "quagsire",
+            "opposing_species": "melmetal", "actor_shields": 2, "opposing_shields": 2,
+            "action": "stay", "eligibility_proof": "timer_unlocked_and_bench_available",
+            "evidence_ref": "fixture",
+        }]
+        reports = [behavior_report(self.catalog, {**raw, "kind": kind}) for kind in ("switch", "switch_timing")]
+        self.assertEqual([report["selected_events"] for report in reports], [1, 1])
+        self.assertEqual(reports[0]["evaluation"], reports[1]["evaluation"])
 
     def test_training_permission_cannot_be_a_truthy_string(self):
         raw = self.request()

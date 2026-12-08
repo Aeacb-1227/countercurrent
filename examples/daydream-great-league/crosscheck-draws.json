@@ -1,0 +1,300 @@
+{
+  "ruleset": {
+    "format_id": "great",
+    "ruleset_id": "ordinary_great_1500_v1"
+  },
+  "source": "PokéSHIORI term 10 November historical common Open Great League compositions, disjoint unordered trios from the GO Battle Log search panel. Three modeled leads per trio, equal weights. Provider did not identify leads or distinguish Shadows in this party table.",
+  "exceptions": [
+    "The published party table merges regular and Shadow lines. Keep the mapped regular Diggersby and use Fire Punch in the Return slot, which needs a separate Purified form."
+  ],
+  "draws": [
+    {
+      "id": "ps-row-2-lead-marowak",
+      "team": [
+        {"species_id": "marowak", "fast_move": "MUD_SLAP", "charged_moves": ["BONE_CLUB", "ROCK_SLIDE"]},
+        {"species_id": "carbink", "fast_move": "ROCK_THROW", "charged_moves": ["ROCK_SLIDE", "MOONBLAST"]},
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]}
+      ]
+    },
+    {
+      "id": "ps-row-2-lead-carbink",
+      "team": [
+        {"species_id": "carbink", "fast_move": "ROCK_THROW", "charged_moves": ["ROCK_SLIDE", "MOONBLAST"]},
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]},
+        {"species_id": "marowak", "fast_move": "MUD_SLAP", "charged_moves": ["BONE_CLUB", "ROCK_SLIDE"]}
+      ]
+    },
+    {
+      "id": "ps-row-2-lead-dunsparce",
+      "team": [
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]},
+        {"species_id": "marowak", "fast_move": "MUD_SLAP", "charged_moves": ["BONE_CLUB", "ROCK_SLIDE"]},
+        {"species_id": "carbink", "fast_move": "ROCK_THROW", "charged_moves": ["ROCK_SLIDE", "MOONBLAST"]}
+      ]
+    },
+    {
+      "id": "ps-row-3-lead-altaria",
+      "team": [
+        {"species_id": "altaria", "fast_move": "DRAGON_BREATH", "charged_moves": ["MOONBLAST", "FLAMETHROWER"]},
+        {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["DOUBLE_IRON_BASH", "DYNAMIC_PUNCH"]},
+        {"species_id": "ninetales", "fast_move": "EMBER", "charged_moves": ["WEATHER_BALL_FIRE", "ENERGY_BALL"]}
+      ]
+    },
+    {
+      "id": "ps-row-3-lead-melmetal",
+      "team": [
+        {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["DOUBLE_IRON_BASH", "DYNAMIC_PUNCH"]},
+        {"species_id": "ninetales", "fast_move": "EMBER", "charged_moves": ["WEATHER_BALL_FIRE", "ENERGY_BALL"]},
+        {"species_id": "altaria", "fast_move": "DRAGON_BREATH", "charged_moves": ["MOONBLAST", "FLAMETHROWER"]}
+      ]
+    },
+    {
+      "id": "ps-row-3-lead-ninetales",
+      "team": [
+        {"species_id": "ninetales", "fast_move": "EMBER", "charged_moves": ["WEATHER_BALL_FIRE", "ENERGY_BALL"]},
+        {"species_id": "altaria", "fast_move": "DRAGON_BREATH", "charged_moves": ["MOONBLAST", "FLAMETHROWER"]},
+        {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["DOUBLE_IRON_BASH", "DYNAMIC_PUNCH"]}
+      ]
+    },
+    {
+      "id": "ps-row-4-lead-annihilape",
+      "team": [
+        {"species_id": "annihilape", "fast_move": "LOW_KICK", "charged_moves": ["RAGE_FIST", "ICE_PUNCH"]},
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]},
+        {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["DOUBLE_IRON_BASH", "DYNAMIC_PUNCH"]}
+      ]
+    },
+    {
+      "id": "ps-row-4-lead-dunsparce",
+      "team": [
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]},
+        {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["DOUBLE_IRON_BASH", "DYNAMIC_PUNCH"]},
+        {"species_id": "annihilape", "fast_move": "LOW_KICK", "charged_moves": ["RAGE_FIST", "ICE_PUNCH"]}
+      ]
+    },
+    {
+      "id": "ps-row-4-lead-melmetal",
+      "team": [
+        {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["DOUBLE_IRON_BASH", "DYNAMIC_PUNCH"]},
+        {"species_id": "annihilape", "fast_move": "LOW_KICK", "charged_moves": ["RAGE_FIST", "ICE_PUNCH"]},
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]}
+      ]
+    },
+    {
+      "id": "ps-row-5-lead-marowak",
+      "team": [
+        {"species_id": "marowak", "fast_move": "MUD_SLAP", "charged_moves": ["BONE_CLUB", "ROCK_SLIDE"]},
+        {"species_id": "clodsire", "fast_move": "POISON_STING", "charged_moves": ["EARTHQUAKE", "STONE_EDGE"]},
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]}
+      ]
+    },
+    {
+      "id": "ps-row-5-lead-clodsire",
+      "team": [
+        {"species_id": "clodsire", "fast_move": "POISON_STING", "charged_moves": ["EARTHQUAKE", "STONE_EDGE"]},
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]},
+        {"species_id": "marowak", "fast_move": "MUD_SLAP", "charged_moves": ["BONE_CLUB", "ROCK_SLIDE"]}
+      ]
+    },
+    {
+      "id": "ps-row-5-lead-dunsparce",
+      "team": [
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]},
+        {"species_id": "marowak", "fast_move": "MUD_SLAP", "charged_moves": ["BONE_CLUB", "ROCK_SLIDE"]},
+        {"species_id": "clodsire", "fast_move": "POISON_STING", "charged_moves": ["EARTHQUAKE", "STONE_EDGE"]}
+      ]
+    },
+    {
+      "id": "ps-row-6-lead-mimikyu",
+      "team": [
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]},
+        {"species_id": "chesnaught", "fast_move": "LOW_KICK", "charged_moves": ["FRENZY_PLANT", "SUPER_POWER"]},
+        {"species_id": "morpeko_full_belly", "fast_move": "THUNDER_SHOCK", "charged_moves": ["AURA_WHEEL_ELECTRIC", "PSYCHIC_FANGS"]}
+      ]
+    },
+    {
+      "id": "ps-row-6-lead-chesnaught",
+      "team": [
+        {"species_id": "chesnaught", "fast_move": "LOW_KICK", "charged_moves": ["FRENZY_PLANT", "SUPER_POWER"]},
+        {"species_id": "morpeko_full_belly", "fast_move": "THUNDER_SHOCK", "charged_moves": ["AURA_WHEEL_ELECTRIC", "PSYCHIC_FANGS"]},
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]}
+      ]
+    },
+    {
+      "id": "ps-row-6-lead-morpeko_full_belly",
+      "team": [
+        {"species_id": "morpeko_full_belly", "fast_move": "THUNDER_SHOCK", "charged_moves": ["AURA_WHEEL_ELECTRIC", "PSYCHIC_FANGS"]},
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]},
+        {"species_id": "chesnaught", "fast_move": "LOW_KICK", "charged_moves": ["FRENZY_PLANT", "SUPER_POWER"]}
+      ]
+    },
+    {
+      "id": "ps-row-7-lead-hydreigon",
+      "team": [
+        {"species_id": "hydreigon", "fast_move": "DRAGON_BREATH", "charged_moves": ["BRUTAL_SWING", "FLY"]},
+        {"species_id": "corviknight", "fast_move": "SAND_ATTACK", "charged_moves": ["AIR_CUTTER", "IRON_HEAD"]},
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]}
+      ]
+    },
+    {
+      "id": "ps-row-7-lead-corviknight",
+      "team": [
+        {"species_id": "corviknight", "fast_move": "SAND_ATTACK", "charged_moves": ["AIR_CUTTER", "IRON_HEAD"]},
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]},
+        {"species_id": "hydreigon", "fast_move": "DRAGON_BREATH", "charged_moves": ["BRUTAL_SWING", "FLY"]}
+      ]
+    },
+    {
+      "id": "ps-row-7-lead-mimikyu",
+      "team": [
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]},
+        {"species_id": "hydreigon", "fast_move": "DRAGON_BREATH", "charged_moves": ["BRUTAL_SWING", "FLY"]},
+        {"species_id": "corviknight", "fast_move": "SAND_ATTACK", "charged_moves": ["AIR_CUTTER", "IRON_HEAD"]}
+      ]
+    },
+    {
+      "id": "ps-row-8-lead-charjabug",
+      "team": [
+        {"species_id": "charjabug", "fast_move": "VOLT_SWITCH", "charged_moves": ["X_SCISSOR", "DISCHARGE"]},
+        {"species_id": "diggersby", "fast_move": "MUD_SHOT", "charged_moves": ["DIG", "FIRE_PUNCH"]},
+        {"species_id": "ursaluna", "fast_move": "SCRATCH", "charged_moves": ["SWIFT", "FIRE_PUNCH"]}
+      ]
+    },
+    {
+      "id": "ps-row-8-lead-diggersby",
+      "team": [
+        {"species_id": "diggersby", "fast_move": "MUD_SHOT", "charged_moves": ["DIG", "FIRE_PUNCH"]},
+        {"species_id": "ursaluna", "fast_move": "SCRATCH", "charged_moves": ["SWIFT", "FIRE_PUNCH"]},
+        {"species_id": "charjabug", "fast_move": "VOLT_SWITCH", "charged_moves": ["X_SCISSOR", "DISCHARGE"]}
+      ]
+    },
+    {
+      "id": "ps-row-8-lead-ursaluna",
+      "team": [
+        {"species_id": "ursaluna", "fast_move": "SCRATCH", "charged_moves": ["SWIFT", "FIRE_PUNCH"]},
+        {"species_id": "charjabug", "fast_move": "VOLT_SWITCH", "charged_moves": ["X_SCISSOR", "DISCHARGE"]},
+        {"species_id": "diggersby", "fast_move": "MUD_SHOT", "charged_moves": ["DIG", "FIRE_PUNCH"]}
+      ]
+    },
+    {
+      "id": "ps-row-10-lead-mightyena",
+      "team": [
+        {"species_id": "mightyena", "fast_move": "SUCKER_PUNCH", "charged_moves": ["CRUNCH", "POISON_FANG"]},
+        {"species_id": "araquanid", "fast_move": "INFESTATION", "charged_moves": ["WATER_PULSE", "MIRROR_COAT"]},
+        {"species_id": "tinkaton", "fast_move": "FAIRY_WIND", "charged_moves": ["GIGATON_HAMMER", "BULLDOZE"]}
+      ]
+    },
+    {
+      "id": "ps-row-10-lead-araquanid",
+      "team": [
+        {"species_id": "araquanid", "fast_move": "INFESTATION", "charged_moves": ["WATER_PULSE", "MIRROR_COAT"]},
+        {"species_id": "tinkaton", "fast_move": "FAIRY_WIND", "charged_moves": ["GIGATON_HAMMER", "BULLDOZE"]},
+        {"species_id": "mightyena", "fast_move": "SUCKER_PUNCH", "charged_moves": ["CRUNCH", "POISON_FANG"]}
+      ]
+    },
+    {
+      "id": "ps-row-10-lead-tinkaton",
+      "team": [
+        {"species_id": "tinkaton", "fast_move": "FAIRY_WIND", "charged_moves": ["GIGATON_HAMMER", "BULLDOZE"]},
+        {"species_id": "mightyena", "fast_move": "SUCKER_PUNCH", "charged_moves": ["CRUNCH", "POISON_FANG"]},
+        {"species_id": "araquanid", "fast_move": "INFESTATION", "charged_moves": ["WATER_PULSE", "MIRROR_COAT"]}
+      ]
+    },
+    {
+      "id": "ps-row-11-lead-annihilape",
+      "team": [
+        {"species_id": "annihilape", "fast_move": "LOW_KICK", "charged_moves": ["RAGE_FIST", "ICE_PUNCH"]},
+        {"species_id": "carbink", "fast_move": "ROCK_THROW", "charged_moves": ["ROCK_SLIDE", "MOONBLAST"]},
+        {"species_id": "snorlax", "fast_move": "PSYWAVE", "charged_moves": ["BODY_SLAM", "EARTHQUAKE"]}
+      ]
+    },
+    {
+      "id": "ps-row-11-lead-carbink",
+      "team": [
+        {"species_id": "carbink", "fast_move": "ROCK_THROW", "charged_moves": ["ROCK_SLIDE", "MOONBLAST"]},
+        {"species_id": "snorlax", "fast_move": "PSYWAVE", "charged_moves": ["BODY_SLAM", "EARTHQUAKE"]},
+        {"species_id": "annihilape", "fast_move": "LOW_KICK", "charged_moves": ["RAGE_FIST", "ICE_PUNCH"]}
+      ]
+    },
+    {
+      "id": "ps-row-11-lead-snorlax",
+      "team": [
+        {"species_id": "snorlax", "fast_move": "PSYWAVE", "charged_moves": ["BODY_SLAM", "EARTHQUAKE"]},
+        {"species_id": "annihilape", "fast_move": "LOW_KICK", "charged_moves": ["RAGE_FIST", "ICE_PUNCH"]},
+        {"species_id": "carbink", "fast_move": "ROCK_THROW", "charged_moves": ["ROCK_SLIDE", "MOONBLAST"]}
+      ]
+    },
+    {
+      "id": "ps-row-12-lead-florges",
+      "team": [
+        {"species_id": "florges", "fast_move": "FAIRY_WIND", "charged_moves": ["CHILLING_WATER", "MOONBLAST"]},
+        {"species_id": "charjabug", "fast_move": "VOLT_SWITCH", "charged_moves": ["X_SCISSOR", "DISCHARGE"]},
+        {"species_id": "diggersby", "fast_move": "MUD_SHOT", "charged_moves": ["DIG", "FIRE_PUNCH"]}
+      ]
+    },
+    {
+      "id": "ps-row-12-lead-charjabug",
+      "team": [
+        {"species_id": "charjabug", "fast_move": "VOLT_SWITCH", "charged_moves": ["X_SCISSOR", "DISCHARGE"]},
+        {"species_id": "diggersby", "fast_move": "MUD_SHOT", "charged_moves": ["DIG", "FIRE_PUNCH"]},
+        {"species_id": "florges", "fast_move": "FAIRY_WIND", "charged_moves": ["CHILLING_WATER", "MOONBLAST"]}
+      ]
+    },
+    {
+      "id": "ps-row-12-lead-diggersby",
+      "team": [
+        {"species_id": "diggersby", "fast_move": "MUD_SHOT", "charged_moves": ["DIG", "FIRE_PUNCH"]},
+        {"species_id": "florges", "fast_move": "FAIRY_WIND", "charged_moves": ["CHILLING_WATER", "MOONBLAST"]},
+        {"species_id": "charjabug", "fast_move": "VOLT_SWITCH", "charged_moves": ["X_SCISSOR", "DISCHARGE"]}
+      ]
+    },
+    {
+      "id": "ps-row-13-lead-hydreigon",
+      "team": [
+        {"species_id": "hydreigon", "fast_move": "DRAGON_BREATH", "charged_moves": ["BRUTAL_SWING", "FLY"]},
+        {"species_id": "blastoise", "fast_move": "BITE", "charged_moves": ["HYDRO_CANNON", "SKULL_BASH"]},
+        {"species_id": "corviknight", "fast_move": "SAND_ATTACK", "charged_moves": ["AIR_CUTTER", "IRON_HEAD"]}
+      ]
+    },
+    {
+      "id": "ps-row-13-lead-blastoise",
+      "team": [
+        {"species_id": "blastoise", "fast_move": "BITE", "charged_moves": ["HYDRO_CANNON", "SKULL_BASH"]},
+        {"species_id": "corviknight", "fast_move": "SAND_ATTACK", "charged_moves": ["AIR_CUTTER", "IRON_HEAD"]},
+        {"species_id": "hydreigon", "fast_move": "DRAGON_BREATH", "charged_moves": ["BRUTAL_SWING", "FLY"]}
+      ]
+    },
+    {
+      "id": "ps-row-13-lead-corviknight",
+      "team": [
+        {"species_id": "corviknight", "fast_move": "SAND_ATTACK", "charged_moves": ["AIR_CUTTER", "IRON_HEAD"]},
+        {"species_id": "hydreigon", "fast_move": "DRAGON_BREATH", "charged_moves": ["BRUTAL_SWING", "FLY"]},
+        {"species_id": "blastoise", "fast_move": "BITE", "charged_moves": ["HYDRO_CANNON", "SKULL_BASH"]}
+      ]
+    },
+    {
+      "id": "ps-row-14-lead-florges",
+      "team": [
+        {"species_id": "florges", "fast_move": "FAIRY_WIND", "charged_moves": ["CHILLING_WATER", "MOONBLAST"]},
+        {"species_id": "electrode_hisuian", "fast_move": "THUNDER_SHOCK", "charged_moves": ["WILD_CHARGE", "ENERGY_BALL"]},
+        {"species_id": "quagsire", "fast_move": "MUD_SHOT", "charged_moves": ["AQUA_TAIL", "STONE_EDGE"]}
+      ]
+    },
+    {
+      "id": "ps-row-14-lead-electrode_hisuian",
+      "team": [
+        {"species_id": "electrode_hisuian", "fast_move": "THUNDER_SHOCK", "charged_moves": ["WILD_CHARGE", "ENERGY_BALL"]},
+        {"species_id": "quagsire", "fast_move": "MUD_SHOT", "charged_moves": ["AQUA_TAIL", "STONE_EDGE"]},
+        {"species_id": "florges", "fast_move": "FAIRY_WIND", "charged_moves": ["CHILLING_WATER", "MOONBLAST"]}
+      ]
+    },
+    {
+      "id": "ps-row-14-lead-quagsire",
+      "team": [
+        {"species_id": "quagsire", "fast_move": "MUD_SHOT", "charged_moves": ["AQUA_TAIL", "STONE_EDGE"]},
+        {"species_id": "florges", "fast_move": "FAIRY_WIND", "charged_moves": ["CHILLING_WATER", "MOONBLAST"]},
+        {"species_id": "electrode_hisuian", "fast_move": "THUNDER_SHOCK", "charged_moves": ["WILD_CHARGE", "ENERGY_BALL"]}
+      ]
+    }
+  ]
+}

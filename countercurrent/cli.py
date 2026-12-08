@@ -6,7 +6,7 @@ from datetime import date
 import json
 from pathlib import Path
 
-from .catalog import Catalog, best_legal_level, battle_stats, load_reference_cpm
+from .catalog import Catalog, best_legal_level, load_reference_cpm
 from .iv_analysis import iv_options
 from .observations import lead_distribution, read_jsonl
 from .owner_log_adapter import parse_owner_log, export_observations
@@ -30,6 +30,13 @@ def _ivs(token: str) -> tuple[int, int, int]:
     if len(values) != 3 or any(i < 0 or i > 15 for i in values):
         raise argparse.ArgumentTypeError("IVs must be three integers from 0 to 15")
     return values
+
+
+def _opponent_override(token, *, parse=str):
+    species, separator, value = token.partition(":")
+    if not separator or not species.strip() or not value.strip():
+        raise argparse.ArgumentTypeError("Use SPECIES:VALUE with both fields present")
+    return species.strip(), parse(value.strip())
 
 
 def make_parser() -> argparse.ArgumentParser:
@@ -81,6 +88,14 @@ def make_parser() -> argparse.ArgumentParser:
     importer.add_argument("--cup",required=True)
     importer.add_argument("--output",required=True)
     importer.add_argument("--source",default="owner-gbl-log")
+    logs=sub.add_parser("analyze-battle-logs",
+            help="Describe owner-log outcomes and annotation gaps; no causal team/play diagnosis")
+    logs.add_argument("--log-dir",default="data/battle_logs")
+    logs.add_argument("--league",choices=["great", "ultra", "master"])
+    logs.add_argument("--cup")
+    logs.add_argument("--my-lead")
+    logs.add_argument("--min-sample",type=int,default=10,
+                      help="Flag smaller W+L samples (default 10); not a significance test")
     pred=sub.add_parser("evaluate-shields",
             help="Chronological held-out evaluation of observed shield decisions only")
     pred.add_argument("--input",required=True)
@@ -134,8 +149,9 @@ def make_parser() -> argparse.ArgumentParser:
     matchup.add_argument("species")
     matchup.add_argument("--opponent",action="append",default=[])
     matchup.add_argument("--focal-fast")
-    matchup.add_argument("--opponent-fast",action="append",default=[],metavar="SPECIES:MOVE")
-    matchup.add_argument("--opponent-ivs",action="append",default=[],metavar="SPECIES:ATK/DEF/HP")
+    matchup.add_argument("--opponent-fast", action="append", default=[], type=_opponent_override, metavar="SPECIES:MOVE")
+    matchup.add_argument("--opponent-ivs", action="append", default=[],
+                         type=lambda token: _opponent_override(token, parse=_ivs), metavar="SPECIES:ATK/DEF/HP")
     matchup.add_argument("--ivs",action="append",type=_ivs,default=[],metavar="ATK/DEF/HP")
     matchup.add_argument("--cap",type=int,default=1500)
     matchup.add_argument("--max-level",type=float,default=50.)
@@ -162,18 +178,10 @@ def run(args: list[str]) -> dict:
                                         summary_only=ns.summary_only,
                                         list_sets=ns.list_sets)
     if ns.command=="compare-ivs":
-        other_moves={}
-        for token in ns.opponent_fast:
-            if ":" not in token:
-                raise ValueError("Use --opponent-fast SPECIES:MOVE")
-            species,move=token.split(":",1)
-            other_moves[species]=move
-        opponent_iv_map={}
-        for token in ns.opponent_ivs:
-            if ":" not in token:
-                raise ValueError("Use --opponent-ivs SPECIES:ATK/DEF/HP")
-            species,ivs_token=token.split(":",1)
-            opponent_iv_map[species]=_ivs(ivs_token)
+        other_moves = dict(ns.opponent_fast)
+        opponent_iv_map = dict(ns.opponent_ivs)
+        if len(other_moves) != len(ns.opponent_fast) or len(opponent_iv_map) != len(ns.opponent_ivs):
+            raise ValueError("An opponent may only have one override per flag")
         from .stat_precompute import StatCache
         stat_cache=StatCache(ns.stats_cache) if ns.stats_cache else None
         return compare_ivs(Catalog.pinned(),ns.species,opponents=tuple(ns.opponent),
@@ -211,6 +219,10 @@ def run(args: list[str]) -> dict:
                 revealed_backline=tuple(ns.revealed),
                 rating_min=ns.rating_min,rating_max=ns.rating_max,
                 max_age_days=ns.days,top_n=ns.top)
+    if ns.command=="analyze-battle-logs":
+        from .battle_log_analysis import analyze_directory
+        return analyze_directory(ns.log_dir, league=ns.league, cup=ns.cup,
+                                 my_lead=ns.my_lead, min_sample=ns.min_sample)
     if ns.command=="import-owner-log":
         rows=parse_owner_log(Path(ns.input).read_text(encoding="utf-8"),
                              format_id=ns.format_id,expected_cup=ns.cup,source=ns.source)

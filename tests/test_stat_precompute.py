@@ -1,6 +1,5 @@
 """Actual 4096-IV pinned-source stat partition and cache tests, not battle scores."""
 from copy import deepcopy
-from dataclasses import replace
 from pathlib import Path
 import json
 import sqlite3
@@ -11,7 +10,6 @@ from countercurrent.catalog import Catalog, best_legal_level, load_reference_cpm
 from countercurrent.stat_precompute import (
     StatCache, compute_partition, audit_completeness, partition_digest,
     cached_legal_spreads,
-    SPREADS_PER_FORM,
 )
 
 
@@ -129,7 +127,6 @@ class PrecomputedStatCacheTests(unittest.TestCase):
         # Historical v1 SHA includes dex but incorrectly pinned every
         # Shedinja spread to 10 HP; do not read those now-stale cached cells.
         from hashlib import sha256
-        from countercurrent.stat_precompute import ALGORITHM_VERSION
         def legacy_digest(p):
             original = {
                 "algorithm": "stat-cell-v1",

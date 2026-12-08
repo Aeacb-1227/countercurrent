@@ -8,7 +8,7 @@ from countercurrent.experiments import experiment_request, search_candidates, so
 from countercurrent.adaptive_search import optimize_request
 from countercurrent.guided_search import guided_request
 from countercurrent.validation import evaluate_frozen
-from test_experiments import request, team
+from test_experiments import request
 
 
 class RulesetPreflightTests(unittest.TestCase):

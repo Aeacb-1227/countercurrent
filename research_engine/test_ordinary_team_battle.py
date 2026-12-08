@@ -23,7 +23,36 @@ def side(prefix, *, hp=50, attack=100, energy=0, shields=2, charged=(CHEAP, NUKE
     ), shields=shields)
 
 
+def _charge_turn_numbers(record):
+    return [int(event.rsplit("turn=", 1)[1])
+            for event in record.events if event.startswith("a:charge:")]
+
+
 class TeamBattleTests(unittest.TestCase):
+    def test_charged_cooldown_is_the_same_for_one_and_two_turn_move_entries(self):
+        # PvPoke a8c8179 Battle.js:377–379, 405–409, 548–550 fixes Charged
+        # Attack timing for both fighters, regardless of move metadata.
+        fast = Move("F", "normal", 0, energy_gain=1, turns=1)
+        one = Move("ONE", "normal", 1, energy_cost=20, turns=1)
+        two = Move("TWO", "normal", 1, energy_cost=20, turns=2)
+
+        def battle(charged):
+            def one_side(prefix):
+                members = []
+                for i in range(3):
+                    hp = 400 if i == 0 else 0
+                    members.append(Member(
+                        Combatant(prefix + str(i), ("normal",), 100, 100, 400, hp,
+                                  energy=40 if i == 0 else 0),
+                        fast, (charged,)))
+                return SideState(tuple(members), shields=0)
+            return run_battle(one_side("a"), one_side("b"), STAY, STAY, max_turns=8)
+
+        short = _charge_turn_numbers(battle(one))
+        long = _charge_turn_numbers(battle(two))
+        self.assertEqual(short, [1, 3])
+        self.assertEqual(long, [1, 3])
+
     def test_full_three_member_battle_reaches_terminal(self):
         r = run_battle(side("a", hp=50, attack=150), side("b", hp=30), STAY, STAY)
         self.assertEqual(r.reason, "faint")
@@ -168,27 +197,32 @@ class TeamBattleTests(unittest.TestCase):
         self.assertEqual(r.turns, 1)
         self.assertEqual(sum("post_charge_swap" in e for e in r.events), 2)
 
-    def test_second_charged_move_can_follow_next_turn_without_idle(self):
-        r = run_battle(side("a", hp=500, energy=60),
-                       side("b", hp=500, shields=0),
-                       STAY, STAY, max_turns=2)
-        charged = [e for e in r.events if e.startswith("a:charge:")]
-        self.assertEqual(len(charged), 2)
-        self.assertIn("turn=1", charged[0])
-        self.assertIn("turn=2", charged[1])
+    def test_second_charged_move_waits_through_the_post_charge_turn(self):
+        # PvPoke a8c8179 Battle.js:329–343 blocks even a fully funded charge.
+        a, b = side("a", hp=500, energy=60), side("b", hp=500, shields=0)
+        blocked = run_battle(a, b, STAY, STAY, max_turns=2)
+        self.assertEqual(_charge_turn_numbers(blocked), [1])
+        self.assertEqual(blocked.a.current.combatant.energy, 30)
+        resumed = run_battle(a, b, STAY, STAY, max_turns=3)
+        self.assertEqual(_charge_turn_numbers(resumed), [1, 3])
 
-    def test_four_turn_fast_during_charged_is_not_collapsed_to_two(self):
+    def test_four_turn_fast_completes_in_the_post_charge_turn(self):
+        # PvPoke a8c8179 Battle.js:405–410 lands a queued fast even when
+        # its usual duration has not elapsed. Lines 341–343 block a new one.
         long_fast = Move("FOUR_TURN_FAST", "normal", 20,
                          energy_gain=11, turns=4)
         b = side("b", hp=500)
         b = b.replace_member(replace(b.current, fast=long_fast))
         a = side("a", hp=500, energy=30)
-        early = run_battle(a, b, STAY, STAY, max_turns=2)
-        self.assertEqual(early.b.members[0].combatant.energy, 0)
-        self.assertEqual(early.b.pending_fast, 2)
-        later = run_battle(a, b, STAY, STAY, max_turns=4)
-        self.assertEqual(later.b.members[0].combatant.energy, 11)
-        self.assertEqual(later.b.pending_fast, 0)
+        charge = run_battle(a, b, STAY, STAY, max_turns=1)
+        self.assertEqual((charge.b.current.combatant.energy, charge.b.pending_fast), (0, 3))
+        post_charge = run_battle(a, b, STAY, STAY, max_turns=2)
+        self.assertEqual((post_charge.b.current.combatant.energy, post_charge.b.pending_fast), (11, 0))
+        self.assertEqual((post_charge.a.current.combatant.energy, post_charge.a.pending_fast), (0, 0))
+        resumed = run_battle(a, b, STAY, STAY, max_turns=3)
+        self.assertEqual((resumed.b.current.combatant.energy, resumed.b.pending_fast), (11, 3))
+        completed = run_battle(a, b, STAY, STAY, max_turns=6)
+        self.assertEqual((completed.b.current.combatant.energy, completed.b.pending_fast), (22, 0))
 
     def test_third_charged_slot_cannot_sneak_into_ordinary_simulator(self):
         from dataclasses import replace

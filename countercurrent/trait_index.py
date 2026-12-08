@@ -14,7 +14,6 @@ import argparse
 from dataclasses import dataclass
 from hashlib import sha256
 from itertools import combinations
-from heapq import merge
 import json
 from math import ceil, isfinite
 
@@ -525,7 +524,6 @@ def search_traits(catalog: Catalog, request: dict) -> dict:
             results.append(s)
             continue
         fasts = sorted(set(p["fastMoves"]))
-        charged = sorted(set(p["chargedMoves"]))
         for fast in fasts:
             if request.get("fast_move") not in (None, fast):
                 continue

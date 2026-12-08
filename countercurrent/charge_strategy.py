@@ -9,9 +9,9 @@ from pathlib import Path
 from .catalog import Catalog, load_reference_cpm
 from .experiment_cache import (ExperimentCache, cached_battle_result, dependencies, digest,
                                engine_fingerprint, validate_battle_result)
-from .experiments import (POLICIES, _LOADED_ENGINE_SHA256, _bounds, battle_cell,
+from .experiments import (BATTLE_CMP_TIE, _LOADED_ENGINE_SHA256, _bounds, battle_cell,
                           check_cancelled, count, modeled_member, obj,
-                          parse_scenarios, parse_team, policy_names, team_json, text_id)
+                          parse_scenarios, parse_team, policy_names, team_json)
 from .rulesets import require_released, ruleset_preflight
 from .strategy_space import battle_charge_moves, charge_masks, describe_commitment
 
@@ -41,7 +41,7 @@ def _prepare(catalog, request):
             raise ValueError('Restricted moves must be equipped in their corresponding member slot')
     scenarios = parse_scenarios(catalog, request['scenarios'])
     require_released(catalog, [b.species_id for b in (*team, *(b for _, t, *_ in scenarios for b in t))], ruleset['eligibility_mode'], context='Charge-strategy battery')
-    own_policies = policy_names(request.get('own_policies', ['protect_cheap', 'bank_then_throw']))
+    own_policies = policy_names(request.get('own_policies', ['protect_cheap', 'bank_then_throw']), own=True)
     opponent_policies = policy_names(request.get('opponent_policies', ['protect_cheap', 'preserve_expensive']))
     seeds = request.get('seeds', [0, 1])
     if (type(seeds) is not list or not 1 <= len(seeds) <= 20 or
@@ -52,7 +52,7 @@ def _prepare(catalog, request):
     cap = count(request.get('max_turns', 900), 1, 1800, 'max_turns')
     budget = count(request.get('max_cells', 20000), 1, 100000, 'max_cells')
     masks = charge_masks(team, mode, equipped=full)
-    planned = len(masks) * len(own_policies) * len(scenarios) * len(opponent_policies) * len(seeds) * 2
+    planned = len(masks) * len(own_policies) * len(scenarios) * len(opponent_policies) * len(seeds)
     if planned > budget:
         raise ValueError(f'Complete charge-strategy battery requires {planned} cells, exceeding max_cells={budget}')
     cpms = load_reference_cpm()
@@ -84,28 +84,28 @@ def compare_charge_strategies(catalog, request, *, cache=None, progress=None, ca
     deps = dependencies(catalog)
     full = battle_charge_moves(catalog, team, ruleset=ruleset)
     total_weight = sum(s[2] for s in scenarios)
-    cells_per_scenario = len(opposing_policies) * len(seeds) * 2
+    cells_per_scenario = len(opposing_policies) * len(seeds)
     rows, done = [], 0
     for allowed, policy in product(masks, policies):
         described = describe_commitment(allowed, full)
         static = described['static_moves']
         cells = []
-        for (sid, opponent, weight, basis), opponent_policy, seed, tie in product(
-                scenarios, opposing_policies, seeds, ('a', 'b')):
+        for (sid, opponent, weight, basis), opponent_policy, seed in product(
+                scenarios, opposing_policies, seeds):
             check_cancelled(cancelled)
             key = {'dependencies': deps, 'own': team_json(team), 'opponent': team_json(opponent),
-                   'pa': policy, 'pb': opponent_policy, 'seed': seed, 'tie': tie, 'cap': cap,
+                   'pa': policy, 'pb': opponent_policy, 'seed': seed, 'tie': BATTLE_CMP_TIE, 'cap': cap,
                    'ruleset_id': ruleset['ruleset_id'], **described['cache']}
             identity = digest(key)
             result = cached_battle_result(cache, identity, max_turns=cap)
             if result is None:
-                result = battle_cell(catalog, team, opponent, policy, opponent_policy, seed, tie, cap, cpms,
-                                     ruleset=ruleset, **described['kwargs'])
+                result = battle_cell(catalog, team, opponent, policy, opponent_policy, seed, BATTLE_CMP_TIE, cap, cpms,
+                                     ruleset=ruleset, cancelled=cancelled, **described['kwargs'])
                 validate_battle_result(result, max_turns=cap)
                 if cache is not None:
                     cache.put(identity, result)
             cells.append({'scenario_id': sid, 'opponent_policy': opponent_policy,
-                          'seed': seed, 'cmp_tie': tie, 'weight': weight / total_weight / cells_per_scenario,
+                          'seed': seed, 'cmp_tie': BATTLE_CMP_TIE, 'weight': weight / total_weight / cells_per_scenario,
                           'result': result})
             done += 1
             if progress is not None:

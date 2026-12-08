@@ -12,10 +12,11 @@ import unittest
 from pathlib import Path
 
 from battle_state_core import (
-    MEGA_BONUS, PVP_BONUS, RESISTED, SHADOW_ATTACK, SHADOW_DEFENSE, STAB,
-    SUPER_EFFECTIVE, Combatant, DEEP_RESISTED, Move, ordinary_damage,
-    resolve_charged_move, type_effectiveness,
+    MAX_STAGE, MEGA_BONUS, PVP_BONUS, RESISTED, SHADOW_ATTACK, SHADOW_DEFENSE,
+    STAB, SUPER_EFFECTIVE, Combatant, DEEP_RESISTED, Move, ordinary_damage,
+    resolve_charged_move, stage_multiplier, type_effectiveness,
 )
+from pinned_pvpoke_scalars import DAMAGE_WINDOW
 from live_battle_data_adapter import (
     SHADOW_ATTACK_MULTIPLIER, SHADOW_DEFENSE_MULTIPLIER, STAB_MULTIPLIER,
     LiveBattleDataAdapter,
@@ -23,7 +24,7 @@ from live_battle_data_adapter import (
 from ordinary_team_battle import MEGA_BONUS as MEMBER_BONUS, Member
 from phase_trace_parity import capture_phase
 from source_fact_chain import (
-    CPM_PATH, DEPENDENCY_CHAIN, GAMMASTER_PATH, PREDECESSOR_REVIEW_PATH,
+    CPM_PATH, DEPENDENCY_CHAIN, PREDECESSOR_REVIEW_PATH,
     REVIEW_PATH, UNVERIFIED_BOUNDARIES, dependency_files_exist,
     load_pinned_gamemaster, slot_census,
 )
@@ -138,11 +139,11 @@ class SourceFactChainTests(unittest.TestCase):
         self.assertEqual(self.census["sha256"], self.review["promoted_sha256"])
         self.assertEqual(self.raw["timestamp"], self.review["source_timestamp"])
         self.assertEqual(self.review["upstream_commit"],
-                         "6477226670913974993c1f7c936331d55cd7d893")
+                         "797820327642f49deb8e9706492090ccac680bc7")
         self.assertEqual(self.review["previous_sha256"], self.predecessor["promoted_sha256"])
         self.assertEqual(self.predecessor["upstream_commit"],
-                         "c15fb6f7e8613169740d904d6f96baa1824de480")
-        self.assertEqual((self.census["species_count"], self.census["move_count"]), (1752, 354))
+                         "6477226670913974993c1f7c936331d55cd7d893")
+        self.assertEqual((self.census["species_count"], self.census["move_count"]), (1753, 357))
         self.assertFalse(self.review["independent_game_parity_verified"])
 
     def test_transcribed_scalars_match_the_modules_that_consume_them(self):
@@ -155,6 +156,7 @@ class SourceFactChainTests(unittest.TestCase):
         self.assertEqual(SHADOW_DEFENSE, LITERAL_SHADOW_DEFENSE)
         self.assertEqual(MEGA_BONUS, LITERAL_MEGA)
         self.assertEqual(STAB_MULTIPLIER, LITERAL_STAB)
+        self.assertEqual(DAMAGE_WINDOW, 0.5)
         self.assertEqual(SHADOW_ATTACK_MULTIPLIER, LITERAL_SHADOW_ATTACK)
         self.assertEqual(SHADOW_DEFENSE_MULTIPLIER, LITERAL_SHADOW_DEFENSE)
         self.assertNotEqual(STAB_MULTIPLIER, 1.2)
@@ -169,6 +171,9 @@ class SourceFactChainTests(unittest.TestCase):
         self.assertEqual(reference_stage(1), (settings["buffDivisor"] + 1) / settings["buffDivisor"])
         self.assertEqual(reference_stage(settings["maxBuffStages"]), 2.0)
         self.assertEqual(reference_stage(-settings["maxBuffStages"]), 0.5)
+        self.assertEqual(MAX_STAGE, settings["maxBuffStages"])
+        for stage in range(-settings["maxBuffStages"], settings["maxBuffStages"] + 1):
+            self.assertEqual(stage_multiplier(stage), reference_stage(stage))
 
     def test_move_slots_match_ordinary_fast_and_charged_energy_rules(self):
         exceptional = {(row["species_id"], row["move_id"])
@@ -379,7 +384,7 @@ class SourceFactChainTests(unittest.TestCase):
             "cmp_not_in_2026_announcement",
             "exceptional_forms_and_third_slot",
             "bool_isMegaMove_not_a_demonstrated_defect",
-            "no_new_gamemaster_promotion",
+            "source_promotion_is_not_live_game_certification",
         } <= identifiers)
         self.assertTrue(all(row["reason"] for row in UNVERIFIED_BOUNDARIES))
 
