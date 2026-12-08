@@ -28,6 +28,22 @@ def apply_season_overlay(raw, source_bytes, season):
                 raise ValueError(f"Season overlay base value mismatch for {move_id}.{field}")
             moves[move_id][field] = after
 
+    for move in overlay.get("move_additions", ()):
+        move_id = move["moveId"]
+        if move_id in moves:
+            raise ValueError(f"Season overlay move already exists: {move_id}")
+        moves[move_id] = move
+        raw["moves"].append(move)
+
+    for species_id, changes in overlay.get("form_changes", {}).items():
+        if species_id not in forms:
+            raise ValueError(f"Missing season overlay species: {species_id}")
+        form = forms[species_id]
+        for field, (before, after) in changes.items():
+            if form.get(field) != before:
+                raise ValueError(f"Season overlay base value mismatch for {species_id}.{field}")
+            form[field] = after
+
     additions = overlay["learnset_additions"]
     for species_id in additions:
         if species_id not in forms:
