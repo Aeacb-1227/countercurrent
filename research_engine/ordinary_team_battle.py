@@ -50,6 +50,7 @@ if __package__:
     from .public_survival import analyze_survival
     from .public_shield_threat import assess_public_shield
     from .public_team_shield import assess_team_reserve_shield
+    from .opponent_belief import choose_belief_action
     from .public_counterplay import analyze_public_counterplay, assess_public_counterplay_shield
     from .charge_phases import active_allowlists
     from .observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_disguise_pressure, choose_catch_guard, choose_replacement, choose_matchup_replacement, choose_matchup_switch
@@ -64,6 +65,7 @@ else:
     from public_survival import analyze_survival
     from public_shield_threat import assess_public_shield
     from public_team_shield import assess_team_reserve_shield
+    from opponent_belief import choose_belief_action
     from public_counterplay import analyze_public_counterplay, assess_public_counterplay_shield
     from charge_phases import active_allowlists
     from observable_policy import OwnMember, PolicyView, choose_charge, choose_banked_charge, choose_disguise_pressure, choose_catch_guard, choose_replacement, choose_matchup_replacement, choose_matchup_switch
@@ -588,7 +590,7 @@ def _forced(side: SideState, policy: Policy | None = None,
 def _voluntary_target(side: SideState, other: SideState, policy: Policy,
                       other_policy: Policy, turns: int, view: PolicyView | None = None,
                       other_charge_allowlists: tuple[tuple[str, ...], ...] | None = None,
-                      *, forecast=None, counterplay_plan=None) -> Optional[int]:
+                      *, forecast=None, counterplay_plan=None, belief_throw_committed=False) -> Optional[int]:
     options = [i for i in side.remaining if i != side.active]
     if not options or not side.switch_ready:
         return None
@@ -607,11 +609,11 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
         return public_rollout_switch(side, view, policy, forecast)
     if policy.switch == "swap_first" and turns == 0 and side.swaps_used == 0:
         return options[0]
-    if policy.switch == "catch" and _charged_choice(
+    if policy.switch == "catch" and (belief_throw_committed or _charged_choice(
             other, other_policy,
             _policy_view(other, side, charge_allowlists=other_charge_allowlists)
             if other_policy.charge in {"typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"} else None,
-            other_charge_allowlists[other.active] if other_charge_allowlists is not None else None) is not None:
+            other_charge_allowlists[other.active] if other_charge_allowlists is not None else None) is not None):
         return options[0]
     if policy.switch == "sacrifice" and side.shields == 0:
         return min(options, key=lambda i: side.members[i].combatant.hp)
@@ -1189,7 +1191,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
     live_windows = [None, None]
     reply_profiles, reply_choices = {}, {}
     track_public = public_observer is not None or any(
-        p.charge in {'catch_guard', 'public_endgame', 'survival', 'counterplay'} or
+        p.charge in {'catch_guard', 'public_endgame', 'survival', 'counterplay', 'belief_action'} or
         p.shield in {'public_threat', 'team_reserve', 'counterplay'} or
         p.switch == 'public_rollout' or p.replacement == 'public_rollout' for p in policies)
     empty_history = _history_state(PublicHistory(initial_switch_known_ready=fresh_battle)) if track_public else None
@@ -1504,7 +1506,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             phase("ready")
             if main and state_observer is not None:
                 state_observer(a, b, turns)
-            history_charges = {"catch_guard", "public_endgame", "survival"}
+            history_charges = {"catch_guard", "public_endgame", "survival", "belief_action"}
             va = view_a() if policy_a.charge in history_charges or policy_a.switch in {"revealed_matchup", "counterplay", "public_rollout"} else None
             vb = view_b() if policy_b.charge in history_charges or policy_b.switch in {"revealed_matchup", "counterplay", "public_rollout"} else None
             key_a = (a.active, va.public_opponent.active_entry) if policy_a.charge in history_charges else None
@@ -1529,6 +1531,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                     return outcome(tail.winner, "faint", turns + tail.turns_left, tail.resources)
                 tail_path.append((key, turns))
             planned_shield = [None, None]
+            belief_plans = [None, None]
             if searching and turns != position.turns:
                 side, allow = (a, allowed_a) if window.player == 0 else (b, allowed_b)
                 if (ready := ready_moves(side, allow)) or shield_option(window.player):
@@ -1539,6 +1542,15 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                     return None
                 if _exhaustive_duel:
                     return duel_reply(player, ready_moves(side, allowed))
+                if policy.charge == "belief_action":
+                    plan = choose_belief_action(view, already_delayed=key in delayed)
+                    belief_plans[player] = plan
+                    if plan.chosen.kind == "wait":
+                        delayed.add(key)
+                    if plan.chosen.kind == "throw":
+                        return next(move for move in ready_moves(side, allowed)
+                                    if _current_charge_move(side, move).move_id == plan.chosen.move_id)
+                    return None
                 if not main and policy.charge == "counterplay" and not ready_moves(side, allowed):
                     # A charge cannot be selected here. The switch resolver
                     # still evaluates counterplay when a swap is available.
@@ -1599,6 +1611,15 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                                      if m.seen_index != view.public_opponent.active_seen_index
                                      and not m.fainted and m.hp_percent_range[1] <= 10)
                     events.append(f'{label}:catch_guard_wait:entry={key[1]}:known_catchers={known}:turn={turns}')
+            if main:
+                for label, plan in zip("ab", belief_plans):
+                    if plan is None:
+                        continue
+                    action = plan.chosen
+                    events.append(f"{label}:belief_action:{action.kind}:reason={action.reason}"
+                                  f":version={plan.schema_version}:catch={plan.belief.opponent_catch}"
+                                  f":proven={len(plan.belief.proven_charged_move_ids)}:turn={turns}"
+                                  f":move={action.move_id}:switch_to={action.switch_to}")
             # Input errors affect commands, never game rules or hidden-information views.
             # Pending fast actions preserve a delayed intent across completion boundaries.
             if ea is not None and not charged_last_turn and not a.pending_fast:
@@ -1620,7 +1641,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             # A catch is a declared attempt at the opponent's chosen throw boundary.
             # The switch changes the target before the committed throw resolves.
             if cb and not a.pending_fast and policy_a.switch == "catch":
-                ta = _voluntary_target(a, b, policy_a, policy_b, turns, va, lists_b())
+                ta = _voluntary_target(a, b, policy_a, policy_b, turns, va, lists_b(),
+                                       belief_throw_committed=policy_b.charge == "belief_action")
                 if ea is not None and not ea.switch(ta, turns):
                     ta = None
                 if ta is not None:
@@ -1631,7 +1653,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                     caught_a = True
                     events.append(f"a:catch_attempt:{ta}")
             if ca and not caught_b and not b.pending_fast and policy_b.switch == "catch":
-                tb = _voluntary_target(b, a, policy_b, policy_a, turns, vb, lists_a())
+                tb = _voluntary_target(b, a, policy_b, policy_a, turns, vb, lists_a(),
+                                       belief_throw_committed=policy_a.charge == "belief_action")
                 if eb is not None and not eb.switch(tb, turns):
                     tb = None
                 if tb is not None:
@@ -1650,13 +1673,20 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             # view. The post-charge switch separately analyzes its updated view.
             ta = opening_switch
             if ta is None and ca is None and not a.pending_fast and policy_a.switch != "catch":
-                ta = _voluntary_target(
-                    a, b, policy_a, policy_b, turns, va, lists_b(), forecast=forecast,
-                    counterplay_plan=(decisions_a[-1] if decisions_a and policy_a.charge == "counterplay" else None))
-            tb = (_voluntary_target(
-                    b, a, policy_b, policy_a, turns, vb, lists_a(), forecast=forecast,
-                    counterplay_plan=(decisions_b[-1] if decisions_b and policy_b.charge == "counterplay" else None))
-                  if cb is None and not caught_b and not b.pending_fast and policy_b.switch != "catch" else None)
+                if policy_a.switch == "belief_action":
+                    ta = belief_plans[0].chosen.switch_to if belief_plans[0] else None
+                else:
+                    ta = _voluntary_target(
+                        a, b, policy_a, policy_b, turns, va, lists_b(), forecast=forecast,
+                        counterplay_plan=(decisions_a[-1] if decisions_a and policy_a.charge == "counterplay" else None))
+            tb = None
+            if cb is None and not caught_b and not b.pending_fast and policy_b.switch != "catch":
+                if policy_b.switch == "belief_action":
+                    tb = belief_plans[1].chosen.switch_to if belief_plans[1] else None
+                else:
+                    tb = _voluntary_target(
+                        b, a, policy_b, policy_a, turns, vb, lists_a(), forecast=forecast,
+                        counterplay_plan=(decisions_b[-1] if decisions_b and policy_b.charge == "counterplay" else None))
             if ea is not None and not ea.switch(ta, turns):
                 ta = None
             if eb is not None and not eb.switch(tb, turns):

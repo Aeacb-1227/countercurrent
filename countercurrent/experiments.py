@@ -73,6 +73,8 @@ POLICIES = {
     "typed_pressure_preserve": Policy("preserve", "typed_pressure", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
     "bank_for_coverage_protect": Policy("protect", "bank_for_coverage", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
     "bank_for_coverage_preserve": Policy("preserve", "bank_for_coverage", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "belief_action_protect": Policy("protect", "belief_action", "throw_ready", "belief_action", False, BATTLE_CMP_TIE, "typed_pressure"),
+    "belief_action_preserve": Policy("preserve", "belief_action", "throw_ready", "belief_action", False, BATTLE_CMP_TIE, "typed_pressure"),
     "catch_guard_protect": Policy("protect", "catch_guard", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
     "catch_guard_preserve": Policy("preserve", "catch_guard", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
     "public_endgame_protect": Policy("protect", "public_endgame", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
