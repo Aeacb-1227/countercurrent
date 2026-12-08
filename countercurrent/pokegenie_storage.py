@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 import re
+import subprocess
 import unicodedata
 
 from .catalog import battle_stats, best_legal_level, check_ivs, load_reference_cpm
@@ -83,16 +84,19 @@ def private_path(path, *, checkout=None):
         raise ValueError("Collection inputs and outputs must be outside the checkout")
     # Reject tracked locations even in another checkout. Ignored paths in a
     # separate private checkout and standalone directories are allowed.
-    import subprocess
-    for parent in resolved.parents:
-        if (parent / ".git").exists():
-            review = subprocess.run(
-                ["git", "-C", str(parent), "check-ignore", "-q", "--",
-                 str(resolved.relative_to(parent))], check=False,
-            )
-            if review.returncode != 0:
-                raise ValueError("Collection paths inside another checkout must be gitignored")
-            break
+    existing_parent = next(parent for parent in resolved.parents if parent.is_dir())
+    git_root = subprocess.run(
+        ["git", "-C", str(existing_parent), "rev-parse", "--show-toplevel"],
+        capture_output=True, text=True, check=False,
+    )
+    if git_root.returncode == 0:
+        root = Path(git_root.stdout.strip()).resolve()
+        review = subprocess.run(
+            ["git", "-C", str(root), "check-ignore", "-q", "--",
+             str(resolved.relative_to(root))], capture_output=True, check=False,
+        )
+        if review.returncode != 0:
+            raise ValueError("Collection paths inside another checkout must be gitignored")
     return resolved
 
 
