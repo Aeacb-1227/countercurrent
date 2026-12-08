@@ -77,6 +77,22 @@ class TeamBattleTests(unittest.TestCase):
         self.assertEqual(result.b.current.combatant.hp, 84)
         self.assertEqual(result.b.shields, 0)
 
+    def test_final_ko_at_event_cap_keeps_the_battle_result(self):
+        attacker = side("a", energy=60, charged=(NUKE,))
+        defender = side("b", hp=30, shields=0)
+        fainted_bench = tuple(
+            replace(member, combatant=replace(member.combatant, hp=0))
+            for member in defender.members[1:]
+        )
+        last_opponent = replace(defender, members=(defender.current, *fainted_bench))
+
+        at_cap = run_battle(attacker, last_opponent, STAY, STAY, max_events=1)
+        self.assertEqual((at_cap.winner, at_cap.reason, at_cap.turns), ("a", "faint", 1))
+        self.assertEqual(at_cap, run_battle(attacker, last_opponent, STAY, STAY, max_events=2))
+
+        reserves_alive = run_battle(attacker, defender, STAY, STAY, max_events=1)
+        self.assertEqual((reserves_alive.winner, reserves_alive.reason), (None, "event_cap"))
+
     def test_full_three_member_battle_reaches_terminal(self):
         r = run_battle(side("a", hp=50, attack=150), side("b", hp=30), STAY, STAY)
         self.assertEqual(r.reason, "faint")

@@ -1477,12 +1477,15 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                     knockouts[index][side.active] = turns + step
 
         searching = window is not None
-        while turns < max_events:
-            if check_interrupt is not None:
+        while True:
+            at_event_cap = turns >= max_events
+            if check_interrupt is not None and not at_event_cap:
                 check_interrupt()
             if not a.remaining or not b.remaining:
                 winner = "a" if a.remaining else "b" if b.remaining else None
                 return record(winner, "faint")
+            if at_event_cap:
+                return record(None, "event_cap")
             # Construct both views before either forced choice; otherwise the second
             # chooser would see an unrevealed simultaneous replacement.
             va = view_a() if policy_a.replacement in {"typed_pressure", "revealed_matchup", "public_rollout"} else None
@@ -1819,6 +1822,5 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 elapsed_real_ms += tick_ms
             turns += 1
             phase("after_tick")
-        return record(None, "event_cap")
 
     return simulate(start)
