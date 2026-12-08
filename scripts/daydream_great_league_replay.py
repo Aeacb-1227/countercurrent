@@ -29,6 +29,9 @@ def replay(team_path, draw_paths, output, *, opponent_policies, seeds, workers, 
     report = {"dependencies": deps, "teams": teams, "own_policy": own_policy,
               "replacement": replacement, "ruleset": rules, "max_turns": cap,
               "opponent_iv_band": iv_band, "batteries": {}}
+    draw_paths = tuple(draw_paths)
+    stems = {path.stem for path in draw_paths}
+    batteries = report["batteries"]
     with CellStore(output / "cells.jsonl") as store:
         for path in draw_paths:
             draw_ids, opponents, provenance = load_draws(path)
@@ -36,7 +39,14 @@ def replay(team_path, draw_paths, output, *, opponent_policies, seeds, workers, 
             if draw_rules["ruleset_id"] != rules["ruleset_id"]:
                 raise ValueError(f"{path} has a different battle ruleset")
             results = {}
-            report["batteries"][path.stem] = {
+            # Keep existing stem keys and reserve all input stems before adding suffixes.
+            label = path.stem
+            if label in batteries:
+                suffix = 2
+                while f"{label}-{suffix}" in stems or f"{label}-{suffix}" in batteries:
+                    suffix += 1
+                label = f"{label}-{suffix}"
+            batteries[label] = {
                 "draw_ids": draw_ids, "provenance": provenance, "results": results
             }
             for policy in opponent_policies:

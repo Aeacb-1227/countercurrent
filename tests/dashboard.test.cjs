@@ -140,6 +140,36 @@ test('connection failure preserves the active job and permits polling to resume'
   assert.equal(h.element('resume').hidden, true);
 });
 
+test('Cancel during submission is sent once for the returned job before polling', async () => {
+  const calls = [];
+  let finishSubmission;
+  const h = harness(async (url, args) => {
+    calls.push(url);
+    if (url === '/api/experiment') {
+      await new Promise(resolve => { finishSubmission = resolve; });
+      return {ok: true, json: async () => ({job_id: 'submitted'})};
+    }
+    if (url === '/api/cancel') {
+      assert.deepEqual(JSON.parse(args.body), {job_id: 'submitted'});
+      return {ok: true, json: async () => ({status: 'cancellation_requested'})};
+    }
+    assert.equal(url, '/api/jobs/submitted');
+    return {ok: true, json: async () => ({status: 'cancelled', error: 'Cancelled'})};
+  });
+  h.run('request=()=>({mode:"review"})');
+  const submitting = h.element('run').onclick();
+  assert.equal(h.element('cancel').hidden, false);
+  await h.element('cancel').onclick();
+  await h.element('cancel').onclick();
+  assert.deepEqual(calls, ['/api/experiment']);
+
+  finishSubmission();
+  await submitting;
+  assert.deepEqual(calls, ['/api/experiment', '/api/cancel', '/api/jobs/submitted']);
+  assert.equal(h.element('run').disabled, false);
+  assert.equal(h.element('cancel').hidden, true);
+});
+
 test('failed submission releases controls', async () => {
   const h = harness(async () => ({ok: false, json: async () => ({error: 'queue full'})}));
   h.run('request=()=>({mode:"review"})');
