@@ -1,7 +1,8 @@
 from pathlib import Path
 from unittest import TestCase
 
-from countercurrent.catalog import Catalog
+from countercurrent.catalog import Catalog, load_reference_cpm
+from countercurrent.experiments import Build, modeled_member
 from countercurrent.experiment_cache import digest
 from countercurrent.rulesets import ruleset_preflight
 from countercurrent.season_overlay import DAYDREAM_DESTINATIONS, apply_season_overlay
@@ -24,7 +25,7 @@ class DaydreamOverlayTests(TestCase):
             "TRIPLE_AXEL": {"energy": 40}, "CROSS_CHOP": {"power": 60},
             "SYNCHRONOISE": {"power": 65, "energy": 35},
         }
-        self.assertEqual(self.old.moves.keys(), self.new.moves.keys())
+        self.assertEqual(self.new.moves.keys() - self.old.moves.keys(), {"CHILLING_WATER_PLUS"})
         for move_id, original in self.old.moves.items():
             self.assertEqual(self.new.moves[move_id], {**original, **expected.get(move_id, {})}, move_id)
         water = self.new.moves["CHILLING_WATER"]
@@ -64,6 +65,29 @@ class DaydreamOverlayTests(TestCase):
         self.assertIs(self.new.species[species_id]["released"], True)
         self.assertFalse(self.old.move_sets(species_id, source_released_only=True))
         self.assertTrue(self.new.move_sets(species_id, source_released_only=True))
+
+    def test_mega_slowbro_gets_a_separate_mega_attack_in_daydream(self):
+        move_id = "CHILLING_WATER_PLUS"
+        move = self.new.moves[move_id]
+        self.assertEqual(
+            (move["type"], move["power"], move["energy"], move["buffs"],
+             move["buffTarget"], move["buffApplyChance"], move["isMegaMove"]),
+            ("water", 45, 40, [-1, 0], "opponent", "1", True),
+        )
+        species_id = "slowbro_mega"
+        old, new = self.old.species[species_id], self.new.species[species_id]
+        self.assertNotIn("extraChargedMoves", old)
+        self.assertEqual(new["chargedMoves"], old["chargedMoves"])
+        self.assertEqual(new["extraChargedMoves"], [move_id])
+        self.assertEqual(new["tags"], [*old["tags"], "supermega"])
+        self.assertEqual(self.new.species["slowbro"], self.old.species["slowbro"])
+        self.assertEqual(self.new.species["slowbro_mega_purified"]["extraChargedMoves"], [move_id])
+        rules = ruleset_preflight({"format_id": "great-mega", "ruleset_id": "mega_great_1500_v1"},
+                                  catalog=self.new)
+        build = Build(species_id, "WATER_GUN", ("SURF", "ICE_BEAM"), mega_level=4)
+        member = modeled_member(self.new, build, load_reference_cpm(), ruleset=rules)
+        self.assertTrue(member.mega_third_enabled)
+        self.assertEqual(tuple(move.move_id for move in member.charged), ("SURF", "ICE_BEAM", move_id))
 
     def test_overlay_is_opt_in_and_report_metadata_identifies_it(self):
         default_hash = digest(self.old.raw)

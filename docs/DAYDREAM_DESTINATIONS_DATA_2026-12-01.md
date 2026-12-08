@@ -52,7 +52,30 @@ Game Master SHA-256 is
 `1157db1c1d6577e2076cb8cabfd3898fb4c539d9488978185d95e79f55555b4f`.
 [Published PvPoke snapshot](https://github.com/pvpoke/pvpoke/blob/499f7ebcb201b8e615ea2f3423dbdcc1143bbd83/src/data/gamemaster.min.json)
 
-## Local verification
+## Reviewed Mega corrections
+
+The initial overlay and the historical verification below describe the
+December 1 GBL move packet. The current seasonal catalog also includes these
+two event corrections, with the November Game Master still serving as its base:
+
+- **Mega Clefable** debuted November 28 in Super Mega Raids. The December 1
+  PvPoke snapshot sets `clefable_mega.released` to `true`, so the seasonal
+  catalog includes it in source-released Mega formats.
+  [Niantic debut](https://pokemongo.com/en/news/clefable-super-mega-raid-day-2026) ·
+  [December 1 PvPoke snapshot](https://github.com/pvpoke/pvpoke/blob/499f7ebcb201b8e615ea2f3423dbdcc1143bbd83/src/data/gamemaster.min.json)
+- **Mega Slowbro** gained Chilling Water+ in Tropical Paradise, starting
+  December 1 at 10 a.m. local time. The December 3 PvPoke snapshot lists
+  `CHILLING_WATER_PLUS` as Mega Slowbro's extra Charged Attack and adds its
+  `supermega` tag. The sourced Trainer Battle move has 45 power, 40 energy,
+  and a guaranteed one-stage opposing Attack drop. Its standard Charged Attack
+  slots retain their existing pool.
+  [Niantic event](https://pokemongo.com/en/news/tropical-paradise-2026) ·
+  [December 3 PvPoke snapshot](https://github.com/pvpoke/pvpoke/blob/25cfce538f253dd0acbd01499be9782363546fbf/src/data/gamemaster.min.json)
+
+The dated Mega Marowak study already applied these facts locally. Its runner
+now reads both from the catalog. The dated report records the original run.
+
+## Original December 1 verification
 
 The Season 29 announcement checker returned exit `0` on the published
 December 1 snapshot, with 76 passing checks and 13 unannounced move or

@@ -28,6 +28,13 @@ def apply_season_overlay(raw, source_bytes, season):
                 raise ValueError(f"Season overlay base value mismatch for {move_id}.{field}")
             moves[move_id][field] = after
 
+    for move in overlay.get("move_additions", ()):
+        move_id = move["moveId"]
+        if move_id in moves:
+            raise ValueError(f"Season overlay move already exists: {move_id}")
+        moves[move_id] = move
+        raw["moves"].append(move)
+
     for species_id, changes in overlay.get("form_changes", {}).items():
         if species_id not in forms:
             raise ValueError(f"Missing season overlay species: {species_id}")

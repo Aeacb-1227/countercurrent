@@ -7,7 +7,9 @@
     "https://pokemongo.com/news/go-battle-league-daydream-destinations",
     "https://pokemongohub.net/post/guide/gbl-daydream-destinations-update/",
     "https://pokemongo.com/en/news/clefable-super-mega-raid-day-2026",
-    "https://github.com/pvpoke/pvpoke/blob/499f7ebcb201b8e615ea2f3423dbdcc1143bbd83/src/data/gamemaster.min.json"
+    "https://github.com/pvpoke/pvpoke/blob/499f7ebcb201b8e615ea2f3423dbdcc1143bbd83/src/data/gamemaster.min.json",
+    "https://pokemongo.com/en/news/tropical-paradise-2026",
+    "https://github.com/pvpoke/pvpoke/blob/25cfce538f253dd0acbd01499be9782363546fbf/src/data/gamemaster.min.json"
   ],
   "move_changes": {
     "ROCK_THROW": {
@@ -267,6 +269,46 @@
         false,
         true
       ]
+    },
+    "slowbro_mega": {
+      "tags": [
+        [
+          "mega",
+          "shadoweligible"
+        ],
+        [
+          "mega",
+          "shadoweligible",
+          "supermega"
+        ]
+      ],
+      "extraChargedMoves": [
+        null,
+        [
+          "CHILLING_WATER_PLUS"
+        ]
+      ]
     }
-  }
+  },
+  "move_additions": [
+    {
+      "moveId": "CHILLING_WATER_PLUS",
+      "name": "Chilling Water+",
+      "abbreviation": "CW+",
+      "type": "water",
+      "power": 45,
+      "energy": 40,
+      "energyGain": 0,
+      "cooldown": 500,
+      "buffs": [
+        -1,
+        0
+      ],
+      "buffTarget": "opponent",
+      "buffApplyChance": "1",
+      "archetype": "Debuff",
+      "turns": 1,
+      "isMegaMove": true
+    }
+  ]
 }
