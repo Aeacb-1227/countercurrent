@@ -54,6 +54,13 @@ Game Master SHA-256 is
 
 ## Local verification
 
+The Season 29 announcement checker returned exit `0` on the published
+December 1 snapshot, with 76 passing checks and 13 unannounced move or
+learnset differences against its frozen October 29 baseline. Those report
+counts use a different baseline from the overlay review, which uses the
+November 24 pin. A full promotion still requires review of the source diff.
+[Checker results and exit codes](SEASON29_MOVE_UPDATE.md#checking-a-candidate-and-reviewing-promotion)
+
 Both protected pre-season scored-report hashes matched the performance
 baseline. Each policy also reproduced its 218 ordered outcome payloads and
 rendered summary byte for byte. A bounded exhaustive CLI smoke run over
