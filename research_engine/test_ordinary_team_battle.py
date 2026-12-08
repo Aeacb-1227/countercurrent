@@ -227,6 +227,28 @@ class TeamBattleTests(unittest.TestCase):
         self.assertEqual(no_swap.a.active, 0)
         self.assertEqual(no_swap.turns, r.turns)
 
+    def test_post_charge_switch_requires_both_teams_to_have_survivors(self):
+        after = replace(STAY, switch="after_charge_first")
+        attacker = side("a", energy=60, charged=(NUKE,))
+        defender = side("b", hp=30, shields=0)
+        fainted_bench = tuple(
+            replace(member, combatant=replace(member.combatant, hp=0))
+            for member in defender.members[1:]
+        )
+        last_opponent = replace(defender, members=(defender.current, *fainted_bench))
+
+        terminal = run_battle(attacker, last_opponent, after, STAY)
+        self.assertEqual((terminal.winner, terminal.reason, terminal.turns), ("a", "faint", 1))
+        self.assertEqual(terminal.a.active, attacker.active)
+        self.assertEqual(terminal.a.swaps_used, 0)
+        self.assertEqual(terminal.a.switch_clock, 0)
+        self.assertFalse(any(":post_charge_swap:" in event for event in terminal.events))
+
+        ongoing = run_battle(attacker, defender, after, STAY, max_turns=1)
+        self.assertEqual(ongoing.b.members[0].combatant.hp, 0)
+        self.assertEqual(ongoing.a.active, 1)
+        self.assertIn("a:post_charge_swap:1:turn=1", ongoing.events)
+
     def test_simultaneous_charges_allow_both_post_charge_swaps(self):
         after = replace(STAY, switch="after_charge_first")
         r = run_battle(side("a", hp=500, energy=30),
