@@ -1,4 +1,5 @@
 """Actual 4096-IV pinned-source stat partition and cache tests, not battle scores."""
+from contextlib import closing
 from copy import deepcopy
 from pathlib import Path
 import json
@@ -93,7 +94,7 @@ class PrecomputedStatCacheTests(unittest.TestCase):
             path = Path(tmp)/"stats.sqlite3"
             cache = StatCache(path)
             cache.get_or_compute(species,self.cpms)
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db, db:
                 db.execute("UPDATE stat_partitions SET compressed_json=?",
                            (b"corrupted",))
             with self.assertRaisesRegex(ValueError,"Corrupt stat partition"):

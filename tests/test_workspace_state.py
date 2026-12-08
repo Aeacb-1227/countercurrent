@@ -1,5 +1,5 @@
 """Private workspace restart, revision, corruption, and adapter checks."""
-from contextlib import redirect_stdout
+from contextlib import closing, redirect_stdout
 from copy import deepcopy
 from io import StringIO
 import http.client
@@ -57,24 +57,29 @@ class WorkspaceStateTests(unittest.TestCase):
     def test_bad_section_cannot_be_silently_replaced_and_does_not_disable_other_section(self):
         self.store.save('roster',self.roster,expected_revision=0)
         self.store.save('teams',[self.selection()],expected_revision=0,catalog=self.catalog)
-        with sqlite3.connect(self.store.path) as db:db.execute("UPDATE workspace SET payload='{}' WHERE kind='roster'")
+        with closing(sqlite3.connect(self.store.path)) as db, db:
+            db.execute("UPDATE workspace SET payload='{}' WHERE kind='roster'")
         result=self.store.read_all()
         self.assertEqual(result['sections']['roster']['status'],'unavailable')
         self.assertEqual(result['sections']['teams']['status'],'available')
         with self.assertRaisesRegex(ValueError,'checksum'):self.store.save('roster',{'flags':[],'specimens':[]},expected_revision=0)
-        with sqlite3.connect(self.store.path) as db:self.assertEqual(db.execute("SELECT payload FROM workspace WHERE kind='roster'").fetchone()[0],'{}')
+        with closing(sqlite3.connect(self.store.path)) as db, db:
+            self.assertEqual(db.execute("SELECT payload FROM workspace WHERE kind='roster'").fetchone()[0],'{}')
 
     def test_matching_checksum_does_not_bypass_semantic_revision_validation(self):
         saved=self.store.save('roster',self.roster,expected_revision=0)
         saved['revision']=True
-        with sqlite3.connect(self.store.path) as db:db.execute('UPDATE workspace SET payload=?,sha256=?',(canonical(saved),digest(saved)))
+        with closing(sqlite3.connect(self.store.path)) as db, db:
+            db.execute('UPDATE workspace SET payload=?,sha256=?',(canonical(saved),digest(saved)))
         with self.assertRaisesRegex(ValueError,'revision'):self.store.read('roster')
 
     def test_future_schema_is_preserved_and_refused(self):
         self.store.read('roster')
-        with sqlite3.connect(self.store.path) as db:db.execute('UPDATE workspace_schema SET version=99')
+        with closing(sqlite3.connect(self.store.path)) as db, db:
+            db.execute('UPDATE workspace_schema SET version=99')
         with self.assertRaisesRegex(ValueError,'storage version'):self.store.read('roster')
-        with sqlite3.connect(self.store.path) as db:self.assertEqual(db.execute('SELECT version FROM workspace_schema').fetchone()[0],99)
+        with closing(sqlite3.connect(self.store.path)) as db, db:
+            self.assertEqual(db.execute('SELECT version FROM workspace_schema').fetchone()[0],99)
 
     def test_selected_teams_preserve_equipment_and_move_commitment(self):
         row=self.selection();row['charge_allowlists']=[['AQUA_TAIL'],['ROCK_SLIDE'],['SKY_ATTACK']];row['policy']='protect_cheap'
