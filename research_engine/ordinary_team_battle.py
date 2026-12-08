@@ -444,7 +444,7 @@ def _charged_choice(side: SideState, policy: Policy,
     if policy.charge == "counterplay":
         if view is None:
             raise ValueError("counterplay charge requires an observable policy view")
-        decision = analyze_public_counterplay(view)
+        decision = analyze_public_counterplay(view, forced_replacements=policy.replacement == "counterplay")
         if decision_observer is not None:
             decision_observer(decision)
         return decision.move if decision.action == "charge" else None
@@ -541,7 +541,7 @@ def _public_shield_assessment(policy, view):
     if view is None:
         raise ValueError("Public threat shield policy needs a public-information view")
     if policy.shield == "counterplay":
-        return assess_public_counterplay_shield(view)
+        return assess_public_counterplay_shield(view, forced_replacements=policy.replacement == "counterplay")
     if policy.shield == "team_reserve":
         return assess_team_reserve_shield(view)
     return assess_public_shield(view)
@@ -569,10 +569,18 @@ def _shield(side: SideState, policy: Policy, incoming: Move, target: Combatant, 
 
 
 def _forced(side: SideState, policy: Policy | None = None,
-            view: PolicyView | None = None, *, forecast=None, after_charge=False) -> SideState:
+            view: PolicyView | None = None, *, forecast=None, after_charge=False,
+            decision_observer=None) -> SideState:
     if side.current.combatant.hp > 0:
         return side
     remaining = [i for i in side.remaining if i != side.active]
+    if len(remaining) > 1 and policy is not None and policy.replacement == "counterplay":
+        if view is None:
+            raise ValueError("counterplay replacement requires an observable policy view")
+        plan = analyze_public_counterplay(view, forced_replacements=True)
+        if decision_observer is not None:
+            decision_observer(plan)
+        return side.swap(plan.target, forced=True)
     if remaining and policy is not None and policy.replacement == "public_rollout":
         if view is None or view.public_opponent is None:
             raise ValueError("public-rollout replacement requires a public battle history view")
@@ -595,7 +603,8 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
     if policy.switch == "counterplay":
         if view is None:
             raise ValueError("counterplay switch requires an observable policy view")
-        decision = counterplay_plan if counterplay_plan is not None else analyze_public_counterplay(view)
+        decision = counterplay_plan if counterplay_plan is not None else analyze_public_counterplay(
+            view, forced_replacements=policy.replacement == "counterplay")
         return decision.target if decision.action == "switch" else None
     if policy.switch == "revealed_matchup":
         if view is None:
@@ -828,7 +837,7 @@ def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | Non
     if policy.switch == "counterplay":
         if view is None:
             raise ValueError("counterplay post-charge switch requires an observable view")
-        plan = analyze_public_counterplay(view)
+        plan = analyze_public_counterplay(view, forced_replacements=policy.replacement == "counterplay")
         if plan.action != "switch" or plan.target is None:
             return side, None
         target = plan.target
@@ -1191,7 +1200,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
     track_public = public_observer is not None or any(
         p.charge in {'catch_guard', 'public_endgame', 'survival', 'counterplay'} or
         p.shield in {'public_threat', 'team_reserve', 'counterplay'} or
-        p.switch == 'public_rollout' or p.replacement == 'public_rollout' for p in policies)
+        p.switch in {'public_rollout', 'counterplay'} or p.replacement in {'public_rollout', 'counterplay'}
+        for p in policies)
     empty_history = _history_state(PublicHistory(initial_switch_known_ready=fresh_battle)) if track_public else None
     chance_source = Random(chance_seed) if chance_seed is not None else None
     chance_draws = []
@@ -1414,7 +1424,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 history.observe_active(active.species_id, active.types, hp_range, remaining, turns)
 
         observe_public_states()
-        if any(p.switch == "revealed_matchup" or p.replacement == "revealed_matchup" for p in (policy_a, policy_b)):
+        if any(p.switch == "revealed_matchup" or p.replacement in {"revealed_matchup", "counterplay"}
+               for p in (policy_a, policy_b)):
             if any(len({m.combatant.species_id for m in side.members}) != 3 for side in (a, b)):
                 raise SpecialMechanicRequired("revealed-move identity requires distinct visible species")
 
@@ -1488,11 +1499,15 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 return record(None, "event_cap")
             # Construct both views before either forced choice; otherwise the second
             # chooser would see an unrevealed simultaneous replacement.
-            va = view_a() if policy_a.replacement in {"typed_pressure", "revealed_matchup", "public_rollout"} else None
-            vb = view_b() if policy_b.replacement in {"typed_pressure", "revealed_matchup", "public_rollout"} else None
+            va = view_a() if a.current.combatant.hp == 0 and policy_a.replacement != "first" else None
+            vb = view_b() if b.current.combatant.hp == 0 and policy_b.replacement != "first" else None
             old_a, old_b = a.active, b.active
-            a = _forced(a, policy_a, va, forecast=forecast, after_charge=charged_last_turn)
-            b = _forced(b, policy_b, vb, forecast=forecast, after_charge=charged_last_turn)
+            a = _forced(a, policy_a, va, forecast=forecast, after_charge=charged_last_turn,
+                        decision_observer=lambda plan: events.append(
+                            f"a:forced_counterplay:turn={turns}:" + plan.event()))
+            b = _forced(b, policy_b, vb, forecast=forecast, after_charge=charged_last_turn,
+                        decision_observer=lambda plan: events.append(
+                            f"b:forced_counterplay:turn={turns}:" + plan.event()))
             if bank_target is not None and bank_target[0] != a.active:
                 bank_target = None
             if a.active != old_a:
