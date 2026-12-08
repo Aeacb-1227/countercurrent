@@ -23,7 +23,7 @@ GENDER_EVOLUTIONS = {
     "froslass": "female", "vespiquen": "female", "salazzle": "female",
     "gallade": "male", "mothim": "male", "wormadam": "female",
     "basculegion_male": "male", "basculegion_female": "female",
-    "meowstic_male": "male", "meowstic_female": "female",
+    "meowstic": "male", "meowstic_female": "female",
 }
 
 
@@ -105,7 +105,10 @@ class Projections:
         for sid, record in catalog.species.items():
             self.by_dex[record["dex"]].append(sid)
             if "mega" in record.get("tags", ()):
-                self.megas[sid.split("_mega", 1)[0]].append(sid)
+                stem = re.split(r"_(?:mega|primal)", sid, maxsplit=1)[0]
+                if sid.endswith("_purified"):
+                    stem += "_purified"
+                self.megas[stem].append(sid)
 
     def identify(self, scan):
         form = scan.raw.get("Form", "")
@@ -142,7 +145,10 @@ class Projections:
             parent = pending.pop()
             record = self.catalog.species[parent]
             family = record.get("family") or {}
-            for child in (*family.get("evolutions", ()), *self.megas[parent]):
+            children = family.get("evolutions", ())
+            if parent == "espurr":
+                children = ("meowstic", "meowstic_female")
+            for child in (*children, *self.megas[parent]):
                 stem = re.sub(r"_(?:shadow|purified)$", "", child)
                 required = GENDER_EVOLUTIONS.get(stem, GENDER_EVOLUTIONS.get(stem.split("_")[0]))
                 if required and gender and gender != required:
@@ -208,6 +214,9 @@ class Projections:
                         # Level 51 in a scan may itself include the reversible boost.
                         current_floor = min(current, 50)
                         outcome = self.best(target, scan.ivs, league, maximum, current_floor)
+                        if maximum == 51 and outcome and outcome.level > 50:
+                            if outcome.level < current_floor + 1:
+                                outcome = self.best(target, scan.ivs, league, 50, current_floor)
                         outcomes[outcome].append(current)
                     if set(outcomes) == {None}:
                         builds.append({"species_id": target, "league": league, "max_level": maximum,
@@ -231,12 +240,14 @@ def main(argv=None):
 
     from .catalog import Catalog
     from .storage_actions import analyze, existing_tags, search_groups, validate_batch_tag
-    from .storage_matchups import Matchups
+    from .storage_matchups import Matchups, bundled_great_panel
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="Private Poké Genie CSV")
     parser.add_argument("--output", type=Path, required=True, help="Private JSON report")
     parser.add_argument("--panels", type=Path, help="JSON list of dated exact opponent panels")
+    parser.add_argument("--bundled-great-panel", action="store_true",
+                        help="Include the frozen November 24 PvPoke research panel")
     parser.add_argument("--tags", type=Path, help="Private JSON mapping CSV Index to existing league tags")
     parser.add_argument("--batch-tag", required=True, help="Existing in-game tag identifying exactly the export batch")
     parser.add_argument("--as-of", type=date.fromisoformat, required=True, help="Evidence cutoff (YYYY-MM-DD)")
@@ -255,6 +266,10 @@ def main(argv=None):
         catalog = Catalog.pinned(season=None if args.season == "pinned" else args.season)
         projections = Projections(catalog)
         specs = json.loads(args.panels.read_text()) if args.panels else []
+        if not isinstance(specs, list):
+            raise ValueError("Panels must be a JSON list")
+        if args.bundled_great_panel:
+            specs.append(bundled_great_panel(projections))
         matchups = Matchups(projections, specs, args.as_of)
         rows = analyze(scans, projections, matchups, tags)
         report = {
@@ -265,7 +280,7 @@ def main(argv=None):
                  "observed_from": p.observed_from.isoformat(), "observed_through": p.observed_through.isoformat()}
                 for p in matchups.panels],
             "assumptions": [
-                "The input enumerates every Pokémon sharing the in-game batch tag.",
+                "The input enumerates every Pokémon sharing the in-game batch tag, one physical copy per row.",
                 "An omitted tag map means no input copy already has a league tag.",
                 "Only supplied dated panels are tested. Duel results are conditional fixture outcomes.",
                 "Distinct or unresolved copies may exceed two keeps. Review tags carry no league recommendation.",

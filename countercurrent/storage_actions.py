@@ -22,10 +22,12 @@ def search_groups(scans, rows, batch_tag):
         by_selector[selector(scan)].append(row)
     searches = defaultdict(list)
     blocked = []
+    blocked_transfers = []
     for values, group in sorted(by_selector.items()):
         wanted = {(r["action"], r["league_tag"]) for r in group}
         if len(wanted) != 1:
             blocked.extend(r["index"] for r in group)
+            blocked_transfers.extend(r["index"] for r in group if r["action"] == "transfer")
             continue
         action, tag = wanted.pop()
         if action == "untag":
@@ -35,7 +37,13 @@ def search_groups(scans, rows, batch_tag):
         searches[(action, tag)].append({"search": query, "indices": [r["index"] for r in group]})
     return {"groups": [{"action": action, "tag": tag, "selectors": items}
                        for (action, tag), items in searches.items()],
-            "collision_indices": blocked}
+            "collision_indices": blocked,
+            "manual_transfer_group": (
+                {"search": f"#{batch_tag}&#{batch_tag} Transfer Reviewed",
+                 "indices_to_tag_manually": blocked_transfers,
+                 "tag": f"{batch_tag} Transfer Reviewed"}
+                if blocked_transfers else None
+            )}
 
 
 def existing_tags(mapping, scans):
@@ -51,10 +59,10 @@ def existing_tags(mapping, scans):
 
 def equivalent_key(scan, sid, levels):
     # Preserve different gender/evolution, historical equipment, catch-cup,
-    # size and acquisition profiles, even when IVs match.
+    # acquisition profiles, even when IVs match.
     raw = scan.raw
     fields = ("Gender", "Quick Move", "Charge Move", "Charge Move 2", "Catch Date",
-              "Lucky", "Weight", "Height", "Dust", "Marked for PvP use")
+              "Lucky", "Dust", "Marked for PvP use")
     return (sid, scan.ivs, scan.cp, scan.hp, levels, *(raw.get(key, "") for key in fields))
 
 
@@ -66,6 +74,72 @@ def nice_cp(cp, league):
     if league == "Great League":
         return {1500: 2, 1499: 1, 1498: 1}.get(cp, 0)
     return 0
+
+
+def assign_slots(rows):
+    candidates = defaultdict(dict)
+    for row in rows:
+        if row["action"] != "keep" or row["issues"]:
+            continue
+        for build in row["builds"]:
+            league = build["league"]
+            if league not in LEAGUES or build["stats"] is None:
+                continue
+            for result in build["matchups"]:
+                if result["status"] != "qualified":
+                    continue
+                key = build["species_id"], league, result["panel"]
+                wins = frozenset(tuple(cell) for cell in result["wins"])
+                cp = nice_cp(build["stats"]["cp"], league)
+                profile = row, build, wins, cp
+                previous = candidates[key].get(row["index"])
+                if previous is None or (len(wins), build["s_rank"], cp) > (
+                        len(previous[2]), previous[1]["s_rank"], previous[3]):
+                    candidates[key][row["index"]] = profile
+
+    # Keep evidence together by league and target, while comparing gains only
+    # within the same panel. Each candidate must add a tested win to need slot 2.
+    targets = defaultdict(lambda: defaultdict(dict))
+    for (sid, league, panel), profiles in candidates.items():
+        for index, profile in profiles.items():
+            targets[sid, league][index][panel] = profile
+    assignments = defaultdict(list)
+    for (sid, league), profiles_by_index in sorted(targets.items()):
+        def wins_by_panel(profiles):
+            return {(panel, cell) for panel, profile in profiles.items() for cell in profile[2]}
+
+        def preference(profiles):
+            wins = wins_by_panel(profiles)
+            return (any(profile[1]["s_rank"] for profile in profiles.values()),
+                    len(wins), tuple(sorted(wins)), max(profile[3] for profile in profiles.values()))
+
+        main = max(profiles_by_index, key=lambda index: preference(profiles_by_index[index]))
+        assignments[main].append((sid, league, "main"))
+        main_wins = wins_by_panel(profiles_by_index[main])
+        alternatives = set(profiles_by_index) - {main}
+        if alternatives:
+            def gains(index):
+                profiles = profiles_by_index[index]
+                compared = {cell for cell in wins_by_panel(profiles) if cell[0] in profiles_by_index[main]}
+                return len(compared - main_wins)
+
+            secondary = max(sorted(alternatives), key=lambda index: (
+                gains(index), len(wins_by_panel(profiles_by_index[index])),
+                tuple(sorted(wins_by_panel(profiles_by_index[index]))),
+                max(profile[3] for profile in profiles_by_index[index].values())))
+            if gains(secondary):
+                assignments[secondary].append((sid, league, "secondary"))
+
+    for row in rows:
+        slots = assignments[row["index"]]
+        row["tested_slots"] = [{"species_id": sid, "league": league, "slot": slot}
+                               for sid, league, slot in slots]
+        if row["action"] == "keep":
+            supported = {league for _, league, _ in slots}
+            if row["league_tag"] not in supported:
+                row["league_tag"] = next(iter(sorted(supported)), REVIEW_TAG)
+                row["reason"] = ("selected tested PvP slot" if supported
+                                 else "protected or unresolved specimen retained for review")
 
 
 def analyze(scans, projections, matchups, tag_map):
@@ -82,8 +156,7 @@ def analyze(scans, projections, matchups, tag_map):
             build["matchups"] = []
             if stats is None:
                 continue
-            record = projections.catalog.species[stats.species_id]
-            if league in LEAGUES and record.get("released") is True:
+            if league in LEAGUES:
                 league_fit.add(league)
             for panel in matchups.panels:
                 # A level-50 panel can still evaluate the non-buddy profile.
@@ -130,6 +203,7 @@ def analyze(scans, projections, matchups, tag_map):
                      "action": action, "league_tag": tag, "reason": reason,
                      "remaining_tags_to_review": impossible_tags[1:] if action == "untag" else [],
                      "absolute_keep": absolute, "s_rank": s_rank, "issues": issues, "builds": builds})
+    assign_slots(rows)
     by_index = {row["index"]: row for row in rows}
     return [by_index[scan.index] for scan in scans]
 
