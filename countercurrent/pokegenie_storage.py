@@ -220,3 +220,72 @@ class Projections:
                                        "stats": stats, "scan_levels": current_levels,
                                        "stat_product_pct": pct, "s_rank": pct is not None and pct >= 99.5})
         return sid, levels, tuple(builds), tuple(issues) + uncertain
+
+
+def main(argv=None):
+    import argparse
+    from datetime import date
+    import json
+    import os
+    from tempfile import NamedTemporaryFile
+
+    from .catalog import Catalog
+    from .storage_actions import analyze, existing_tags, search_groups, validate_batch_tag
+    from .storage_matchups import Matchups
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", type=Path, required=True, help="Private Poké Genie CSV")
+    parser.add_argument("--output", type=Path, required=True, help="Private JSON report")
+    parser.add_argument("--panels", type=Path, help="JSON list of dated exact opponent panels")
+    parser.add_argument("--tags", type=Path, help="Private JSON mapping CSV Index to existing league tags")
+    parser.add_argument("--batch-tag", required=True, help="Existing in-game tag identifying exactly the export batch")
+    parser.add_argument("--as-of", type=date.fromisoformat, required=True, help="Evidence cutoff (YYYY-MM-DD)")
+    parser.add_argument("--season", default="daydream-destinations", choices=("pinned", "daydream-destinations"))
+    args = parser.parse_args(argv)
+    temporary = None
+    try:
+        source, output = private_path(args.input), private_path(args.output)
+        tag_path = private_path(args.tags) if args.tags else None
+        if output in (source, tag_path, args.panels.resolve() if args.panels else None):
+            raise ValueError("Output cannot overwrite any input")
+        batch_tag = validate_batch_tag(args.batch_tag)
+        with source.open(encoding="utf-8-sig", newline="") as stream:
+            scans = list(read_scans(stream))
+        tags = existing_tags(json.loads(tag_path.read_text()) if tag_path else {}, scans)
+        catalog = Catalog.pinned(season=None if args.season == "pinned" else args.season)
+        projections = Projections(catalog)
+        specs = json.loads(args.panels.read_text()) if args.panels else []
+        matchups = Matchups(projections, specs, args.as_of)
+        rows = analyze(scans, projections, matchups, tags)
+        report = {
+            "schema_version": 1, "as_of": args.as_of.isoformat(), "batch_tag": batch_tag,
+            "catalog_timestamp": catalog.raw.get("timestamp"), "season": args.season,
+            "panel_provenance": [
+                {"panel": p.name, "league": p.league, "source": p.source, "opponents": len(p.opponents),
+                 "observed_from": p.observed_from.isoformat(), "observed_through": p.observed_through.isoformat()}
+                for p in matchups.panels],
+            "assumptions": [
+                "The input enumerates every Pokémon sharing the in-game batch tag.",
+                "An omitted tag map means no input copy already has a league tag.",
+                "Only supplied dated panels are tested. Duel results are conditional fixture outcomes.",
+                "Distinct or unresolved copies may exceed two keeps. Review tags carry no league recommendation.",
+            ],
+            "rows": rows, "in_game_searches": search_groups(scans, rows, batch_tag),
+        }
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent,
+                                prefix=".storage-", delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump(report, stream, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+            stream.write("\n")
+        os.replace(temporary, output)
+    except (ValueError, KeyError, TypeError, OSError, csv.Error) as exc:
+        parser.exit(2, f"Storage analysis failed: {exc}\n")
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    # Use the canonical module for shared dataclasses when invoked by -m.
+    from countercurrent.pokegenie_storage import main
+    main()
