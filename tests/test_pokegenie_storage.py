@@ -8,7 +8,7 @@ import unittest
 from countercurrent.catalog import Catalog, battle_stats
 from countercurrent.experiment_cache import ExperimentCache, canonical
 from countercurrent.pokegenie_storage import Projections, private_path, read_scans
-from countercurrent.storage_actions import analyze, assign_slots, search_groups
+from countercurrent.storage_actions import analyze, finalize_distinct, search_groups
 from countercurrent.storage_matchups import Matchups
 
 
@@ -103,19 +103,49 @@ class StorageTests(unittest.TestCase):
             finally:
                 disk.close()
 
-    def test_slot_two_needs_incremental_wins(self):
-        def row(index, s, wins, cp):
-            return {"index": index, "action": "keep", "issues": [], "league_tag": "Great League",
-                    "scan_levels": (12,), "reason": "qualified",
-                    "builds": [{"species_id": "altaria", "league": "Great League", "s_rank": s,
-                                "stats": {"cp": cp}, "scan_levels": [12],
-                                "matchups": [{"status": "qualified",
-                                                                   "panel": "open", "wins": wins}]}]}
-        rows = [row("1", True, [(0, 0, 0)], 1500), row("2", True, [(0, 0, 0)], 1499),
-                row("3", False, [(0, 0, 0), (1, 0, 0)], 1497)]
-        assign_slots(rows)
+    def test_distinct_copies_and_s_rank_secondary(self):
+        scans = self.scans(("altaria", (0, 14, 15), 12), ("altaria", (0, 15, 14), 12),
+                           ("altaria", (4, 13, 13), 12), ("altaria", (3, 14, 13), 12))
+
+        def row(scan, s_rank, cells, cp):
+            return {"index": scan.index, "species_id": "altaria", "ivs": scan.ivs,
+                    "absolute_keep": False, "action": "keep", "issues": [],
+                    "league_tag": "Great League", "scan_levels": (12,), "reason": "qualified",
+                    "builds": [{"species_id": "altaria", "league": "Great League", "s_rank": s_rank,
+                                "max_level": 50, "stats": {"cp": cp}, "scan_levels": [12],
+                                "matchups": [{"status": "qualified", "panel": "open", "wins": cells,
+                                              "possible_wins": cells, "unresolved_cells": 0}]}]}
+        a, b, c = (0, 0, 0), (1, 0, 0), (2, 0, 0)
+        rows = [row(scans[0], True, [a, b], 1500), row(scans[1], True, [a, b], 1499),
+                row(scans[2], False, [a, c], 1497), row(scans[3], True, [c], 1498)]
+        finalize_distinct(scans, rows)
+        self.assertEqual([r["action"] for r in rows], ["keep", "transfer", "keep", "transfer"])
         self.assertEqual([tuple(s["slot"] for s in r["tested_slots"]) for r in rows],
-                         [("main",), (), ("secondary",)])
+                         [("main",), (), ("secondary",), ()])
+
+    def test_no_panel_win_does_not_extinguish_a_species(self):
+        scan, = self.scans(("altaria", (1, 14, 15), 12))
+        row = {"index": scan.index, "species_id": "altaria", "ivs": scan.ivs,
+               "absolute_keep": False, "action": "keep", "issues": [],
+               "league_tag": "PvP Review", "scan_levels": (12,), "reason": "",
+               "builds": [{"species_id": "altaria", "league": "Great League", "s_rank": False,
+                           "max_level": 50, "stats": {"cp": 1498}, "scan_levels": [12],
+                           "matchups": [{"status": "no_panel_win", "panel": "open", "wins": [],
+                                         "possible_wins": [], "unresolved_cells": 0}]}],
+               "s_rank": False}
+        finalize_distinct([scan], [row])
+        self.assertEqual(row["action"], "keep")
+
+    def test_season_panels_load_all_core_scopes_and_reviewed_cup(self):
+        from countercurrent.storage_panels import season29_panels
+
+        day = date(2026, 12, 8)
+        declared = season29_panels(self.projections, day)
+        panels = Matchups(self.projections, declared, day).panels
+        self.assertEqual({p.league for p in panels},
+                         {"Great League", "Ultra League", "Master League", "Little League"})
+        self.assertIn("2026-go-laic", {p.name for p in panels})
+        self.assertTrue(all(p.observed_through <= day and p.opponents for p in panels))
 
     def test_rejects_checkout_paths(self):
         with self.assertRaises(ValueError):

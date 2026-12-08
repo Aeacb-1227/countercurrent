@@ -51,7 +51,7 @@ def existing_tags(mapping, scans):
     if not isinstance(mapping, dict) or set(mapping) - known:
         raise ValueError("Tag map must use only exact CSV Index keys")
     for tags in mapping.values():
-        if (not isinstance(tags, list) or any(tag not in LEAGUES for tag in tags)
+        if (not isinstance(tags, list) or any(tag not in (*LEAGUES, "Little League") for tag in tags)
                 or len(set(tags)) != len(tags)):
             raise ValueError("Tag-map values must be lists of distinct exact league names")
     return mapping
@@ -76,105 +76,224 @@ def nice_cp(cp, league):
     return 0
 
 
-def assign_slots(rows):
-    candidates = defaultdict(dict)
-    for row in rows:
-        if row["action"] != "keep" or row["issues"]:
+def storage_evidence(row):
+    prospects = {}
+    reliable = {}
+    unknown = set()
+    s_ranks = set()
+    for build in row["builds"]:
+        if build["stats"] is None:
             continue
-        for build in row["builds"]:
-            league = build["league"]
-            if (league not in LEAGUES or build["stats"] is None
-                    or tuple(build["scan_levels"]) != row["scan_levels"]):
-                continue
-            for result in build["matchups"]:
-                if result["status"] != "qualified":
-                    continue
-                key = build["species_id"], league, result["panel"]
-                wins = frozenset(tuple(cell) for cell in result["wins"])
-                cp = nice_cp(build["stats"]["cp"], league)
-                profile = row, build, wins, cp
-                previous = candidates[key].get(row["index"])
-                if previous is None or (len(wins), build["s_rank"], cp) > (
-                        len(previous[2]), previous[1]["s_rank"], previous[3]):
-                    candidates[key][row["index"]] = profile
+        target = build["species_id"], build["league"], build["max_level"]
+        if build["s_rank"]:
+            s_ranks.add(target)
+        if build.get("coverage_missing") or (
+                build["matchups"] and tuple(build["scan_levels"]) != row["scan_levels"]):
+            unknown.add(target)
+        for result in build["matchups"]:
+            scope = (*target, result["panel"])
+            if result.get("unresolved_cells"):
+                unknown.add(target)
+            cells = {(scope, tuple(cell)) for cell in result.get("possible_wins", ())}
+            prospects.setdefault(scope, set()).update(cells)
+            if result["status"] == "qualified" and tuple(build["scan_levels"]) == row["scan_levels"]:
+                reliable.setdefault(scope, set()).update(
+                    (scope, tuple(cell)) for cell in result["wins"])
+    return prospects, reliable, unknown, s_ranks
 
-    # Keep evidence together by league and target, while comparing gains only
-    # within the same panel. Each candidate must add a tested win to need slot 2.
-    targets = defaultdict(lambda: defaultdict(dict))
-    for (sid, league, panel), profiles in candidates.items():
-        for index, profile in profiles.items():
-            targets[sid, league][index][panel] = profile
-    assignments = defaultdict(list)
-    for (sid, league), profiles_by_index in sorted(targets.items()):
-        def wins_by_panel(profiles):
-            return {(panel, cell) for panel, profile in profiles.items() for cell in profile[2]}
 
-        def preference(profiles):
-            wins = wins_by_panel(profiles)
-            return (any(profile[1]["s_rank"] for profile in profiles.values()),
-                    len(wins), tuple(sorted(wins)), max(profile[3] for profile in profiles.values()))
-
-        main = max(profiles_by_index, key=lambda index: preference(profiles_by_index[index]))
-        assignments[main].append((sid, league, "main"))
-        main_wins = wins_by_panel(profiles_by_index[main])
-        alternatives = set(profiles_by_index) - {main}
-        if alternatives:
-            def gains(index):
-                profiles = profiles_by_index[index]
-                compared = {cell for cell in wins_by_panel(profiles) if cell[0] in profiles_by_index[main]}
-                return len(compared - main_wins)
-
-            secondary = max(sorted(alternatives), key=lambda index: (
-                gains(index), len(wins_by_panel(profiles_by_index[index])),
-                tuple(sorted(wins_by_panel(profiles_by_index[index]))),
-                max(profile[3] for profile in profiles_by_index[index].values())))
-            if gains(secondary):
-                assignments[secondary].append((sid, league, "secondary"))
-
+def finalize_distinct(scans, rows):
+    """Allocate physical copies per scanned form after evolution/cup scoring."""
+    grouped = defaultdict(list)
+    scans_by_index = {scan.index: scan for scan in scans}
     for row in rows:
-        slots = assignments[row["index"]]
-        row["tested_slots"] = [{"species_id": sid, "league": league, "slot": slot}
-                               for sid, league, slot in slots]
-        if row["action"] == "keep":
-            supported = {league for _, league, _ in slots}
-            if row["league_tag"] not in supported:
-                row["league_tag"] = next(iter(sorted(supported)), REVIEW_TAG)
-                if supported:
-                    row["reason"] = "selected tested PvP slot"
-                elif row["reason"].startswith("qualified"):
-                    row["reason"] = "additional or level-dependent build retained for review"
+        if row["species_id"] is not None and row["action"] != "transfer":
+            grouped[row["species_id"]].append(row)
+    for group in grouped.values():
+        by_projection = {}
+        evidence = {}
+        for row in group:
+            key = id(row["builds"])
+            if key not in by_projection:
+                by_projection[key] = storage_evidence(row)
+            evidence[row["index"]] = by_projection[key]
+        for row in group:
+            if row["action"] != "keep":
+                continue
+            possible, reliable, uncertainty, _ = evidence[row["index"]]
+            if row["issues"]:
+                row["reason"] = row["issues"][0]
+            elif row["absolute_keep"]:
+                row["reason"] = "15/15/15 or 0/0/0 absolute keep"
+            elif row["action"] == "keep" and not reliable:
+                if uncertainty:
+                    row["reason"] = "Incomplete matchup or evolution coverage"
+                elif any(possible.values()):
+                    row["reason"] = "Some wins, but the reference keeps additional matchups"
+                elif possible:
+                    row["reason"] = "No wins in tested panels"
+                else:
+                    row["reason"] = "No legal tested build"
+
+        def verified(row):
+            return bool(evidence[row["index"]][1]) and not row["issues"]
+
+        def wins(row):
+            return set().union(*evidence[row["index"]][1].values())
+
+        def preference(row):
+            reliable = evidence[row["index"]][1]
+            s_ranks = evidence[row["index"]][3]
+            nice = max((nice_cp(b["stats"]["cp"], b["league"]) for b in row["builds"]
+                        if b["stats"] is not None and any(scope[:3] ==
+                           (b["species_id"], b["league"], b["max_level"]) for scope in reliable)),
+                       default=0)
+            return (len(reliable), len(wins(row)),
+                    sum(scope[:3] in s_ranks for scope in reliable),
+                    tuple(sorted(wins(row))), nice)
+
+        locked = [row for row in group if row["absolute_keep"] or is_favorite(scans_by_index[row["index"]])]
+        selected = list(locked)
+        qualified = [row for row in group if verified(row)]
+        if qualified and not any(verified(row) for row in selected):
+            # A qualifying S-rank takes first slot where it has comparable
+            # evidence; preserve the wider build when only it serves a scope.
+            main = max(qualified, key=preference)
+            comparable = [r for r in qualified if evidence[main["index"]][1].keys()
+                          <= evidence[r["index"]][1].keys() and any(
+                              scope[:3] in evidence[r["index"]][3]
+                              for scope in evidence[main["index"]][1])]
+            if comparable:
+                main = max(comparable, key=preference)
+            selected.append(main)
+        if selected and len(selected) < 2:
+            baseline = set().union(*(wins(row) for row in selected))
+            alternatives = [row for row in qualified if row not in selected and wins(row) - baseline]
+            if alternatives:
+                main_ranks = evidence[selected[0]["index"]][3]
+
+                def secondary_preference(row):
+                    repeated_s_rank = bool(main_ranks & evidence[row["index"]][3])
+                    return len(wins(row) - baseline), not repeated_s_rank, preference(row)
+
+                selected.append(max(alternatives, key=secondary_preference))
+        if not selected and all(row.get("no_battle_loadout") for row in group):
+            for row in group:
+                row.update(action="transfer", league_tag=None,
+                           reason="No battle loadout for any reachable form")
+            continue
+        if not selected:
+            fallback = max(group, key=lambda row: (not row["issues"],
+                                                    sum(map(len, evidence[row["index"]][0].values())),
+                                                    row["s_rank"], *preference(row)))
+            selected.append(fallback)
+            if fallback["action"] == "keep":
+                fallback["reason"] = "Best available copy; species exclusion is unproven"
+
+        selected_indices = {row["index"] for row in selected}
+        peers = [peer for peer in selected if not peer["issues"]]
+        covered_ranks = set().union(*(evidence[peer["index"]][3] for peer in peers))
+        has_qualified_peer = any(verified(peer) for peer in peers)
+        for row in group:
+            if row["index"] in selected_indices:
+                if verified(row) and row["action"] == "keep":
+                    good_leagues = {scope[1] for scope in evidence[row["index"]][1]}
+                    if row["league_tag"] not in good_leagues:
+                        row["league_tag"] = max(sorted(good_leagues), key=lambda league:
+                            sum(len(value) for scope, value in evidence[row["index"]][1].items()
+                                if scope[1] == league))
+                    secondary = row is selected[-1] and len(selected) == 2
+                    row["tested_slots"] = [
+                        {"species_id": form, "league": league, "slot": "secondary" if secondary else "main"}
+                        for form, league in sorted({scope[:2] for scope in evidence[row["index"]][1]})
+                    ]
+                    if not row["absolute_keep"]:
+                        row["reason"] = ("Secondary copy adds tested wins" if secondary
+                                         else "Preserves species matchup coverage")
+                continue
+            if row["action"] != "keep" or row["issues"]:
+                continue
+            possible, _, uncertain, s_ranks = evidence[row["index"]]
+            scan = scans_by_index[row["index"]]
+            # An older/newer catch can alter Catch Cup access; preserve the
+            # candidate if the replacement has different acquisition evidence.
+            for target in sorted(uncertain):
+                if any(any(b["species_id"] == target[0] and b["league"] == target[1]
+                           and b["max_level"] == target[2] and b["stats"] is not None
+                           for b in peer["builds"]) and row["ivs"] == peer["ivs"]
+                       for peer in peers):
+                    uncertain = uncertain - {target}
+            uncovered = []
+            for scope, cells in possible.items():
+                comparable = [peer for peer in peers if
+                              scope in evidence[peer["index"]][0] and
+                              (scope[3] != "source-catch-1500" or
+                               scans_by_index[peer["index"]].raw.get("Catch Date") ==
+                               scan.raw.get("Catch Date"))]
+                replacements = set().union(*(evidence[peer["index"]][1].get(scope, set())
+                                              for peer in comparable))
+                if not comparable or cells - replacements:
+                    uncovered.append(scope)
+            if (possible and not uncertain and s_ranks <= covered_ranks and not uncovered
+                    and has_qualified_peer):
+                row.update(action="transfer", league_tag=None,
+                           reason="Kept copies cover every tested winning matchup")
+                row["tested_slots"] = []
+            elif uncovered:
+                row["reason"] = "Unique or unmatched " + uncovered[0][1] + " coverage"
+            elif s_ranks - covered_ranks:
+                row["reason"] = "Only retained candidate for an S-rank build"
+            elif uncertain:
+                target = sorted(uncertain)[0]
+                row["reason"] = f"Unresolved {target[1]} evidence for {target[0]}"
+            else:
+                row["reason"] = "No qualified replacement across the tested formats"
+            row["league_tag"] = REVIEW_TAG
+
+
+def score_builds(builds, matchups):
+    qualified = []
+    league_fit = set()
+    modeled_leagues = {panel.league for panel in matchups.panels}
+    for build in builds:
+        league, stats, maximum = build["league"], build["stats"], build["max_level"]
+        build["matchups"] = []
+        build["coverage_missing"] = league not in modeled_leagues
+        if stats is None:
+            continue
+        league_fit.add(league)
+        for panel in matchups.panels:
+            # A level-50 panel can still evaluate the non-buddy profile.
+            if panel.league != league or stats.species_id not in panel.allowed or stats.level > panel.max_level:
+                continue
+            result = matchups.assess(stats, min(maximum, panel.max_level), panel)
+            if result is None:
+                continue
+            build["matchups"].append(result)
+            if result["status"] == "qualified":
+                score = (len(result["wins"]), len(result["reference_wins"]),
+                         build["s_rank"], nice_cp(stats.cp, league))
+                qualified.append((score, league, stats.species_id))
+        build["stats"] = asdict(stats)
+
+    return qualified, league_fit
 
 
 def analyze(scans, projections, matchups, tag_map):
     rows = []
     retained = set()
+    profile_cache = {}
     for scan in sorted(scans, key=lambda s: (not is_favorite(s), not bool(tag_map.get(s.index)),
                                              not s.absolute_keep, s.index)):
-        sid, levels, builds, issues = projections.project(scan)
-        qualified = []
+        profile_key = (scan.dex, scan.ivs, scan.cp, scan.hp, scan.levels,
+                       *(scan.raw.get(key) for key in ("Name", "Form", "Gender", "Shadow/Purified")))
+        if profile_key in profile_cache:
+            sid, levels, builds, issues, qualified, league_fit = profile_cache[profile_key]
+        else:
+            sid, levels, builds, issues = projections.project(scan)
+            qualified, league_fit = score_builds(builds, matchups)
+            profile_cache[profile_key] = sid, levels, builds, issues, qualified, league_fit
         s_rank = any(build["s_rank"] for build in builds)
-        league_fit = set()
-        for build in builds:
-            league, stats, maximum = build["league"], build["stats"], build["max_level"]
-            build["matchups"] = []
-            if stats is None:
-                continue
-            if league in LEAGUES:
-                league_fit.add(league)
-            for panel in matchups.panels:
-                # A level-50 panel can still evaluate the non-buddy profile.
-                if panel.league != league or stats.species_id not in panel.allowed or stats.level > panel.max_level:
-                    continue
-                result = matchups.assess(stats, min(maximum, panel.max_level), panel)
-                if result is None:
-                    continue
-                build["matchups"].append(result)
-                if result["status"] == "qualified" and league in LEAGUES:
-                    score = (len(result["wins"]), len(result["reference_wins"]),
-                             build["s_rank"], nice_cp(stats.cp, league))
-                    qualified.append((score, league, stats.species_id))
-            build["stats"] = asdict(stats)
-
         tags = tag_map.get(scan.index, ())
         absolute = scan.absolute_keep
         favorite = is_favorite(scan)
@@ -189,8 +308,20 @@ def analyze(scans, projections, matchups, tag_map):
         else:
             retained.add(key)
             impossible_tags = [tag for tag in tags if tag not in league_fit]
-            if (absolute or s_rank) and impossible_tags and not issues:
-                action, tag, reason = "untag", impossible_tags[0], "protected copy cannot fit tagged league"
+            unsupported_tags = []
+            if absolute or s_rank:
+                for tag in tags:
+                    profiles = [build for build in builds if build["league"] == tag and build["stats"]]
+                    results = [result for build in profiles for result in build["matchups"]]
+                    if (results and not any(build["coverage_missing"] for build in profiles)
+                            and all(not result["unresolved_cells"] and not result["possible_wins"]
+                                    for result in results)):
+                        unsupported_tags.append(tag)
+            remove_tags = list(dict.fromkeys([*impossible_tags, *unsupported_tags]))
+            if (absolute or s_rank) and remove_tags and not issues:
+                action, tag = "untag", remove_tags[0]
+                reason = ("Protected copy cannot fit tagged league" if tag in impossible_tags
+                          else "Protected copy has no wins in tested panels for this tag")
             elif qualified and not issues:
                 _, tag, target = max(qualified)
                 action, reason = "keep", f"qualified in supplied matchups as {target}"
@@ -204,9 +335,12 @@ def analyze(scans, projections, matchups, tag_map):
                      "ivs": scan.ivs, "species_id": sid, "scan_levels": levels,
                      "shadow_or_purified": scan.raw.get("Shadow/Purified"),
                      "action": action, "league_tag": tag, "reason": reason,
-                     "remaining_tags_to_review": impossible_tags[1:] if action == "untag" else [],
-                     "absolute_keep": absolute, "s_rank": s_rank, "issues": issues, "builds": builds})
-    assign_slots(rows)
+                     "remaining_tags_to_review": remove_tags[1:] if action == "untag" else [],
+                     "absolute_keep": absolute, "s_rank": s_rank, "issues": issues, "builds": builds,
+                     "no_battle_loadout": bool(builds) and not issues and all(
+                         not matchups.loadouts(build["species_id"]) for build in builds),
+                     "tested_slots": []})
+    finalize_distinct(scans, rows)
     by_index = {row["index"]: row for row in rows}
     return [by_index[scan.index] for scan in scans]
 
