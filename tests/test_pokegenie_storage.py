@@ -1,5 +1,6 @@
 import csv
 from datetime import date
+from dataclasses import replace
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -103,13 +104,13 @@ class StorageTests(unittest.TestCase):
             finally:
                 disk.close()
 
-    def test_distinct_copies_and_s_rank_secondary(self):
+    def test_distinct_copies_cannot_transfer_s_rank(self):
         scans = self.scans(("altaria", (0, 14, 15), 12), ("altaria", (0, 15, 14), 12),
                            ("altaria", (4, 13, 13), 12), ("altaria", (3, 14, 13), 12))
 
         def row(scan, s_rank, cells, cp):
             return {"index": scan.index, "species_id": "altaria", "ivs": scan.ivs,
-                    "absolute_keep": False, "action": "keep", "issues": [],
+                    "absolute_keep": False, "s_rank": s_rank, "action": "keep", "issues": [],
                     "league_tag": "Great League", "scan_levels": (12,), "reason": "qualified",
                     "builds": [{"species_id": "altaria", "league": "Great League", "s_rank": s_rank,
                                 "max_level": 50, "stats": {"cp": cp}, "scan_levels": [12],
@@ -119,9 +120,7 @@ class StorageTests(unittest.TestCase):
         rows = [row(scans[0], True, [a, b], 1500), row(scans[1], True, [a, b], 1499),
                 row(scans[2], False, [a, c], 1497), row(scans[3], True, [c], 1498)]
         finalize_distinct(scans, rows)
-        self.assertEqual([r["action"] for r in rows], ["keep", "transfer", "keep", "transfer"])
-        self.assertEqual([tuple(s["slot"] for s in r["tested_slots"]) for r in rows],
-                         [("main",), (), ("secondary",), ()])
+        self.assertEqual([r["action"] for r in rows], ["keep", "keep", "transfer", "keep"])
 
     def test_no_panel_win_does_not_extinguish_a_species(self):
         scan, = self.scans(("altaria", (1, 14, 15), 12))
@@ -161,6 +160,27 @@ class StorageTests(unittest.TestCase):
         score_builds(builds, matchups)
         self.assertTrue(builds[0]["coverage_missing"])
         self.assertFalse(builds[0]["matchups"])
+
+    def test_numeric_status_gender_symbol_and_exported_little_s_rank(self):
+        scan, = self.scans(("nidoran_male", (1, 2, 3), 10))
+        scan = replace(scan, raw=dict(scan.raw, Name="Nidoran♂", **{"Shadow/Purified": "1"}))
+        self.assertEqual(self.projections.identify(scan), "nidoran_male_shadow")
+        self.assertEqual(self.projections.identify(replace(scan, raw=dict(
+            scan.raw, **{"Shadow/Purified": "2"}))), "nidoran_male_purified")
+        original, duplicate = self.scans(("magikarp", (1, 2, 3), 10), ("magikarp", (1, 2, 3), 10))
+        duplicate = replace(duplicate, raw=dict(duplicate.raw, **{
+            "Stat Product (L)": "99.50%", "Name (L)": "Gyarados",
+        }))
+        rows = analyze([original, duplicate], self.projections, self.empty, {})
+        self.assertTrue(rows[1]["exported_s_rank"])
+        self.assertEqual(rows[1]["action"], "keep")
+        self.assertFalse(replace(duplicate, raw={"Stat Product (L)": "99.49%"}).exported_s_rank)
+
+    def test_ultra_cp_tiebreaker_matches_great(self):
+        from countercurrent.storage_actions import nice_cp
+
+        for cap, league in ((1500, "Great League"), (2500, "Ultra League")):
+            self.assertEqual([nice_cp(cap - delta, league) for delta in range(4)], [2, 1, 1, 0])
 
     def test_rejects_checkout_paths(self):
         with self.assertRaises(ValueError):

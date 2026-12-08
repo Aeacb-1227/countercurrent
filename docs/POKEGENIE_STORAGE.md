@@ -70,16 +70,17 @@ eligibility are validated. The `pinned` season option uses the base catalog.
   qualifying S-rank build at 99.5% or more of stat product when it covers the
   same scopes. A secondary needs additional tested wins. For an equal gain,
   a differently built copy beats a second S-rank in the same scope. The
-  Great League CP tiebreak is 1500, then 1499 or 1498, for identical tested
-  win coverage.
+  CP tiebreak is 1500, then 1499 or 1498, in Great League and 2500, then
+  2499 or 2498, in Ultra League, for identical tested win coverage.
 - A distinct-IV transfer needs retained copies to cover every tested winning
-  or drawn matchup without missing scope, unresolved outcomes or a unique
-  computed S-rank profile. The best available copy stays when all-format
+  or drawn matchup without missing scope or unresolved outcomes. The best available copy stays when all-format
   exclusion is unproven. Absent battle loadouts across all reachable forms can
   establish exclusion in the pinned catalog. A panel that produces no wins
   cannot establish that on its own. Absolutes and unresolved coverage can
   exceed the two selected slots.
-- Hundos and nundos stay. An applicable protected-copy untag refers to the
+- Hundos, nundos and S-rank copies stay. S-rank includes projected stat
+  product at or above 99.5% and any Poké Genie Stat Product percentage at
+  or above 99.5% in the Great, Ultra or Little League columns. An applicable protected-copy untag refers to the
   named league and leaves the copy in storage. Rows held for incomplete
   evidence use the `PvP Review` holding tag and state the reason.
 - The selector uses the batch tag, dex, current CP/HP and in-game IV buckets.

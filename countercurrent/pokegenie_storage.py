@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 from collections import defaultdict
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from functools import cache
 from pathlib import Path
 import re
@@ -41,6 +42,20 @@ class Scan:
     cp: int
     hp: int
     levels: tuple[float, ...]
+
+    @property
+    def exported_s_rank(self):
+        for league in ("G", "U", "L"):
+            value = self.raw.get(f"Stat Product ({league})", "")
+            if not value.endswith("%"):
+                continue
+            try:
+                pct = Decimal(value[:-1].strip())
+            except InvalidOperation:
+                continue
+            if pct.is_finite() and Decimal("99.5") <= pct <= 100:
+                return True
+        return False
 
     @property
     def absolute_keep(self):
@@ -121,9 +136,10 @@ class Projections:
         status = normalized(scan.raw.get("Shadow/Purified", ""))
         if status in {"", "normal", "no", "none", "0", "false", "na"}:
             status = ""
+        status = {"1": "shadow", "2": "purified"}.get(status, status)
         if status not in {"", "shadow", "purified"}:
             return None
-        name = scan.raw["Name"]
+        name = scan.raw["Name"].replace("♂", " Male").replace("♀", " Female")
         name = re.sub(r"\s*\((?:Shadow|Purified)\)$", "", name, flags=re.I)
         labels = {normalized(value) for value in name_variants(name)}
         if form:
