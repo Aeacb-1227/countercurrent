@@ -1,0 +1,42 @@
+{
+  "mode": "review",
+  "format_id": "great-mega",
+  "ruleset_id": "mega_great_1500_v1",
+  "team": [
+    {"species_id": "marowak", "fast_move": "MUD_SLAP", "charged_moves": ["BONE_CLUB", "ROCK_SLIDE"]},
+    {"species_id": "cramorant", "fast_move": "PECK", "charged_moves": ["SURF", "FLY"]},
+    {"species_id": "tinkaton", "fast_move": "FAIRY_WIND", "charged_moves": ["GIGATON_HAMMER", "BULLDOZE"]}
+  ],
+  "own_policies": ["revealed_matchup_protect"],
+  "opponent_policies": ["revealed_matchup_protect", "revealed_matchup_preserve"],
+  "seeds": [17],
+  "scenarios": [
+    {
+      "id": "melmetal-altaria-mimikyu-probe",
+      "basis": "hypothesis",
+      "team": [
+        {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["DOUBLE_IRON_BASH", "DYNAMIC_PUNCH"]},
+        {"species_id": "altaria", "fast_move": "DRAGON_BREATH", "charged_moves": ["MOONBLAST", "FLAMETHROWER"]},
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]}
+      ]
+    },
+    {
+      "id": "quagsire-fearow-melmetal-structure",
+      "basis": "hypothesis",
+      "team": [
+        {"species_id": "quagsire", "fast_move": "MUD_SHOT", "charged_moves": ["AQUA_TAIL", "STONE_EDGE"]},
+        {"species_id": "fearow", "fast_move": "PECK", "charged_moves": ["DRILL_PECK", "DRILL_RUN"]},
+        {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["DOUBLE_IRON_BASH", "DYNAMIC_PUNCH"]}
+      ]
+    },
+    {
+      "id": "stunfisk-azumarill-corviknight-stress",
+      "basis": "adversarial",
+      "team": [
+        {"species_id": "stunfisk", "fast_move": "THUNDER_SHOCK", "charged_moves": ["MUD_BOMB", "DISCHARGE"]},
+        {"species_id": "azumarill", "fast_move": "BUBBLE", "charged_moves": ["ICE_BEAM", "PLAY_ROUGH"]},
+        {"species_id": "corviknight", "fast_move": "SAND_ATTACK", "charged_moves": ["AIR_CUTTER", "PAYBACK"]}
+      ]
+    }
+  ]
+}

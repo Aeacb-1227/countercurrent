@@ -194,6 +194,13 @@ frozen later source-family-separated holdout. See
 [opponent ensembles](docs/OPPONENT_ENSEMBLES.md). The bundled example is a
 fictional fixture; the software does not supply representative live meta.
 
+For a declared Mega-league opponent battery, the saved runner can also apply
+[opponent frequency weights](docs/META_FREQUENCY_WEIGHTS.md) with
+`--meta-weights examples/mega-great-meta-weights.json`. The opt-in weights
+blend scoped complete owner teams, separately normalized public appearance
+tables, and the original scenario weights. The effective request and a source
+audit record the data windows, exclusions and weights for each scenario.
+
 Saved teams can also be checked with
 [paired execution sensitivity](docs/EXECUTION_SENSITIVITY.md): fixed policies under
 ideal inputs versus hypothetical missed throws/shields/switches and delayed throws.
