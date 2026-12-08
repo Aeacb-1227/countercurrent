@@ -4,6 +4,7 @@ from dataclasses import asdict
 import re
 
 from .pokegenie_storage import LEAGUES
+from .rulesets import little_eligible
 
 REVIEW_TAG = "PvP Review"
 
@@ -195,7 +196,6 @@ def finalize_distinct(scans, rows):
         selected_indices = {row["index"] for row in selected}
         peers = [peer for peer in selected if not peer["issues"]]
         covered_ranks = set().union(*(evidence[peer["index"]][3] for peer in peers))
-        has_qualified_peer = any(verified(peer) for peer in peers)
         for row in group:
             if row["index"] in selected_indices:
                 if verified(row) and row["action"] == "keep":
@@ -230,19 +230,19 @@ def finalize_distinct(scans, rows):
                 comparable = [peer for peer in peers if
                               scope in evidence[peer["index"]][0] and
                               (scope[3] != "source-catch-1500" or
-                               scans_by_index[peer["index"]].raw.get("Catch Date") ==
-                               scan.raw.get("Catch Date"))]
+                               (scan.raw.get("Catch Date") and
+                                scans_by_index[peer["index"]].raw.get("Catch Date") ==
+                                scan.raw.get("Catch Date")))]
                 replacements = set().union(*(evidence[peer["index"]][1].get(scope, set())
                                               for peer in comparable))
                 preserved_draws = set().union(*(evidence[peer["index"]][4].get(scope, set())
                                                  for peer in comparable))
-                if not comparable or cells - replacements or draws.get(scope, set()) - (
-                        replacements | preserved_draws):
+                if cells - replacements or draws.get(scope, set()) - (replacements | preserved_draws):
                     uncovered.append(scope)
-            if (possible and not uncertain and s_ranks <= covered_ranks and not uncovered
-                    and has_qualified_peer):
-                row.update(action="transfer", league_tag=None,
-                           reason="Kept copies cover every tested winning matchup")
+            if possible and peers and not uncertain and s_ranks <= covered_ranks and not uncovered:
+                reason = ("Kept copies cover all tested wins and draws" if any(possible.values())
+                          or any(draws.values()) else "No tested wins or draws; species copy retained")
+                row.update(action="transfer", league_tag=None, reason=reason)
                 row["tested_slots"] = []
             elif uncovered:
                 row["reason"] = "Unique or unmatched " + uncovered[0][1] + " coverage"
@@ -267,9 +267,24 @@ def score_builds(builds, matchups):
         if stats is None:
             continue
         league_fit.add(league)
-        for panel in matchups.panels:
+        matching_panels = [panel for panel in matchups.panels
+                           if panel.league == league and stats.species_id in panel.allowed]
+        record = matchups.catalog.species[stats.species_id]
+        little_exempt = league == "Little League" and (
+            not little_eligible(record) or bool(matching_panels)
+        )
+        if record.get("released") is False or (
+                league == "Little League" and not matching_panels and little_exempt):
+            build["s_rank"] = False
+            build["coverage_missing"] = False
+            build["stats"] = asdict(stats)
+            continue
+        if not little_exempt and not any(
+                stats.level <= panel.max_level for panel in matching_panels):
+            build["coverage_missing"] = True
+        for panel in matching_panels:
             # A level-50 panel can still evaluate the non-buddy profile.
-            if panel.league != league or stats.species_id not in panel.allowed or stats.level > panel.max_level:
+            if stats.level > panel.max_level:
                 continue
             result = matchups.assess(stats, min(maximum, panel.max_level), panel)
             if result is None:
