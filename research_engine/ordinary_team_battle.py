@@ -1543,6 +1543,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 if _exhaustive_duel:
                     return duel_reply(player, ready_moves(side, allowed))
                 if policy.charge == "belief_action":
+                    if policy.switch != "belief_action":
+                        view = replace(view, own_switch_ready=False)
                     plan = choose_belief_action(view, already_delayed=key in delayed)
                     belief_plans[player] = plan
                     if plan.chosen.kind == "wait":
