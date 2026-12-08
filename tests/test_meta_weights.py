@@ -53,7 +53,8 @@ class MetaWeightsTest(unittest.TestCase):
                 {'source': 'GO Battle Log', 'rating_floor': '2000', 'csv': 'public.csv',
                  'window_start': '2026-10-12', 'window_end': '2026-11-06'},
                 {'source': 'BattleFlow', 'rating_floor': 'all', 'csv': 'public.csv',
-                 'window_start': '2026-11-03', 'window_end': '2026-11-10'},
+                 'window_start': '2026-11-03', 'window_end': '2026-11-10',
+                 'captured_on': '2026-11-06'},
             ]}
         self.request = {'format_id': 'great-mega', 'ruleset_id': 'mega_great_1500_v1',
             'mode': 'review', 'team': A, 'own_policies': ['typed_pressure_protect'],
@@ -143,6 +144,20 @@ class MetaWeightsTest(unittest.TestCase):
         self.public[-1] = (*self.public[0][:8], 'altaria', float('nan'), 'count')
         self.write_inputs()
         with self.assertRaisesRegex(ValueError, 'Invalid public usage'):
+            self.apply()
+
+    def test_public_snapshots_must_have_been_available_as_of(self):
+        _, audit = self.apply()
+        self.assertFalse(audit['public'][0]['in_progress_at_capture'])
+        self.assertTrue(audit['public'][1]['in_progress_at_capture'])
+        self.assertEqual(audit['public'][1]['captured_on'], '2026-11-06')
+
+        partial = self.config['public_slices'][1]
+        del partial['captured_on']
+        with self.assertRaisesRegex(ValueError, 'by as_of'):
+            self.apply()
+        partial['captured_on'] = '2026-11-07'
+        with self.assertRaisesRegex(ValueError, 'by as_of'):
             self.apply()
 
     def test_requires_explicit_battery_and_usable_owner_data(self):

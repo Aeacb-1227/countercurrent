@@ -23,7 +23,8 @@
       "source": "BattleFlow",
       "rating_floor": "all",
       "window_start": "2026-11-03",
-      "window_end": "2026-11-10"
+      "window_end": "2026-11-10",
+      "captured_on": "2026-11-06"
     }
   ],
   "form_aliases": {

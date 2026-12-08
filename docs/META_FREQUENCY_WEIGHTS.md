@@ -36,7 +36,11 @@ Use `input-request.json` and the flag to regenerate weights from the data.
   contribute that remaining share via individual species appearances.
   Battle results, ratings and the player's team are absent from this input.
 - Scope matching uses exact public source, window and rating floor. Each
-  source contributes at most one slice. Receipt dates are allowed only by
+  source contributes at most one slice. Set `captured_on` to the date the
+  snapshot was collected, including when the advertised window is still in
+  progress. It defaults to the window end and must fall on or after the window
+  start and on or before `as_of`. The audit records the capture date and whether
+  the window was still in progress. Receipt dates are allowed only by
   explicit opt-in and the audit records how many rows used them. Exact source
   IDs, unique catalog names and explicit aliases resolve forms. The audit
   lists ambiguous or unresolved labels, such as an unidentified Gourgeist size

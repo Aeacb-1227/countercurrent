@@ -110,15 +110,18 @@ def _owner_component(base_dir, paths, resolve, catalog, scope, start, end, use_r
 
 def _public_component(base_dir, item, resolve, scope, as_of):
     fields = {'csv', 'source', 'rating_floor', 'window_start', 'window_end'}
-    obj(item, fields, fields)
+    obj(item, fields | {'captured_on'}, fields)
     source = text_id(item['source'])
     if source not in PUBLIC_SECTIONS:
         raise ValueError('Unsupported public usage source ' + source)
     text_id(item['rating_floor'])
     begin = _day(item['window_start'], 'window_start')
     end = _day(item['window_end'], 'window_end')
-    if begin > min(as_of, end):
-        raise ValueError('Invalid or future public usage window')
+    if begin > end:
+        raise ValueError('Invalid public usage window')
+    captured_on = _day(item.get('captured_on', item['window_end']), 'captured_on')
+    if not begin <= captured_on <= as_of:
+        raise ValueError('Public usage snapshot must be captured within the observation period and by as_of')
     content, digest = _text(base_dir, item['csv'])
     reader = csv.DictReader(StringIO(content))
     if not PUBLIC_COLUMNS.issubset(reader.fieldnames or ()):
@@ -149,6 +152,7 @@ def _public_component(base_dir, item, resolve, scope, as_of):
     if len(samples) != 1 or min(samples) < 1 or sum(counts.values()) <= 0:
         raise ValueError('No usable single public usage slice for ' + source)
     return counts, {**item, 'sha256': digest, 'battles_as_reported': next(iter(samples)),
+                    'captured_on': captured_on.isoformat(), 'in_progress_at_capture': captured_on < end,
                     'resolved_forms': len(counts), 'unresolved_labels': sorted(unresolved)}
 
 
