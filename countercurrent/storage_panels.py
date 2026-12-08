@@ -26,7 +26,7 @@ def read_json(path):
     return json.loads((ROOT / path).read_text(encoding="utf-8"))
 
 
-def season29_panels(projections, as_of):
+def season29_panels(projections, as_of, *, include_dynamic=False):
     if as_of.isoformat() < SEASON_START:
         return []
     catalog = projections.catalog
@@ -54,9 +54,10 @@ def season29_panels(projections, as_of):
             if not record.get("released") or not record["fastMoves"] or not record["chargedMoves"]:
                 continue
             # Unmodeled extra-attack opponents cannot resolve a panel.
-            if (record.get("extraChargedMoves") or record.get("formChange")
-                    or record.get("nativeStatBuffs") or sid in SPECIAL_STATE_FORMS - {"smeargle"}
-                    or "supermega" in record.get("tags", ())):
+            if record.get("extraChargedMoves") or "supermega" in record.get("tags", ()):
+                continue
+            if not include_dynamic and (record.get("formChange") or record.get("nativeStatBuffs")
+                                        or sid in SPECIAL_STATE_FORMS - {"smeargle"}):
                 continue
             fast, charges = kits.get(sid, (None, ()))
             if fast not in record["fastMoves"] or not charges or not set(charges) <= set(record["chargedMoves"]):
@@ -71,7 +72,7 @@ def season29_panels(projections, as_of):
         if not opponents:
             return None
         return {"name": name, "source": source, "observed_from": start, "observed_through": end,
-                "basis": basis + "; ordinary supported opponent kits only",
+                "basis": basis + ("" if include_dynamic else "; ordinary supported opponent kits only"),
                 "opponents": opponents, **format_spec}
 
     laic_kits = {

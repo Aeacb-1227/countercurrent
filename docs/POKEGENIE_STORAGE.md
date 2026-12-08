@@ -1,103 +1,93 @@
 # Poké Genie storage analyzer
 
-Run this offline from the Countercurrent checkout with Python 3.12 or newer.
-Keep the export, private tag map and report outside the public checkout. A path
-inside another Git checkout must be ignored by that checkout. The analyzer
-reads local files and writes its report atomically.
+1. Export the Poké Genie batch to a private folder outside the Countercurrent
+   checkout. Give exactly that batch one in-game tag, for example `Bozo`.
+2. From the Countercurrent checkout, run the command below with Python 3.12 or
+   newer. Set the cutoff date to the day you want to analyze.
+3. Open the JSON report. Each entry in `rows` has the Poké Genie Index,
+   current CP and IVs, one action, its league tag, and a short reason.
+   `build_profile` points to that copy's exact projections and matchup details.
+   `in_game_searches` groups selectors by action and tag.
 
 ```bash
 python -m countercurrent.pokegenie_storage \
   --input /your/private/pokegenie.csv \
   --output /your/private/storage-report.json \
+  --cache /your/private/storage.sqlite \
   --batch-tag Bozo --as-of 2026-12-08
 ```
 
-Use one exported row per physical copy and put exactly that batch under the
-in-game batch tag. An omitted `--tags` means no copy already has a league
-tag. For later batches, pass a private JSON object keyed by CSV Index, such as
-`{"44":["Great League"]}`. Poké Genie's league names and ranking columns do
-not specify the scanned identity or its in-game tags.
+Exports, tag maps, reports and optional caches stay outside the public checkout.
+A location inside another Git checkout must be ignored by that checkout. The
+report is written atomically. A path passed to `--tags` supplies league tags
+already applied to specific CSV indices, such as
+`{"44":["Great League"],"18":["Little League"]}`. Omit it if none are tagged.
 
-## Matchup inputs
+## What the panels cover
 
-Pass a dated opponent panel list with `--panels`. Each entry has a unique
-`name`, `source`, inclusive `observed_from` and `observed_through` dates,
-and exact `opponents`. Use one supported `ruleset_id` from
-`countercurrent.rulesets`, or a `cup_file` in Countercurrent's cup schema.
-Each opponent specifies `species_id`, `level`, `ivs` in Attack, Defense,
-Stamina order, `fast_move`, and the array `charged_moves`. For example,
-this is a synthetic Ultra League input for checking the workflow.
+The default uses the reviewed Daydream Destinations battle catalog alongside
+the existing Season 29 studies. Panel provenance in the report provides exact
+opponent builds, evidence dates, source paths, and the inference basis.
 
-```json
-[
-  {
-    "name": "Ultra fixture",
-    "source": "Synthetic example",
-    "observed_from": "2026-12-01",
-    "observed_through": "2026-12-01",
-    "ruleset_id": "ordinary_ultra_2500_v1",
-    "opponents": [
-      {
-        "species_id": "giratina_altered",
-        "level": 24,
-        "ivs": [0, 12, 15],
-        "fast_move": "SHADOW_CLAW",
-        "charged_moves": ["DRAGON_CLAW", "SHADOW_SNEAK"]
-      }
-    ]
-  }
-]
-```
+- Mega Great League uses the December 4 usage snapshot to select opponents
+  with exact study kits and calculated reference IVs. Open Great uses those
+  sources and Season 29 stress kits restricted to ordinary forms.
+- Ultra uses compatible cross-format study builds at its own cap. Open and
+  Mega Master reuse November 19 Mega Master evidence and source-declared kits,
+  replayed with Season 29 mechanics. These are matchup hypotheses for the
+  target leagues. The repository evidence does not establish current
+  format-matched Ultra or open Master usage.
+- The compiled rulesets, reviewed LAIC cup, and named source cups with usable
+  cap/filter data receive compatible opponent pools. Little Cup uses the
+  historical preparation scenarios. Source cup filters do not verify
+  in-app legality, Catch Cup dates or every special cup restriction.
+- Default panels use ordinary opponent mechanics for bulk runtime. Use
+  `--include-dynamic-opponents` to include eligible dynamic forms such as
+  Mimikyu and Cramorant. Unsupported special attacks remain outside default
+  opponent selection. Unresolved focal mechanics stay visible in the report.
 
-`--bundled-great-panel` adds Countercurrent's frozen November 24 PvPoke
-Open Great League research panel. Its exact opponent IVs are stat-product
-references. The panel came from a ranking snapshot. For an analysis of live
-play, supply appropriately scoped, dated opponent evidence. Opponent moves,
-levels and IVs must be explicit, including any hypotheses. The default battle
-data apply Countercurrent's Daydream Destinations overlay. Select
-`--season pinned` to reproduce comparisons against the base catalog.
+Use `--panels /your/private/panels.json` to add exact matchup evidence.
+`--custom-panels-only` uses just that file. Each panel object specifies
+`name`, `source`, `observed_from`, `observed_through`, a supported
+`ruleset_id` or `cup_file`, and an `opponents` list. Each opponent
+specifies `species_id`, `level`, three `ivs` in Attack, Defense, Stamina order,
+`fast_move`, and `charged_moves`. Opponent loadouts and level/CP
+eligibility are validated. The `pinned` season option uses the base catalog.
 
-## Reading the report
+## How a decision is made
 
-- Each input row has exactly one action. Keep includes a recommended league
-  tag for a selected tested slot, or `PvP Review` when the copy is protected
-  or needs more evidence. That review label is a holding tag.
-- The report includes the scanned identity and exact CP/HP-compatible level
-  range, projected form/league builds and relative stat product. The stat
-  product reference exhausts all possible IV triples under the given cap and
-  level limit. Acquisition floors for individual IVs, Elite TM access, and
-  the live scaling of capped Mega formats need separate evidence.
-- Matchup evidence compares the specimen against the same-form stat-product
-  reference under identical opponents, moves, equal shield counts from zero
-  through two, and two fixed seeds. It reports wins lost to IV changes and
-  differences in Fast Attack damage, survival thresholds, and CMP. Each
-  moveset is tested over the full panel. These fixed-policy duels establish
-  conditional outcomes. The Master League tag additionally requires at
-  least 14 in each IV. Unmodeled form mechanics appear as unresolved cells.
-- The first tested slot favors a qualifying S-rank build at 99.5% stat
-  product or higher. A second qualifying copy must add tested wins in a
-  shared panel. When tested win coverage is identical, Great League CP 1500
-  comes first, then 1499 and 1498. Slots are per evolved target and league.
-- Hundos and nundos always stay. A confirmed CP-ineligible protected copy
-  with an existing league tag gets one named untag action. The report lists
-  any further affected tags. Transfer recommendations require a retained
-  equivalent with the same exact IVs, scanned CP/HP, level possibilities,
-  acquisition markers, gender and recorded equipment. Cases with unresolved
-  projections or distinct spreads are held for review. Actual keeps can
-  exceed two, including when there are several absolute keeps or coverage
-  is insufficient to rule out a copy. This release does not certify any
-  species hopeless across all existing cups.
-- Searches use the batch tag, dex number, current CP and HP, and the
-  game's stat-specific IV buckets. If the same selector would match
-  conflicting actions or league tags, its rows are withheld from direct
-  searches. For withheld transfers, the report provides an optional manual
-  review tag and its grouped search. Apply that tag only to individually
-  identified transfer rows. Identical-looking copies require an in-game
-  count check. A filter match alone cannot resolve a collision.
+- Exact IV, CP, HP, and reconciled level ranges drive projections. Poké Genie's
+  league-name columns can describe evolved forms and play no role in scanned
+  identity. The analyzer checks known reachable forms at each relevant cap.
+- Each source-declared moveset is screened over the panel with equal shields
+  from zero through two and two fixed seeds. The same-form stat-product
+  reference uses the same loadout and opponent. The report shows Fast Attack
+  damage and survival threshold changes, CMP, and reference wins or draws
+  converted to losses. The Master tag requires at least 14 in every IV as
+  well as results. A finite fixed-policy panel does not establish all possible
+  matchups or full-team viability.
+- The resolver selects a main physical copy for a scanned form. It favors a
+  qualifying S-rank build at 99.5% or more of stat product when it covers the
+  same scopes. A secondary needs additional tested wins. For an equal gain,
+  a differently built copy beats a second S-rank in the same scope. The
+  Great League CP tiebreak is 1500, then 1499 or 1498, for identical tested
+  win coverage.
+- A distinct-IV transfer needs retained copies to cover every tested winning
+  or drawn matchup without missing scope, unresolved outcomes or a unique
+  computed S-rank profile. The best available copy stays when all-format
+  exclusion is unproven. Absent battle loadouts across all reachable forms can
+  establish exclusion in the pinned catalog. A panel that produces no wins
+  cannot establish that on its own. Absolutes and unresolved coverage can
+  exceed the two selected slots.
+- Hundos and nundos stay. An applicable protected-copy untag refers to the
+  named league and leaves the copy in storage. Rows held for incomplete
+  evidence use the `PvP Review` holding tag and state the reason.
+- The selector uses the batch tag, dex, current CP/HP and in-game IV buckets.
+  When two rows collide on a selector and their actions differ, the report
+  withholds the direct search and supplies an optional manual transfer group.
+  In-game counts and individual identities still matter for similar copies.
 
-Stat references and repeated battle cells are reused within a run. With
-`--cache /your/private/storage.sqlite`, completed matchup comparisons survive
-interruptions and are reused across batches with identical build, opponent and
-engine dependencies. Keep that cache private because it includes specimen
-builds. Fresh simulation work grows with the number of unique builds and the
-sizes of the supplied opponent panels.
+The cache keeps completed exact comparisons across runs and invalidates them
+when dependencies change. It contains specimen-related calculations and belongs
+with the private export. Cold runtime depends on unique exact builds, not just
+row count. The report stores shared build profiles once for repeated exact scans.

@@ -81,6 +81,7 @@ def storage_evidence(row):
     reliable = {}
     unknown = set()
     s_ranks = set()
+    draws = {}
     for build in row["builds"]:
         if build["stats"] is None:
             continue
@@ -96,10 +97,11 @@ def storage_evidence(row):
                 unknown.add(target)
             cells = {(scope, tuple(cell)) for cell in result.get("possible_wins", ())}
             prospects.setdefault(scope, set()).update(cells)
+            draws.setdefault(scope, set()).update((scope, tuple(cell)) for cell in result.get("possible_draws", ()))
             if result["status"] == "qualified" and tuple(build["scan_levels"]) == row["scan_levels"]:
                 reliable.setdefault(scope, set()).update(
                     (scope, tuple(cell)) for cell in result["wins"])
-    return prospects, reliable, unknown, s_ranks
+    return prospects, reliable, unknown, s_ranks, draws
 
 
 def finalize_distinct(scans, rows):
@@ -120,7 +122,7 @@ def finalize_distinct(scans, rows):
         for row in group:
             if row["action"] != "keep":
                 continue
-            possible, reliable, uncertainty, _ = evidence[row["index"]]
+            possible, reliable, uncertainty, _, _ = evidence[row["index"]]
             if row["issues"]:
                 row["reason"] = row["issues"][0]
             elif row["absolute_keep"]:
@@ -213,7 +215,7 @@ def finalize_distinct(scans, rows):
                 continue
             if row["action"] != "keep" or row["issues"]:
                 continue
-            possible, _, uncertain, s_ranks = evidence[row["index"]]
+            possible, _, uncertain, s_ranks, draws = evidence[row["index"]]
             scan = scans_by_index[row["index"]]
             # An older/newer catch can alter Catch Cup access; preserve the
             # candidate if the replacement has different acquisition evidence.
@@ -232,7 +234,10 @@ def finalize_distinct(scans, rows):
                                scan.raw.get("Catch Date"))]
                 replacements = set().union(*(evidence[peer["index"]][1].get(scope, set())
                                               for peer in comparable))
-                if not comparable or cells - replacements:
+                preserved_draws = set().union(*(evidence[peer["index"]][4].get(scope, set())
+                                                 for peer in comparable))
+                if not comparable or cells - replacements or draws.get(scope, set()) - (
+                        replacements | preserved_draws):
                     uncovered.append(scope)
             if (possible and not uncertain and s_ranks <= covered_ranks and not uncovered
                     and has_qualified_peer):
@@ -315,7 +320,7 @@ def analyze(scans, projections, matchups, tag_map):
                     results = [result for build in profiles for result in build["matchups"]]
                     if (results and not any(build["coverage_missing"] for build in profiles)
                             and all(not result["unresolved_cells"] and not result["possible_wins"]
-                                    for result in results)):
+                                    and not result.get("possible_draws") for result in results)):
                         unsupported_tags.append(tag)
             remove_tags = list(dict.fromkeys([*impossible_tags, *unsupported_tags]))
             if (absolute or s_rank) and remove_tags and not issues:
