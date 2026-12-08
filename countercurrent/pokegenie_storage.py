@@ -237,6 +237,7 @@ class Projections:
 
 def main(argv=None):
     import argparse
+    from dataclasses import asdict
     from datetime import date
     import json
     import os
@@ -253,6 +254,8 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True, help="Private JSON report")
     parser.add_argument("--cache", type=Path, help="Optional private SQLite matchup cache")
     parser.add_argument("--panels", type=Path, help="JSON list of dated exact opponent panels")
+    parser.add_argument("--include-dynamic-opponents", action="store_true",
+                        help="Include dynamic opponents in the default Season 29 panels")
     parser.add_argument("--custom-panels-only", action="store_true",
                         help="Use only the supplied panels instead of the default Season 29 panels")
     parser.add_argument("--tags", type=Path, help="Private JSON mapping CSV Index to existing league tags")
@@ -279,7 +282,8 @@ def main(argv=None):
         if not isinstance(specs, list):
             raise ValueError("Panels must be a JSON list")
         if args.season == "daydream-destinations" and not args.custom_panels_only:
-            specs = season29_panels(projections, args.as_of) + specs
+            specs = season29_panels(projections, args.as_of,
+                                    include_dynamic=args.include_dynamic_opponents) + specs
         if cache_path is not None:
             disk_cache = ExperimentCache(cache_path)
         matchups = Matchups(projections, specs, args.as_of, disk_cache=disk_cache)
@@ -297,6 +301,8 @@ def main(argv=None):
             "panel_provenance": [
                 {"panel": p.name, "league": p.league, "source": p.source, "basis": p.basis,
                  "opponents": len(p.opponents),
+                 "opponent_builds": [{"stats": asdict(stats), "fast_move": fast, "charged_moves": charges}
+                                     for stats, fast, charges in p.opponents],
                  "observed_from": p.observed_from.isoformat(), "observed_through": p.observed_through.isoformat()}
                 for p in matchups.panels],
             "assumptions": [

@@ -20,6 +20,21 @@ from .catalog import battle_stats
 LEAGUE_NAMES = {name.split()[0].lower(): name for name in (*LEAGUES, "Little League")}
 
 
+@lru_cache(maxsize=131072)
+def damage_curve(power, stab, atk, defense, eff, attack_changes, defense_changes,
+                 shadow_attack, shadow_defense):
+    attack_stages = range(-4, 5) if attack_changes else (0,)
+    defense_stages = range(-4, 5) if defense_changes else (0,)
+    return tuple(hit_damage(power, stab, atk, defense, eff, a, d, shadow_attack, shadow_defense)
+                 for a in attack_stages for d in defense_stages)
+
+
+@dataclass(frozen=True)
+class DuelScope:
+    league: str
+    opponents: tuple
+
+
 @dataclass(frozen=True)
 class Panel:
     name: str
@@ -137,21 +152,16 @@ class Matchups:
     def damage_signature(attacker, defender):
         # Every native fixed-policy damage read is covered, including all
         # possible levels of any affected stage. Extra stages only cost reuse.
-        attack_stages = range(-4, 5) if (
-            any(m.chance and m.self_attack for m in attacker.charges)
-            or any(m.chance and m.opp_attack for m in defender.charges)
-        ) else (0,)
-        defense_stages = range(-4, 5) if (
-            any(m.chance and m.self_defense for m in defender.charges)
-            or any(m.chance and m.opp_defense for m in attacker.charges)
-        ) else (0,)
+        attack_changes = (any(m.chance and m.self_attack for m in attacker.charges)
+                          or any(m.chance and m.opp_attack for m in defender.charges))
+        defense_changes = (any(m.chance and m.self_defense for m in defender.charges)
+                           or any(m.chance and m.opp_defense for m in attacker.charges))
         moves = [(attacker.fast_power, attacker.fast_stab, attacker.fast_type)]
         moves.extend((m.power, m.stab, m.move_type) for m in attacker.charges)
-        return tuple(hit_damage(power, stab, attacker.attack, defender.defense,
-                                effectiveness(kind, defender.types), attack, defense,
-                                attacker.shadow_attack, defender.shadow_defense)
-                     for power, stab, kind in moves
-                     for attack in attack_stages for defense in defense_stages)
+        return tuple(damage_curve(power, stab, attacker.attack, defender.defense,
+                                  effectiveness(kind, defender.types), attack_changes,
+                                  defense_changes, attacker.shadow_attack, defender.shadow_defense)
+                     for power, stab, kind in moves)
 
     @staticmethod
     def trajectories(own, foe, dynamic):
@@ -186,7 +196,7 @@ class Matchups:
 
     @lru_cache(maxsize=8192)
     def results(self, stats, fast, charges, panel):
-        wins, losses, unknown = set(), set(), set()
+        wins, losses, draws, unknown = set(), set(), set(), set()
         for number, opponent in enumerate(panel.opponents):
             try:
                 for shields, seed, outcome in self.opponent_cells(
@@ -198,53 +208,61 @@ class Matchups:
                         wins.add(key)
                     elif outcome == "b":
                         losses.add(key)
+                    else:
+                        draws.add(key)
             except SpecialMechanicRequired:
                 unknown.add((number, "unsupported"))
-        return frozenset(wins), frozenset(losses), frozenset(unknown)
+        return frozenset(wins), frozenset(losses), frozenset(draws), frozenset(unknown)
 
     @cache
     def assess(self, stats, maximum, panel):
+        scope = DuelScope(panel.league, panel.opponents)
+        assessment = self.assess_scope(stats, maximum, scope)
+        return dict(assessment, panel=panel.name) if assessment is not None else None
+
+    @lru_cache(maxsize=16384)
+    def assess_scope(self, stats, maximum, scope):
         if self.disk_cache is None:
-            return self.evaluate(stats, maximum, panel)
+            return self.evaluate(stats, maximum, scope)
         key = digest({
-            "kind": "pokegenie-storage-matchup-v1", "dependencies": self.cache_dependencies,
-            "stats": asdict(stats), "comparison_maximum": maximum,
-            "panel": panel.name, "league": panel.league,
-            "opponents": [(asdict(other), fast, charges) for other, fast, charges in panel.opponents],
+            "kind": "pokegenie-storage-matchup-v2", "dependencies": self.cache_dependencies,
+            "stats": asdict(stats), "comparison_maximum": maximum, "league": scope.league,
+            "opponents": [(asdict(other), fast, charges) for other, fast, charges in scope.opponents],
         })
         cached = self.disk_cache.get(key)
         if cached is not None:
             return cached["assessment"]
-        result = self.evaluate(stats, maximum, panel)
+        result = self.evaluate(stats, maximum, scope)
         self.disk_cache.put(key, {"assessment": result})
         return result
 
-    def evaluate(self, stats, maximum, panel):
+    def evaluate(self, stats, maximum, scope):
         sid = stats.species_id
-        reference = self.projections.reference(sid, panel.league, maximum)
+        reference = self.projections.reference(sid, scope.league, maximum)
         if reference is None:
             return None
         tested = []
         for fast, charges in self.loadouts(sid):
-            base_wins, _, base_unknown = self.results(reference, fast, charges, panel)
-            wins, losses, unknown = self.results(stats, fast, charges, panel)
-            tested.append((fast, charges, base_wins, wins, losses, base_unknown | unknown))
+            base_wins, _, base_draws, base_unknown = self.results(reference, fast, charges, scope)
+            wins, losses, draws, unknown = self.results(stats, fast, charges, scope)
+            tested.append((fast, charges, base_wins, wins, losses, base_unknown | unknown,
+                           base_draws, draws))
         if not tested:
-            return {"panel": panel.name, "status": "unresolved", "movesets_tested": 0,
+            return {"status": "unresolved", "movesets_tested": 0,
                     "species_wins": 0, "possible_wins": [], "unresolved_cells": 1}
         # Use one fixed moveset over the panel. Keep alternate profiles that
         # preserve the reference wins for their own loadout and add coverage.
         attainable = max(len(t[2]) for t in tested)
         qualified = [t for t in tested if t[3] and t[2] <= t[3]
-                     and not t[5] and len(t[3]) >= attainable
-                     and (panel.league != "Master League" or min(stats.ivs) >= 14)]
+                     and not t[5] and not t[4] & t[6] and len(t[3]) >= attainable
+                     and (scope.league != "Master League" or min(stats.ivs) >= 14)]
         pool = qualified or tested
-        fast, charges, base_wins, wins, losses, unknown = max(
+        fast, charges, base_wins, wins, losses, _, base_draws, draws = max(
             pool, key=lambda t: (len(t[3]), -len(t[4].intersection(t[2])), -len(t[5]))
         )
         species = self.catalog.species[sid]
         points = []
-        for other, foe_fast, _ in panel.opponents:
+        for other, foe_fast, _ in scope.opponents:
             opponent = self.catalog.species[other.species_id]
             try:
                 actual = static_matchup(stats, species, other, opponent, catalog=self.catalog,
@@ -253,19 +271,22 @@ class Matchups:
                                           focal_fast=fast, opponent_fast=foe_fast)
             except ValueError:
                 continue
-            metrics = ("outgoing_fast_damage", "incoming_fast_damage", "fast_hits_to_faint_self", "cmp")
+            metrics = ("outgoing_fast_damage", "incoming_fast_damage", "fast_hits_to_faint_self",
+                       "fast_hits_to_faint_opponent", "cmp")
             points.append({"opponent": other.species_id, "opponent_ivs": other.ivs,
                            "opponent_fast": foe_fast,
                            "changes": {key: [baseline[key], actual[key]] for key in metrics
                                        if baseline[key] != actual[key]}})
         possible_wins = frozenset().union(*(item[3] for item in tested))
         incomplete = max(len(item[5]) for item in tested)
-        return {"panel": panel.name,
-                "status": ("qualified" if qualified else "unresolved" if incomplete else
+        return {"status": ("qualified" if qualified else "unresolved" if incomplete else
                            "iv_regression" if attainable or possible_wins else "no_panel_win"),
                 "species_wins": attainable, "possible_wins": sorted(possible_wins),
+                "possible_draws": sorted(frozenset().union(*(item[7] for item in tested))),
+                "draws": sorted(draws),
                 "movesets_tested": len(tested), "fast_move": fast, "charged_moves": charges,
                 "wins": sorted(wins), "reference_wins": sorted(base_wins),
                 "iv_win_losses": sorted(losses & base_wins),
+                "iv_draw_losses": sorted(losses & base_draws),
                 "missed_reference_wins": sorted(base_wins - wins),
                 "unresolved_cells": incomplete, "breakpoints": points}
