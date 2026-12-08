@@ -1,0 +1,105 @@
+{
+  "cup_id": "2026-go-laic",
+  "cup_file": "data/cups/2026-go-laic.json",
+  "cp_cap": 1500,
+  "input_sha256": {
+    "expanded_catalog": "1929d4a40e313f38d8b2c6977fbb08e1bccf8502631ff66a00e0fb03b59ead9d",
+    "cp_multipliers": "ef9474f5740bfb764ee3b499da1a8634fc556417f9a9dba4e1d5e2b4e4b99801",
+    "cup_file": "89c17b04313aacf56b07205060edb3c0090a64a2675e760e78827456694a73f6"
+  },
+  "species_rows": 1397,
+  "moveset_rows": 55839,
+  "dominated_rows": 8359,
+  "exclusion_counts": {
+    "unreleased": 129,
+    "banned_name": 31,
+    "banned_type": 451,
+    "banned_tag": 280,
+    "not_on_allow_list": 0,
+    "outside_pvpoke_cup": 0,
+    "no_moves": 0,
+    "no_legal_spread": 0
+  },
+  "checks": [
+    {
+      "name": "species rows exist",
+      "ok": true,
+      "detail": "1397 species"
+    },
+    {
+      "name": "every classified form has a kept moveset",
+      "ok": true,
+      "detail": "55839 movesets for 1397 forms"
+    },
+    {
+      "name": "full cup has a wide species pool",
+      "ok": true,
+      "detail": "1397 species"
+    },
+    {
+      "name": "every rank-1 CP is at or under the cap",
+      "ok": true,
+      "detail": "cap 1500"
+    },
+    {
+      "name": "levels are half-levels",
+      "ok": true,
+      "detail": "level 50 cap spreads"
+    },
+    {
+      "name": "percentiles stay inside 0 to 100",
+      "ok": true,
+      "detail": "species class scores"
+    },
+    {
+      "name": "battle stat product is attack times defense times HP",
+      "ok": true,
+      "detail": "shadow-adjusted product"
+    },
+    {
+      "name": "XL flag matches level above 40",
+      "ok": true,
+      "detail": "needs_xl"
+    },
+    {
+      "name": "commonly known moves are unverified",
+      "ok": true,
+      "detail": "no popularity column was filled in"
+    },
+    {
+      "name": "dominated sets are not also scored",
+      "ok": true,
+      "detail": "8359 dropped sets"
+    },
+    {
+      "name": "Venusaur is in this 1500 cup when its types are legal",
+      "ok": true,
+      "detail": "venusaur"
+    },
+    {
+      "name": "Charizard is banned by its Fire type",
+      "ok": true,
+      "detail": "charizard"
+    },
+    {
+      "name": "Galarian Corsola is name-banned",
+      "ok": true,
+      "detail": "corsola_galarian"
+    },
+    {
+      "name": "Ordinary Corsola stays legal",
+      "ok": true,
+      "detail": "corsola"
+    },
+    {
+      "name": "Shadow Attack is the pinned 1.2 multiplier",
+      "ok": true,
+      "detail": "abomasnow_shadow / abomasnow ratio 1.20000"
+    },
+    {
+      "name": "class formula matches the stored glass-cannon score",
+      "ok": true,
+      "detail": "abomasnow"
+    }
+  ]
+}
