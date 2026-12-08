@@ -284,8 +284,15 @@ def main(argv=None):
             disk_cache = ExperimentCache(cache_path)
         matchups = Matchups(projections, specs, args.as_of, disk_cache=disk_cache)
         rows = analyze(scans, projections, matchups, tags)
+        profiles = {}
+        for row in rows:
+            builds = row.pop("builds")
+            key = id(builds)
+            if key not in profiles:
+                profiles[key] = (str(len(profiles) + 1), builds)
+            row["build_profile"] = profiles[key][0]
         report = {
-            "schema_version": 1, "as_of": args.as_of.isoformat(), "batch_tag": batch_tag,
+            "schema_version": 2, "build_profiles": dict(profiles.values()), "as_of": args.as_of.isoformat(), "batch_tag": batch_tag,
             "catalog_timestamp": catalog.raw.get("timestamp"), "season": args.season,
             "panel_provenance": [
                 {"panel": p.name, "league": p.league, "source": p.source, "basis": p.basis,
@@ -295,8 +302,9 @@ def main(argv=None):
             "assumptions": [
                 "The input enumerates every Pokémon sharing the in-game batch tag, one physical copy per row.",
                 "An omitted tag map means no input copy already has a league tag.",
-                "Only supplied dated panels are tested. Duel results are conditional fixture outcomes.",
-                "Distinct or unresolved copies may exceed two keeps. Review tags carry no league recommendation.",
+                "Duel results apply to the dated panels and fixed policies in this report.",
+                "Uncertain or protected copies can exceed the two selected slots.",
+                "A late-season replay or cross-format opponent kit does not establish observed usage.",
             ],
             "rows": rows, "in_game_searches": search_groups(scans, rows, batch_tag),
         }
