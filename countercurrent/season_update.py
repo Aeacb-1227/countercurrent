@@ -148,15 +148,9 @@ def exit_code(report: dict) -> int:
 
 
 def load_spec_baseline(spec: dict) -> tuple[dict, str]:
-    """Load the frozen pre-season Game Master named by the spec, by git blob, and verify its hash."""
-    import subprocess
+    """Load the frozen pre-season fixture named by the spec and verify its hash."""
     want = spec["baseline"]
-    raw = None
-    if PINNED_GM.exists() and hashlib.sha256(PINNED_GM.read_bytes()).hexdigest() == want["sha256"]:
-        raw = PINNED_GM.read_bytes()
-    else:
-        raw = subprocess.run(["git", "cat-file", "-p", want["git_blob"]], cwd=_ROOT,
-                             check=True, capture_output=True).stdout
+    raw = (_ROOT / want["path"]).read_bytes()
     sha = hashlib.sha256(raw).hexdigest()
     if sha != want["sha256"]:
         raise SystemExit(f"baseline hash {sha} does not match spec {want['sha256']}")
@@ -177,7 +171,7 @@ def main(argv=None) -> int:
     ap.add_argument("--candidate", default="upstream",
                     help="Game Master to check: a file path, or 'upstream' for PvPoke master (default)")
     ap.add_argument("--baseline", default="spec",
-                    help="pre-season Game Master: a file path, or 'spec' (default) for the exact git blob the announcement file names")
+                    help="pre-season Game Master: a file path, or 'spec' (default) for the frozen fixture named by the announcement file")
     ap.add_argument("--spec", default=str(DEFAULT_SPEC))
     ap.add_argument("--json", action="store_true", help="print the full report as JSON")
     args = ap.parse_args(argv)

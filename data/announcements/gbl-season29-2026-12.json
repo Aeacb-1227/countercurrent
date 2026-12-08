@@ -9,6 +9,7 @@
   "baseline": {
     "description": "Pre-season pinned Countercurrent Game Master (PvPoke 6477226, timestamp 2026-10-29 05:02:09). Its move records are identical to PvPoke master of 2026-11-20 for every announced move.",
     "sha256": "2ab858404ba403a8555cf16aab3e1a426b2688d4e911b8bd1b7531cef6ec7c5a",
+    "path": "data/announcements/fixtures/season29-preseason-gamemaster.json",
     "git_blob": "9374876be31f1575a10b6478d7966206527cc7dd"
   },
   "sources": [

@@ -55,8 +55,8 @@ resolving the conflicting pre-release summaries for this candidate.
 
 Run `python -m countercurrent.season_update --candidate <file>` against a local
 snapshot. Omitting `--candidate` checks PvPoke master. The default baseline is
-the frozen version named in the spec, so later changes to the repository pin
-do not shift the comparison.
+the committed fixture named in the spec. The checker verifies its SHA-256
+before comparing, including in shallow checkouts.
 
 | Exit code | Meaning |
 | --- | --- |
