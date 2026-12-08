@@ -122,10 +122,19 @@ metrics. No strategic-ranking eligibility gate is changed by this plan.
    execution sensitivity. Freeze selected teams/policies before later holdout.
    Model utility is not a ladder win probability.
 
-PR #107 is optional belief/action prototype work and still requires conflict-aware
-review against newer history/survival/scheduler contracts. Do not merge it merely
-because its title matches the next task. Preserve working finite policies as
-baselines. New code must respect unseen bench, equipment, IVs, energy and intent.
+The opt-in `belief_action_protect` and `belief_action_preserve` policies
+port the scorer and synthetic regret fixture from PR #107. The scorer uses
+public HP and cooldown ranges, observed moves and inferred energy bounds,
+alongside the player's own equipment and switch readiness. It compares throw,
+wait, farm and voluntary switch actions. A catch is an anticipatory switch
+based on an observed charge and the public energy lower bound. The bounded
+scores are heuristics and carry no human probabilities or strategic-ranking
+eligibility.
+
+Run `(cd research_engine && python -m unittest test_opponent_belief test_role_policy_regret)`
+for the decision-invariance regression, catch counterexamples and synthetic
+frozen-split regret. The fixture reports the discovery-selected order and
+policy against a later scenario and retains the labeled oracle comparison.
 
 The objective-data track handles #81/#67 and relevant source reviews, supplies
 the timing evidence for #119/#29, and reports exact unresolved cases. S6P3 remains
