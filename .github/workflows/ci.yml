@@ -5,7 +5,8 @@ on:
   workflow_dispatch:
 jobs:
   owner-team-screen:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
