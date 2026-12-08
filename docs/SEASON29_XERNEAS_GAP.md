@@ -195,3 +195,32 @@ still requires dated, format-matched owner rows with outcome, lineup and
 order, observed moves, and enough of the action sequence to locate shield,
 charge and switch decisions. The sensitivity runs cannot establish which
 of those decisions or conditions occurred in the reported losses.
+
+### Integration verification
+
+The tested engine and fixtures are from
+`5364906925d2a2cb7fc85fee8b94e70edce6e7e2`. The follow-up commits update this
+report. Both protected fixtures used the documented one-worker, cold-journal
+procedure with `PYTHONHASHSEED=0`. Each resolved 218 cells. The scored
+report normalization removed only `dependencies.engine_sha256`.
+
+| Policy | Scored report SHA-256 |
+| --- | --- |
+| `public_counterplay` | `b38cf8ca304043442094f08d93dff37d7e4c02702c87f0e0581f80ad8d551d1f` |
+| `public_rollout_switch` | `9a92c2fb30b5aeb1c75552437afda1778c942e8aed1392d66e9c185c0e79cdca` |
+
+1,001 core tests, 380 research tests, JavaScript syntax, 22 dashboard
+tests, 15 offline
+smoke workflows, the owner top-30 screen and its six regression tests
+passed locally. The eight ruleset coverage ledgers classified every
+catalog form and exercised every modelable entry.
+
+The older branch-specific public-policy demonstration assertions expect
+128, 24 and 144 cells. The checked-in single-seed requests resolved 64,
+12 and 72 cells on both main and the integrated branch. All three counts
+matched their corresponding assertions when rerun with temporary
+two-seed requests. The checked-in requests and assertions were kept as-is.
+
+GitHub's Tests and Battle form coverage runs on the integration commit
+were cancelled before all jobs finished. The local results above
+provide the full suite and coverage counts.
