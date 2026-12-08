@@ -83,7 +83,8 @@ def assign_slots(rows):
             continue
         for build in row["builds"]:
             league = build["league"]
-            if league not in LEAGUES or build["stats"] is None:
+            if (league not in LEAGUES or build["stats"] is None
+                    or tuple(build["scan_levels"]) != row["scan_levels"]):
                 continue
             for result in build["matchups"]:
                 if result["status"] != "qualified":
@@ -138,8 +139,10 @@ def assign_slots(rows):
             supported = {league for _, league, _ in slots}
             if row["league_tag"] not in supported:
                 row["league_tag"] = next(iter(sorted(supported)), REVIEW_TAG)
-                row["reason"] = ("selected tested PvP slot" if supported
-                                 else "protected or unresolved specimen retained for review")
+                if supported:
+                    row["reason"] = "selected tested PvP slot"
+                elif row["reason"].startswith("qualified"):
+                    row["reason"] = "additional or level-dependent build retained for review"
 
 
 def analyze(scans, projections, matchups, tag_map):

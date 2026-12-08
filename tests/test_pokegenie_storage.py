@@ -106,8 +106,10 @@ class StorageTests(unittest.TestCase):
     def test_slot_two_needs_incremental_wins(self):
         def row(index, s, wins, cp):
             return {"index": index, "action": "keep", "issues": [], "league_tag": "Great League",
+                    "scan_levels": (12,), "reason": "qualified",
                     "builds": [{"species_id": "altaria", "league": "Great League", "s_rank": s,
-                                "stats": {"cp": cp}, "matchups": [{"status": "qualified",
+                                "stats": {"cp": cp}, "scan_levels": [12],
+                                "matchups": [{"status": "qualified",
                                                                    "panel": "open", "wins": wins}]}]}
         rows = [row("1", True, [(0, 0, 0)], 1500), row("2", True, [(0, 0, 0)], 1499),
                 row("3", False, [(0, 0, 0), (1, 0, 0)], 1497)]
