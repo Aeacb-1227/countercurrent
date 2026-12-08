@@ -113,6 +113,12 @@ def capabilities(catalog):
                 "unearned_fast_gains_credited": False,
                 "unknown_opponent_counter_switch_scored": False,
                 "publicly_revealed_bench_counter_switch_branched": True,
+                "forced_replacement_extension": {
+                    "policy_id": "public_counterplay_forced",
+                    "scope": "all_remaining_opponents_previously_revealed_with_supported_sources",
+                    "incomplete_lineup": "revealed_matchup_fallback",
+                    "simultaneous_knockouts": "blind_slot_order",
+                    "preserves_switch_cooldown": True},
                 "public_revealed_source_only": True,
                 "unseen_survivor_switch_decision_abstains": True,
                 "known_bench_hp_energy_conserved": True,
