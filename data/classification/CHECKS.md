@@ -42,4 +42,3 @@ Cup `2026-go-laic` from `data/cups/2026-go-laic.json`, cap 1500. Species rows: 1
 14. pass: Ordinary Corsola stays legal — corsola
 15. pass: Shadow Attack is the pinned 1.2 multiplier — abomasnow_shadow / abomasnow ratio 1.20000
 16. pass: class formula matches the stored glass-cannon score — abomasnow
-

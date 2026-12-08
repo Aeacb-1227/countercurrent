@@ -524,7 +524,7 @@ def _refresh_index_and_checks() -> None:
     CLASS_ROOT.mkdir(parents=True, exist_ok=True)
     (CLASS_ROOT / "index.json").write_text(
         json.dumps({"schema": 1, "leagues": leagues}, indent=2) + "\n", encoding="utf-8")
-    (CLASS_ROOT / "CHECKS.md").write_text("\n".join(sections) + "\n", encoding="utf-8")
+    (CLASS_ROOT / "CHECKS.md").write_text("\n".join(sections).rstrip("\n") + "\n", encoding="utf-8")
 
 
 def main(argv=None) -> int:
