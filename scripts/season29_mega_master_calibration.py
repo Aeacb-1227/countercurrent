@@ -150,9 +150,10 @@ def evaluate(*, season=None, seeds=(0,), workers=3, variants=PAIRED_VARIANTS, co
                 equipment_exceptions=exceptions, variants=by_variant)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--overwrite", action="store_true", help="Replace an existing output file")
     parser.add_argument("--season", choices=("daydream-destinations",))
     parser.add_argument("--seed", type=int, action="append")
     parser.add_argument("--workers", type=int, default=3)
@@ -162,16 +163,25 @@ def main():
                         help="Number of most frequently drawn ordered teams to score alongside the owner")
     parser.add_argument("--variant", action="append", choices=OPPONENT_SCENARIOS,
                         help="Opponent scenario (default: baseline and public threat)")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     seeds = args.seed or [0]
     if args.workers < 1 or min(seeds) < 0 or len(set(seeds)) != len(seeds):
         parser.error("Use distinct nonnegative seeds and at least one worker")
     if args.comparison_teams < 0 or (args.variant and len(set(args.variant)) != len(args.variant)):
         parser.error("Use a nonnegative comparison-team count and distinct variants")
+    existing_output = f"output already exists: {args.out}. Use --overwrite to replace it."
+    if not args.overwrite and (args.out.exists() or args.out.is_symlink()):
+        parser.error(existing_output)
     report = evaluate(season=args.season, seeds=seeds, workers=args.workers,
                       variants=args.variant or PAIRED_VARIANTS, comparison_teams=args.comparison_teams,
                       threat_loadouts=args.threat_loadouts)
-    args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    payload = json.dumps(report, indent=2, allow_nan=False) + "\n"
+    try:
+        # Exclusive creation also protects files created while evaluation runs.
+        with args.out.open("w" if args.overwrite else "x", encoding="utf-8") as output:
+            output.write(payload)
+    except FileExistsError:
+        parser.error(existing_output)
 
 
 if __name__ == "__main__":
