@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const token = document.querySelector('meta[name="countercurrent-token"]').content;
 let catalog, species, moves, currentJob, currentReport, discoveryJobId, journal, traitRequest;
-let jobBusy=false;
+let jobBusy=false, cancelOnSubmit=false;
 const policyNames = {whole_battle:'Whole-battle Charged Attack planner',pvpoke_style_reply:'PvPoke-style reply (optional)',survival_protect:'Survival: throw, bank or farm · protect shields',survival_preserve:'Survival: throw, bank or farm · preserve shields',bank_for_coverage_protect:'Bank for coverage · protect shields',bank_for_coverage_preserve:'Bank for coverage · preserve shields',catch_guard_protect:'Catch delay · protect shields',catch_guard_preserve:'Catch delay · preserve shields',public_endgame_protect:'Check charge races before delaying · protect shields',public_endgame_preserve:'Check charge races before delaying · preserve shields',disguise_first_protect:'Use Disguise first · preserve real shields',disguise_fast_pressure:'Fast pressure against Disguise',revealed_matchup_protect:'Revealed fast matchup · protect shields',revealed_matchup_preserve:'Revealed fast matchup · preserve shields',protect_cheap:'Protect shields · cheap charge',preserve_expensive:'Preserve shields · expensive charge',bank_then_throw:'Bank energy · expensive charge',pivot_first:'Immediate first pivot',post_charge_pivot:'Pivot after charged sequence',sacrifice:'Sacrifice with no shields',typed_pressure_protect:'Visible typing · protect shields',typed_pressure_preserve:'Visible typing · preserve shields',public_threat_pressure:'Public threat · typed pressure and revealed switches',public_rollout_switch:'Public rollout switching · counterplay shields and charges'};
 const el = (tag, text, cls) => {const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const clear = id => $(id).replaceChildren();
@@ -32,8 +32,58 @@ function fillTeam(team){cards().forEach((card,i)=>{card.querySelector('.species'
 function fixtureTeam(){return [{species_id:'quagsire',fast_move:'MUD_SHOT',charged_moves:['AQUA_TAIL','STONE_EDGE']},{species_id:'melmetal',fast_move:'THUNDER_SHOCK',charged_moves:['ROCK_SLIDE','SUPER_POWER']},{species_id:'altaria',fast_move:'DRAGON_BREATH',charged_moves:['SKY_ATTACK','DRAGON_PULSE']}];}
 function loadDemo(){$('mode').value='review';$('scenario-source').value='custom';$('advanced-lab').open=true;modeControls();fillTeam(fixtureTeam());$('scenarios').value=JSON.stringify([{id:'fictional-mirror',basis:'hypothesis',team:fixtureTeam()},{id:'fictional-counterplay',basis:'adversarial',team:[{species_id:'feraligatr',fast_move:'SHADOW_CLAW',charged_moves:['HYDRO_CANNON','ICE_BEAM']},{species_id:'dunsparce',fast_move:'ROLLOUT',charged_moves:['DRILL_RUN','ROCK_SLIDE']},{species_id:'whimsicott',fast_move:'FAIRY_WIND',charged_moves:['SEED_BOMB','MOONBLAST']}]}],null,2);$('pool').value='quagsire,melmetal,altaria,dunsparce,whimsicott,feraligatr';$('trade-input').value=JSON.stringify({species_id:'dunsparce',left:{fast_move:'BITE',charged_moves:['DRILL_RUN','ROCK_SLIDE']},right:{fast_move:'ROLLOUT',charged_moves:['DRILL_RUN','ROCK_SLIDE']}},null,2);$('job-status').textContent='Fictional example loaded. No ownership, observed opponent frequency or recommended team is implied.';}
 function request({generated=false}={}){const mode=$('mode').value,r={mode:mode==='review'?'review':'search',format_id:$('format').value.trim(),ruleset_id:$('ruleset')?.value||'ordinary_great_1500_v1',eligibility_mode:$('eligibility-mode')?.value||'source_released',max_candidates:Number($('budget').value),search_seed:Number($('seed').value),...(generated?{}:{scenarios:readJSON('scenarios')}),own_policies:[...document.querySelectorAll('.own-policy:checked')].map(x=>x.value),opponent_policies:[...document.querySelectorAll('.opp-policy:checked')].map(x=>x.value),seeds:splitIDs($('chance-seeds').value).map(Number)};r.charge_strategy_mode=$('charge-strategy-mode')?.value||'full_equipment';if(r.charge_strategy_mode==='all_subsets'||r.charge_strategy_mode==='shield_phases')r.max_battles=100000;const pool=splitIDs($('pool').value);if(pool.length)r.candidate_species=pool;if(mode==='review'){r.team=readTeam();r.locked_slots=cards().flatMap((c,i)=>c.querySelector('.anchor').checked?[i]:[]);}if(mode==='core'){r.anchors=cards().flatMap((c,i)=>{if(!c.querySelector('.anchor').checked)return [];const m=readMember(c),a={species_id:m.species_id};if(c.querySelector('.lock-moves').checked){a.fast_move=m.fast_move;a.charged_moves=m.charged_moves;a.lock_moves=true;}if(m.ivs||m.mega_level){if(!a.lock_moves)throw new Error('Lock moves for a core member with exact specimen stats');Object.assign(a,m);}if(c.querySelector('.lock-position').checked)a.slot=i;return [a];});if(!r.anchors.length)throw new Error('Select at least one anchored species');}return r;}
-function setBusy(value){jobBusy=value;$('run').disabled=value;for(const button of document.querySelectorAll('.holdout-button'))button.disabled=value;}
-async function run(){if(jobBusy)throw new Error('An experiment is already active');const generated=$('scenario-source').value==='generated',r=request({generated});setBusy(true);currentReport=null;discoveryJobId=null;clear('roster-results');$('progress').hidden=false;$('progress').value=0;$('cancel').hidden=false;$('job-status').textContent='Preparing the declared candidate pool…';clear('results');try{const adaptive=$('search-process').value==='adaptive';const submitted=await api(generated?'/api/guided-search':adaptive?'/api/optimize':'/api/experiment',generated?{experiment:r,rounds:adaptive?Number($('optimization-rounds').value):1,beam_width:3,scenario_count:Number($('scenario-count').value),scenario_seed:Number($('scenario-seed').value)}:adaptive?{experiment:r,rounds:Number($('optimization-rounds').value),beam_width:3}:r);currentJob=submitted.job_id;await poll();}catch(e){currentJob=null;setBusy(false);$('cancel').hidden=true;throw e;}}
+function setBusy(value){
+  jobBusy=value;
+  $('run').disabled=value;
+  for(const button of document.querySelectorAll('.holdout-button'))button.disabled=value;
+  if(!value)cancelOnSubmit=false;
+}
+async function cancelJob(){
+  if(currentJob){
+    await api('/api/cancel',{job_id:currentJob});
+  }else if(jobBusy){
+    cancelOnSubmit=true;
+    $('job-status').textContent='Cancellation requested. Waiting for submission to finish…';
+  }
+}
+async function run(){
+  if(jobBusy)throw new Error('An experiment is already active');
+  const generated=$('scenario-source').value==='generated',r=request({generated});
+  setBusy(true);
+  currentReport=null;
+  discoveryJobId=null;
+  clear('roster-results');
+  $('progress').hidden=false;
+  $('progress').value=0;
+  $('cancel').hidden=false;
+  $('job-status').textContent='Preparing the declared candidate pool…';
+  clear('results');
+  try{
+    const adaptive=$('search-process').value==='adaptive';
+    const submitted=await api(
+      generated?'/api/guided-search':adaptive?'/api/optimize':'/api/experiment',
+      generated?{experiment:r,rounds:adaptive?Number($('optimization-rounds').value):1,
+        beam_width:3,scenario_count:Number($('scenario-count').value),
+        scenario_seed:Number($('scenario-seed').value)}
+        :adaptive?{experiment:r,rounds:Number($('optimization-rounds').value),beam_width:3}:r
+    );
+    currentJob=submitted.job_id;
+    if(cancelOnSubmit){
+      cancelOnSubmit=false;
+      try{
+        await cancelJob();
+      }catch(e){
+        showError(e);
+      }
+    }
+    await poll();
+  }catch(e){
+    currentJob=null;
+    setBusy(false);
+    $('cancel').hidden=true;
+    throw e;
+  }
+}
 async function poll(){
   if(!currentJob) return;
   const jobId=currentJob;
@@ -115,7 +165,7 @@ async function importMeta(){const records=readJSON('meta-import-input');if(!Arra
 function upload(input,target){$(input).addEventListener('change',guarded(async()=>{const file=$(input).files[0];if(!file)return;if(file.size>8*1024*1024)throw new Error('File exceeds 8 MiB');$(target).value=await file.text();}));}
 async function init(){catalog=await api('/api/catalog');species=new Map(catalog.species.map(p=>[p.id,p]));moves=new Map(catalog.moves.map(m=>[m.id,m]));for(const p of catalog.species){const option=el('option');option.value=p.id;option.label=p.name;$('species-list').append(option);}for(let i=0;i<3;i++)$('team').append(memberCard(i));cards()[0].querySelector('.anchor').checked=true;cards()[0].querySelector('.lock-moves').checked=true;modeControls();for(const [id,name] of Object.entries(policyNames)){for(const side of (id==='pvpoke_style_reply'?['opp']:['own','opp'])){const l=el('label',(side==='own'?'You: ':'Opponent: ')+name),input=el('input');input.type='checkbox';input.className=side+'-policy';input.value=id;input.checked=side==='own'?id==='whole_battle':['protect_cheap','preserve_expensive'].includes(id);l.prepend(input);$('policies').append(l);}}for(const [container,key] of [['species-traits','species_traits'],['loadout-traits','loadout_traits']])for(const t of catalog.traits[key]){const l=el('label',t.id.replaceAll('_',' ')),input=el('input');input.type='checkbox';input.value=t.id;l.title=t.definition;l.prepend(input);$(container).append(l);}const d=new Date();$('log-date').value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);$('behavior-input').placeholder=$('behavior-input').placeholder.replace('2026-10-10',$('log-date').value);await restoreWorkspace();const status=await api('/api/status');$('source-results').append(el('div',undefined,'metrics'));$('source-results').firstChild.append(metric(String(status.source.species_count),'Pinned source forms'),metric(String(status.source.move_count),'Pinned source moves'),metric('Disabled','Certified strategic rankings'));$('source-results').append(details(status,'Source hashes, published schedule and validation status'));}
 for(const button of document.querySelectorAll('[data-tab]'))button.addEventListener('click',()=>{for(const section of document.querySelectorAll('.tab'))section.hidden=section.id!==button.dataset.tab;for(const b of document.querySelectorAll('[data-tab]'))b.classList.toggle('active',b===button);$('error').hidden=true;});
-$('resume').onclick=guarded(async()=>{$('resume').hidden=true;await poll();});$('demo').onclick=guarded(loadDemo);$('run').onclick=guarded(run);$('audit').onclick=guarded(audit);$('cancel').onclick=guarded(async()=>{if(currentJob)await api('/api/cancel',{job_id:currentJob});});$('trait-search').onclick=guarded(()=>traits());$('trait-next').onclick=guarded(()=>traits(true));$('trade-run').onclick=guarded(async()=>{const result=await api('/api/tradeoff',readJSON('trade-input'));$('trade-result').replaceChildren(el('h3','Gained: '+result.gained_move_specific_traits_with_right.join(', ')),el('p','Lost: '+result.lost_move_specific_traits_with_right.join(', ')),details(result));});$('replay-demo').onclick=guarded(replayDemo);$('replay-run').onclick=guarded(replay);$('behavior-run').onclick=guarded(async()=>{$('behavior-results').replaceChildren(details(await api('/api/behavior',readJSON('behavior-input')),'Held-out metrics and evidence support'));});$('log-save').onclick=guarded(saveLog);$('log-refresh').onclick=guarded(refreshLog);$('log-export').onclick=guarded(async()=>{await refreshLog();download('countercurrent-journal.private.json',journal.records);});$('meta-refresh').onclick=guarded(refreshMeta);$('meta-import').onclick=guarded(importMeta);upload('meta-file','meta-import-input');upload('replay-file','replay-input');upload('behavior-file','behavior-input');guarded(init)();
+$('resume').onclick=guarded(async()=>{$('resume').hidden=true;await poll();});$('demo').onclick=guarded(loadDemo);$('run').onclick=guarded(run);$('audit').onclick=guarded(audit);$('cancel').onclick=guarded(cancelJob);$('trait-search').onclick=guarded(()=>traits());$('trait-next').onclick=guarded(()=>traits(true));$('trade-run').onclick=guarded(async()=>{const result=await api('/api/tradeoff',readJSON('trade-input'));$('trade-result').replaceChildren(el('h3','Gained: '+result.gained_move_specific_traits_with_right.join(', ')),el('p','Lost: '+result.lost_move_specific_traits_with_right.join(', ')),details(result));});$('replay-demo').onclick=guarded(replayDemo);$('replay-run').onclick=guarded(replay);$('behavior-run').onclick=guarded(async()=>{$('behavior-results').replaceChildren(details(await api('/api/behavior',readJSON('behavior-input')),'Held-out metrics and evidence support'));});$('log-save').onclick=guarded(saveLog);$('log-refresh').onclick=guarded(refreshLog);$('log-export').onclick=guarded(async()=>{await refreshLog();download('countercurrent-journal.private.json',journal.records);});$('meta-refresh').onclick=guarded(refreshMeta);$('meta-import').onclick=guarded(importMeta);upload('meta-file','meta-import-input');upload('replay-file','replay-input');upload('behavior-file','behavior-input');guarded(init)();
 
 function modeControls(){const mode=$('mode').value;for(const [i,c] of cards().entries()){c.hidden=mode==='search'||(mode==='core'&&i>0&&!c.querySelector('.anchor').checked&&!c.querySelector('.species').value);const label=c.querySelector('.anchor-label');label.lastChild.textContent=mode==='review'?'Keep exact slot':'Include in core';for(const cls of ['lock-moves','lock-position'])c.querySelector('.'+cls).parentElement.hidden=mode!=='core';}for(const b of document.querySelectorAll('[data-goal]'))b.setAttribute('aria-pressed',String(b.dataset.goal===mode));$('audit').hidden=mode!=='review';$('add-anchor').hidden=mode!=='core'||cards().every(c=>!c.hidden);$('goal-help').textContent=mode==='core'?'Choose your core Pokémon. The search fills the other slots. Uncheck Include in core to let a member change.':mode==='review'?'Enter all three members. Your original team stays in the comparison.':'Search across the modelable source pool. Add your roster afterward to check which tested teams you own.';$('run').textContent=mode==='core'?'Find teammates':mode==='review'?'Compare team changes':'Discover teams';}
 for(const button of document.querySelectorAll('[data-goal]'))button.onclick=()=>{$('mode').value=button.dataset.goal;if(button.dataset.goal==='core'){cards()[0].querySelector('.anchor').checked=true;cards()[0].querySelector('.lock-moves').checked=true;}modeControls();};
