@@ -83,6 +83,6 @@ cd research_engine
 python -m unittest test_timed_banking test_public_counterplay -v
 ```
 
-The full saved 128-cell adversarial 3v3 battery, core/research tests, dashboard,
+The full saved 64-cell adversarial 3v3 battery, core/research tests, dashboard,
 offline workflows, cache replay and frozen holdout remain the integration gates.
 Their outputs must retain all original policy outcomes and negative cases.
