@@ -32,19 +32,6 @@ _state = None
 
 def prepare(payload):
     catalog = Catalog.pinned(season=payload["season"])
-    # The November pin predates the officially launched Super Mega Raid Day.
-    # This release correction is local to the requested December search.
-    catalog.species["clefable_mega"]["released"] = True
-    # The separate December 1 event added a mandatory third move to Mega Slowbro.
-    chilling_water_plus = dict(
-        catalog.moves["CHILLING_WATER"], moveId="CHILLING_WATER_PLUS",
-        name="Chilling Water+", power=45, energy=40, isMegaMove=True,
-    )
-    catalog.raw["moves"].append(chilling_water_plus)
-    catalog.moves["CHILLING_WATER_PLUS"] = chilling_water_plus
-    slowbro = catalog.species["slowbro_mega"]
-    slowbro["tags"].append("supermega")
-    slowbro["extraChargedMoves"] = ["CHILLING_WATER_PLUS"]
     cpms = load_reference_cpm()
     rules = ruleset_preflight(
         {"format_id": "great-mega", "ruleset_id": "mega_great_1500_v1"}, catalog=catalog,
