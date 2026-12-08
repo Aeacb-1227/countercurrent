@@ -301,7 +301,8 @@ def main(argv=None):
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent,
                                 prefix=".storage-", delete=False) as stream:
             temporary = Path(stream.name)
-            json.dump(report, stream, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+            json.dump(report, stream, sort_keys=True, ensure_ascii=False,
+                      allow_nan=False, separators=(",", ":"))
             stream.write("\n")
         os.replace(temporary, output)
     except (ValueError, KeyError, TypeError, OSError, csv.Error) as exc:
