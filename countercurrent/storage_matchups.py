@@ -1,19 +1,41 @@
 """Date-scoped opponent panels for the Poké Genie storage workflow."""
 from dataclasses import dataclass, replace
 from datetime import date
-from functools import cache
+from functools import cache, lru_cache
+import json
+from pathlib import Path
 
 from research_engine.battle_state_core import Move, SpecialMechanicRequired
 
 from .cup_config import eligible_species, load_cup
 from .form_duel import form_duel, form_member
 from .matchup_ivs import static_matchup
-from .pokegenie_storage import LEAGUES
+from .pokegenie_storage import LEAGUES, MASTER_CAP
 from .rulesets import RULESETS, require_format_forms, ruleset_preflight
 from .shield_duel import duel, make_fighter
-from .special_adapters import SPECIAL_STATE_FORMS, SUPPORTED_ENTRY_FORMS
+from .special_adapters import SUPPORTED_ENTRY_FORMS
+from .trait_index import SPECIAL_STATE_FORMS
+from .catalog import battle_stats
 
 LEAGUE_NAMES = {name.split()[0].lower(): name for name in (*LEAGUES, "Little League")}
+
+
+def bundled_great_panel(projections):
+    path = Path(__file__).resolve().parents[1] / "data/reference/daydream_open_great_panel.json"
+    frozen = json.loads(path.read_text(encoding="utf-8"))
+    opponents = []
+    for row in frozen["rows"][:24]:
+        sid = row["species_id"]
+        fast, *charges = row["moves"]
+        stats = projections.reference(sid, "Great League", 50)
+        if stats is None:
+            raise ValueError(f"Frozen Great League opponent {sid} cannot enter its cap")
+        opponents.append({"species_id": sid, "fast_move": fast, "charged_moves": charges,
+                          "ivs": stats.ivs, "level": stats.level})
+    return {"name": "November 24 PvPoke Open Great research panel",
+            "source": f"https://github.com/pvpoke/pvpoke/blob/{frozen['source_commit']}/{frozen['source_path']}",
+            "ruleset_id": "ordinary_great_1500_v1", "observed_from": "2026-11-24",
+            "observed_through": "2026-11-24", "opponents": opponents}
 
 
 @dataclass(frozen=True)
@@ -46,7 +68,7 @@ class Matchups:
             cup = load_cup(spec["cup_file"])
             allowed = frozenset(eligible_species(self.catalog, cup)[0])
             league, cap, maximum = LEAGUE_NAMES[cup.league], cup.cp_cap, cup.max_level
-            if cap != LEAGUES.get(league, 500) or maximum not in (50, 51):
+            if cap != (LEAGUES.get(league, 500) or MASTER_CAP) or maximum not in (50, 51):
                 raise ValueError("Storage panels require standard league cap and level 50 or 51")
         else:
             rid = spec["ruleset_id"]
@@ -67,7 +89,6 @@ class Matchups:
             sid, level = opponent["species_id"], opponent["level"]
             if sid not in allowed or not self.catalog.species[sid].get("levelFloor", 1) <= level <= maximum:
                 raise ValueError(f"Opponent {sid} is outside panel {name}")
-            from .catalog import battle_stats
             stats = battle_stats(self.catalog.species[sid], tuple(opponent["ivs"]), level,
                                  self.projections.cpms)
             if cap is not None and stats.cp > cap:
@@ -96,7 +117,7 @@ class Matchups:
         return tuple((m.fast_move, m.charged_moves) for m in
                      self.catalog.move_sets(sid, include_one_charge_variants=True))
 
-    @cache
+    @lru_cache(maxsize=4096)
     def fighter(self, stats, fast_id, charges, league):
         sid = stats.species_id
         record = self.catalog.species[sid]
@@ -116,7 +137,7 @@ class Matchups:
             fighter = replace(fighter, form_member=member)
         return fighter
 
-    @cache
+    @lru_cache(maxsize=32768)
     def results(self, stats, fast, charges, panel):
         wins, losses, unknown = set(), set(), set()
         try:
