@@ -33,7 +33,7 @@ These are **hypothetical branches**, not a claim that a hidden move is equipped 
 - post-charge possible Fast completion and suppression after the Fast user faints, compared against native charge-then-fast turn behavior;
 - original public-threat/team-reserve shield regressions, frozen experiment policies and cache integrity through the focused workflow.
 
-The fixture is `examples/public-counterplay-adversarial.json` and has **128 full 3v3 hypothetical battle cells**. Its win/tie/loss battery utility is *not* the planner's synthetic resource utility, and neither metric is a verified ladder win rate. Always retain counterexample losses and unresolved cases.
+The fixture is `examples/public-counterplay-adversarial.json` and has **64 full 3v3 hypothetical battle cells**. Its win/tie/loss battery utility is *not* the planner's synthetic resource utility, and neither metric is a verified ladder win rate. Always retain counterexample losses and unresolved cases.
 
 ## Still unresolved
 

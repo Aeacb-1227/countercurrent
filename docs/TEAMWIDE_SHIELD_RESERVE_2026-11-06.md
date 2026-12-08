@@ -34,7 +34,7 @@ python -m countercurrent.run_search \
   --db /tmp/team-reserve-hypothesis-001.sqlite3 --top 1
 ```
 
-The example has **four hypothetical opponent trios**, including three separately labeled stress teams from the open-agent fixture: six own policies by three opponent policies by two unobserved backline orders by four scenarios = **144 battle cells**. It is **not** ladder data. Compare its policy results and unresolved outcomes; never report its win fraction as GBL win rate. Freeze any selected variant before an independent later opponent holdout and match the exact complete teams/movesets/seeds. No source or form coverage gate, global legality gate or independent game parity gate is waived.
+The example has **four hypothetical opponent trios**, including three separately labeled stress teams from the open-agent fixture: six own policies by three opponent policies by four scenarios by one chance seed = **72 battle cells**, with simultaneous resolution on exact Attack ties. It is **not** ladder data. Compare its policy results and unresolved outcomes; never report its win fraction as GBL win rate. Freeze any selected variant before an independent later opponent holdout and match the exact complete teams/movesets/seeds. No source or form coverage gate, global legality gate or independent game parity gate is waived.
 
 ## Subsequent two-decision counterplay work
 

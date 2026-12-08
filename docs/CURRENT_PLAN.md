@@ -89,7 +89,7 @@ metrics. No strategic-ranking eligibility gate is changed by this plan.
    cross-checked with the native ordinary 3v3 resolver, but comprehensive
    independently verified 2026 CMP/queued Fast timing, catch/animation,
    unknown backline and counter-switch trees are **not** yet solved.
-   Treat the 128-cell hypothetical full-team battery as a regression,
+   Treat the 64-cell hypothetical full-team battery as a regression,
    not a measured ladder improvement.
 
    [The revealed-reserve counter-switch increment](REVEALED_COUNTER_SWITCH_2026-11-06.md)

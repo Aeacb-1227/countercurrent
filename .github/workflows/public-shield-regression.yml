@@ -44,14 +44,14 @@ jobs:
           python - <<'PY'
           import json
           p=json.load(open('/tmp/public-shield-demo/report.json'))
-          assert p['battery_cells']==24, p['battery_cells']
-          assert p['results'][0]['total_cells']==24
-          assert p['results'][0]['resolved_cells']==24, p['results'][0]['unresolved_reasons']
+          assert p['battery_cells']==12, p['battery_cells']
+          assert p['results'][0]['total_cells']==12
+          assert p['results'][0]['resolved_cells']==12, p['results'][0]['unresolved_reasons']
           assert set(p['results'][0]['policy_results'])=={
             'public_threat_pressure','public_threat_bank','protect_cheap','preserve_expensive'}
           assert p['eligible_for_strategic_ranking'] is False
           assert p['human_behavior_model_used'] is False
-          print('24 fully resolved, explicitly hypothetical policy-stress cells')
+          print('12 fully resolved, explicitly hypothetical policy-stress cells')
           PY
       - name: Reproduce six-policy two-shield-reserve sensitivity
         run: python -m countercurrent.run_search --request examples/team-reserve-counterplay-hypothesis.json --output-dir /tmp/team-reserve-demo --db /tmp/team-reserve-demo.sqlite3 --top 1
@@ -60,15 +60,15 @@ jobs:
           python - <<'PY'
           import json
           p = json.load(open('/tmp/team-reserve-demo/report.json'))
-          assert p['battery_cells'] == 144, p['battery_cells']
+          assert p['battery_cells'] == 72, p['battery_cells']
           row = p['results'][0]
-          assert row['total_cells'] == 144
-          assert row['resolved_cells'] == 144, row['unresolved_reasons']
+          assert row['total_cells'] == 72
+          assert row['resolved_cells'] == 72, row['unresolved_reasons']
           assert set(row['policy_results']) == {
               'team_reserve_pressure', 'team_reserve_bank',
               'public_threat_pressure', 'public_threat_bank',
               'protect_cheap', 'preserve_expensive'}
           assert p['human_behavior_model_used'] is False
           assert p['eligible_for_strategic_ranking'] is False
-          print('144 resolved, hypothetical, non-certified policy-stress cells')
+          print('72 resolved, hypothetical, non-certified policy-stress cells')
           PY
