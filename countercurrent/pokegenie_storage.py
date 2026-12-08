@@ -245,13 +245,14 @@ def main(argv=None):
 
     from .catalog import Catalog
     from .experiment_cache import ExperimentCache
-    from .storage_actions import analyze, existing_tags, search_groups, validate_batch_tag
+    from .storage_actions import analyze, analyze_parallel, existing_tags, search_groups, validate_batch_tag
     from .storage_matchups import Matchups
     from .storage_panels import season29_panels
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="Private Poké Genie CSV")
     parser.add_argument("--output", type=Path, required=True, help="Private JSON report")
+    parser.add_argument("--workers", type=int, default=1, help="Processes for independent species groups")
     parser.add_argument("--cache", type=Path, help="Optional private SQLite matchup cache")
     parser.add_argument("--panels", type=Path, help="JSON list of dated exact opponent panels")
     parser.add_argument("--include-dynamic-opponents", action="store_true",
@@ -276,7 +277,10 @@ def main(argv=None):
         with source.open(encoding="utf-8-sig", newline="") as stream:
             scans = list(read_scans(stream))
         tags = existing_tags(json.loads(tag_path.read_text()) if tag_path else {}, scans)
-        catalog = Catalog.pinned(season=None if args.season == "pinned" else args.season)
+        if args.workers < 1:
+            raise ValueError("Workers must be at least one")
+        season = None if args.season == "pinned" else args.season
+        catalog = Catalog.pinned(season=season)
         projections = Projections(catalog)
         specs = json.loads(args.panels.read_text()) if args.panels else []
         if not isinstance(specs, list):
@@ -284,10 +288,15 @@ def main(argv=None):
         if args.season == "daydream-destinations" and not args.custom_panels_only:
             specs = season29_panels(projections, args.as_of,
                                     include_dynamic=args.include_dynamic_opponents) + specs
-        if cache_path is not None:
-            disk_cache = ExperimentCache(cache_path)
-        matchups = Matchups(projections, specs, args.as_of, disk_cache=disk_cache)
-        rows = analyze(scans, projections, matchups, tags)
+        if args.workers == 1:
+            if cache_path is not None:
+                disk_cache = ExperimentCache(cache_path)
+            matchups = Matchups(projections, specs, args.as_of, disk_cache=disk_cache)
+            rows = analyze(scans, projections, matchups, tags)
+        else:
+            matchups = Matchups(projections, specs, args.as_of)
+            rows = analyze_parallel(scans, tags, workers=args.workers, season=season,
+                                    specs=specs, as_of=args.as_of, cache_path=cache_path)
         profiles = {}
         for row in rows:
             builds = row.pop("builds")

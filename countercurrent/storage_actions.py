@@ -354,3 +354,37 @@ def validate_batch_tag(batch_tag):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _-]*", batch_tag):
         raise ValueError("Batch tag must be a literal in-game tag name")
     return batch_tag
+
+
+def _start_worker(season, specs, as_of, cache_path):
+    from .catalog import Catalog
+    from .experiment_cache import ExperimentCache
+    from .pokegenie_storage import Projections
+    from .storage_matchups import Matchups
+
+    global _worker_projections, _worker_matchups
+    _worker_projections = Projections(Catalog.pinned(season=season))
+    cache = ExperimentCache(cache_path) if cache_path is not None else None
+    _worker_matchups = Matchups(_worker_projections, specs, as_of, disk_cache=cache)
+
+
+def _worker_group(task):
+    scans, tags = task
+    return analyze(scans, _worker_projections, _worker_matchups, tags)
+
+
+def analyze_parallel(scans, tags, *, workers, season, specs, as_of, cache_path):
+    """Partition physical copy decisions without splitting any species group."""
+    from concurrent.futures import ProcessPoolExecutor
+
+    by_dex = defaultdict(list)
+    for scan in scans:
+        by_dex[scan.dex].append(scan)
+    jobs = [(group, {scan.index: tags[scan.index] for scan in group if scan.index in tags})
+            for group in by_dex.values()]
+    if not jobs:
+        return []
+    with ProcessPoolExecutor(max_workers=min(workers, len(jobs)), initializer=_start_worker,
+                             initargs=(season, specs, as_of, cache_path)) as pool:
+        result = {row["index"]: row for group in pool.map(_worker_group, jobs) for row in group}
+    return [result[scan.index] for scan in scans]
