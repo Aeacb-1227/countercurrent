@@ -31,6 +31,8 @@ class PublicMember:
     charged_moves_seen: tuple[str, ...] = ()
     attack_stage_range: tuple[int, int] = (-4, 4)
     defense_stage_range: tuple[int, int] = (-4, 4)
+    fast_move_gains: tuple[tuple[str, int], ...] = ()
+    charged_move_costs: tuple[tuple[str, int], ...] = ()
 
     def __post_init__(self):
         _integer(self.seen_index, 0, 2, 'first-sighting index')
@@ -227,12 +229,18 @@ class PublicHistory:
         low, high = member.energy_range
         if kind == 'fast':
             energy = (min(100, low + amount), min(100, high + amount))
-            member = replace(member, fast_moves_seen=tuple(sorted(set(member.fast_moves_seen) | {move_id})))
+            amounts = dict(member.fast_move_gains)
+            amounts[move_id] = amount
+            member = replace(member, fast_moves_seen=tuple(sorted(set(member.fast_moves_seen) | {move_id})),
+                             fast_move_gains=tuple(sorted(amounts.items())))
         else:
             if high < amount:
                 raise ValueError('Revealed charge contradicts inferred energy range')
             energy = (max(0, low - amount), high - amount)
-            member = replace(member, charged_moves_seen=tuple(sorted(set(member.charged_moves_seen) | {move_id})))
+            amounts = dict(member.charged_move_costs)
+            amounts[move_id] = amount
+            member = replace(member, charged_moves_seen=tuple(sorted(set(member.charged_moves_seen) | {move_id})),
+                             charged_move_costs=tuple(sorted(amounts.items())))
         self._members[self._active] = replace(member, energy_range=energy)
         self._events.append(PublicObservation(turn, kind, self._active, (move_id, amount)))
         self._turn = turn

@@ -36,10 +36,10 @@ class Policy:
     def __post_init__(self):
         allowed = {
             "shield": {"preserve", "lethal", "protect", "disguise_first", "public_threat", "team_reserve", "counterplay"},
-            "charge": {"whole_battle", PVPOKE_STYLE_REPLY, "cheap", "expensive", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"},
+            "charge": {"whole_battle", PVPOKE_STYLE_REPLY, "cheap", "expensive", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay", "belief_action"},
             "farm": {"throw_ready", "overfarm_one"},
             "switch": {"stay", "swap_first", "catch", "sacrifice",
-                       "after_charge_first", "revealed_matchup", "counterplay", "public_rollout"},
+                       "after_charge_first", "revealed_matchup", "counterplay", "public_rollout", "belief_action"},
             "cmp_tie": {"a", "b", "simultaneous"},
             "replacement": {"first", "typed_pressure", "revealed_matchup", "public_rollout"},
         }
