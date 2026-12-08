@@ -95,5 +95,9 @@ data apply Countercurrent's Daydream Destinations overlay. Select
   identified transfer rows. Identical-looking copies require an in-game
   count check. A filter match alone cannot resolve a collision.
 
-Stat references and repeated battle cells are reused within a run. Work grows
-with the number of unique builds and the sizes of the supplied opponent panels.
+Stat references and repeated battle cells are reused within a run. With
+`--cache /your/private/storage.sqlite`, completed matchup comparisons survive
+interruptions and are reused across batches with identical build, opponent and
+engine dependencies. Keep that cache private because it includes specimen
+builds. Fresh simulation work grows with the number of unique builds and the
+sizes of the supplied opponent panels.

@@ -1,9 +1,12 @@
 import csv
 from datetime import date
 from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 from countercurrent.catalog import Catalog, battle_stats
+from countercurrent.experiment_cache import ExperimentCache, canonical
 from countercurrent.pokegenie_storage import Projections, private_path, read_scans
 from countercurrent.storage_actions import analyze, assign_slots, search_groups
 from countercurrent.storage_matchups import Matchups
@@ -88,6 +91,17 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(result["status"], "qualified")
         self.assertEqual(len(result["wins"]), 6)
         self.assertEqual(result["breakpoints"][0]["opponent"], "caterpie")
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "storage.sqlite"
+            disk = ExperimentCache(path)
+            try:
+                first = Matchups(self.projections, [panel], date(2026, 12, 8), disk_cache=disk)
+                self.assertEqual(canonical(first.assess(stats, 50, first.panels[0])), canonical(result))
+                second = Matchups(self.projections, [panel], date(2026, 12, 8), disk_cache=disk)
+                self.assertEqual(canonical(second.assess(stats, 50, second.panels[0])), canonical(result))
+                self.assertEqual((disk.hits, disk.misses), (1, 1))
+            finally:
+                disk.close()
 
     def test_slot_two_needs_incremental_wins(self):
         def row(index, s, wins, cp):
