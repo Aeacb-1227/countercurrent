@@ -147,6 +147,21 @@ class StorageTests(unittest.TestCase):
         self.assertIn("2026-go-laic", {p.name for p in panels})
         self.assertTrue(all(p.observed_through <= day and p.opponents for p in panels))
 
+    def test_unassessed_mega_is_missing_coverage(self):
+        from countercurrent.storage_actions import score_builds
+
+        panel = {"name": "Open only", "source": "Synthetic unit test",
+                 "observed_from": "2026-12-01", "observed_through": "2026-12-01",
+                 "ruleset_id": "ordinary_great_1500_v1",
+                 "opponents": [{"species_id": "caterpie", "ivs": [0, 0, 0], "level": 40,
+                                "fast_move": "BUG_BITE", "charged_moves": ["STRUGGLE"]}]}
+        matchups = Matchups(self.projections, [panel], date(2026, 12, 8))
+        stats = self.projections.best("altaria_mega", (1, 14, 15), "Great League", 50, 1)
+        builds = [{"league": "Great League", "stats": stats, "max_level": 50, "s_rank": False}]
+        score_builds(builds, matchups)
+        self.assertTrue(builds[0]["coverage_missing"])
+        self.assertFalse(builds[0]["matchups"])
+
     def test_rejects_checkout_paths(self):
         with self.assertRaises(ValueError):
             private_path("private/export.csv")
