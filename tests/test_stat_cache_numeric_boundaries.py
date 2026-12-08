@@ -1,3 +1,4 @@
+from contextlib import closing
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -33,7 +34,7 @@ class StatCacheNumericBoundaryTests(unittest.TestCase):
                 with self.subTest(index=index, value=value):
                     # A checksum proves matching bytes, not valid numeric semantics.
                     payload = json.dumps(self.edited(index, value)).encode()
-                    with sqlite3.connect(cache.path) as db:
+                    with closing(sqlite3.connect(cache.path)) as db, db:
                         db.execute('UPDATE stat_partitions SET compressed_json=?, cells_sha256=?',
                                    (zlib.compress(payload), sha256(payload).hexdigest()))
                     with self.assertRaisesRegex(ValueError, 'stat cell'):
