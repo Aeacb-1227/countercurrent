@@ -148,17 +148,20 @@ class Matchups:
             try:
                 foe = self.fighter(other, foe_fast, foe_charges, panel.league)
                 dynamic = own.form_member is not None or foe.form_member is not None
+                stochastic = dynamic or any(0 < m.chance < 1 for m in (*own.charges, *foe.charges))
+                trajectories = ((0,), (1,)) if stochastic else ((0, 1),)
                 for shields in range(3):
-                    for seed in (0, 1):
-                        key = (number, shields, seed)
+                    for seeds in trajectories:
+                        seed = seeds[0]
                         result = (form_duel(own, foe, shields, shields, chance_seed=seed) if dynamic
                                   else duel(own, foe, shields, shields, plan_for=None, chance_seed=seed))
+                        keys = {(number, shields, item) for item in seeds}
                         if result.reason != "faint":
-                            unknown.add(key)
+                            unknown.update(keys)
                         elif result.winner == "a":
-                            wins.add(key)
+                            wins.update(keys)
                         elif result.winner == "b":
-                            losses.add(key)
+                            losses.update(keys)
             except SpecialMechanicRequired:
                 unknown.add((number, "unsupported"))
         return frozenset(wins), frozenset(losses), frozenset(unknown)
