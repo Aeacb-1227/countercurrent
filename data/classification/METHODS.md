@@ -12,7 +12,10 @@ tested in `tests/test_classification.py`.
 
 A species row is a form the cup file allows, including Shadow forms as their
 own rows. The cup rules are the JSON files in `data/cups/`. Purified forms are
-included when the battle catalog creates them. They are not usage picks.
+included when the battle catalog creates them. They are not usage picks. Each
+manifest records SHA-256 fingerprints of the expanded catalog, the CP
+multiplier sequence, and the cup file. The first two use compact JSON, with
+sorted keys for the catalog. The cup hash covers the original file bytes.
 
 Moveset rows are that form's fast move plus one or two charged moves. A set is
 removed only when `pruned_movesets` finds a strictly better move on the same
@@ -37,7 +40,7 @@ IV search.
 
 ## Shadow battle stats
 
-Classification attack and defense, used for percentiles and CMP notes, are:
+Classification attack and defense for species percentiles are:
 
 - Shadow attack = CP attack times `SHADOW_ATTACK` (1.2)
 - Shadow defense = CP defense times `SHADOW_DEFENSE` (0.83333331)
@@ -45,8 +48,9 @@ Classification attack and defense, used for percentiles and CMP notes, are:
 - Battle stat product = those three multiplied
 
 The multipliers are `research_engine/pinned_pvpoke_scalars.py`. A normal form
-uses 1. CMP text on every moveset says higher Attack goes first and an exact
-tie is unverified. This file does not break ties.
+uses 1. The moveset column `cmp_attack` records underlying Attack before the
+Shadow damage multiplier. Higher underlying Attack wins priority. Exact ties
+remain unverified in live play.
 
 ## Percentiles
 

@@ -7,7 +7,7 @@ from countercurrent.catalog import Catalog, load_reference_cpm
 from countercurrent.classification_build import (
     battle_stats_for_shadow, class_scores, percentile, write_league,
 )
-from countercurrent.classification_loader import folder_for_cup, load_index, load_species_stats
+from countercurrent.classification_loader import folder_for_cup, load_index, load_moveset_roles, load_species_stats
 from countercurrent.cup_config import load_cup
 from research_engine.pinned_pvpoke_scalars import SHADOW_ATTACK, SHADOW_DEFENSE
 
@@ -65,7 +65,6 @@ class ClassificationFormulaTests(unittest.TestCase):
             )
             self.assertTrue(all(check["ok"] for check in manifest["checks"]))
             self.assertGreater(manifest["moveset_rows"], manifest["species_rows"])
-            # Point the loader at this temp index by patching the written index cup id.
             rows = load_species_stats("tiny-class", out.parent)
             self.assertEqual({row["species_id"] for row in rows},
                              {"venusaur", "venusaur_shadow", "blastoise"})
@@ -75,6 +74,10 @@ class ClassificationFormulaTests(unittest.TestCase):
                 float(shadow["l50_battle_attack"]) / float(normal["l50_battle_attack"]),
                 SHADOW_ATTACK,
             )
+            roles = load_moveset_roles("tiny-class", out.parent)
+            for role in roles:
+                if role["species_id"] == "venusaur_shadow":
+                    self.assertEqual(role["cmp_attack"], shadow["l50_attack"])
             self.assertEqual(load_index(out.parent)["schema"], 1)
             self.assertEqual(folder_for_cup("tiny-class", out.parent).name, "tiny")
 

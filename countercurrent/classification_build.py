@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 from bisect import bisect_left
 import csv
+import hashlib
 import json
 from math import ceil
 from pathlib import Path
@@ -158,18 +159,18 @@ def _spread(summary):
 def build_classification(catalog, cup, cpms, *, progress=False):
     species, counts = eligible_species(catalog, cup)
     cache = {}
+    counts["no_legal_spread"] = 0
 
     def spreads(pokemon):
         found = {}
         for max_level in (50.0, 51.0):
             key = _iv_key(pokemon, max_level, cup.cp_cap)
             if key not in cache:
-                try:
-                    cache[key] = iv_options(
-                        pokemon, cpms, cp_cap=cup.cp_cap, max_level=max_level, top_n=1,
-                    )
-                except ValueError:
-                    cache[key] = None
+                floor = float(pokemon.get("levelFloor", 1))
+                cache[key] = (
+                    iv_options(pokemon, cpms, cp_cap=cup.cp_cap, max_level=max_level, top_n=1)
+                    if floor <= max_level else None
+                )
             summary = cache[key]
             found[max_level] = None if summary is None else _spread(summary)
         return found
@@ -181,6 +182,7 @@ def build_classification(catalog, cup, cpms, *, progress=False):
         pair = spreads(pokemon)
         primary = pair[50.0]
         if primary is None:
+            counts["no_legal_spread"] += 1
             continue
         tags = set(pokemon.get("tags") or ())
         shadow = "shadow" in tags
@@ -255,7 +257,7 @@ def build_classification(catalog, cup, cpms, *, progress=False):
             "max_bulk_ivs": "/".join(str(part) for part in row["l50"]["max_bulk_ivs"]),
             "needs_xl": row["l50"]["level"] > 40,
             "cmp_note": (
-                "Higher Attack wins Charged Attack priority. An exact Attack tie "
+                "Higher underlying Attack wins Charged Attack priority. An exact Attack tie "
                 "is unverified; this file does not invent a tie-break."
             ),
         }
@@ -304,7 +306,7 @@ def build_classification(catalog, cup, cpms, *, progress=False):
                 "l50_ivs": f"{species_row['l50_iv_atk']}/{species_row['l50_iv_def']}/{species_row['l50_iv_hp']}",
                 "l50_cp": species_row["l50_cp"],
                 "needs_xl": species_row["needs_xl"],
-                "cmp_battle_attack": species_row["l50_battle_attack"],
+                "cmp_attack": species_row["l50_attack"],
                 "cmp_note": species_row["cmp_note"],
                 "high_attack_ivs": species_row["max_attack_ivs"],
                 "high_bulk_ivs": species_row["max_bulk_ivs"],
@@ -373,7 +375,9 @@ def spot_checks(catalog, cup, result) -> list[dict]:
         checks.append({"name": name, "ok": bool(ok), "detail": detail})
 
     add("species rows exist", len(species) >= 1, f"{len(species)} species")
-    add("moveset rows exist", len(moves) > len(species), f"{len(moves)} movesets")
+    covered = {row["species_id"] for row in moves}
+    add("every classified form has a kept moveset", bool(species) and covered == species.keys(),
+        f"{len(moves)} movesets for {len(covered)} forms")
     if cup.cup_id in {"2026-go-laic", "open-great-league"}:
         add("full cup has a wide species pool", len(species) > 100, f"{len(species)} species")
     add(
@@ -438,16 +442,17 @@ def spot_checks(catalog, cup, result) -> list[dict]:
             abs(ratio - SHADOW_ATTACK) < 1e-6 and shadow["l50_cp"] == normal["l50_cp"],
             f"{shadow['species_id']} / {normal['species_id']} ratio {ratio:.5f}",
         )
-    sample = next(iter(species.values()))
-    recomputed = class_scores(
-        sample["attack_percentile"], sample["bulk_percentile"],
-        sample["defense_percentile"], sample["hp_percentile"],
-    )
-    add(
-        "class formula matches the stored glass-cannon score",
-        abs(recomputed["glass_cannon_pct"] - sample["glass_cannon_pct"]) < 1e-9,
-        sample["species_id"],
-    )
+    sample = next(iter(species.values()), None)
+    if sample is not None:
+        recomputed = class_scores(
+            sample["attack_percentile"], sample["bulk_percentile"],
+            sample["defense_percentile"], sample["hp_percentile"],
+        )
+        add(
+            "class formula matches the stored glass-cannon score",
+            abs(recomputed["glass_cannon_pct"] - sample["glass_cannon_pct"]) < 1e-9,
+            sample["species_id"],
+        )
     return checks
 
 
@@ -462,6 +467,15 @@ def write_league(catalog, cup, cpms, folder: Path, *, cup_file: str, progress=Fa
         "cup_id": cup.cup_id,
         "cup_file": cup_file,
         "cp_cap": cup.cp_cap,
+        "input_sha256": {
+            "expanded_catalog": hashlib.sha256(
+                json.dumps(catalog.raw, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            ).hexdigest(),
+            "cp_multipliers": hashlib.sha256(
+                json.dumps(cpms, separators=(",", ":")).encode("utf-8")
+            ).hexdigest(),
+            "cup_file": hashlib.sha256(Path(cup.path).read_bytes()).hexdigest(),
+        },
         "species_rows": len(result["species_rows"]),
         "moveset_rows": len(result["moveset_rows"]),
         "dominated_rows": len(result["dominated_rows"]),

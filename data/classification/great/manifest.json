@@ -2,33 +2,39 @@
   "cup_id": "open-great-league",
   "cup_file": "data/cups/open-great-league.json",
   "cp_cap": 1500,
-  "species_rows": 2040,
-  "moveset_rows": 85743,
-  "dominated_rows": 10103,
+  "input_sha256": {
+    "expanded_catalog": "1929d4a40e313f38d8b2c6977fbb08e1bccf8502631ff66a00e0fb03b59ead9d",
+    "cp_multipliers": "ef9474f5740bfb764ee3b499da1a8634fc556417f9a9dba4e1d5e2b4e4b99801",
+    "cup_file": "18f6c2b6cae5c7cd8efed5818548ca11f68abfde96dea606bb1761400556ef8e"
+  },
+  "species_rows": 2042,
+  "moveset_rows": 85861,
+  "dominated_rows": 10127,
   "exclusion_counts": {
-    "unreleased": 130,
+    "unreleased": 129,
     "banned_name": 0,
     "banned_type": 0,
     "banned_tag": 115,
     "not_on_allow_list": 0,
     "outside_pvpoke_cup": 0,
-    "no_moves": 0
+    "no_moves": 0,
+    "no_legal_spread": 2
   },
   "checks": [
     {
       "name": "species rows exist",
       "ok": true,
-      "detail": "2040 species"
+      "detail": "2042 species"
     },
     {
-      "name": "moveset rows exist",
+      "name": "every classified form has a kept moveset",
       "ok": true,
-      "detail": "85743 movesets"
+      "detail": "85861 movesets for 2042 forms"
     },
     {
       "name": "full cup has a wide species pool",
       "ok": true,
-      "detail": "2040 species"
+      "detail": "2042 species"
     },
     {
       "name": "every rank-1 CP is at or under the cap",
@@ -63,7 +69,7 @@
     {
       "name": "dominated sets are not also scored",
       "ok": true,
-      "detail": "10103 dropped sets"
+      "detail": "10127 dropped sets"
     },
     {
       "name": "Venusaur is in this 1500 cup when its types are legal",

@@ -128,21 +128,21 @@ def fast_dominates(stronger: Move, weaker: Move) -> bool:
     return improved or buff_better
 
 
-def _dominated_ids(move_ids, lookup, compare) -> frozenset[str]:
+def _move_replacements(move_ids, lookup, compare):
     objects = []
     for move_id in move_ids:
         try:
             objects.append(lookup(move_id))
         except (ValueError, KeyError):
             continue
-    drop = set()
+    drop = {}
     for stronger in objects:
         for weaker in objects:
             if stronger.move_id == weaker.move_id or weaker.move_id in drop:
                 continue
             if compare(stronger, weaker):
-                drop.add(weaker.move_id)
-    return frozenset(drop)
+                drop[weaker.move_id] = stronger
+    return drop
 
 
 def _reason(kind: str, stronger: Move, weaker: Move) -> str:
@@ -169,11 +169,19 @@ def _reason(kind: str, stronger: Move, weaker: Move) -> str:
     return f"{weaker.move_id} is strictly worse than {stronger.move_id} ({detail})"
 
 
-def _dominator(weaker: Move, pool, compare):
-    for stronger in pool:
-        if stronger.move_id != weaker.move_id and compare(stronger, weaker):
-            return stronger
-    return None
+def _move_dominators(sets, move_table):
+    cache = {}
+
+    def lookup(move_id):
+        if move_id not in cache:
+            cache[move_id] = Move.from_gm(move_table[move_id])
+        return cache[move_id]
+
+    fast_ids = dict.fromkeys(item.fast_move for item in sets)
+    charged_ids = dict.fromkeys(move for item in sets for move in item.charged_moves)
+    fast = _move_replacements(fast_ids, lookup, fast_dominates)
+    charged = _move_replacements(charged_ids, lookup, charged_dominates)
+    return lookup, fast, charged
 
 
 def pruned_movesets(sets, move_table):
@@ -184,35 +192,16 @@ def pruned_movesets(sets, move_table):
     """
     if not sets:
         return (), []
-    cache = {}
-
-    def lookup(move_id):
-        if move_id not in cache:
-            cache[move_id] = Move.from_gm(move_table[move_id])
-        return cache[move_id]
-
-    fast_ids = tuple(dict.fromkeys(item.fast_move for item in sets))
-    charged_ids = tuple(dict.fromkeys(move for item in sets for move in item.charged_moves))
-    fast_pool = [lookup(move_id) for move_id in fast_ids]
-    charged_pool = [lookup(move_id) for move_id in charged_ids]
-    weak_fast = _dominated_ids(fast_ids, lookup, fast_dominates)
-    weak_charged = _dominated_ids(charged_ids, lookup, charged_dominates)
+    lookup, fast, charged = _move_dominators(sets, move_table)
     kept = []
     dropped = []
     for item in sets:
         reasons = []
-        if item.fast_move in weak_fast:
-            weaker = lookup(item.fast_move)
-            stronger = _dominator(weaker, fast_pool, fast_dominates)
-            if stronger is not None:
-                reasons.append(_reason("fast", stronger, weaker))
+        if item.fast_move in fast:
+            reasons.append(_reason("fast", fast[item.fast_move], lookup(item.fast_move)))
         for move_id in item.charged_moves:
-            if move_id not in weak_charged:
-                continue
-            weaker = lookup(move_id)
-            stronger = _dominator(weaker, charged_pool, charged_dominates)
-            if stronger is not None:
-                reasons.append(_reason("charged", stronger, weaker))
+            if move_id in charged:
+                reasons.append(_reason("charged", charged[move_id], lookup(move_id)))
         if reasons:
             dropped.append({
                 "species_id": item.species_id,
@@ -227,8 +216,15 @@ def pruned_movesets(sets, move_table):
 
 def prune_movesets(sets, move_table):
     """Return (kept sets, dropped count) for one species."""
-    kept, dropped = pruned_movesets(sets, move_table)
-    return kept, len(dropped)
+    if not sets:
+        return (), 0
+    _, weak_fast, weak_charged = _move_dominators(sets, move_table)
+    kept = tuple(
+        item for item in sets
+        if item.fast_move not in weak_fast
+        and not any(move in weak_charged for move in item.charged_moves)
+    )
+    return kept, len(sets) - len(kept)
 
 
 def static_panel_score(fast_move: dict, charged_moves: list[dict], species_types) -> float:
