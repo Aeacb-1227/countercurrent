@@ -1,5 +1,4 @@
 """Source-conformant dynamic entries must work as members of complete teams."""
-from copy import deepcopy
 from dataclasses import replace
 from math import ceil, floor
 import unittest

@@ -8,7 +8,7 @@ import unittest
 
 from countercurrent.catalog import Catalog, load_reference_cpm, representative_stats
 from countercurrent.experiments import (experiment_request, modeled_member, parse_team,
-                                        search_candidates, source_pool)
+                                        search_candidates)
 from countercurrent.rulesets import is_mega_form, ruleset_preflight
 from test_experiments import request
 
@@ -55,6 +55,11 @@ class MegaRulesetTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Mega forms in a non-Mega ruleset"):
             experiment_request(self.catalog, raw)
         for label in ("great-mega-hypothesis", "mega-halloween-cup-hypothesis"):
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, "Unsupported format"):
+                ruleset_preflight({"format_id": label}, catalog=self.catalog)
+
+    def test_native_engine_rejects_the_bundled_laic_names(self):
+        for label in ("2026-go-laic", "go-laic", "laic", "2026golaic", "2026 GO LAIC Cup"):
             with self.subTest(label=label), self.assertRaisesRegex(ValueError, "Unsupported format"):
                 ruleset_preflight({"format_id": label}, catalog=self.catalog)
 
@@ -109,8 +114,8 @@ class MegaRulesetTests(unittest.TestCase):
         raw = self.halloween()
         result = experiment_request(self.catalog, raw)
         self.assertEqual(result["ruleset"]["ruleset_id"], "mega_halloween_1500_v1")
-        self.assertEqual(result["results"][0]["total_cells"], 2)
-        self.assertEqual(result["results"][0]["resolved_cells"], 2)
+        self.assertEqual(result["results"][0]["total_cells"], 1)
+        self.assertEqual(result["results"][0]["resolved_cells"], 1)
         self.assertFalse(result["eligible_for_strategic_ranking"])
 
     def test_high_level_mega_is_temporarily_scaled_without_raising_owner_level(self):

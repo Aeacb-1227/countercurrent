@@ -1,6 +1,4 @@
 from copy import deepcopy
-from contextlib import redirect_stdout
-from io import StringIO
 import http.client
 import json
 from pathlib import Path
@@ -14,7 +12,6 @@ from unittest.mock import patch
 
 from countercurrent.app import Application, make_server
 from countercurrent.catalog import Catalog
-from countercurrent.experiment_cache import dependencies
 from countercurrent.job_history import JobHistory
 
 ROOT = Path(__file__).resolve().parents[1]

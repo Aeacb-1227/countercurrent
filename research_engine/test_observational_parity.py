@@ -1,4 +1,3 @@
-import copy
 import json
 from hashlib import sha256
 import tempfile
@@ -11,7 +10,7 @@ from ordinary_team_battle import Member, SideState, run_battle
 from scenario_policy_battery import Policy
 from phase_trace_parity import capture_phase
 from observational_parity import (
-    KINDS, MECHANIC_CASES, compare_video_observations,
+    MECHANIC_CASES, compare_video_observations,
     mechanics_coverage_ledger, validate_evidence,
     parse_action_use_manifest, _private_read, check_local_media_sha256, main,
 )

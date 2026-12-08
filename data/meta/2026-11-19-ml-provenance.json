@@ -1,0 +1,88 @@
+{
+  "fetched_date": "2026-11-19",
+  "source_commit_countercurrent": "7308a06408b5f72b46b6d41786aabe7ef9580dfa",
+  "rankings_commit_pvpoke": "d02018eb6bfc4a041cca69d7bc9de0d5179a8365",
+  "scope": "mega_master_uncapped_v1",
+  "sources": [
+    {
+      "id": "gbl-current",
+      "url": "https://gobattlelog.com/league_history?league=master-mega",
+      "window_start": "2026-11-18T16:00:00-05:00",
+      "window_end": "2026-11-19T08:15:31.432000+00:00",
+      "received_records": 97,
+      "complete_observations": 88,
+      "mass": 0.5
+    },
+    {
+      "id": "gbl-earlier",
+      "url": "https://gobattlelog.com/league_history?league=master-mega",
+      "window_start": "2026-11-03T00:00:00-05:00",
+      "window_end": "2026-11-18T16:00:00-05:00",
+      "received_records": 323,
+      "complete_observations": 294,
+      "mass": 0.25
+    },
+    {
+      "id": "shiori-season",
+      "url": "https://www.poke-shiori.com/usage-ranking/party?season=28&league=master_mega&term=all",
+      "window": "Season 28 through fetch; published repeated-party table; not every observed party is published",
+      "complete_observations": 1390,
+      "published_team_rows": 284,
+      "mass": 0.25
+    }
+  ],
+  "corroboration": [
+    {
+      "url": "https://www.poke-shiori.com/usage-ranking?season=28&league=master_mega&term=term11",
+      "note": "New rotation species evidence; team table overlaps season table and receives no additional mass."
+    },
+    {
+      "url": "https://gblnote.com/en/gbl/meta/master_mega",
+      "note": "Last-30-day published encounter rates/decks; unknown overlap; corroboration only, no additional mass."
+    }
+  ],
+  "missing_exclusions": {
+    "gbl-current": 9,
+    "gbl-earlier": 25,
+    "illegal_mega_count": 4,
+    "shiori_illegal": 2
+  },
+  "unknown_forms": {},
+  "weight_note": "Declared source/recency mixture, not calibrated ladder probabilities. Sources may overlap; no summed independent-battle claim. PvPoke contributes zero usage weight. Different observed orders retained as order hypotheses; PokeSHIORI order is not established lead order. Normal/Shadow ambiguity is not resolved by popularity.",
+  "raw_source_sha256": {
+    "gbl-master-mega-records.data": "40394882c6e63a5cf9e071028f2acabff4d19089e31ac19913d6ca1335034308",
+    "pokeshiori-mega-teams.data": "f0834746e0a49a31ce5f3661501444ed92bea181cc78f20ab21113d9ebd359c0",
+    "pokeshiori-term11-teams.html": "33037a065cf47e1cc858c3e26cc7895a17f505514853474ddae0f4f39fbac3d0",
+    "pokeshiori-term11-species.html": "62164e784612e0fe61663721c58a09f4462619cadedd2a76ffe54ca20ff4418c",
+    "gblnote-meta.data": "88137dbca3f9457fb1c707818afe523b57c3164bc5be78bc29b9cc83df8b4d18",
+    "rankings-mega-10000.json": "d88abd612aa998599c7ee01aaea4ed5e46b45a708b3171aacf910da9cbe64d2a",
+    "rankings-ordinary-10000.json": "213ffb33c17df3590b660d0c5f0571d23b5d0c72d9e85228f67c9f33572f9f3b"
+  },
+  "sampling": {
+    "seed": 0,
+    "count": 600,
+    "method": "random.Random.choices proportional to source mixture with replacement",
+    "distinct_scenarios": 251,
+    "first150_distinct": 114,
+    "score_weights": "Equal weight for each probability-proportional sampled occurrence. Do not multiply original scenario weights again."
+  },
+  "aggregate_csv_sha256": "49196c944a8dbd31bdc124cd092f092539ca61e179e701127e862402e95ebfbc",
+  "data_review": {
+    "selected_meta_species_and_moves_match_current_pvpoke_commit": true,
+    "compared_current_commit": "d02018eb6bfc4a041cca69d7bc9de0d5179a8365",
+    "note": "All species/moves in top 40 Mega and top 40 ordinary ML rankings matched the Countercurrent pin byte-for-field. No source update was applied."
+  },
+  "engine_issue": {
+    "status": "fixed",
+    "commit": "73979392514201e5922379afa4bbf0c69dff61a9",
+    "report": "docs/MASTER_SUPERMAX_FIX_2026-11-19.md",
+    "regression_test": "tests/test_master_supermax_levels.py",
+    "before": "2 tests, 5 failures",
+    "after": "3 tests, OK",
+    "related_validation": "41 distinct targeted tests passed by module; fixture restoration and rerun documented."
+  },
+  "kit_file_sha256": "f7fa4279d6ce8b18c1935db32e46b3e6110eb9ca37001a2d0ced1460acb7ef56",
+  "core_menu_sha256": "4025526bc522986caf2ece14413a4b97218449e7ebfe332eb4926bb44bcd7866",
+  "sample_id_sequence_sha256": "538baedd73f9cfd05e49a552b28ad7411df03d7e2179d5c0c5741e7aaf9e6c7c",
+  "species_csv_sha256": "9e6e1cce3e72a186db6690af12e6a76d2dcff83cc52ece7c4b27cbf612262858"
+}

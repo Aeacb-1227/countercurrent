@@ -60,20 +60,30 @@ class EvidenceSearchWorkflowTests(unittest.TestCase):
                 self.assertEqual((output / name).stat().st_mode & 0o777, 0o600)
 
     def test_anchor_mode_inherits_evidence_format_and_converts_guided_to_explicit_optimizer(self):
-        # Real battles with a fully fixed three-member core keep this inexpensive.
+        # Anchor species leave their loadouts and order free. Small move pools
+        # keep this CLI integration test focused on format and request conversion.
+        anchors = ["caterpie", "weedle", "magikarp"]
+        facts = evidence()
+        facts["format_id"] = "great-evidence-fixture"
+        for observation in facts["observations"]:
+            observation["format_id"] = facts["format_id"]
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); evidence_file = root / 'evidence.json'; facts = evidence()
+            root = Path(directory); evidence_file = root / 'evidence.json'
             evidence_file.write_text(json.dumps(facts)); errors = StringIO()
+            arguments = [argument for anchor in anchors for argument in ("--anchor", anchor)]
             with redirect_stdout(StringIO()), redirect_stderr(errors):
-                code = main(['--anchor', 'quagsire', '--anchor', 'melmetal', '--anchor', 'altaria',
+                code = main([*arguments,
                     '--opponent-evidence', str(evidence_file), '--output-dir', str(root / 'run'),
                     '--db', str(root / 'cache.sqlite3')])
             self.assertEqual(code, 0, errors.getvalue())
             saved = json.loads((root / 'run/request.json').read_text())
             self.assertEqual(saved['kind'], 'optimize')
-            self.assertEqual(saved['request']['experiment']['format_id'], facts['format_id'])
+            experiment = saved['request']['experiment']
+            self.assertEqual(experiment['format_id'], facts['format_id'])
             self.assertNotIn('scenario_count', saved['request'])
-            self.assertEqual(len(saved['request']['experiment']['anchors']), 3)
+            self.assertEqual([anchor['species_id'] for anchor in experiment['anchors']], anchors)
+            report = json.loads((root / 'run/report.json').read_text())
+            self.assertTrue(report['results'])
 
     def test_http_preparation_matches_python_and_effective_request_uses_shared_engine(self):
         facts = evidence()

@@ -1,4 +1,3 @@
-import copy
 import unittest
 
 from battle_state_core import Combatant, Move

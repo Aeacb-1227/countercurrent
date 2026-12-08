@@ -8,13 +8,14 @@ start of each battle.
 """
 from __future__ import annotations
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 from math import exp, isfinite, log, sqrt
 import json
 from typing import Iterable
 
 from .evidence_schema import require_json_array
 from .meta_opponent_log import known_name
+from .battle_log_details import BattleDetails
 
 KINDS = frozenset({"firsthand", "self_report", "crowdsourced", "published_footage", "tournament"})
 RESULTS = frozenset({"win", "loss", "tie", None})
@@ -36,6 +37,7 @@ class Observation:
     reported_date: date | None = None
     rating_after_set: int | None = None
     cup_rotation: str = ""
+    battle_details: BattleDetails | None = None
 
     def __post_init__(self):
         if any(not isinstance(value, str) or not value.strip() for value in
@@ -51,6 +53,8 @@ class Observation:
             raise ValueError("reported_date must be a calendar date or unknown")
         if type(self.cup_rotation) is not str:
             raise ValueError("Cup rotation must be text")
+        if self.battle_details is not None and type(self.battle_details) is not BattleDetails:
+            raise ValueError("Expected validated battle_details or unknown")
         for label, rating in (("rating", self.rating), ("rating_after_set", self.rating_after_set)):
             if rating is not None and (type(rating) is not int or not 0 <= rating <= 5000):
                 raise ValueError(f"Invalid or ungrounded {label}")
@@ -70,10 +74,12 @@ class Observation:
         known = {"source", "battle_id", "observed_date", "format_id", "league",
                  "source_kind", "opponent_lead", "opponent_backline",
                  "opponent_moves_seen", "rating", "result", "reported_date",
-                 "rating_after_set", "cup_rotation"}
+                 "rating_after_set", "cup_rotation", "battle_details"}
         if type(row) is not dict or set(row) - known:
             raise ValueError("Unknown observation fields; schema mismatch")
         copy = dict(row)
+        if copy.get("battle_details") is not None:
+            copy["battle_details"] = BattleDetails.from_json(copy["battle_details"])
         raw_day = copy["observed_date"]
         copy["observed_date"] = date.fromisoformat(raw_day) if raw_day else None
         if "reported_date" in copy:

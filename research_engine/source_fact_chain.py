@@ -13,8 +13,8 @@ from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parent.parent
 GAMMASTER_PATH = _ROOT / "data" / "pvpoke" / "gamemaster.json"
-REVIEW_PATH = _ROOT / "data" / "pvpoke" / "review-2026-10-31.json"
-PREDECESSOR_REVIEW_PATH = _ROOT / "data" / "pvpoke" / "review-2026-10-12.json"
+REVIEW_PATH = _ROOT / "data" / "pvpoke" / "review-2026-11-25.json"
+PREDECESSOR_REVIEW_PATH = _ROOT / "data" / "pvpoke" / "review-2026-10-31.json"
 CPM_PATH = _ROOT / "data" / "reference" / "cpms_pvpoke.json"
 
 # Files that carry a derived value from the pinned source into a battle.
@@ -23,12 +23,12 @@ DEPENDENCY_CHAIN = (
     {"from": "data/pvpoke/gamemaster.json",
      "to": "countercurrent.catalog.Catalog",
      "carries": "species, moves, cups, settings, release flags"},
-    {"from": "data/pvpoke/review-2026-10-31.json",
+    {"from": REVIEW_PATH.relative_to(_ROOT).as_posix(),
      "to": "data/pvpoke/gamemaster.json",
      "carries": "reviewed promotion checksum and upstream commit"},
-    {"from": "data/pvpoke/review-2026-10-12.json",
-     "to": "data/pvpoke/review-2026-10-31.json",
-     "carries": "predecessor Zoroark promotion checksum"},
+    {"from": PREDECESSOR_REVIEW_PATH.relative_to(_ROOT).as_posix(),
+     "to": REVIEW_PATH.relative_to(_ROOT).as_posix(),
+     "carries": "predecessor promotion checksum"},
     {"from": "data/reference/cpms_pvpoke.json",
      "to": "countercurrent.catalog.battle_stats",
      "carries": "half-level CP multipliers"},
@@ -87,7 +87,7 @@ UNVERIFIED_BOUNDARIES = (
      "blocks": ("29",),
      "reason": (
          "Simultaneous Charged Attacks use the pinned PvPoke underlying-Attack "
-         "order, with an explicit tie branch. The 2026 announcement does not "
+         "order, with simultaneous resolution on an exact tie. The 2026 announcement does not "
          "state CMP, and no independent recording is checked in.")},
     {"id": "exceptional_forms_and_third_slot",
      "blocks": ("29", "67"),
@@ -107,14 +107,12 @@ UNVERIFIED_BOUNDARIES = (
      "reason": (
          "Move.from_gm rejects a present nonboolean isMegaMove before the "
          "final bool() call. That historical claim remains unproven.")},
-    {"id": "no_new_gamemaster_promotion",
+    {"id": "source_promotion_is_not_live_game_certification",
      "blocks": ("67",),
      "reason": (
-         "The fact-chain pass audited the then-checked-in 2026-10-12 snapshot "
-         "and did not itself promote newer source. Issue #41 remains that "
-         "Zoroark record. A later reviewed promotion, "
-         "data/pvpoke/review-2026-10-31.json, is now the checked-in Game "
-         "Master. That promotion is not live-game certification.")},
+         "The checked-in November 24 PvPoke data was promoted in "
+         "data/pvpoke/review-2026-11-25.json. Source presence, release flags "
+         "and event availability need independent game evidence.")},
 )
 
 

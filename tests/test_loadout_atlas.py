@@ -1,7 +1,6 @@
 """Persistent exact equipment facts are inputs to joint three-member search."""
 from copy import deepcopy
 from pathlib import Path
-import json
 import sqlite3
 import tempfile
 import unittest

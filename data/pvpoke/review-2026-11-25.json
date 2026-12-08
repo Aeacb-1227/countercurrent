@@ -1,0 +1,2340 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-25",
+  "decision": "promote_reviewed_november_release_and_equipment_snapshot",
+  "upstream_commit": "797820327642f49deb8e9706492090ccac680bc7",
+  "upstream_commit_url": "https://github.com/pvpoke/pvpoke/commit/797820327642f49deb8e9706492090ccac680bc7",
+  "upstream_file": "https://raw.githubusercontent.com/pvpoke/pvpoke/797820327642f49deb8e9706492090ccac680bc7/src/data/gamemaster.min.json",
+  "source_timestamp": "2026-11-24 16:56:51",
+  "source_blob_sha": "a3c436908774a3b0e26f2dbc0f430fe1e4b4fd5c",
+  "source_species_count": 1753,
+  "source_move_count": 357,
+  "previous_sha256": "2ab858404ba403a8555cf16aab3e1a426b2688d4e911b8bd1b7531cef6ec7c5a",
+  "promoted_sha256": "d8e690f82c24d4037e3bb15ff664b63ff7a11005e8255e40c903e1b01712009b",
+  "previous_catalog_dependency_sha256": "14d2243ccadec1fb9886cc0e27f78785fc52ee361ff0a75d706b77f787e4c503",
+  "promoted_catalog_dependency_sha256": "47ab2fb9482d3b48f812c2a097283e09b954d2e1841398bd3538cac036fef2dd",
+  "cpm_pin": {
+    "previous_sha256": "4182d2ee3e7469712b01355f0ee413800df9f89809b6980fe9d4ee6a051d1ecb",
+    "sha256": "f8223912d85a8f00c008efeb7e326ea8ff7dc1159e38b0b0ca3d162c6e7f5674",
+    "upstream_blob_sha": "2935ecf78fece4e088c1717d730afd2d66145b3c",
+    "previous_upstream_blob_sha": "a6a0bfbae03a81b6a0772252908ff1865e9ebdfc",
+    "values_changed": false
+  },
+  "damage_calculator_blob_sha": "00364332642420607f9809efd4e3562cfb27f411",
+  "damage_scalars_or_type_chart_changed": false,
+  "diff": {
+    "pokemon": {
+      "added": [
+        "clefable_mega"
+      ],
+      "removed": [],
+      "modified": [
+        "chandelure_mega",
+        "goodra_hisuian",
+        "kingambit",
+        "magnezone",
+        "magnezone_shadow",
+        "morpeko_hangry",
+        "sableye_mega",
+        "sliggoo_hisuian"
+      ]
+    },
+    "moves": {
+      "added": [
+        "MOONBLAST_PLUS",
+        "NIGHT_SHADE_PLUS",
+        "SOAK"
+      ],
+      "removed": [],
+      "modified": []
+    },
+    "sections": {
+      "added": [],
+      "removed": [],
+      "modified": [
+        "cups",
+        "formats",
+        "greatLeagueIneligible"
+      ]
+    }
+  },
+  "changed_fields": {
+    "pokemon": {
+      "chandelure_mega": {
+        "baseStats": {
+          "before": {
+            "atk": 335,
+            "def": 182,
+            "hp": 155
+          },
+          "after": {
+            "atk": 335,
+            "def": 227,
+            "hp": 155
+          }
+        },
+        "defaultIVs": {
+          "before": {
+            "cp500": [
+              5,
+              4,
+              11,
+              4
+            ],
+            "cp1500": [
+              13.5,
+              6,
+              14,
+              15
+            ],
+            "cp2500": [
+              22.5,
+              7,
+              14,
+              14
+            ]
+          },
+          "after": {
+            "cp500": [
+              4.5,
+              4,
+              9,
+              10
+            ],
+            "cp1500": [
+              12.5,
+              4,
+              7,
+              13
+            ],
+            "cp2500": [
+              20.5,
+              4,
+              13,
+              14
+            ]
+          }
+        },
+        "released": {
+          "before": false,
+          "after": true
+        },
+        "tags": {
+          "before": [
+            "shadoweligible",
+            "mega",
+            "supermega"
+          ],
+          "after": [
+            "shadoweligible",
+            "mega",
+            "supermega",
+            "include1500",
+            "include2500"
+          ]
+        }
+      },
+      "goodra_hisuian": {
+        "released": {
+          "before": false,
+          "after": true
+        }
+      },
+      "kingambit": {
+        "chargedMoves": {
+          "before": [
+            "DARK_PULSE",
+            "IRON_HEAD",
+            "X_SCISSOR",
+            "FOCUS_BLAST",
+            "FOUL_PLAY"
+          ],
+          "after": [
+            "DARK_PULSE",
+            "IRON_HEAD",
+            "X_SCISSOR",
+            "FOCUS_BLAST",
+            "FOUL_PLAY",
+            "KOWTOW_CLEAVE"
+          ]
+        },
+        "eliteMoves": {
+          "before": null,
+          "after": [
+            "KOWTOW_CLEAVE"
+          ]
+        },
+        "nicknames": {
+          "before": null,
+          "after": [
+            "gambit"
+          ]
+        }
+      },
+      "magnezone": {
+        "chargedMoves": {
+          "before": [
+            "FLASH_CANNON",
+            "WILD_CHARGE",
+            "ZAP_CANNON",
+            "MIRROR_SHOT"
+          ],
+          "after": [
+            "FLASH_CANNON",
+            "WILD_CHARGE",
+            "ZAP_CANNON",
+            "MIRROR_SHOT",
+            "MAGNET_BOMB"
+          ]
+        },
+        "eliteMoves": {
+          "before": null,
+          "after": [
+            "MAGNET_BOMB"
+          ]
+        }
+      },
+      "magnezone_shadow": {
+        "chargedMoves": {
+          "before": [
+            "FLASH_CANNON",
+            "WILD_CHARGE",
+            "ZAP_CANNON",
+            "MIRROR_SHOT"
+          ],
+          "after": [
+            "FLASH_CANNON",
+            "WILD_CHARGE",
+            "ZAP_CANNON",
+            "MIRROR_SHOT",
+            "MAGNET_BOMB"
+          ]
+        },
+        "eliteMoves": {
+          "before": null,
+          "after": [
+            "MAGNET_BOMB"
+          ]
+        }
+      },
+      "morpeko_hangry": {
+        "formChange": {
+          "before": null,
+          "after": {
+            "type": "toggle",
+            "trigger": "charged_move",
+            "moveId": "ANY",
+            "defaultFormId": "morpeko_full_belly",
+            "alternativeFormId": "morpeko_full_belly",
+            "resetOnSwitch": true
+          }
+        }
+      },
+      "sableye_mega": {
+        "extraChargedMoves": {
+          "before": null,
+          "after": [
+            "NIGHT_SHADE_PLUS"
+          ]
+        },
+        "tags": {
+          "before": [
+            "shadoweligible",
+            "mega"
+          ],
+          "after": [
+            "shadoweligible",
+            "mega",
+            "supermega"
+          ]
+        }
+      },
+      "sliggoo_hisuian": {
+        "released": {
+          "before": false,
+          "after": true
+        }
+      }
+    },
+    "moves": {}
+  },
+  "restore_previous": {
+    "sections": {
+      "timestamp": "2026-10-29 05:02:09",
+      "cups": [
+        {
+          "name": "all",
+          "title": "All Pokemon",
+          "include": [],
+          "exclude": [
+            {
+              "filterType": "tag",
+              "values": [
+                "mega"
+              ]
+            }
+          ],
+          "excludeLowPokemon": true
+        },
+        {
+          "name": "battlefrontiermaster",
+          "title": "Battle Frontier (Master League)",
+          "include": [],
+          "exclude": [
+            {
+              "filterType": "id",
+              "values": [
+                "rayquaza_mega",
+                "groudon_primal",
+                "kyogre_primal",
+                "metagross_mega",
+                "heracross_mega",
+                "delphox_mega",
+                "dragonite_mega",
+                "tyranitar_mega",
+                "salamence_mega",
+                "garchomp_mega",
+                "mewtwo_mega_y",
+                "mewtwo_mega_x",
+                "gyarados_mega",
+                "greninja_mega",
+                "chesnaught_mega",
+                "charizard_mega_y",
+                "swampert_mega",
+                "latios_mega",
+                "latias_mega",
+                "gallade_mega",
+                "gengar_mega",
+                "aggron_mega",
+                "kyogre",
+                "xerneas",
+                "yveltal",
+                "palkia_origin",
+                "ursaluna",
+                "marshadow",
+                "lugia",
+                "kyurem_white",
+                "groudon",
+                "reshiram",
+                "lunala",
+                "zacian_crowned_sword",
+                "eternatus",
+                "palkia",
+                "necrozma_dawn_wings",
+                "metagross",
+                "zamazenta_crowned_shield",
+                "zygarde_complete"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "catch",
+          "title": "Catch Cup",
+          "include": [],
+          "exclude": [
+            {
+              "filterType": "id",
+              "values": [
+                "deoxys_defense",
+                "regirock",
+                "regice",
+                "mew",
+                "victini",
+                "genesect",
+                "rayquaza",
+                "zygarde",
+                "latios",
+                "latias",
+                "raikou",
+                "suicune",
+                "entei",
+                "celebi",
+                "diancie",
+                "regidrago",
+                "regieleki",
+                "ho_oh",
+                "buzzwole",
+                "marowak_alolan_shadow",
+                "lapras_shadow",
+                "hitmontop_shadow",
+                "meganium_shadow",
+                "jumpluff_shadow",
+                "steelix_shadow",
+                "walrein_shadow",
+                "poliwrath_shadow",
+                "politoed_shadow",
+                "sealeo_shadow",
+                "guzzlord",
+                "zapdos_shadow",
+                "sableye_shadow",
+                "feraligatr_shadow",
+                "golurk_shadow",
+                "quagsire_shadow",
+                "diggersby_shadow",
+                "zapdos_shadow",
+                "bastiodon_shadow",
+                "typhlosion_shadow",
+                "registeel_shadow",
+                "dusknoir_shadow",
+                "dusclops_shadow"
+              ]
+            },
+            {
+              "filterType": "tag",
+              "values": [
+                "mega"
+              ]
+            }
+          ],
+          "excludeLowPokemon": true
+        },
+        {
+          "name": "cauldron",
+          "title": "Cauldron Cup",
+          "include": [
+            {
+              "filterType": "type",
+              "values": [
+                "bug",
+                "dark",
+                "fairy",
+                "ghost",
+                "poison"
+              ]
+            },
+            {
+              "filterType": "id",
+              "values": [
+                "blaziken",
+                "blaziken_mega",
+                "blaziken_shadow",
+                "camerupt",
+                "camerupt_mega",
+                "camerupt_shadow",
+                "charizard",
+                "charizard_mega_x",
+                "charizard_mega_y",
+                "charizard_shadow",
+                "delphox",
+                "delphox_shadow",
+                "greedent",
+                "ninetales",
+                "ninetales_shadow",
+                "rapidash",
+                "rapidash_shadow",
+                "reshiram",
+                "reshiram_shadow",
+                "samurott",
+                "samurott_shadow",
+                "seaking",
+                "sandslash",
+                "sandslash_shadow",
+                "talonflame",
+                "talonflame_shadow",
+                "turtonator",
+                "typhlosion",
+                "typhlosion_shadow",
+                "ursaluna",
+                "ursaluna_shadow"
+              ]
+            }
+          ],
+          "exclude": [
+            {
+              "filterType": "type",
+              "values": []
+            },
+            {
+              "filterType": "move",
+              "values": []
+            },
+            {
+              "filterType": "id",
+              "values": [
+                "crustle",
+                "forretress",
+                "greninja_mega",
+                "guzzlord",
+                "kingambit",
+                "mawile_mega",
+                "mimikyu",
+                "nidoqueen",
+                "tentacruel",
+                "tinkaton"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "championshipseries",
+          "title": "P!P Championship Series",
+          "rankingAlias": "all",
+          "include": [],
+          "exclude": [
+            {
+              "filterType": "tag",
+              "values": [
+                "mega"
+              ]
+            },
+            {
+              "filterType": "id",
+              "values": [
+                "mimikyu",
+                "minior_core",
+                "minior_meteor"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "chrysalis",
+          "title": "Chrysalis Cup - Devon World Championship 2026",
+          "include": [
+            {
+              "filterType": "type",
+              "name": "Type",
+              "values": [
+                "dragon",
+                "flying",
+                "psychic"
+              ]
+            },
+            {
+              "filterType": "id",
+              "name": "Species",
+              "values": [
+                "jellicent",
+                "marowak_alolan",
+                "marowak_alolan_shadow",
+                "primeape",
+                "primeape_shadow",
+                "seaking",
+                "togekiss",
+                "trevenant",
+                "trevenant_shadow"
+              ]
+            }
+          ],
+          "exclude": [
+            {
+              "filterType": "type",
+              "name": "Type",
+              "values": [
+                "dark",
+                "electric",
+                "ice",
+                "steel"
+              ]
+            },
+            {
+              "filterType": "tag",
+              "name": "Tag",
+              "values": [
+                "mega"
+              ]
+            },
+            {
+              "filterType": "id",
+              "name": "Species",
+              "values": [
+                "corsola_galarian",
+                "rapidash_galarian",
+                "togetic"
+              ]
+            }
+          ],
+          "overrides": [],
+          "league": 1500,
+          "useDefaultMovesets": 1,
+          "excludeLowPokemon": 1,
+          "link": "https://devon.gg/"
+        },
+        {
+          "name": "classic",
+          "title": "Classic",
+          "include": [],
+          "exclude": [
+            {
+              "filterType": "tag",
+              "values": [
+                "mega"
+              ]
+            }
+          ],
+          "partySize": 3,
+          "levelCap": 40
+        },
+        {
+          "name": "colormega",
+          "title": "Mega Color Cup",
+          "include": [
+            {
+              "filterType": "type",
+              "values": [
+                "fire",
+                "water",
+                "grass",
+                "electric"
+              ]
+            }
+          ],
+          "exclude": [],
+          "partySize": 3,
+          "presetOnly": true
+        },
+        {
+          "name": "copadiluvio",
+          "title": "Battle Frontier (Copa Dil\u00favio)",
+          "include": [
+            {
+              "filterType": "type",
+              "values": [
+                "dark",
+                "steel",
+                "water",
+                "dragon"
+              ]
+            },
+            {
+              "filterType": "id",
+              "values": []
+            }
+          ],
+          "exclude": [
+            {
+              "filterType": "tag",
+              "values": [
+                "legendary",
+                "mythical",
+                "mega",
+                "ultrabeast",
+                "shadow"
+              ]
+            },
+            {
+              "filterType": "type",
+              "values": [
+                "fire",
+                "ground",
+                "electric",
+                "fighting",
+                "grass",
+                "fairy",
+                "ghost"
+              ]
+            },
+            {
+              "filterType": "id",
+              "values": [
+                "araquanid",
+                "bastiodon",
+                "corviknight",
+                "durant",
+                "empoleon",
+                "escavalier",
+                "forretress",
+                "klang",
+                "mandibuzz",
+                "mantine",
+                "obstagoon",
+                "orthworm",
+                "probopass",
+                "scizor",
+                "steelix",
+                "toxapex",
+                "umbreon",
+                "vullaby",
+                "wormadam_trash"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "coupedusillage",
+          "title": "Battle Frontier (Coupe du Sillage)",
+          "include": [
+            {
+              "filterType": "type",
+              "values": [
+                "fairy",
+                "flying",
+                "ice",
+                "psychic",
+                "water",
+                "normal"
+              ]
+            },
+            {
+              "filterType": "id",
+              "values": [
+                "shaymin_land",
+                "banette_mega",
+                "giratina_altered",
+                "giratina_altered_shadow",
+                "goodra",
+                "sceptile_mega",
+                "xurkitree"
+              ]
+            }
+          ],
+          "exclude": [
+            {
+              "filterType": "tag",
+              "values": []
+            },
+            {
+              "filterType": "type",
+              "values": []
+            },
+            {
+              "filterType": "id",
+              "values": [
+                "meloetta_aria",
+                "xerneas",
+                "moltres_galarian",
+                "salamence_mega",
+                "metagross",
+                "rayquaza_mega",
+                "charizard_mega_y",
+                "gallade_mega",
+                "gardevoir_mega",
+                "dragonite_mega",
+                "lunala",
+                "gyarados_mega",
+                "yveltal",
+                "kyurem_black",
+                "kyurem_white",
+                "kyogre_primal",
+                "metagross_mega",
+                "latios_mega",
+                "latias_mega",
+                "swampert_mega",
+                "zacian_crowned_sword",
+                "palkia_origin",
+                "mewtwo_mega_x",
+                "mewtwo_mega_y"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "custom",
+          "title": "Custom",
+          "include": [],
+          "exclude": []
+        },
+        {
+          "name": "fable",
+          "title": "Fable Cup",
+          "link": "https://devon.gg/",
+          "include": [
+            {
+              "filterType": "type",
+              "name": "Type",
+              "values": [
+                "fairy",
+                "ghost",
+                "grass",
+                "water"
+              ]
+            },
+            {
+              "filterType": "id",
+              "name": "Species",
+              "values": [
+                "cetitan",
+                "dustox",
+                "flamigo",
+                "glalie",
+                "glalie_shadow",
+                "orbeetle",
+                "piloswine",
+                "piloswine_shadow",
+                "qwilfish",
+                "qwilfish_shadow",
+                "qwilfish_hisuian",
+                "venomoth",
+                "venomoth_shadow"
+              ]
+            }
+          ],
+          "exclude": [
+            {
+              "filterType": "type",
+              "name": "Type",
+              "values": [
+                "dark",
+                "fire",
+                "flying",
+                "poison",
+                "steel"
+              ]
+            },
+            {
+              "filterType": "tag",
+              "name": "Tag",
+              "values": [
+                "mega"
+              ]
+            },
+            {
+              "filterType": "id",
+              "name": "Species",
+              "values": [
+                "abomasnow",
+                "araquanid",
+                "carbink",
+                "clefable",
+                "corsola_galarian",
+                "dusclops",
+                "gourgeist_average",
+                "gourgeist_large",
+                "gourgeist_small",
+                "gourgeist_super",
+                "lanturn",
+                "mimikyu",
+                "ninetales_alolan",
+                "swadloon",
+                "wigglytuff"
+              ]
+            }
+          ],
+          "overrides": [],
+          "league": 1500,
+          "useDefaultMovesets": 1,
+          "excludeLowPokemon": 1
+        },
+        {
+          "name": "fantasy",
+          "title": "Fantasy Cup",
+          "include": [
+            {
+              "filterType": "type",
+              "values": [
+                "steel",
+                "dragon",
+                "fairy"
+              ]
+            }
+          ],
+          "exclude": [
+            {
+              "filterType": "tag",
+              "values": [
+                "mega"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "gobattleleague",
+          "title": "GO Battle League",
+          "rankingAlias": "all",
+          "include": [],
+          "exclude": [
+            {
+              "filterType": "tag",
+              "values": [
+                "mega"
+              ]
+            }
+          ],
+          "partySize": 3,
+          "presetOnly": true
+        },
+        {
+          "name": "gymbreakers",
+          "title": "Gymbreakers Invitational Season 7",
+          "include": [
+            {
+              "filterType": "type",
+              "name": "Type",
+              "values": [
+                "dark",
+                "fairy",
+                "flying",
+                "ice",
+                "normal",
+                "water"
+              ]
+            },
+            {
+              "filterType": "id",
+              "name": "Species",
+              "values": [
+                "rillaboom",
+                "clodsire",
+                "dusclops",
+                "swalot"
+              ]
+            }
+          ],
+          "exclude": [
+            {
+              "filterType": "tag",
+              "name": "Tag",
+              "values": [
+                "shadow",
+                "mega"
+              ]
+            },
+            {
+              "filterType": "id",
+              "name": "Species",
+              "values": [
+                "empoleon",
+                "corviknight",
+                "tinkaton",
+                "tinkatuff",
+                "mawile",
+                "mimikyu",
+                "cramorant",
+                "carbink",
+                "morpeko_full_belly"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "halloweenmega",
+          "title": "Mega Halloween Cup",
+          "include": [
+            {
+              "filterType": "type",
+              "values": [
+                "poison",
+                "ghost",
+                "bug",
+                "dark",
+                "fairy"
+              ]
+            }
+          ],
+          "exclude": [],
+          "partySize": 3,
+          "presetOnly": true
+        },
+        {
+          "name": "laic2027",
+          "title": "LAIC 2027 Championship Series Cup",
+          "link": "https://laic.gg/competitor_info/pokemon_go/",
+          "include": [
+            {
+              "filterType": "type",
+              "values": [
+                "bug",
+                "dark",
+                "dragon",
+                "electric",
+                "fairy",
+                "fighting",
+                "fire",
+                "flying",
+                "ghost",
+                "grass",
+                "ground",
+                "ice",
+                "normal",
+                "poison",
+                "psychic",
+                "rock",
+                "steel",
+                "water"
+              ]
+            },
+            {
+              "filterType": "id",
+              "values": [
+                "dragonite_mega",
+                "gyarados_mega",
+                "raichu_mega_x",
+                "raichu_mega_y",
+                "scizor_mega",
+                "mawile_mega",
+                "greninja_mega",
+                "swampert_mega",
+                "abomasnow_mega",
+                "altaria_mega",
+                "latias_mega",
+                "chesnaught_mega",
+                "starmie_mega",
+                "victreebel_mega",
+                "venusaur_mega",
+                "steelix_mega",
+                "salamence_mega",
+                "gallade_mega",
+                "blaziken_mega",
+                "ampharos_mega",
+                "slowbro_mega",
+                "tyranitar_mega",
+                "lucario_mega",
+                "latios_mega",
+                "charizard_mega_x",
+                "charizard_mega_y",
+                "medicham_mega",
+                "skarmory_mega",
+                "heracross_mega",
+                "falinks_mega",
+                "garchomp_mega",
+                "pidgeot_mega",
+                "blastoise_mega",
+                "sceptile_mega",
+                "delphox_mega",
+                "glalie_mega",
+                "gengar_mega",
+                "aggron_mega",
+                "lopunny_mega",
+                "kangaskhan_mega",
+                "aerodactyl_mega",
+                "sharpedo_mega",
+                "pinsir_mega",
+                "beedrill_mega",
+                "absol_mega",
+                "alakazam_mega",
+                "diancie_mega",
+                "houndoom_mega",
+                "audino_mega",
+                "malamar_mega",
+                "manectric_mega",
+                "banette_mega",
+                "gardevoir_mega"
+              ]
+            }
+          ],
+          "exclude": [
+            {
+              "filterType": "type",
+              "values": [
+                "dark",
+                "fairy",
+                "fire",
+                "steel"
+              ]
+            },
+            {
+              "filterType": "tag",
+              "values": [
+                "legendary",
+                "mythical",
+                "ultrabeast"
+              ]
+            },
+            {
+              "filterType": "id",
+              "values": [
+                "altaria",
+                "annihilape",
+                "araquanid",
+                "chansey",
+                "clodsire",
+                "corsola_galarian",
+                "dusclops",
+                "furret",
+                "jellicent",
+                "kingdra",
+                "medicham",
+                "oranguru",
+                "snorlax",
+                "wobbuffet",
+                "sableye_mega",
+                "minior_core",
+                "minior_meteor"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "ligaultra",
+          "title": "Battle Frontier (Liga Ultra)",
+          "include": [],
+          "exclude": [
+            {
+              "filterType": "id",
+              "values": [
+                "bellibolt",
+                "jellicent",
+                "mewtwo_armored",
+                "mimikyu",
+                "tinkaton",
+                "zygarde_complete"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "little",
+          "title": "Little Cup",
+          "include": [
+            {
+              "filterType": "evolution",
+              "values": [
+                1
+              ]
+            }
+          ],
+          "exclude": [
+            {
+              "filterType": "id",
+              "values": [
+                "shuckle",
+                "smeargle",
+                "meltan"
+              ]
+            }
+          ],
+          "levelCap": 50
+        },
+        {
+          "name": "mega",
+          "title": "All Pokemon",
+          "include": [],
+          "exclude": [
+            {
+              "filterType": "id",
+              "values": [
+                "mewtwo_mega_x",
+                "mewtwo_mega_y",
+                "kyogre_primal",
+                "groudon_primal",
+                "rayquaza_mega"
+              ],
+              "leagues": [
+                1500
+              ]
+            }
+          ],
+          "excludeLowPokemon": true,
+          "partySize": 3,
+          "presetOnly": true
+        },
+        {
+          "name": "premier",
+          "title": "Premier Cup",
+          "include": [],
+          "exclude": [
+            {
+              "filterType": "tag",
+              "values": [
+                "legendary",
+                "mythical",
+                "ultrabeast",
+                "mega"
+              ]
+            }
+          ],
+          "partySize": 3
+        },
+        {
+          "name": "retro",
+          "title": "Retro Cup",
+          "include": [],
+          "exclude": [
+            {
+              "filterType": "type",
+              "values": [
+                "dark",
+                "fairy",
+                "steel"
+              ]
+            },
+            {
+              "filterType": "tag",
+              "values": [
+                "mega"
+              ]
+            }
+          ],
+          "excludeLowPokemon": true,
+          "partySize": 3,
+          "presetOnly": true
+        },
+        {
+          "name": "spectral",
+          "title": "Spectral Cup",
+          "include": [
+            {
+              "filterType": "type",
+              "values": [
+                "bug",
+                "ghost",
+                "ice",
+                "poison",
+                "psychic"
+              ]
+            },
+            {
+              "filterType": "id",
+              "values": []
+            }
+          ],
+          "exclude": [
+            {
+              "filterType": "tag",
+              "values": [
+                "shadow",
+                "mega",
+                "legendary",
+                "mythical",
+                "ultrabeast"
+              ]
+            },
+            {
+              "filterType": "type",
+              "values": [
+                "dark",
+                "normal",
+                "rock",
+                "steel"
+              ]
+            },
+            {
+              "filterType": "id",
+              "values": [
+                "annihilape",
+                "araquanid",
+                "armarouge",
+                "clodsire",
+                "corsola_galarian",
+                "dusclops",
+                "dusknoir",
+                "frillish",
+                "golett",
+                "golurk",
+                "jellicent",
+                "lapras",
+                "marowak_alolan",
+                "mimikyu",
+                "sealeo",
+                "spidops",
+                "toxapex",
+                "toxtricity",
+                "typhlosion_hisuian",
+                "walrein"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "trail",
+          "title": "Trail Cup",
+          "include": [
+            {
+              "filterType": "id",
+              "name": "Species",
+              "values": [
+                "aerodactyl",
+                "aerodactyl_shadow",
+                "aggron",
+                "aggron_shadow",
+                "aipom",
+                "aipom_shadow",
+                "annihilape",
+                "annihilape_shadow",
+                "araquanid",
+                "araquanid_shadow",
+                "arbok",
+                "arbok_shadow",
+                "arcanine",
+                "arcanine_shadow",
+                "ariados",
+                "aromatisse",
+                "audino",
+                "avalugg_hisuian",
+                "barraskewda",
+                "beedrill",
+                "beedrill_shadow",
+                "bewear",
+                "bewear_shadow",
+                "blastoise",
+                "blastoise_shadow",
+                "blaziken",
+                "blaziken_shadow",
+                "bombirdier",
+                "bruxish",
+                "centiskorch",
+                "cetoddle",
+                "charizard",
+                "charizard_shadow",
+                "chesnaught",
+                "chesnaught_shadow",
+                "clefable",
+                "cofagrigus",
+                "cofagrigus_shadow",
+                "comfey",
+                "corviknight",
+                "corviknight_shadow",
+                "cradily",
+                "cradily_shadow",
+                "cresselia",
+                "cresselia_shadow",
+                "crobat",
+                "crobat_shadow",
+                "croconaw",
+                "croconaw_shadow",
+                "dachsbun",
+                "delphox",
+                "delphox_shadow",
+                "deoxys_defense",
+                "dodrio",
+                "doublade",
+                "drapion",
+                "drapion_shadow",
+                "drilbur_shadow",
+                "dubwool",
+                "dudunsparce",
+                "dunsparce",
+                "electabuzz_shadow",
+                "electivire",
+                "electivire_shadow",
+                "emboar",
+                "emboar_shadow",
+                "excadrill",
+                "excadrill_shadow",
+                "farfetchd",
+                "feraligatr",
+                "feraligatr_shadow",
+                "flamigo",
+                "florges",
+                "flygon",
+                "flygon_shadow",
+                "forretress",
+                "forretress_shadow",
+                "furfrou",
+                "gallade",
+                "gallade_shadow",
+                "galvantula",
+                "galvantula_shadow",
+                "garchomp",
+                "garchomp_shadow",
+                "gastrodon",
+                "genesect",
+                "gengar",
+                "gengar_shadow",
+                "girafarig",
+                "girafarig_shadow",
+                "giratina_altered_shadow",
+                "gliscor",
+                "gliscor_shadow",
+                "golbat",
+                "golbat_shadow",
+                "grafaiai",
+                "greninja",
+                "greninja_shadow",
+                "grimmsnarl",
+                "gurdurr",
+                "gurdurr_shadow",
+                "gyarados",
+                "gyarados_shadow",
+                "haunter",
+                "haunter_shadow",
+                "hawlucha",
+                "heatran_shadow",
+                "hippopotas",
+                "hippopotas_shadow",
+                "hippowdon",
+                "hippowdon_shadow",
+                "hitmonlee",
+                "hitmonlee_shadow",
+                "honchkrow",
+                "honchkrow_shadow",
+                "houndoom",
+                "houndoom_shadow",
+                "houndstone",
+                "hydreigon",
+                "hydreigon_shadow",
+                "illumise",
+                "incineroar",
+                "jirachi",
+                "kangaskhan",
+                "kingambit",
+                "klefki",
+                "lickilicky",
+                "lickitung",
+                "lileep",
+                "lileep_shadow",
+                "lokix",
+                "lopunny",
+                "lucario",
+                "lugia",
+                "lugia_shadow",
+                "magnemite",
+                "magnemite_shadow",
+                "magneton",
+                "magneton_shadow",
+                "magnezone",
+                "magnezone_shadow",
+                "mamoswine",
+                "mamoswine_shadow",
+                "mandibuzz",
+                "maushold",
+                "mawile",
+                "mawile_shadow",
+                "melmetal",
+                "mienfoo",
+                "mienshao",
+                "mightyena",
+                "mightyena_shadow",
+                "miltank",
+                "misdreavus",
+                "misdreavus_shadow",
+                "mismagius",
+                "mismagius_shadow",
+                "morgrem",
+                "muk",
+                "muk_alolan",
+                "muk_alolan_shadow",
+                "muk_shadow",
+                "munchlax",
+                "nidoking",
+                "nidoking_shadow",
+                "nidoqueen",
+                "nidoqueen_shadow",
+                "nidorina",
+                "nidorina_shadow",
+                "oinkologne",
+                "oinkologne_female",
+                "orthworm",
+                "overqwil",
+                "pawmot",
+                "pawniard",
+                "perrserker",
+                "persian",
+                "persian_alolan",
+                "persian_shadow",
+                "pidgeot",
+                "pidgeot_shadow",
+                "piloswine",
+                "piloswine_shadow",
+                "primarina",
+                "probopass",
+                "probopass_shadow",
+                "quaquaval",
+                "qwilfish_hisuian",
+                "raichu",
+                "raichu_alolan",
+                "rapidash",
+                "rapidash_shadow",
+                "rillaboom",
+                "salamence",
+                "salamence_shadow",
+                "salazzle",
+                "samurott_hisuian",
+                "sawk",
+                "sawk_shadow",
+                "shiinotic",
+                "shiinotic_shadow",
+                "skarmory",
+                "skarmory_shadow",
+                "sliggoo",
+                "slurpuff",
+                "snorlax",
+                "snorlax_shadow",
+                "spidops",
+                "swalot",
+                "sylveon",
+                "tapu_fini",
+                "tauros_aqua",
+                "teddiursa",
+                "teddiursa_shadow",
+                "throh",
+                "throh_shadow",
+                "togetic",
+                "toxapex",
+                "toxtricity",
+                "tyranitar_shadow",
+                "umbreon",
+                "ursaluna",
+                "ursaluna_shadow",
+                "venomoth",
+                "venomoth_shadow",
+                "victreebel",
+                "victreebel_shadow",
+                "vigoroth",
+                "vigoroth_shadow",
+                "volbeat",
+                "wailmer",
+                "wailmer_shadow",
+                "wartortle",
+                "wartortle_shadow",
+                "weezing",
+                "weezing_shadow",
+                "whimsicott",
+                "wobbuffet",
+                "wobbuffet_shadow",
+                "wormadam_sandy",
+                "wormadam_trash",
+                "zapdos",
+                "zapdos_galarian",
+                "zapdos_shadow",
+                "zebstrika",
+                "zebstrika_shadow",
+                "zeraora",
+                "zoroark_hisuian",
+                "zweilous",
+                "zweilous_shadow"
+              ]
+            }
+          ],
+          "exclude": [
+            {
+              "filterType": "tag",
+              "name": "Tag",
+              "values": [
+                "mega"
+              ]
+            }
+          ],
+          "overrides": [],
+          "league": 1500,
+          "useDefaultMovesets": 1,
+          "link": "https://devon.gg/"
+        },
+        {
+          "name": "tsuki",
+          "title": "Battle Frontier (Tsuki Cup)",
+          "include": [
+            {
+              "filterType": "type",
+              "values": [
+                "fairy",
+                "ghost",
+                "ice",
+                "normal",
+                "rock"
+              ]
+            },
+            {
+              "filterType": "id",
+              "values": []
+            }
+          ],
+          "exclude": [
+            {
+              "filterType": "tag",
+              "values": [
+                "legendary",
+                "mythical",
+                "mega",
+                "ultrabeast"
+              ]
+            },
+            {
+              "filterType": "type",
+              "values": [
+                "dark",
+                "fire",
+                "flying",
+                "ground",
+                "steel"
+              ]
+            },
+            {
+              "filterType": "id",
+              "values": [
+                "abomasnow",
+                "amaura",
+                "annihilape",
+                "aurorus",
+                "azumarill",
+                "bewear",
+                "carbink",
+                "cetoddle",
+                "chansey",
+                "clefable",
+                "corsola_galarian",
+                "cradily",
+                "crustle",
+                "dolliv",
+                "drampa",
+                "dubwool",
+                "dudunsparce",
+                "dunsparce",
+                "dusknoir",
+                "frillish",
+                "furfrou",
+                "furret",
+                "girafarig",
+                "greedent",
+                "jellicent",
+                "kangaskhan",
+                "kecleon",
+                "lapras",
+                "lickilicky",
+                "lickitung",
+                "lileep",
+                "linoone",
+                "miltank",
+                "mimikyu",
+                "naclstack",
+                "ninetales_alolan",
+                "oinkologne",
+                "oinkologne_female",
+                "oranguru",
+                "relicanth",
+                "spinda",
+                "ursaring",
+                "vigoroth",
+                "weezing_galarian",
+                "wigglytuff",
+                "wyrdeer",
+                "zangoose"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "willpower",
+          "title": "Willpower Cup",
+          "include": [
+            {
+              "filterType": "type",
+              "values": [
+                "dark",
+                "psychic",
+                "fighting"
+              ]
+            }
+          ],
+          "exclude": [
+            {
+              "filterType": "tag",
+              "values": [
+                "mega"
+              ]
+            },
+            {
+              "filterType": "id",
+              "values": [
+                "gardevoir",
+                "zorua",
+                "zoroark"
+              ]
+            }
+          ],
+          "partySize": 3
+        }
+      ],
+      "formats": [
+        {
+          "title": "P!P Championship Series",
+          "cup": "championshipseries",
+          "cp": 1500,
+          "meta": "championshipseries",
+          "showCup": true,
+          "showFormat": true,
+          "showMeta": true,
+          "hideRankings": true
+        },
+        {
+          "title": "Mega Great League",
+          "cup": "mega",
+          "cp": 1500,
+          "meta": "megagreat",
+          "showCup": true,
+          "showFormat": true,
+          "showMeta": true,
+          "rules": [
+            "Pokemon must be at or below 1,500 CP to enter.",
+            "Mega Evolutions are eligible."
+          ]
+        },
+        {
+          "title": "Mega Ultra League",
+          "cup": "mega",
+          "cp": 2500,
+          "meta": "megaultra",
+          "showCup": true,
+          "showFormat": true,
+          "showMeta": true,
+          "rules": [
+            "Pokemon must be at or below 2,500 CP to enter.",
+            "Mega Evolutions are eligible."
+          ]
+        },
+        {
+          "title": "Mega Master League",
+          "cup": "mega",
+          "cp": 10000,
+          "meta": "mega",
+          "showCup": true,
+          "showFormat": true,
+          "showMeta": true,
+          "rules": [
+            "No CP limit.",
+            "Mega Evolutions are eligible."
+          ]
+        },
+        {
+          "title": "Fantasy Cup",
+          "cup": "fantasy",
+          "cp": 1500,
+          "meta": "fantasy",
+          "showCup": true,
+          "showFormat": true,
+          "showMeta": true,
+          "rules": [
+            "Pok\u00e9mon must be at or below 1,500 CP to enter.",
+            "Only Dragon-, Steel-, and Fairy-type Pok\u00e9mon are eligible."
+          ]
+        },
+        {
+          "title": "Mega Halloween Cup",
+          "cup": "halloweenmega",
+          "cp": 1500,
+          "meta": "halloweenmega",
+          "showCup": true,
+          "showFormat": true,
+          "showMeta": true,
+          "rules": [
+            "Pok\u00e9mon must be at or below 1,500 CP to enter.",
+            "Mega-Evolved Pok\u00e9mon are eligible.",
+            "Only Bug-, Poison-, Ghost-, Dark-, and Fairy-type Pok\u00e9mon are eligible."
+          ]
+        },
+        {
+          "title": "LAIC 2027 Championship Series Cup",
+          "cup": "laic2027",
+          "cp": 1500,
+          "meta": "laic2027",
+          "showCup": true,
+          "showFormat": true,
+          "showMeta": true,
+          "rules": [
+            "Pokemon must be at or below 1,500 CP to enter.",
+            "Allowed Types: All besides those explicitly prohibited.",
+            "Allowed Categories: Shadow Pokemon, Mega Evolution and Primal Reversion Pokemon. All Mega Evolution Pok\u00e9mon are eligible even if they would otherwise be prohibited by a species, typing, or category.",
+            "Prohibited Types: Dark, Fairy, Fire, Steel.",
+            "Prohibited Categories: Legendary, Mythical, Ultra Beasts.",
+            "Prohibited Pokemon: Altaria, Annihilape, Araquanid, Chansey, Clodsire, Corsola (Galarian), Dusclops, Furret, Jellicent, Kingdra, Medicham, Oranguru, Snorlax, Wobbuffet, Mega Sableye."
+          ]
+        },
+        {
+          "title": "Battle Frontier (Spectral)",
+          "cup": "spectral",
+          "cp": 1500,
+          "meta": "spectral",
+          "showCup": true,
+          "showFormat": true,
+          "showMeta": true
+        },
+        {
+          "title": "Battle Frontier (Cauldron)",
+          "cup": "cauldron",
+          "cp": 2500,
+          "meta": "cauldron",
+          "showCup": true,
+          "showFormat": true,
+          "showMeta": true
+        },
+        {
+          "title": "Battle Frontier (Master)",
+          "cup": "battlefrontiermaster",
+          "cp": 10000,
+          "meta": "battlefrontiermaster",
+          "showCup": true,
+          "showFormat": true,
+          "showMeta": true
+        },
+        {
+          "title": "Devon Trail Cup",
+          "cup": "trail",
+          "cp": 1500,
+          "meta": "trail",
+          "showCup": true,
+          "showFormat": true,
+          "showMeta": true
+        },
+        {
+          "title": "Devon Fable Cup",
+          "cup": "fable",
+          "cp": 1500,
+          "meta": "fable",
+          "showCup": true,
+          "showFormat": true,
+          "showMeta": true
+        },
+        {
+          "title": "Gymbreakers Invitational Season 7",
+          "cup": "gymbreakers",
+          "cp": 1500,
+          "meta": "gymbreakers",
+          "showCup": true,
+          "showFormat": true,
+          "showMeta": true
+        },
+        {
+          "title": "Master Premier Cup",
+          "cup": "premier",
+          "cp": 10000,
+          "meta": "premiermaster",
+          "showCup": true,
+          "showFormat": false,
+          "showMeta": true,
+          "hideRankings": true,
+          "rules": [
+            "No CP limit.",
+            "Legendary Pok\u00e9mon, Mythical Pok\u00e9mon, and Ultra Beasts are not eligible."
+          ]
+        },
+        {
+          "title": "Little Cup",
+          "cup": "little",
+          "cp": 500,
+          "meta": "little",
+          "showCup": false,
+          "showFormat": false,
+          "showMeta": false
+        },
+        {
+          "title": "Catch Cup",
+          "cup": "catch",
+          "cp": 1500,
+          "meta": "great",
+          "showCup": false,
+          "showFormat": false,
+          "showMeta": false
+        },
+        {
+          "title": "Custom",
+          "cup": "custom",
+          "cp": 1500,
+          "meta": "great",
+          "showCup": true,
+          "showFormat": true,
+          "showMeta": false
+        }
+      ],
+      "greatLeagueIneligible": [
+        "mewtwo",
+        "mewtwo_armored",
+        "giratina_altered",
+        "groudon",
+        "kyogre",
+        "palkia",
+        "dialga",
+        "cobalion",
+        "terrakion",
+        "virizion",
+        "tornadus_therian",
+        "tornadus_therian_xl",
+        "landorus_therian",
+        "reshiram",
+        "zekrom",
+        "kyurem",
+        "genesect_burn",
+        "xerneas",
+        "thundurus_therian",
+        "yveltal",
+        "meloetta_aria",
+        "zacian",
+        "zamazenta",
+        "zacian_hero",
+        "zamazenta_hero",
+        "genesect_douse",
+        "zarude",
+        "hoopa_unbound",
+        "genesect_shock",
+        "tapu_koko",
+        "tapu_lele",
+        "tapu_bulu",
+        "nihilego",
+        "genesect_chill",
+        "solgaleo",
+        "lunala",
+        "keldeo_ordinary",
+        "kyogre_primal",
+        "groudon_primal",
+        "zygarde_complete",
+        "enamorus_therian",
+        "enamorus_incarnate",
+        "dialga_origin",
+        "palkia_origin",
+        "necrozma",
+        "necrozma_dawn_wings",
+        "necrozma_dusk_mane",
+        "marshadow",
+        "kyurem_black",
+        "kyurem_white",
+        "zacian_crowned_sword",
+        "zamazenta_crowned_shield",
+        "eternatus",
+        "sinistcha",
+        "keldeo_resolute"
+      ]
+    },
+    "pokemon": {
+      "chandelure_mega": {
+        "dex": 609,
+        "speciesId": "chandelure_mega",
+        "speciesName": "Chandelure (Mega)",
+        "baseStats": {
+          "atk": 335,
+          "def": 182,
+          "hp": 155
+        },
+        "types": [
+          "ghost",
+          "fire"
+        ],
+        "fastMoves": [
+          "HEX",
+          "FIRE_SPIN",
+          "INCINERATE",
+          "ASTONISH"
+        ],
+        "chargedMoves": [
+          "ENERGY_BALL",
+          "SHADOW_BALL",
+          "OVERHEAT",
+          "FLAME_CHARGE",
+          "POLTERGEIST"
+        ],
+        "eliteMoves": [
+          "POLTERGEIST"
+        ],
+        "extraChargedMoves": [
+          "OMINOUS_WIND_PLUS"
+        ],
+        "defaultIVs": {
+          "cp500": [
+            5,
+            4,
+            11,
+            4
+          ],
+          "cp1500": [
+            13.5,
+            6,
+            14,
+            15
+          ],
+          "cp2500": [
+            22.5,
+            7,
+            14,
+            14
+          ]
+        },
+        "buddyDistance": 5,
+        "thirdMoveCost": 75000,
+        "released": false,
+        "family": {
+          "id": "FAMILY_LITWICK",
+          "parent": "lampent"
+        },
+        "level25CP": 2030,
+        "tags": [
+          "shadoweligible",
+          "mega",
+          "supermega"
+        ]
+      },
+      "goodra_hisuian": {
+        "dex": 706,
+        "speciesName": "Goodra (Hisuian)",
+        "speciesId": "goodra_hisuian",
+        "baseStats": {
+          "atk": 211,
+          "def": 255,
+          "hp": 190
+        },
+        "types": [
+          "dragon",
+          "steel"
+        ],
+        "fastMoves": [
+          "WATER_GUN",
+          "DRAGON_TAIL",
+          "IRON_TAIL"
+        ],
+        "chargedMoves": [
+          "DRACO_METEOR",
+          "SLUDGE_WAVE",
+          "HYDRO_PUMP",
+          "HEAVY_SLAM"
+        ],
+        "defaultIVs": {
+          "cp500": [
+            6,
+            4,
+            8,
+            4
+          ],
+          "cp1500": [
+            16.5,
+            5,
+            15,
+            15
+          ],
+          "cp2500": [
+            28,
+            4,
+            10,
+            14
+          ]
+        },
+        "tags": [
+          "hisuian"
+        ],
+        "searchPriority": 6,
+        "buddyDistance": 5,
+        "thirdMoveCost": 75000,
+        "released": false,
+        "family": {
+          "id": "FAMILY_GOOMY",
+          "parent": "sliggoo"
+        }
+      },
+      "kingambit": {
+        "dex": 983,
+        "speciesName": "Kingambit",
+        "speciesId": "kingambit",
+        "baseStats": {
+          "atk": 238,
+          "def": 203,
+          "hp": 225
+        },
+        "types": [
+          "dark",
+          "steel"
+        ],
+        "fastMoves": [
+          "SNARL",
+          "METAL_CLAW",
+          "METAL_SOUND",
+          "LOW_KICK"
+        ],
+        "chargedMoves": [
+          "DARK_PULSE",
+          "IRON_HEAD",
+          "X_SCISSOR",
+          "FOCUS_BLAST",
+          "FOUL_PLAY"
+        ],
+        "defaultIVs": {
+          "cp500": [
+            5.5,
+            4,
+            10,
+            4
+          ],
+          "cp1500": [
+            15.5,
+            4,
+            10,
+            11
+          ],
+          "cp2500": [
+            25,
+            7,
+            15,
+            15
+          ]
+        },
+        "searchPriority": 3,
+        "buddyDistance": 5,
+        "thirdMoveCost": 75000,
+        "released": true,
+        "family": {
+          "id": "FAMILY_PAWNIARD",
+          "parent": "bisharp"
+        }
+      },
+      "magnezone": {
+        "dex": 462,
+        "speciesName": "Magnezone",
+        "speciesId": "magnezone",
+        "baseStats": {
+          "atk": 238,
+          "def": 205,
+          "hp": 172
+        },
+        "types": [
+          "electric",
+          "steel"
+        ],
+        "fastMoves": [
+          "CHARGE_BEAM",
+          "SPARK",
+          "VOLT_SWITCH",
+          "METAL_SOUND"
+        ],
+        "chargedMoves": [
+          "FLASH_CANNON",
+          "WILD_CHARGE",
+          "ZAP_CANNON",
+          "MIRROR_SHOT"
+        ],
+        "defaultIVs": {
+          "cp500": [
+            6,
+            4,
+            10,
+            15
+          ],
+          "cp1500": [
+            17,
+            6,
+            15,
+            14
+          ],
+          "cp2500": [
+            28.5,
+            5,
+            15,
+            14
+          ]
+        },
+        "level25CP": 1993,
+        "tags": [
+          "shadoweligible"
+        ],
+        "nicknames": [
+          "zone"
+        ],
+        "searchPriority": 4,
+        "buddyDistance": 3,
+        "thirdMoveCost": 50000,
+        "released": true,
+        "family": {
+          "id": "FAMILY_MAGNEMITE",
+          "parent": "magneton"
+        }
+      },
+      "magnezone_shadow": {
+        "dex": 462,
+        "speciesName": "Magnezone (Shadow)",
+        "speciesId": "magnezone_shadow",
+        "baseStats": {
+          "atk": 238,
+          "def": 205,
+          "hp": 172
+        },
+        "types": [
+          "electric",
+          "steel"
+        ],
+        "fastMoves": [
+          "CHARGE_BEAM",
+          "SPARK",
+          "VOLT_SWITCH",
+          "METAL_SOUND"
+        ],
+        "chargedMoves": [
+          "FLASH_CANNON",
+          "WILD_CHARGE",
+          "ZAP_CANNON",
+          "MIRROR_SHOT"
+        ],
+        "defaultIVs": {
+          "cp500": [
+            6,
+            4,
+            10,
+            15
+          ],
+          "cp1500": [
+            17,
+            6,
+            15,
+            14
+          ],
+          "cp2500": [
+            28.5,
+            5,
+            15,
+            14
+          ]
+        },
+        "tags": [
+          "shadow"
+        ],
+        "nicknames": [
+          "zone"
+        ],
+        "searchPriority": 5,
+        "buddyDistance": 3,
+        "thirdMoveCost": 50000,
+        "released": true,
+        "family": {
+          "id": "FAMILY_MAGNEMITE",
+          "parent": "magneton_shadow"
+        }
+      },
+      "morpeko_hangry": {
+        "dex": 877,
+        "speciesName": "Morpeko (Hangry)",
+        "speciesId": "morpeko_hangry",
+        "originalFormId": "morpeko_full_belly",
+        "baseStats": {
+          "atk": 192,
+          "def": 121,
+          "hp": 151
+        },
+        "types": [
+          "electric",
+          "dark"
+        ],
+        "fastMoves": [
+          "CHARGE_BEAM",
+          "BITE",
+          "THUNDER_SHOCK"
+        ],
+        "chargedMoves": [
+          "SEED_BOMB",
+          "OUTRAGE",
+          "PSYCHIC_FANGS",
+          "AURA_WHEEL_DARK"
+        ],
+        "defaultIVs": {
+          "cp500": [
+            9.5,
+            7,
+            15,
+            12
+          ],
+          "cp1500": [
+            28.5,
+            5,
+            14,
+            15
+          ],
+          "cp2500": [
+            50,
+            15,
+            15,
+            15
+          ]
+        },
+        "buddyDistance": 3,
+        "thirdMoveCost": 50000,
+        "released": false
+      },
+      "sableye_mega": {
+        "dex": 302,
+        "speciesName": "Sableye (Mega)",
+        "speciesId": "sableye_mega",
+        "baseStats": {
+          "atk": 151,
+          "def": 216,
+          "hp": 137
+        },
+        "types": [
+          "dark",
+          "ghost"
+        ],
+        "fastMoves": [
+          "FEINT_ATTACK",
+          "SHADOW_CLAW"
+        ],
+        "chargedMoves": [
+          "FOUL_PLAY",
+          "POWER_GEM",
+          "SHADOW_SNEAK",
+          "DAZZLING_GLEAM",
+          "DRAIN_PUNCH"
+        ],
+        "defaultIVs": {
+          "cp500": [
+            9.5,
+            7,
+            15,
+            14
+          ],
+          "cp1500": [
+            29,
+            4,
+            13,
+            15
+          ],
+          "cp2500": [
+            50,
+            15,
+            15,
+            15
+          ]
+        },
+        "level25CP": 1158,
+        "tags": [
+          "shadoweligible",
+          "mega"
+        ],
+        "buddyDistance": 5,
+        "thirdMoveCost": 75000,
+        "released": true
+      },
+      "sliggoo_hisuian": {
+        "dex": 705,
+        "speciesName": "Sliggoo (Hisuian)",
+        "speciesId": "sliggoo_hisuian",
+        "baseStats": {
+          "atk": 153,
+          "def": 190,
+          "hp": 151
+        },
+        "types": [
+          "dragon",
+          "steel"
+        ],
+        "fastMoves": [
+          "WATER_GUN",
+          "TACKLE"
+        ],
+        "chargedMoves": [
+          "DRAGON_PULSE",
+          "SLUDGE_WAVE",
+          "WATER_PULSE",
+          "HEAVY_SLAM"
+        ],
+        "defaultIVs": {
+          "cp500": [
+            10,
+            4,
+            8,
+            10
+          ],
+          "cp1500": [
+            29,
+            4,
+            14,
+            15
+          ],
+          "cp2500": [
+            50,
+            15,
+            15,
+            15
+          ]
+        },
+        "tags": [
+          "hisuian"
+        ],
+        "buddyDistance": 5,
+        "thirdMoveCost": 75000,
+        "released": false,
+        "family": {
+          "id": "FAMILY_GOOMY",
+          "parent": "goomy",
+          "evolutions": [
+            "goodra"
+          ]
+        },
+        "searchPriority": 4
+      }
+    },
+    "moves": {}
+  },
+  "independent_release_sources": {
+    "kingambit": "https://pokemongo.com/news/communityday-november-2026-pawniard",
+    "magnezone": "https://pokemongo.com/gowildarea/global",
+    "sliggoo_hisuian": "https://pokemongo.com/gowildarea/sendai/gameplay?hl=en",
+    "goodra_hisuian": "https://pokemongo.com/gowildarea/sendai/gameplay?hl=en",
+    "master_mega_level": "https://pokemongo.com/news/go-battle-league-twilight-trails"
+  },
+  "independent_game_parity_verified": false,
+  "eligible_for_strategic_ranking": false,
+  "live_format_legality_verified": false,
+  "rollback": "Restore the previous Game Master, CPM provenance, and fixture references from the parent commit. Keep previous reports labeled with their source fingerprints."
+}

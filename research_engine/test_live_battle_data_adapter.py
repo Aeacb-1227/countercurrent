@@ -1,4 +1,3 @@
-import json
 import unittest
 
 from live_battle_data_adapter import (

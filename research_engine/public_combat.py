@@ -8,6 +8,16 @@ else:
     from battle_state_core import Move
 
 
+def attack_priority(own_attack, opposing_attack_range):
+    """Classify CMP by unmodified Attack and leave overlapping values open."""
+    lower, upper = opposing_attack_range
+    if own_attack > upper:
+        return "own_first"
+    if own_attack < lower:
+        return "opponent_first"
+    return "uncertain"
+
+
 @dataclass(frozen=True)
 class PublicCombatOptions:
     species_id: str

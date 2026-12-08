@@ -1,5 +1,6 @@
 import json
 import unittest
+from math import log
 from dataclasses import asdict
 from datetime import date, timedelta
 
@@ -65,6 +66,19 @@ class CastEvidenceTests(unittest.TestCase):
             validate_casts_against_catalog((sample,),self.catalog)
         with self.assertRaisesRegex(ValueError,"one cast history"):
             CastMixBaseline((sample,),self.catalog)
+
+    def test_publicly_revealed_pair_limits_both_cast_forecasts(self):
+        early = [cast(i, name="sableye", move="POWER_GEM" if i < 12 else "FOUL_PLAY") for i in range(48)]
+        later = [cast(i, name="sableye", move="POWER_GEM", prior=("POWER_GEM", "SHADOW_SNEAK"),
+                      day=date(2026,10,9)) for i in range(48,64)]
+        probabilities = CastMixBaseline(early, self.catalog).predict(later[0].context)["probabilities"]
+        self.assertEqual(set(probabilities), {"POWER_GEM", "SHADOW_SNEAK"})
+        self.assertAlmostEqual(sum(probabilities.values()), 1)
+        pseudocount = 4 / len(self.catalog.species["sableye"]["chargedMoves"])
+        expected_loss = -log((12 + pseudocount) / (12 + 2*pseudocount))
+        report = evaluate_casts((*early, *later), self.catalog)
+        self.assertAlmostEqual(report["model_log_loss"], expected_loss)
+        self.assertAlmostEqual(report["baseline_log_loss"], expected_loss)
 
     def test_disjoint_annotations_cannot_hide_three_moves_in_one_battle(self):
         from dataclasses import replace

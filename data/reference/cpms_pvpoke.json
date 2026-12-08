@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/pvpoke/pvpoke/blob/master/src/js/pokemon/Pokemon.js",
-  "upstream_blob_sha": "a6a0bfbae03a81b6a0772252908ff1865e9ebdfc",
+  "upstream_blob_sha": "2935ecf78fece4e088c1717d730afd2d66145b3c",
   "license": "MIT; see third_party/PVPOKE_LICENSE.txt",
   "level_start": 1,
   "level_step": 0.5,

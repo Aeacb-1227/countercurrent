@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 from datetime import date
-from hashlib import sha256
 import json
 import re
 

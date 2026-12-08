@@ -79,18 +79,20 @@ def load_reference_cpm(path: Path = _CPM_REFERENCE) -> tuple[float, ...]:
     return tuple(float(v) for v in values)
 
 
-def cpm_for(level: float, cpms: tuple[float, ...]) -> float:
+def _cpm_index(level: float, cpms: tuple[float, ...]) -> int:
     if not isinstance(level, (int, float)) or isinstance(level, bool):
         raise ValueError("Level must be numeric")
     if not 1 <= level <= (len(cpms) - 1) / 2 + 1:
         raise ValueError("Level must be finite and within the reference CPM table")
     offset = (level - 1) * 2
-    if abs(offset - round(offset)) > 1e-9:
+    idx = round(offset)
+    if abs(offset - idx) > 1e-9:
         raise ValueError("Level must be on a half-level boundary")
-    idx = int(offset)
-    if idx < 0 or idx >= len(cpms):
-        raise ValueError("Level beyond the reference CPM table")
-    return cpms[idx]
+    return idx
+
+
+def cpm_for(level: float, cpms: tuple[float, ...]) -> float:
+    return cpms[_cpm_index(level, cpms)]
 
 
 def check_ivs(ivs: tuple[int, int, int]) -> None:
@@ -99,15 +101,24 @@ def check_ivs(ivs: tuple[int, int, int]) -> None:
         raise ValueError("IVs must be exactly three integers in [0,15]")
 
 
+def _stats_with_ivs(species, ivs):
+    base = species["baseStats"]
+    return base["atk"] + ivs[0], base["def"] + ivs[1], base["hp"] + ivs[2]
+
+
+def _scaled_cp(cp_factor, mul):
+    return max(10, floor(cp_factor * mul * mul / 10))
+
+
 def battle_stats(species: dict, ivs: tuple[int, int, int], level: float,
                  cpms: tuple[float, ...]) -> BattleStats:
     check_ivs(ivs)
-    mul = cpm_for(level, cpms)
-    base = species["baseStats"]
-    atk, defense, stamina = (base["atk"] + ivs[0], base["def"] + ivs[1], base["hp"] + ivs[2])
-    cp = max(10, floor(atk * sqrt(defense) * sqrt(stamina) * mul * mul / 10))
+    index = _cpm_index(level, cpms)
+    mul = cpms[index]
+    atk, defense, stamina = _stats_with_ivs(species, ivs)
+    cp = _scaled_cp(atk * sqrt(defense) * sqrt(stamina), mul)
     hp = max(10, floor(stamina * mul))
-    return BattleStats(species["speciesId"], float(level), tuple(ivs), cp,
+    return BattleStats(species["speciesId"], index / 2 + 1, tuple(ivs), cp,
                        atk * mul, defense * mul, hp)
 
 
@@ -139,19 +150,20 @@ def best_legal_level(species: dict, ivs: tuple[int, int, int],
         raise ValueError("Level endpoints must be half-levels")
     if floor_idx < 0 or max_idx >= len(cpms) or floor_idx > max_idx:
         raise ValueError("Invalid level bounds")
-    # CP is nondecreasing with level. Binary search matters when evaluating
-    # thousands of possible IV spreads over the full species catalog.
-    best = None
+    # CP is nondecreasing with level. Compute only CP at intermediate
+    # levels, then construct the full stats once for the chosen level.
+    atk, defense, stamina = _stats_with_ivs(species, ivs)
+    cp_factor = atk * sqrt(defense) * sqrt(stamina)
+    best_idx = None
     low, high = floor_idx, max_idx
     while low <= high:
         middle = (low + high) // 2
-        stats = battle_stats(species, ivs, middle / 2 + 1, cpms)
-        if stats.cp <= cp_cap:
-            best = stats
+        if _scaled_cp(cp_factor, cpms[middle]) <= cp_cap:
+            best_idx = middle
             low = middle + 1
         else:
             high = middle - 1
-    return best
+    return battle_stats(species, ivs, best_idx / 2 + 1, cpms) if best_idx is not None else None
 
 
 def representative_stats(species: dict, cpms: tuple[float, ...],
@@ -179,15 +191,23 @@ class Catalog:
                         raise ValueError(f"{pokemon['speciesId']} refers to unknown {move_id}")
 
     @classmethod
-    def pinned(cls, path: Path = _GM_REFERENCE, *, source_only=False) -> "Catalog":
+    def pinned(cls, path: Path = _GM_REFERENCE, *, source_only=False, season=None) -> "Catalog":
         """Default battle catalog includes separately reviewed retained options.
 
         ``source_only=True`` reproduces the exact upstream feed for source
         monitoring and historical review; it is not the complete battle pool.
         Custom source paths stay exact unless callers expand them deliberately.
+        An explicit season applies its reviewed changes to the historical pin.
         """
-        raw = json.loads(Path(path).read_text(encoding="utf-8"))
-        if not source_only and Path(path).resolve() == _GM_REFERENCE.resolve():
+        bundled = Path(path).resolve() == _GM_REFERENCE.resolve()
+        if season is not None and (source_only or not bundled):
+            raise ValueError("Season overlays require the bundled battle catalog")
+        source_bytes = Path(path).read_bytes()
+        raw = json.loads(source_bytes)
+        if season is not None:
+            from .season_overlay import apply_season_overlay
+            raw = apply_season_overlay(raw, source_bytes, season)
+        if not source_only and bundled:
             from .battle_catalog import expand_battle_catalog
             raw = expand_battle_catalog(raw)
         return cls(raw)
@@ -204,7 +224,6 @@ class Catalog:
         if source_released_only and not source_released:
             return ()
         fast = list(dict.fromkeys(p["fastMoves"]))
-        charged = list(dict.fromkeys(p["chargedMoves"]))
         elite = set(p.get("eliteMoves", ()))
         legacy = set(p.get("legacyMoves", ()))
         dynamic_extra = tuple(p.get("extraChargedMoves", ()))

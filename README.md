@@ -48,6 +48,10 @@ broader discovery and saved-report continuation to cover overlooked modelable
 forms while keeping strong earlier teams. Reports measure evaluated coverage;
 catalog size and popularity do not establish search completeness or strength.
 
+Use `--season daydream-destinations` to select the December 1 battle-data
+overlay in the headless CLI. [Overlay sources and supported commands](docs/DAYDREAM_DESTINATIONS_DATA_2026-12-01.md) ·
+[Open Great League comparison](docs/DAYDREAM_OPEN_GREAT_LEAGUE_2026-12-01.md)
+
 **On Android:** follow the [phone setup guide](docs/ANDROID.md). It includes a
 launcher that opens the dashboard in your browser; no computer is required.
 
@@ -64,7 +68,8 @@ tradeoffs, hindsight-free replay, reviewed human-evidence evaluation and a
 private battle journal. Nothing is inferred about the owner's collection.
 
 The Team Lab runs actual full 3v3 experimental trajectories across exact
-opponents, diverse named policies, chance seeds and both CMP tie branches.
+opponents, diverse named policies and chance seeds. It resolves exact Attack
+ties with the simultaneous PvPoke model.
 It retains the submitted team, compares edits using the same battery, records
 unsupported/incomplete trajectories as uncertainty, and provides a resumable,
 dependency-hashed cell cache. Large searches explicitly disclose their budget;
@@ -129,7 +134,9 @@ adaptive countersearch, optimal play and human/game validation remain open.
   locks; mix in fresh source candidates, reuse battle cells and freeze policies
   before later evaluation. Bounded experimental search, not certified strategy.
 
-- Complete imported PvPoke source snapshot timestamped 2026-10-29 05:02:09 and reviewed 2026-10-31: 1,752 Pokémon/form records and 354 moves, including released and unreleased source entries. The October 12 and October 4 pins remain in Git. See [the October 31 source review](docs/SOURCE_REVIEW_2026-10-31.md).
+- The pinned November 24 PvPoke snapshot contains 1,753 Pokémon/form records
+  and 357 moves, including unreleased previews. See [the November 25 source
+  review](docs/SOURCE_REVIEW_2026-11-25.md).
 - Fast, fail-closed source validation, provenance audit, signed-off review boundary for updates, versioned diff reports. The scheduled checker also detects changes to PvPoke's `Pokemon.js` implementation supplying the separately pinned CPM table; this is a **review signal only**, not a confirmed CPM or live Niantic change.
 - Move-pool enumeration preserving source Elite, legacy, form-change, and special-extra-move distinctions.
 - Exact-IV stat/CP arithmetic using pinned CP multipliers and level bounds; scan every allowed IV spread, *without assuming the owner's IVs*.
@@ -165,19 +172,17 @@ See [comparative audit and objective validation targets](docs/COMPETITOR_REVIEW_
 
 The independent source-discovery and battle-study pipeline should not assume
 that the current live cup is the same as an old PvPoke cup or yesterday's
-rotation. A new **fail-closed published-schedule gate** transcribes the
-unambiguous portion of Niantic's September–October 2026 Twilight Trails GBL
-schedule and handles exact timezone-aware boundaries:
+rotation. The **published-schedule gate** covers the 12 reviewed Twilight
+Trails GBL rotations with timezone-aware boundaries.
 
 ~~~bash
-python -m countercurrent.official_formats --at 2026-10-10T18:00:00-04:00
+python -m countercurrent.official_formats --at 2026-11-25T12:00:00-05:00
 ~~~
 
-It distinguishes October 6–13 **Great League: Mega Edition** from October
-13–20 **ordinary Great League**, and reports other concurrently available
-formats. Published official plans are **not live in-app verification**,
-special-cup legality isn't implemented, and dates outside the reviewed
-September 8–October 27 interval are refused rather than guessed.
+This returns **Master League** and **Mega Catch Cup: Great League Edition**.
+The gate handles published format availability. Catch dates and other
+specimen eligibility need separate verification. Reviewed coverage runs
+from September 8 at 20:00 UTC up to December 1 at 21:00 UTC, exclusive.
 
 See [source provenance, timezone and integration gates](docs/OFFICIAL_FORMAT_GATE.md).
 
@@ -613,6 +618,37 @@ Reviewed notes that should stay with the project live in `data/battle_logs/`. Se
 python -m countercurrent.cli import-owner-log --input data/battle_logs/2026-11-06-received.csv --cup "Mega Edition" --format-id great-mega --output /tmp/owner-great-mega.jsonl
 ```
 
+Individual battle CSVs now accept optional `my_lead`, `my_shields_used`,
+`opp_shields_used`, `shield_events`, `switches`, `turning_point`,
+`problem_category`, and `opponent_moves_seen` columns. Existing logs still work.
+`opp_lead`, `opp_second`, `opp_third` retain the opponent's team **as seen**;
+`result` stays `W`/`L`/`T` or unknown. Blank shield usage means unknown, while
+`0` explicitly records no shields used. Session leads are never backfilled.
+See [the full format, JSON event examples and CSV writer example](data/battle_logs/README.md#optional-details-for-individual-battles).
+
+```bash
+python -m countercurrent.cli analyze-battle-logs
+python -m countercurrent.cli analyze-battle-logs --league great --cup "Mega Edition"
+python -m countercurrent.cli analyze-battle-logs --my-lead Nidoqueen --min-sample 10
+```
+
+This reads all battle CSVs recursively in `data/battle_logs` (or `--log-dir`)
+and prints JSON, separated by league/cup: lead-pair win rates, outcomes versus
+each observed opponent Pokémon/type, Marowak/Ground, Water+Grass and **observed
+Bite** Dunsparce flags, shield totals/timing in wins versus losses, and common
+loss turning points. It excludes session/aggregate tables, counts exact
+duplicate battles once, and rejects conflicting duplicates.
+
+Each rate includes wins, losses, ties, unknown outcomes and a Wilson sample
+interval; win rate is `W/(W+L)`. Samples below 10 decided battles are flagged
+`too_small` by default. Larger samples remain descriptive. Matchup, decision
+and mixed loss categories require explicit annotations and an explanatory note;
+unlabelled losses stay unknown. Correlation alone cannot diagnose a team or
+mistake. Partial event notes never establish full shield timing, and unseen
+teammates/moves stay unknown. The current historical logs cannot support a
+per-battle lead or shield/decision diagnosis. Full caveats and missing-data
+counts are included in every report.
+
 ### Evaluate observed shield decisions
 
 ```bash
@@ -730,3 +766,43 @@ Source data and reference material from [PvPoke](https://github.com/pvpoke/pvpok
 The phone dashboard now offers a guided **Build around a Pokémon** flow with
 optional JSON: automatic opponent teams are explicit source-sampled hypotheses,
 not a live meta estimate. [Guided use and assumptions](docs/RUNNING_COUNTERCURRENT.md#build-around-a-pokémon-without-json).
+
+
+### Owner team versus top-30 Great Mega usage (hypothetical 1v1 screen)
+
+From a repository checkout, run:
+
+```bash
+python scripts/owner_team_top30_screen.py
+# Or supply a JSON array of three exact build objects (species_id, fast_move,
+# charged_moves, ivs; optional level):
+python scripts/owner_team_top30_screen.py --team-json /path/to/team.json
+
+# Compare explicit opponent variants with the same shield and CMP grid.
+python scripts/owner_team_top30_screen.py \
+  --opponent-kits data/research/great_mega_2026_11_06_opponent_kits.json
+```
+
+This reads `data/meta/2026-11-06-public-usage-snapshot.csv` and selects the
+30 highest-count species in the **GO Battle Log / Great Mega / 2000+ / meta**
+slice (not the separate lead, all-rating or BattleFlow slices). Each team
+member faces each opposing species at **0-0, 1-1 and 2-2 shields**, using the
+native battle engine with one living member on each side, both CMP tie orders,
+a fixed seed, and identical `typed_pressure_protect` policies. The table
+shows per-member W/L/D/? pairs and aggregate outcomes; the bottom lists the
+five most difficult **fully resolved** opponents by 1v1 wins.
+
+Without an opponent kit file, the command uses the first source-listed
+Fast Attack and first two source-listed Charged Attacks at reference CP-capped
+IVs and levels. The usage CSV records appearances and leaves equipment unknown.
+
+The version 1 opponent kit file maps each selected species ID to an array
+of exact builds under `opponents`. Each object has `fast_move` and
+`charged_moves` and can specify `ivs`, `level`, or `mega_level`.
+The November example uses source-valid kit hypotheses informed by
+[community move reports](https://pokemongo-get.com/pvpranking/) and
+[reference movesets](https://pvpoke.com/rankings/mega/1500/overall/).
+It includes Rollout, Bite and Astonish Dunsparce, both ordinary Stunfisk
+fast moves, and varied Mega Sableye builds and Mega levels. Each variant
+gets its own results and each form's hardest and easiest variant remain
+visible. These are deterministic 1v1 trajectories with no modeled alignment.

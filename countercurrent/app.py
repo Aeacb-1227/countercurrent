@@ -29,8 +29,9 @@ from .experiment_cache import ExperimentCache, dependencies
 from .engine_contract import capabilities, normalize_request
 from .experiments import obj, text_id, _LOADED_ENGINE_SHA256
 from .learning_report import behavior_report
+from .rulesets import is_mega_form
 from .loadout_tradeoffs import compare_loadouts
-from .meta_opponent_log import MetaOpponentTeam, import_jsonl as import_meta_jsonl, project_private, read_jsonl as read_meta_jsonl, report as meta_report, unique as unique_meta
+from .meta_opponent_log import import_jsonl as import_meta_jsonl, project_private, read_jsonl as read_meta_jsonl, report as meta_report, unique as unique_meta
 from .official_formats import format_window
 from .source_audit import audit_source
 from .run_search import run_request
@@ -43,6 +44,14 @@ from .validation import evaluate_frozen
 from .workspace_state import WorkspaceStore
 
 ASSETS = Path(__file__).resolve().parent / "web"
+
+
+def _mega_levels(pokemon):
+    if not is_mega_form(pokemon):
+        return []
+    if "supermega" in pokemon.get("tags", ()) and len(pokemon.get("extraChargedMoves", ())) == 1:
+        return [1, 2, 3, 4]
+    return [1, 2, 3]
 
 
 class Application:
@@ -66,6 +75,7 @@ class Application:
         self.catalog_data = {
             "species": [{"id": sid, "name": p["speciesName"], "dex": p.get("dex"),
                          "types": p["types"], "fast": p["fastMoves"], "charged": p["chargedMoves"],
+                         "mega_levels": _mega_levels(p),
                          "elite": p.get("eliteMoves", []), "released_source_flag": p["released"]}
                         for sid, p in sorted(self.catalog.species.items())],
             "moves": [{"id": mid, "name": m.get("name", mid), "type": m["type"],

@@ -24,7 +24,7 @@ from live_battle_data_adapter import (
 from ordinary_team_battle import MEGA_BONUS as MEMBER_BONUS, Member
 from phase_trace_parity import capture_phase
 from source_fact_chain import (
-    CPM_PATH, DEPENDENCY_CHAIN, GAMMASTER_PATH, PREDECESSOR_REVIEW_PATH,
+    CPM_PATH, DEPENDENCY_CHAIN, PREDECESSOR_REVIEW_PATH,
     REVIEW_PATH, UNVERIFIED_BOUNDARIES, dependency_files_exist,
     load_pinned_gamemaster, slot_census,
 )
@@ -139,11 +139,11 @@ class SourceFactChainTests(unittest.TestCase):
         self.assertEqual(self.census["sha256"], self.review["promoted_sha256"])
         self.assertEqual(self.raw["timestamp"], self.review["source_timestamp"])
         self.assertEqual(self.review["upstream_commit"],
-                         "6477226670913974993c1f7c936331d55cd7d893")
+                         "797820327642f49deb8e9706492090ccac680bc7")
         self.assertEqual(self.review["previous_sha256"], self.predecessor["promoted_sha256"])
         self.assertEqual(self.predecessor["upstream_commit"],
-                         "c15fb6f7e8613169740d904d6f96baa1824de480")
-        self.assertEqual((self.census["species_count"], self.census["move_count"]), (1752, 354))
+                         "6477226670913974993c1f7c936331d55cd7d893")
+        self.assertEqual((self.census["species_count"], self.census["move_count"]), (1753, 357))
         self.assertFalse(self.review["independent_game_parity_verified"])
 
     def test_transcribed_scalars_match_the_modules_that_consume_them(self):
@@ -384,7 +384,7 @@ class SourceFactChainTests(unittest.TestCase):
             "cmp_not_in_2026_announcement",
             "exceptional_forms_and_third_slot",
             "bool_isMegaMove_not_a_demonstrated_defect",
-            "no_new_gamemaster_promotion",
+            "source_promotion_is_not_live_game_certification",
         } <= identifiers)
         self.assertTrue(all(row["reason"] for row in UNVERIFIED_BOUNDARIES))
 

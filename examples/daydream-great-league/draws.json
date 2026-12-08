@@ -1,0 +1,393 @@
+{
+  "ruleset": {
+    "format_id": "great",
+    "ruleset_id": "ordinary_great_1500_v1"
+  },
+  "source": "GO Battle Log observed team aggregates, 2026-11-10 through 2026-11-17; first six curated repeated lines, then 42 count-weighted draws from supported rows, seed 20261201. PvPoke December reference equipment and simulator reference IVs.",
+  "draws": [
+    {
+      "id": "gbl-row-3",
+      "team": [
+        {"species_id": "altaria", "fast_move": "DRAGON_BREATH", "charged_moves": ["MOONBLAST", "FLAMETHROWER"]},
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]},
+        {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["DOUBLE_IRON_BASH", "DYNAMIC_PUNCH"]}
+      ]
+    },
+    {
+      "id": "gbl-row-4",
+      "team": [
+        {"species_id": "rillaboom", "fast_move": "SCRATCH", "charged_moves": ["DRUM_BEATING", "EARTH_POWER"]},
+        {"species_id": "stunfisk", "fast_move": "THUNDER_SHOCK", "charged_moves": ["MUD_BOMB", "DISCHARGE"]},
+        {"species_id": "cramorant", "fast_move": "PECK", "charged_moves": ["SURF", "FLY"]}
+      ]
+    },
+    {
+      "id": "gbl-row-16",
+      "team": [
+        {"species_id": "morpeko_full_belly", "fast_move": "THUNDER_SHOCK", "charged_moves": ["AURA_WHEEL_ELECTRIC", "PSYCHIC_FANGS"]},
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]},
+        {"species_id": "jumpluff", "fast_move": "FAIRY_WIND", "charged_moves": ["ENERGY_BALL", "ACROBATICS"]}
+      ]
+    },
+    {
+      "id": "gbl-row-29",
+      "team": [
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]},
+        {"species_id": "altaria", "fast_move": "DRAGON_BREATH", "charged_moves": ["MOONBLAST", "FLAMETHROWER"]},
+        {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["DOUBLE_IRON_BASH", "DYNAMIC_PUNCH"]}
+      ]
+    },
+    {
+      "id": "gbl-row-14",
+      "team": [
+        {"species_id": "stunfisk", "fast_move": "THUNDER_SHOCK", "charged_moves": ["MUD_BOMB", "DISCHARGE"]},
+        {"species_id": "fearow", "fast_move": "PECK", "charged_moves": ["DRILL_PECK", "DRILL_RUN"]},
+        {"species_id": "annihilape_shadow", "fast_move": "LOW_KICK", "charged_moves": ["RAGE_FIST", "ICE_PUNCH"]}
+      ]
+    },
+    {
+      "id": "gbl-row-30",
+      "team": [
+        {"species_id": "electrode_hisuian", "fast_move": "THUNDER_SHOCK", "charged_moves": ["WILD_CHARGE", "ENERGY_BALL"]},
+        {"species_id": "clodsire", "fast_move": "POISON_STING", "charged_moves": ["EARTHQUAKE", "STONE_EDGE"]},
+        {"species_id": "empoleon", "fast_move": "METAL_SOUND", "charged_moves": ["HYDRO_CANNON", "DRILL_PECK"]}
+      ]
+    },
+    {
+      "id": "gbl-row-95",
+      "team": [
+        {"species_id": "dewgong", "fast_move": "ICE_SHARD", "charged_moves": ["ICY_WIND", "DRILL_RUN"]},
+        {"species_id": "sableye", "fast_move": "SHADOW_CLAW", "charged_moves": ["FOUL_PLAY", "POWER_GEM"]},
+        {"species_id": "toedscruel", "fast_move": "MUD_SLAP", "charged_moves": ["SEED_BOMB", "EARTH_POWER"]}
+      ]
+    },
+    {
+      "id": "gbl-row-922",
+      "team": [
+        {"species_id": "annihilape_shadow", "fast_move": "LOW_KICK", "charged_moves": ["RAGE_FIST", "ICE_PUNCH"]},
+        {"species_id": "corviknight", "fast_move": "SAND_ATTACK", "charged_moves": ["AIR_CUTTER", "IRON_HEAD"]},
+        {"species_id": "ursaluna_shadow", "fast_move": "SCRATCH", "charged_moves": ["SWIFT", "FIRE_PUNCH"]}
+      ]
+    },
+    {
+      "id": "gbl-row-102",
+      "team": [
+        {"species_id": "dragonite", "fast_move": "DRAGON_BREATH", "charged_moves": ["THUNDER_PUNCH", "SUPER_POWER"]},
+        {"species_id": "marowak_alolan", "fast_move": "FIRE_SPIN", "charged_moves": ["BONE_CLUB", "SHADOW_BONE"]},
+        {"species_id": "obstagoon", "fast_move": "COUNTER", "charged_moves": ["NIGHT_SLASH", "CROSS_CHOP"]}
+      ]
+    },
+    {
+      "id": "gbl-row-146",
+      "team": [
+        {"species_id": "tinkaton", "fast_move": "FAIRY_WIND", "charged_moves": ["GIGATON_HAMMER", "BULLDOZE"]},
+        {"species_id": "mantine", "fast_move": "WING_ATTACK", "charged_moves": ["TWISTER", "WATER_PULSE"]},
+        {"species_id": "marowak", "fast_move": "MUD_SLAP", "charged_moves": ["BONE_CLUB", "ROCK_SLIDE"]}
+      ]
+    },
+    {
+      "id": "gbl-row-948",
+      "team": [
+        {"species_id": "galvantula", "fast_move": "VOLT_SWITCH", "charged_moves": ["DISCHARGE", "LUNGE"]},
+        {"species_id": "primeape_shadow", "fast_move": "KARATE_CHOP", "charged_moves": ["RAGE_FIST", "CROSS_CHOP"]},
+        {"species_id": "cramorant", "fast_move": "PECK", "charged_moves": ["SURF", "FLY"]}
+      ]
+    },
+    {
+      "id": "gbl-row-33",
+      "team": [
+        {"species_id": "ninetales", "fast_move": "EMBER", "charged_moves": ["WEATHER_BALL_FIRE", "ENERGY_BALL"]},
+        {"species_id": "electrode", "fast_move": "VOLT_SWITCH", "charged_moves": ["DISCHARGE", "FOUL_PLAY"]},
+        {"species_id": "jellicent", "fast_move": "HEX", "charged_moves": ["SURF", "SHADOW_BALL"]}
+      ]
+    },
+    {
+      "id": "gbl-row-883",
+      "team": [
+        {"species_id": "abomasnow_shadow", "fast_move": "POWDER_SNOW", "charged_moves": ["WEATHER_BALL_ICE", "ENERGY_BALL"]},
+        {"species_id": "hawlucha", "fast_move": "LOW_KICK", "charged_moves": ["FLYING_PRESS", "AERIAL_ACE"]},
+        {"species_id": "flamigo", "fast_move": "PECK", "charged_moves": ["UPPER_HAND", "TRIPLE_AXEL"]}
+      ]
+    },
+    {
+      "id": "gbl-row-183",
+      "team": [
+        {"species_id": "kingdra", "fast_move": "DRAGON_BREATH", "charged_moves": ["SURF", "SWIFT"]},
+        {"species_id": "ninetales_alolan_shadow", "fast_move": "POWDER_SNOW", "charged_moves": ["WEATHER_BALL_ICE", "CHILLING_WATER"]},
+        {"species_id": "stunfisk", "fast_move": "THUNDER_SHOCK", "charged_moves": ["MUD_BOMB", "DISCHARGE"]}
+      ]
+    },
+    {
+      "id": "gbl-row-275",
+      "team": [
+        {"species_id": "gyarados", "fast_move": "DRAGON_BREATH", "charged_moves": ["AQUA_TAIL", "TWISTER"]},
+        {"species_id": "registeel", "fast_move": "LOCK_ON", "charged_moves": ["FLASH_CANNON", "FOCUS_BLAST"]},
+        {"species_id": "quagsire", "fast_move": "MUD_SHOT", "charged_moves": ["AQUA_TAIL", "STONE_EDGE"]}
+      ]
+    },
+    {
+      "id": "gbl-row-841",
+      "team": [
+        {"species_id": "annihilape_shadow", "fast_move": "LOW_KICK", "charged_moves": ["RAGE_FIST", "ICE_PUNCH"]},
+        {"species_id": "fearow", "fast_move": "PECK", "charged_moves": ["DRILL_PECK", "DRILL_RUN"]},
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]}
+      ]
+    },
+    {
+      "id": "gbl-row-782",
+      "team": [
+        {"species_id": "swampert_shadow", "fast_move": "MUD_SHOT", "charged_moves": ["HYDRO_CANNON", "EARTHQUAKE"]},
+        {"species_id": "sableye", "fast_move": "SHADOW_CLAW", "charged_moves": ["FOUL_PLAY", "POWER_GEM"]},
+        {"species_id": "skarmory", "fast_move": "AIR_SLASH", "charged_moves": ["BRAVE_BIRD", "DRILL_RUN"]}
+      ]
+    },
+    {
+      "id": "gbl-row-796",
+      "team": [
+        {"species_id": "girafarig", "fast_move": "CONFUSION", "charged_moves": ["PSYCHIC_FANGS", "TRAILBLAZE"]},
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]},
+        {"species_id": "toxapex", "fast_move": "BITE", "charged_moves": ["BRINE", "SLUDGE_WAVE"]}
+      ]
+    },
+    {
+      "id": "gbl-row-579",
+      "team": [
+        {"species_id": "florges", "fast_move": "FAIRY_WIND", "charged_moves": ["CHILLING_WATER", "MOONBLAST"]},
+        {"species_id": "forretress", "fast_move": "VOLT_SWITCH", "charged_moves": ["SAND_TOMB", "ROCK_TOMB"]},
+        {"species_id": "nidoqueen", "fast_move": "MUD_SLAP", "charged_moves": ["EARTH_POWER", "POISON_FANG"]}
+      ]
+    },
+    {
+      "id": "gbl-row-49",
+      "team": [
+        {"species_id": "nidoqueen", "fast_move": "MUD_SLAP", "charged_moves": ["EARTH_POWER", "POISON_FANG"]},
+        {"species_id": "bastiodon", "fast_move": "SMACK_DOWN", "charged_moves": ["STONE_EDGE", "FLAMETHROWER"]},
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]}
+      ]
+    },
+    {
+      "id": "gbl-row-736",
+      "team": [
+        {"species_id": "tinkaton", "fast_move": "FAIRY_WIND", "charged_moves": ["GIGATON_HAMMER", "BULLDOZE"]},
+        {"species_id": "jellicent", "fast_move": "HEX", "charged_moves": ["SURF", "SHADOW_BALL"]},
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]}
+      ]
+    },
+    {
+      "id": "gbl-row-815",
+      "team": [
+        {"species_id": "charjabug", "fast_move": "VOLT_SWITCH", "charged_moves": ["X_SCISSOR", "DISCHARGE"]},
+        {"species_id": "piloswine", "fast_move": "POWDER_SNOW", "charged_moves": ["ICICLE_SPEAR", "HIGH_HORSEPOWER"]},
+        {"species_id": "machamp_shadow", "fast_move": "KARATE_CHOP", "charged_moves": ["CROSS_CHOP", "ROCK_SLIDE"]}
+      ]
+    },
+    {
+      "id": "gbl-row-559",
+      "team": [
+        {"species_id": "charjabug", "fast_move": "VOLT_SWITCH", "charged_moves": ["X_SCISSOR", "DISCHARGE"]},
+        {"species_id": "azumarill", "fast_move": "BUBBLE", "charged_moves": ["ICE_BEAM", "PLAY_ROUGH"]},
+        {"species_id": "marowak_shadow", "fast_move": "MUD_SLAP", "charged_moves": ["BONE_CLUB", "ROCK_SLIDE"]}
+      ]
+    },
+    {
+      "id": "gbl-row-912",
+      "team": [
+        {"species_id": "machamp_shadow", "fast_move": "KARATE_CHOP", "charged_moves": ["CROSS_CHOP", "ROCK_SLIDE"]},
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]},
+        {"species_id": "gigalith", "fast_move": "LOCK_ON", "charged_moves": ["SUPER_POWER", "ROCK_SLIDE"]}
+      ]
+    },
+    {
+      "id": "gbl-row-283",
+      "team": [
+        {"species_id": "quagsire", "fast_move": "MUD_SHOT", "charged_moves": ["AQUA_TAIL", "STONE_EDGE"]},
+        {"species_id": "altaria", "fast_move": "DRAGON_BREATH", "charged_moves": ["MOONBLAST", "FLAMETHROWER"]},
+        {"species_id": "tinkaton", "fast_move": "FAIRY_WIND", "charged_moves": ["GIGATON_HAMMER", "BULLDOZE"]}
+      ]
+    },
+    {
+      "id": "gbl-row-506",
+      "team": [
+        {"species_id": "galvantula", "fast_move": "VOLT_SWITCH", "charged_moves": ["DISCHARGE", "LUNGE"]},
+        {"species_id": "cradily", "fast_move": "INFESTATION", "charged_moves": ["ROCK_SLIDE", "GRASS_KNOT"]},
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]}
+      ]
+    },
+    {
+      "id": "gbl-row-797",
+      "team": [
+        {"species_id": "fearow", "fast_move": "PECK", "charged_moves": ["DRILL_PECK", "DRILL_RUN"]},
+        {"species_id": "trevenant", "fast_move": "SHADOW_CLAW", "charged_moves": ["SEED_BOMB", "SHADOW_BALL"]},
+        {"species_id": "marowak", "fast_move": "MUD_SLAP", "charged_moves": ["BONE_CLUB", "ROCK_SLIDE"]}
+      ]
+    },
+    {
+      "id": "gbl-row-205",
+      "team": [
+        {"species_id": "giratina_altered_shadow", "fast_move": "DRAGON_BREATH", "charged_moves": ["DRAGON_CLAW", "SHADOW_SNEAK"]},
+        {"species_id": "houndoom_shadow", "fast_move": "INCINERATE", "charged_moves": ["FOUL_PLAY", "TRAILBLAZE"]},
+        {"species_id": "salazzle", "fast_move": "INCINERATE", "charged_moves": ["POISON_FANG", "DRAGON_PULSE"]}
+      ]
+    },
+    {
+      "id": "gbl-row-876",
+      "team": [
+        {"species_id": "shelgon_shadow", "fast_move": "DRAGON_BREATH", "charged_moves": ["TWISTER", "FLAMETHROWER"]},
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]},
+        {"species_id": "solrock", "fast_move": "PSYWAVE", "charged_moves": ["ROCK_SLIDE", "WEATHER_BALL_FIRE"]}
+      ]
+    },
+    {
+      "id": "gbl-row-567",
+      "team": [
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]},
+        {"species_id": "cramorant", "fast_move": "PECK", "charged_moves": ["SURF", "FLY"]},
+        {"species_id": "thievul", "fast_move": "SUCKER_PUNCH", "charged_moves": ["NIGHT_SLASH", "ICY_WIND"]}
+      ]
+    },
+    {
+      "id": "gbl-row-540",
+      "team": [
+        {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["DOUBLE_IRON_BASH", "DYNAMIC_PUNCH"]},
+        {"species_id": "quagsire", "fast_move": "MUD_SHOT", "charged_moves": ["AQUA_TAIL", "STONE_EDGE"]},
+        {"species_id": "altaria", "fast_move": "DRAGON_BREATH", "charged_moves": ["MOONBLAST", "FLAMETHROWER"]}
+      ]
+    },
+    {
+      "id": "gbl-row-465",
+      "team": [
+        {"species_id": "cradily", "fast_move": "INFESTATION", "charged_moves": ["ROCK_SLIDE", "GRASS_KNOT"]},
+        {"species_id": "charjabug", "fast_move": "VOLT_SWITCH", "charged_moves": ["X_SCISSOR", "DISCHARGE"]},
+        {"species_id": "gastrodon", "fast_move": "MUD_SLAP", "charged_moves": ["BODY_SLAM", "EARTH_POWER"]}
+      ]
+    },
+    {
+      "id": "gbl-row-504",
+      "team": [
+        {"species_id": "dragonair", "fast_move": "DRAGON_BREATH", "charged_moves": ["AQUA_TAIL", "DRAGON_PULSE"]},
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]},
+        {"species_id": "golurk", "fast_move": "MUD_SLAP", "charged_moves": ["SHADOW_PUNCH", "DYNAMIC_PUNCH"]}
+      ]
+    },
+    {
+      "id": "gbl-row-13",
+      "team": [
+        {"species_id": "marowak", "fast_move": "MUD_SLAP", "charged_moves": ["BONE_CLUB", "ROCK_SLIDE"]},
+        {"species_id": "oinkologne_female", "fast_move": "TAKE_DOWN", "charged_moves": ["BODY_SLAM", "TRAILBLAZE"]},
+        {"species_id": "wigglytuff", "fast_move": "CHARM", "charged_moves": ["ICY_WIND", "SWIFT"]}
+      ]
+    },
+    {
+      "id": "gbl-row-685",
+      "team": [
+        {"species_id": "ludicolo", "fast_move": "ASTONISH", "charged_moves": ["WEATHER_BALL_WATER", "ENERGY_BALL"]},
+        {"species_id": "umbreon", "fast_move": "SNARL", "charged_moves": ["DARK_PULSE", "LAST_RESORT"]},
+        {"species_id": "ninetales", "fast_move": "EMBER", "charged_moves": ["WEATHER_BALL_FIRE", "ENERGY_BALL"]}
+      ]
+    },
+    {
+      "id": "gbl-row-265",
+      "team": [
+        {"species_id": "hariyama", "fast_move": "FORCE_PALM", "charged_moves": ["UPPER_HAND", "CHILLING_WATER"]},
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]},
+        {"species_id": "cramorant", "fast_move": "PECK", "charged_moves": ["SURF", "FLY"]}
+      ]
+    },
+    {
+      "id": "gbl-row-818",
+      "team": [
+        {"species_id": "houndoom_shadow", "fast_move": "INCINERATE", "charged_moves": ["FOUL_PLAY", "TRAILBLAZE"]},
+        {"species_id": "azumarill", "fast_move": "BUBBLE", "charged_moves": ["ICE_BEAM", "PLAY_ROUGH"]},
+        {"species_id": "cramorant", "fast_move": "PECK", "charged_moves": ["SURF", "FLY"]}
+      ]
+    },
+    {
+      "id": "gbl-row-843",
+      "team": [
+        {"species_id": "altaria_shadow", "fast_move": "DRAGON_BREATH", "charged_moves": ["MOONBLAST", "FLAMETHROWER"]},
+        {"species_id": "ninetales_shadow", "fast_move": "EMBER", "charged_moves": ["WEATHER_BALL_FIRE", "ENERGY_BALL"]},
+        {"species_id": "empoleon_shadow", "fast_move": "METAL_SOUND", "charged_moves": ["HYDRO_CANNON", "DRILL_PECK"]}
+      ]
+    },
+    {
+      "id": "gbl-row-16",
+      "team": [
+        {"species_id": "morpeko_full_belly", "fast_move": "THUNDER_SHOCK", "charged_moves": ["AURA_WHEEL_ELECTRIC", "PSYCHIC_FANGS"]},
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]},
+        {"species_id": "jumpluff", "fast_move": "FAIRY_WIND", "charged_moves": ["ENERGY_BALL", "ACROBATICS"]}
+      ]
+    },
+    {
+      "id": "gbl-row-576",
+      "team": [
+        {"species_id": "annihilape", "fast_move": "LOW_KICK", "charged_moves": ["RAGE_FIST", "ICE_PUNCH"]},
+        {"species_id": "dudunsparce", "fast_move": "ASTONISH", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]},
+        {"species_id": "charjabug", "fast_move": "VOLT_SWITCH", "charged_moves": ["X_SCISSOR", "DISCHARGE"]}
+      ]
+    },
+    {
+      "id": "gbl-row-131",
+      "team": [
+        {"species_id": "ninetales", "fast_move": "EMBER", "charged_moves": ["WEATHER_BALL_FIRE", "ENERGY_BALL"]},
+        {"species_id": "cramorant", "fast_move": "PECK", "charged_moves": ["SURF", "FLY"]},
+        {"species_id": "empoleon", "fast_move": "METAL_SOUND", "charged_moves": ["HYDRO_CANNON", "DRILL_PECK"]}
+      ]
+    },
+    {
+      "id": "gbl-row-442",
+      "team": [
+        {"species_id": "ursaluna_shadow", "fast_move": "SCRATCH", "charged_moves": ["SWIFT", "FIRE_PUNCH"]},
+        {"species_id": "araquanid", "fast_move": "INFESTATION", "charged_moves": ["WATER_PULSE", "MIRROR_COAT"]},
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]}
+      ]
+    },
+    {
+      "id": "gbl-row-109",
+      "team": [
+        {"species_id": "cramorant", "fast_move": "PECK", "charged_moves": ["SURF", "FLY"]},
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]},
+        {"species_id": "quagsire", "fast_move": "MUD_SHOT", "charged_moves": ["AQUA_TAIL", "STONE_EDGE"]}
+      ]
+    },
+    {
+      "id": "gbl-row-915",
+      "team": [
+        {"species_id": "araquanid_shadow", "fast_move": "INFESTATION", "charged_moves": ["WATER_PULSE", "MIRROR_COAT"]},
+        {"species_id": "fearow", "fast_move": "PECK", "charged_moves": ["DRILL_PECK", "DRILL_RUN"]},
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]}
+      ]
+    },
+    {
+      "id": "gbl-row-586",
+      "team": [
+        {"species_id": "machamp_shadow", "fast_move": "KARATE_CHOP", "charged_moves": ["CROSS_CHOP", "ROCK_SLIDE"]},
+        {"species_id": "dunsparce", "fast_move": "ROLLOUT", "charged_moves": ["DRILL_RUN", "ROCK_SLIDE"]},
+        {"species_id": "quagsire", "fast_move": "MUD_SHOT", "charged_moves": ["AQUA_TAIL", "STONE_EDGE"]}
+      ]
+    },
+    {
+      "id": "gbl-row-276",
+      "team": [
+        {"species_id": "deoxys_defense", "fast_move": "LOW_KICK", "charged_moves": ["PSYCHO_BOOST", "THUNDERBOLT"]},
+        {"species_id": "vigoroth", "fast_move": "SCRATCH", "charged_moves": ["BRICK_BREAK", "ROCK_SLIDE"]},
+        {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["DOUBLE_IRON_BASH", "DYNAMIC_PUNCH"]}
+      ]
+    },
+    {
+      "id": "gbl-row-611",
+      "team": [
+        {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["DOUBLE_IRON_BASH", "DYNAMIC_PUNCH"]},
+        {"species_id": "altaria", "fast_move": "DRAGON_BREATH", "charged_moves": ["MOONBLAST", "FLAMETHROWER"]},
+        {"species_id": "mimikyu", "fast_move": "SHADOW_CLAW", "charged_moves": ["SHADOW_SNEAK", "PLAY_ROUGH"]}
+      ]
+    },
+    {
+      "id": "gbl-row-824",
+      "team": [
+        {"species_id": "houndour_shadow", "fast_move": "EMBER", "charged_moves": ["DARK_PULSE", "FLAMETHROWER"]},
+        {"species_id": "altaria", "fast_move": "DRAGON_BREATH", "charged_moves": ["MOONBLAST", "FLAMETHROWER"]},
+        {"species_id": "stunfisk", "fast_move": "THUNDER_SHOCK", "charged_moves": ["MUD_BOMB", "DISCHARGE"]}
+      ]
+    }
+  ]
+}

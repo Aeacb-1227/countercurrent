@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from countercurrent.adaptive_search import optimize_request
+from countercurrent.behavior_range import OPPONENT_BEHAVIOR_POLICIES
 from countercurrent.catalog import Catalog
 from countercurrent.experiments import experiment_request, source_pool
 from countercurrent.run_search import main, owned_forms_request, run_request, summarize
@@ -33,6 +34,20 @@ class SavedSearchTests(unittest.TestCase):
         before = deepcopy(raw)
         self.assertEqual(run_request(self.catalog, raw), experiment_request(self.catalog, raw))
         self.assertEqual(raw, before)
+
+    def test_summary_reports_behavior_range_for_the_selected_frozen_strategy(self):
+        raw = request()
+        raw["opponent_policies"] = list(OPPONENT_BEHAVIOR_POLICIES)
+        result = run_request(self.catalog, raw)
+        row = result["results"][0]
+        policy_bounds = row["policy_results"][row["best_tested_policy"]]["opponent_policy_bounds"]
+        self.assertEqual(list(policy_bounds), raw["opponent_policies"])
+        self.assertEqual(row["opponent_behavior_range"]["low"][0], row["robust_tested_policy_lower_bound"])
+        self.assertEqual(row["opponent_behavior_range"]["high"][1], max(b[1] for b in policy_bounds.values()))
+        summary = summarize(self.catalog, result)
+        self.assertIn("Opponent behavior range (low / typical / high)", summary)
+        self.assertIn("Battery utility bounds", summary)
+        self.assertIn("Human frequencies are unknown.", summary)
 
     def test_optimizer_request_matches_existing_optimizer(self):
         payload = {"experiment": request(), "rounds": 2, "beam_width": 1}

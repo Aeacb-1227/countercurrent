@@ -2,7 +2,7 @@ import io
 import json
 import unittest
 from contextlib import redirect_stdout
-from datetime import datetime, timezone, timedelta
+from datetime import datetime
 
 from countercurrent.official_formats import (
     OFFICIAL_SOURCE, SCHEDULE, format_window, main,
@@ -17,11 +17,11 @@ def at(s):
 class OfficialFormatsTests(unittest.TestCase):
     def test_entire_curated_schedule_has_no_undeclared_gaps(self):
         audit = verify_rotation_integrity()
-        self.assertEqual(audit["windows"], 8)
+        self.assertEqual(audit["windows"], 12)
         self.assertTrue(audit["historical_date_boundaries_consistent"])
         self.assertFalse(audit["real_time_in_game_verified"])
         self.assertEqual(SCHEDULE[0].start, at("2026-09-08T20:00:00+00:00"))
-        self.assertEqual(SCHEDULE[-1].end, at("2026-11-03T21:00:00+00:00"))
+        self.assertEqual(SCHEDULE[-1].end, at("2026-12-01T21:00:00+00:00"))
         for a, b in zip(SCHEDULE, SCHEDULE[1:]):
             self.assertEqual(a.end, b.start)
 
@@ -66,8 +66,8 @@ class OfficialFormatsTests(unittest.TestCase):
         self.assertEqual(new["window_end_exclusive_utc"], "2026-11-03T21:00:00+00:00")
         self.assertEqual(format_window(at("2026-11-03T20:59:59+00:00"))["formats"][-1]["format_id"],
                          "mega_halloween")
-        with self.assertRaises(ValueError):
-            format_window(at("2026-11-03T21:00:00+00:00"))
+        self.assertEqual(format_window(at("2026-11-03T21:00:00+00:00"))["formats"][0]["format_id"],
+                         "great_mega")
 
     def test_tz_conversion_is_instant_based_and_not_user_locale_guessed(self):
         same = (
@@ -79,13 +79,38 @@ class OfficialFormatsTests(unittest.TestCase):
         self.assertEqual(len({x["window_start_inclusive_utc"] for x in windows}), 1)
         self.assertEqual(len({x["as_of_utc"] for x in windows}), 1)
 
+    def test_november_rotations_change_at_four_eastern(self):
+        rotations = (
+            ("2026-11-03", ["master", "mega_halloween"], ["great_mega", "ultra_mega", "master_mega"]),
+            ("2026-11-10", ["great_mega", "ultra_mega", "master_mega"], ["great", "ultra_mega", "laic_2026"]),
+            ("2026-11-17", ["great", "ultra_mega", "laic_2026"], ["ultra", "master_mega", "laic_2026"]),
+            ("2026-11-24", ["ultra", "master_mega", "laic_2026"], ["master", "mega_catch"]),
+        )
+        for day, before, after in rotations:
+            with self.subTest(day=day):
+                old = format_window(at(day + "T15:59:59-05:00"))
+                new = format_window(at(day + "T16:00:00-05:00"))
+                self.assertEqual([x["format_id"] for x in old["formats"]], before)
+                self.assertEqual([x["format_id"] for x in new["formats"]], after)
+
+    def test_mega_catch_cup_is_reported_during_the_published_overlap(self):
+        state = format_window(at("2026-11-25T01:00:00-05:00"))
+        master, catch = state["formats"]
+        self.assertFalse(master["mega_eligible_official_schedule"])
+        self.assertEqual(catch["official_name"], "Mega Catch Cup: Great League Edition")
+        self.assertEqual(catch["cp_limit"], 1500)
+        self.assertTrue(catch["mega_eligible_official_schedule"])
+        self.assertTrue(catch["special_cup_eligibility_not_implemented"])
+        self.assertFalse(state["ready_for_live_legal_team_recommendations"])
+        self.assertEqual(state["window_end_exclusive_utc"], "2026-12-01T21:00:00+00:00")
+
     def test_naive_invalid_and_outside_schedule_fail_closed(self):
         invalid = (
             at("2026-10-10T12:00:00"),
             "2026-10-10T12:00:00Z",
             None,
             at("2026-09-08T19:59:59+00:00"),
-            at("2026-11-03T21:00:00+00:00"),
+            at("2026-12-01T21:00:00+00:00"),
             at("2027-01-01T00:00:00+00:00"),
         )
         for instant in invalid:

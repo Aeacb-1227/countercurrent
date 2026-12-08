@@ -37,7 +37,7 @@ class ObjectiveChainStateIntegrityTests(unittest.TestCase):
             "fighting", "poison", "ground", "flying", "psychic",
             "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy",
         )
-        self.assertEqual(len(species), 1752)
+        self.assertEqual(len(species), 1753)
         for form in species:
             types = tuple(form["types"])
             mon = Combatant(form["speciesId"], types, 100, 100, 100, 100)
