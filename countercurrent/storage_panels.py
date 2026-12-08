@@ -8,6 +8,7 @@ from .cup_config import eligible_species, load_cup
 from .pokegenie_storage import LEAGUES, MASTER_CAP
 from .rulesets import CUP_TYPES, MEGA_RULESETS, RULESETS, is_mega_form, little_eligible
 from .source_cup_filters import source_cup_matching_ids
+from .trait_index import SPECIAL_STATE_FORMS
 
 ROOT = Path(__file__).resolve().parents[1]
 GREAT = "examples/daydream-mega-marowak/battery.json"
@@ -53,7 +54,9 @@ def season29_panels(projections, as_of):
             if not record.get("released") or not record["fastMoves"] or not record["chargedMoves"]:
                 continue
             # Unmodeled extra-attack opponents cannot resolve a panel.
-            if record.get("extraChargedMoves") or "supermega" in record.get("tags", ()):
+            if (record.get("extraChargedMoves") or record.get("formChange")
+                    or record.get("nativeStatBuffs") or sid in SPECIAL_STATE_FORMS - {"smeargle"}
+                    or "supermega" in record.get("tags", ())):
                 continue
             fast, charges = kits.get(sid, (None, ()))
             if fast not in record["fastMoves"] or not charges or not set(charges) <= set(record["chargedMoves"]):
@@ -68,7 +71,8 @@ def season29_panels(projections, as_of):
         if not opponents:
             return None
         return {"name": name, "source": source, "observed_from": start, "observed_through": end,
-                "basis": basis, "opponents": opponents, **format_spec}
+                "basis": basis + "; ordinary supported opponent kits only",
+                "opponents": opponents, **format_spec}
 
     laic_kits = {
         "jumpluff_shadow": ("FAIRY_WIND", ("AERIAL_ACE", "ENERGY_BALL")),
