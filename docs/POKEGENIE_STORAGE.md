@@ -66,29 +66,37 @@ eligibility are validated. The `pinned` season option uses the base catalog.
   converted to losses. The Master tag requires at least 14 in every IV as
   well as results. A finite fixed-policy panel does not establish all possible
   matchups or full-team viability.
-- The resolver selects a main physical copy for a scanned form. It favors a
-  qualifying S-rank build at 99.5% or more of stat product when it covers the
-  same scopes. A secondary needs additional tested wins. For an equal gain,
-  a differently built copy beats a second S-rank in the same scope. The
-  CP tiebreak is 1500, then 1499 or 1498, in Great League and 2500, then
-  2499 or 2498, in Ultra League, for identical tested win coverage.
-- A distinct-IV transfer needs retained copies to cover every tested winning
-  or drawn matchup without missing scope or unresolved outcomes. The best available copy stays when all-format
-  exclusion is unproven. Absent battle loadouts across all reachable forms can
-  establish exclusion in the pinned catalog. A panel that produces no wins
-  cannot establish that on its own. Absolutes and unresolved coverage can
-  exceed the two selected slots.
-- Hundos, nundos and S-rank copies stay. S-rank includes projected stat
-  product at or above 99.5% and any Poké Genie Stat Product percentage at
-  or above 99.5% in the Great, Ultra or Little League columns. An applicable protected-copy untag refers to the
-  named league and leaves the copy in storage. Rows held for incomplete
-  evidence use the `PvP Review` holding tag and state the reason.
+- The selected kit is compared with the same-form reference. A meaningful
+  win leaves more than 3 HP, at least 8 energy, or a shield. A functional
+  copy preserves the reference's meaningful wins and shows a meaningful
+  win under both seeds for at least one opponent and shield setting.
+  Seed-sensitive gains without a tested replacement remain review holds.
+- The resolver picks a main copy and adds a second for a functional role
+  in another league, an evolution or cup role, or repeatable meaningful
+  wins unavailable to the main. Extra wins from arbitrary alternate kits
+  do not require another copy. A possible third role stays in review until
+  its coverage can be resolved within the two slots.
+- Equivalent performance favors a copy already at its functional level.
+  S-rank prefers at least 99.5% stat product in the relevant league when
+  the fight evidence and readiness are comparable. Redundant S-ranks can
+  transfer. Remaining XL and power-up levels affect the build choice.
+  For negligible battle differences after those checks, prefer projected
+  CP closest to 1500 in Great League or 2500 in Ultra League.
+- Where a ready copy is being replaced by a projected upgrade, keep it
+  conditionally until the replacement meets its listed build conditions.
+  XL figures use the standard power-up schedule and exclude discounts.
+  Hundos, nundos and favorites are retained. Unresolved coverage and
+  temporary conditional keeps can exceed the two selected slots.
+- Use `--ignore-master` to exclude Master League from decisions.
+  Use `--format compact` to write just the counts, transfers and conditional
+  keeps as text. Review counts are separate from confirmed keeps.
 - The selector uses the batch tag, dex, current CP/HP and in-game IV buckets.
   When two rows collide on a selector and their actions differ, the report
   withholds the direct search and supplies an optional manual transfer group.
   In-game counts and individual identities still matter for similar copies.
 
-The cache keeps completed exact comparisons across runs and invalidates them
+The cache keeps completed exact comparisons and selected-kit win margins
+across runs and invalidates them
 when dependencies change. It contains specimen-related calculations and belongs
 with the private export. Cold runtime depends on unique exact builds, not just
 row count. The report stores shared build profiles once for repeated exact scans.

@@ -20,6 +20,17 @@ from .catalog import battle_stats
 LEAGUE_NAMES = {name.split()[0].lower(): name for name in (*LEAGUES, "Little League")}
 
 
+def meaningful_win(result):
+    return (result.reason == "faint" and result.winner == "a"
+            and (result.hp_a > 3 or result.energy_a >= 8 or result.shields_a > 0))
+
+
+def fixed_duel(own, foe, shields, seed):
+    if own.form_member is not None or foe.form_member is not None:
+        return form_duel(own, foe, shields, shields, chance_seed=seed, fixed=True)
+    return duel(own, foe, shields, shields, plan_for=None, chance_seed=seed)
+
+
 @lru_cache(maxsize=131072)
 def damage_curve(power, stab, atk, defense, eff, attack_changes, defense_changes,
                  shadow_attack, shadow_defense):
@@ -49,14 +60,16 @@ class Panel:
 
 
 class Matchups:
-    def __init__(self, projections, panel_specs, as_of, disk_cache=None):
+    def __init__(self, projections, panel_specs, as_of, disk_cache=None, *, excluded_leagues=()):
         self.projections = projections
         self.catalog = projections.catalog
         self.as_of = as_of
         self.disk_cache = disk_cache
         self.ordinary_cells = {}
         self.cache_dependencies = dependencies(self.catalog) if disk_cache is not None else None
-        self.panels = tuple(self.read_panel(spec) for spec in panel_specs)
+        self.excluded_leagues = frozenset(excluded_leagues)
+        self.panels = tuple(panel for spec in panel_specs
+                            if (panel := self.read_panel(spec)).league not in self.excluded_leagues)
         if len({p.name for p in self.panels}) != len(self.panels):
             raise ValueError("Panel names must be unique")
 
@@ -170,8 +183,7 @@ class Matchups:
         outcomes = []
         for shields in range(3):
             for seed in seeds:
-                result = (form_duel(own, foe, shields, shields, chance_seed=seed, fixed=True) if dynamic
-                          else duel(own, foe, shields, shields, plan_for=None, chance_seed=seed))
+                result = fixed_duel(own, foe, shields, seed)
                 outcome = result.winner if result.reason == "faint" else "unknown"
                 outcomes.append((shields, seed, outcome))
                 if not stochastic:
@@ -214,11 +226,62 @@ class Matchups:
                 unknown.add((number, "unsupported"))
         return frozenset(wins), frozenset(losses), frozenset(draws), frozenset(unknown)
 
+    @lru_cache(maxsize=16384)
+    def robust_wins(self, stats, fast, charges, scope, wins):
+        if not wins:
+            return ()
+        own = self.fighter(stats, fast, charges, scope.league)
+        strong = []
+        for number, shields, seed in wins:
+            foe = self.fighter(*scope.opponents[number], scope.league)
+            stochastic = (own.form_member is not None or foe.form_member is not None
+                          or any(0 < m.chance < 1 for m in (*own.charges, *foe.charges)))
+            result = self.margin_result(own, foe, shields, seed if stochastic else 0)
+            if result.winner != "a" or result.reason != "faint":
+                raise ValueError("Saved storage matchup win differs from native replay")
+            if meaningful_win(result):
+                strong.append((number, shields, seed))
+        return tuple(strong)
+
+    @staticmethod
+    @lru_cache(maxsize=8192)
+    def margin_result(own, foe, shields, seed):
+        return fixed_duel(own, foe, shields, seed)
+
     @cache
     def assess(self, stats, maximum, panel):
         scope = DuelScope(panel.league, panel.opponents)
-        assessment = self.assess_scope(stats, maximum, scope)
+        assessment = self.assess_with_margins(stats, maximum, scope)
         return dict(assessment, panel=panel.name) if assessment is not None else None
+
+    @lru_cache(maxsize=16384)
+    def assess_with_margins(self, stats, maximum, scope):
+        assessment = self.assess_scope(stats, maximum, scope)
+        if assessment is None or "fast_move" not in assessment or assessment["unresolved_cells"]:
+            return assessment
+        fast, charges = assessment["fast_move"], tuple(assessment["charged_moves"])
+        reference = self.projections.reference(stats.species_id, scope.league, maximum)
+        win_cells = tuple(map(tuple, assessment["wins"]))
+        reference_cells = tuple(map(tuple, assessment["reference_wins"]))
+        key = None
+        if self.disk_cache is not None:
+            key = digest({"kind": "pokegenie-storage-win-margins-v1",
+                          "dependencies": self.cache_dependencies,
+                          "stats": asdict(stats), "reference": asdict(reference),
+                          "opponents": [(asdict(other), f, c) for other, f, c in scope.opponents],
+                          "league": scope.league, "moves": (fast, charges),
+                          "wins": win_cells, "reference_wins": reference_cells})
+            cached = self.disk_cache.get(key)
+            if cached is not None:
+                return dict(assessment, **cached)
+        margins = {
+            "robust_wins": [list(cell) for cell in self.robust_wins(stats, fast, charges, scope, win_cells)],
+            "robust_reference_wins": [list(cell) for cell in
+                                      self.robust_wins(reference, fast, charges, scope, reference_cells)],
+        }
+        if key is not None:
+            self.disk_cache.put(key, margins)
+        return dict(assessment, **margins)
 
     @lru_cache(maxsize=16384)
     def assess_scope(self, stats, maximum, scope):
@@ -236,14 +299,18 @@ class Matchups:
         self.disk_cache.put(key, {"assessment": result})
         return result
 
+    @lru_cache(maxsize=256)
+    def reference_kits(self, reference, scope):
+        return tuple((fast, charges, self.results(reference, fast, charges, scope))
+                     for fast, charges in self.loadouts(reference.species_id))
+
     def evaluate(self, stats, maximum, scope):
         sid = stats.species_id
         reference = self.projections.reference(sid, scope.league, maximum)
         if reference is None:
             return None
         tested = []
-        for fast, charges in self.loadouts(sid):
-            base_wins, _, base_draws, base_unknown = self.results(reference, fast, charges, scope)
+        for fast, charges, (base_wins, _, base_draws, base_unknown) in self.reference_kits(reference, scope):
             wins, losses, draws, unknown = self.results(stats, fast, charges, scope)
             tested.append((fast, charges, base_wins, wins, losses, base_unknown | unknown,
                            base_draws, draws))
