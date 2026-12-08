@@ -104,6 +104,19 @@ class Checker(unittest.TestCase):
         r = su.check(SPEC, BASE, gm)
         self.assertIn("garganacl+DYNAMIC_PUNCH", [i["item"] for i in r["items"] if i["status"] == "PENDING"])
 
+    def test_restricted_learnset_addition_fails_even_in_selectable_pool(self):
+        for access_field in ("eliteMoves", "legacyMoves"):
+            with self.subTest(access_field=access_field):
+                gm = shipped()
+                species = next(p for p in gm["pokemon"] if p["speciesId"] == "garganacl")
+                species.setdefault(access_field, []).append("DYNAMIC_PUNCH")
+
+                report = su.check(SPEC, BASE, gm)
+                item = next(i for i in report["items"] if i["item"] == "garganacl+DYNAMIC_PUNCH")
+                self.assertEqual(item["status"], "FAIL")
+                self.assertIn(access_field, item["detail"])
+                self.assertEqual(su.exit_code(report), 1)
+
     def test_unannounced_change_is_reported_not_failed(self):
         gm = shipped()
         next(m for m in gm["moves"] if m["moveId"] == "HEAT_WAVE")["energy"] = 50

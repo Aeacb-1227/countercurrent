@@ -548,7 +548,8 @@ def _public_shield_assessment(policy, view):
 
 
 def _shield(side: SideState, policy: Policy, incoming: Move, target: Combatant, attacker: Combatant,
-            *, defender_view: PolicyView | None = None) -> bool:
+            *, defender_view: PolicyView | None = None, charge_multiplier: float = 1.0,
+            mega_move_multiplier: float | None = None) -> bool:
     assessment = _public_shield_assessment(policy, defender_view)
     if assessment is not None:
         return bool(side.shields) and assessment.shield
@@ -560,7 +561,10 @@ def _shield(side: SideState, policy: Policy, incoming: Move, target: Combatant, 
         state = side.current.special_state
         return not (isinstance(state, MimikyuState) and not state.busted)
     if policy.shield == "lethal":
-        return ordinary_damage(attacker, target, incoming) >= target.hp
+        damage = ordinary_damage(attacker, target, incoming,
+                                 charge_multiplier=charge_multiplier,
+                                 mega_move_multiplier=mega_move_multiplier)
+        return damage >= target.hp
     raise ValueError("unknown shield policy")
 
 
@@ -874,9 +878,14 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
         attacking = replace(attacking, attack=stats.blade_attack, defense=stats.blade_defense)
         actor = actor.replace_member(replace(actor.current, special_state=AegislashState("blade")))
     move = _current_charge_move(actor, move)
+    if charge_multiplier is None:
+        charge_multiplier = .5 if policy_actor.undercharge else 1.0
+    mega_move_multiplier = actor.current.mega_move_multiplier if move.is_mega_move else None
     assessment = _public_shield_assessment(policy_defender, defender_view)
     if assessment is None:
-        shield = _shield(defender, policy_defender, move, defending, attacking)
+        shield = _shield(defender, policy_defender, move, defending, attacking,
+                         charge_multiplier=charge_multiplier,
+                         mega_move_multiplier=mega_move_multiplier)
         shield_provenance = None
     else:
         shield = bool(defender.shields) and assessment.shield
@@ -892,12 +901,10 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
     applied = rng.random() < chance if rng is not None and 0 < chance < 1 else chance == 1
     stage_actor, stage_defender = _effect_vectors(move) if applied else ((0, 0), (0, 0))
     public_stage_changes = [(stage_actor, stage_defender)]
-    if charge_multiplier is None:
-        charge_multiplier = .5 if policy_actor.undercharge else 1.0
     outcome = resolve_charged_move(
         attacking, defending, move, shield=shield,
         charge_multiplier=charge_multiplier,
-        mega_move_multiplier=(actor.current.mega_move_multiplier if move.is_mega_move else None),
+        mega_move_multiplier=mega_move_multiplier,
         effect_applies=applied,
     )
     actor = actor.replace_current(outcome.attacker)
