@@ -1,0 +1,219 @@
+{
+  "ruleset": {
+    "format_id": "great",
+    "ruleset_id": "ordinary_great_1500_v1"
+  },
+  "members": [
+    {
+      "species_id": "azumarill",
+      "movesets": [
+        {
+          "fast_move": "BUBBLE",
+          "charged_moves": [
+            "ICE_BEAM",
+            "PLAY_ROUGH"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "clodsire",
+      "movesets": [
+        {
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "STONE_EDGE"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "skeledirge",
+      "movesets": [
+        {
+          "fast_move": "INCINERATE",
+          "charged_moves": [
+            "TORCH_SONG",
+            "SHADOW_BALL"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "primeape",
+      "movesets": [
+        {
+          "fast_move": "KARATE_CHOP",
+          "charged_moves": [
+            "RAGE_FIST",
+            "CROSS_CHOP"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "cradily",
+      "movesets": [
+        {
+          "fast_move": "INFESTATION",
+          "charged_moves": [
+            "ROCK_SLIDE",
+            "GRASS_KNOT"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "talonflame",
+      "movesets": [
+        {
+          "fast_move": "INCINERATE",
+          "charged_moves": [
+            "FLY",
+            "BRAVE_BIRD"
+          ]
+        },
+        {
+          "fast_move": "INCINERATE",
+          "charged_moves": [
+            "FLY",
+            "FLAME_CHARGE"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "toxapex",
+      "movesets": [
+        {
+          "fast_move": "BITE",
+          "charged_moves": [
+            "BRINE",
+            "SLUDGE_WAVE"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "tinkaton",
+      "movesets": [
+        {
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "GIGATON_HAMMER",
+            "BULLDOZE"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "mimikyu",
+      "movesets": [
+        {
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "SHADOW_SNEAK",
+            "PLAY_ROUGH"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "melmetal",
+      "movesets": [
+        {
+          "fast_move": "THUNDER_SHOCK",
+          "charged_moves": [
+            "DOUBLE_IRON_BASH",
+            "DYNAMIC_PUNCH"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "mandibuzz",
+      "movesets": [
+        {
+          "fast_move": "SNARL",
+          "charged_moves": [
+            "DARK_PULSE",
+            "SHADOW_BALL"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "jumpluff",
+      "movesets": [
+        {
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "ENERGY_BALL",
+            "ACROBATICS"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "grumpig",
+      "movesets": [
+        {
+          "fast_move": "PSYWAVE",
+          "charged_moves": [
+            "DYNAMIC_PUNCH",
+            "SHADOW_BALL"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "sealeo",
+      "movesets": [
+        {
+          "fast_move": "POWDER_SNOW",
+          "charged_moves": [
+            "SURF",
+            "BODY_SLAM"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "kommo_o",
+      "movesets": [
+        {
+          "fast_move": "DRAGON_TAIL",
+          "charged_moves": [
+            "CLANGING_SCALES",
+            "UPPER_HAND"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "lickilicky",
+      "movesets": [
+        {
+          "fast_move": "ROLLOUT",
+          "charged_moves": [
+            "BODY_SLAM",
+            "SHADOW_BALL"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "raikou",
+      "movesets": [
+        {
+          "fast_move": "THUNDER_SHOCK",
+          "charged_moves": [
+            "WILD_CHARGE",
+            "AURA_SPHERE"
+          ]
+        }
+      ]
+    }
+  ]
+}

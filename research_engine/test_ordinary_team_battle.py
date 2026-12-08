@@ -3,6 +3,7 @@ from dataclasses import replace
 
 from battle_state_core import Combatant, Move, SpecialMechanicRequired
 from ordinary_team_battle import Member, SideState, run_battle
+from pinned_pvpoke_scalars import MEGA_BONUS
 from scenario_policy_battery import Policy
 from special_mechanics_state import AegislashFormStats, AegislashState, CramorantState, MimikyuState, MorpekoState
 
@@ -52,6 +53,29 @@ class TeamBattleTests(unittest.TestCase):
         long = _charge_turn_numbers(battle(two))
         self.assertEqual(short, [1, 3])
         self.assertEqual(long, [1, 3])
+
+    def test_lethal_shield_uses_the_resolved_charge_multipliers(self):
+        lethal = replace(STAY, shield="lethal")
+        attacker = side("a", energy=60, charged=(NUKE,))
+        defender = side("b", hp=50, shields=1)
+        for undercharge, expected_hp, expected_shields in ((False, 49, 0), (True, 10, 1)):
+            with self.subTest(undercharge=undercharge):
+                result = run_battle(attacker, defender, replace(STAY, undercharge=undercharge),
+                                    lethal, max_turns=1, allow_oracle_policies=True)
+                self.assertEqual(result.b.current.combatant.hp, expected_hp)
+                self.assertEqual(result.b.shields, expected_shields)
+
+        mega = replace(NUKE, move_id="MEGA", is_mega_move=True)
+        attacker = attacker.replace_member(replace(
+            attacker.current, charged=(CHEAP, mega),
+            mega_third_enabled=True, mega_move_multiplier=MEGA_BONUS[-1],
+        ))
+        # The ordinary nuke deals 79 and the boosted one deals 102.
+        result = run_battle(attacker, side("b", hp=85, shields=1),
+                            replace(STAY, charge="expensive"), lethal,
+                            max_turns=1, allow_oracle_policies=True)
+        self.assertEqual(result.b.current.combatant.hp, 84)
+        self.assertEqual(result.b.shields, 0)
 
     def test_full_three_member_battle_reaches_terminal(self):
         r = run_battle(side("a", hp=50, attack=150), side("b", hp=30), STAY, STAY)

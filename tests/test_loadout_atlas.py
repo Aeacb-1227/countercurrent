@@ -1,4 +1,5 @@
 """Persistent exact equipment facts are inputs to joint three-member search."""
+from contextlib import closing
 from copy import deepcopy
 from pathlib import Path
 import sqlite3
@@ -152,11 +153,11 @@ class LoadoutAtlasTests(unittest.TestCase):
 
     def test_corrupt_partition_is_preserved_and_refused(self):
         self.atlas.build(self.catalog, species_ids=['cradily'])
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("UPDATE loadouts SET payload='{}'")
         with self.assertRaisesRegex(ValueError, 'integrity'):
             self.atlas.query(self.catalog, species_id='cradily')
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             self.assertGreater(db.execute('SELECT COUNT(*) FROM loadouts').fetchone()[0], 0)
 
     def test_partial_query_reports_missing_source_scope_and_validates_selectors(self):
@@ -172,7 +173,7 @@ class LoadoutAtlasTests(unittest.TestCase):
         self.atlas.build(self.catalog,species_ids=['cradily'])
         self.assertTrue(self.atlas.query(self.catalog,species_id='cradily',
             require_traits=['guaranteed_opponent_attack_drop'])['results'])
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("DELETE FROM loadout_traits WHERE trait='guaranteed_opponent_attack_drop'")
         with self.assertRaisesRegex(ValueError,'integrity'):
             self.atlas.query(self.catalog,species_id='cradily',require_traits=['guaranteed_opponent_attack_drop'])
