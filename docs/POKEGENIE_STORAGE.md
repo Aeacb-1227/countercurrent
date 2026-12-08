@@ -14,7 +14,7 @@ python -m countercurrent.pokegenie_storage \
   --input /your/private/pokegenie.csv \
   --output /your/private/storage-report.json \
   --cache /your/private/storage.sqlite \
-  --batch-tag Bozo --as-of 2026-12-08
+  --batch-tag Bozo --as-of 2026-12-08 --workers 3
 ```
 
 Exports, tag maps, reports and optional caches stay outside the public checkout.
