@@ -1,5 +1,6 @@
 """Public usage prior: enumeration check, legality, and no battery reuse."""
 from itertools import combinations
+from pathlib import Path
 import unittest
 
 from countercurrent.catalog import Catalog, load_reference_cpm
@@ -24,7 +25,7 @@ class ReservePriorTests(unittest.TestCase):
         self.assertEqual(meta["zacian_crowned_sword"], 237)
         self.assertEqual(cores[frozenset(("zacian_crowned_sword", "mewtwo_mega_y"))], 102)
         import countercurrent.reserve_prior as R
-        source = open(R.__file__).read()
+        source = Path(R.__file__).read_text(encoding="utf-8")
         self.assertNotIn("ml-teams", source)
         self.assertNotIn("ml-provenance", source)
 
