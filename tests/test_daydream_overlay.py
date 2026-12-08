@@ -58,6 +58,13 @@ class DaydreamOverlayTests(TestCase):
         self.assertNotIn("BRICK_BREAK", self.new.species["golem"]["chargedMoves"])
         self.assertNotIn("SWIFT", self.new.species["pyroar"].get("eliteMoves", ()))
 
+    def test_mega_clefable_is_released_only_in_daydream(self):
+        species_id = "clefable_mega"
+        self.assertIs(self.old.species[species_id]["released"], False)
+        self.assertIs(self.new.species[species_id]["released"], True)
+        self.assertFalse(self.old.move_sets(species_id, source_released_only=True))
+        self.assertTrue(self.new.move_sets(species_id, source_released_only=True))
+
     def test_overlay_is_opt_in_and_report_metadata_identifies_it(self):
         default_hash = digest(self.old.raw)
         rules = ruleset_preflight({"format_id": "great-hypothesis"}, catalog=self.new)

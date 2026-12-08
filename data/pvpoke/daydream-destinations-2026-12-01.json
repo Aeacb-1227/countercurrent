@@ -5,7 +5,9 @@
   "base_gamemaster_sha256": "d8e690f82c24d4037e3bb15ff664b63ff7a11005e8255e40c903e1b01712009b",
   "sources": [
     "https://pokemongo.com/news/go-battle-league-daydream-destinations",
-    "https://pokemongohub.net/post/guide/gbl-daydream-destinations-update/"
+    "https://pokemongohub.net/post/guide/gbl-daydream-destinations-update/",
+    "https://pokemongo.com/en/news/clefable-super-mega-raid-day-2026",
+    "https://github.com/pvpoke/pvpoke/blob/499f7ebcb201b8e615ea2f3423dbdcc1143bbd83/src/data/gamemaster.min.json"
   ],
   "move_changes": {
     "ROCK_THROW": {
@@ -256,6 +258,14 @@
     "wartortle": {
       "fastMoves": [
         "WATERFALL"
+      ]
+    }
+  },
+  "form_changes": {
+    "clefable_mega": {
+      "released": [
+        false,
+        true
       ]
     }
   }
