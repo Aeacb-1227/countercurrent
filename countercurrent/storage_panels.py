@@ -130,7 +130,8 @@ def season29_panels(projections, as_of):
                                   preferred, source, start, end, basis, ruleset_id=rid,
                                   max_level=maximum))
     cup = load_cup(ROOT / LAIC)
-    panels.append(build_panel(cup.cup_id, eligible_species(catalog, cup)[0], cup.cp_cap, cup.max_level,
+    panels.append(build_panel(cup.cup_id, {p["speciesId"] for p in eligible_species(catalog, cup)[0]},
+                              cup.cp_cap, cup.max_level,
                               [*laic_kits, *ordinary_ids], f"{LAIC}; {LAIC_KITS}",
                               "2026-11-10", "2026-11-10",
                               "reviewed cup rules with Season 29 matchup hypotheses", cup_file=str(ROOT / LAIC)))
