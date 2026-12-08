@@ -1790,6 +1790,9 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                     elapsed_real_ms += tick_ms
                 turns += 1
                 phase("after_tick")
+                if not a.remaining or not b.remaining:
+                    phase("after_post_charge_swap")
+                    continue
                 # The end-of-charge UI exposes a zero-turn switch opportunity.
                 # Apply it *after* charged effects, Fast Attack leak/completion
                 # and elapsed-turn cooldown, without consuming another turn.
