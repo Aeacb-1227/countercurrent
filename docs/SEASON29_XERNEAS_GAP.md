@@ -224,3 +224,20 @@ two-seed requests. The checked-in requests and assertions were kept as-is.
 GitHub's Tests and Battle form coverage runs on the integration commit
 were cancelled before all jobs finished. The local results above
 provide the full suite and coverage counts.
+
+### Reverification after the Daydream Mega overlay update
+
+Main advanced to `34b4276180857aac4305e964c20720c6fed23a63` (PR #180).
+The second integration commit,
+`dba2f4321572f59fc172d4a19be5e11ec7e0e212`, again matched both protected
+scored reports and reproduced the reference trace hash, historical
+Psystrike per-cell outcome agreement, 84,724 energy checks, and the
+1,506-cell fixed-policy control hash.
+
+All four core shards passed locally, with 237, 251, 226 and 289 tests
+(1,003 total). The research, dashboard, offline smoke, owner screen,
+and eight ruleset coverage results also passed locally with the same
+counts. The legacy single-seed demo counts repeated. GitHub's
+[Tests](https://github.com/Aeacb-1227/countercurrent/actions/runs/48051612643)
+and [Battle form coverage](https://github.com/Aeacb-1227/countercurrent/actions/runs/48051612770)
+both passed at the second integration commit.
