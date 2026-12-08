@@ -249,7 +249,7 @@ class ExhaustiveSearchTests(unittest.TestCase):
             return SimpleNamespace(rating=ratings[b], winner="a", turns=1)
 
         with mock.patch.object(exhaustive_search, "duel", side_effect=resolve):
-            with exhaustive_search._open_cache(root / "scores.sqlite", "test") as db:
+            with closing(exhaustive_search._open_cache(root / "scores.sqlite", "test")) as db, db:
                 exhaustive_search.score_pool((other,), panel, cup.shield_scenarios, db, workers=1)
                 self.assertEqual(exhaustive_search._means(db)[other.loadout_id], 600)
             table = exhaustive_search._resim((other,), panel, cup.shield_scenarios)
