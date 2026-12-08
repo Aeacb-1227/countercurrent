@@ -44,8 +44,9 @@ class Scan:
     levels: tuple[float, ...]
 
     @property
-    def exported_s_rank(self):
-        for league in ("G", "U", "L"):
+    def exported_s_rank_leagues(self):
+        ranks = set()
+        for league, name in (("G", "Great League"), ("U", "Ultra League"), ("L", "Little League")):
             value = self.raw.get(f"Stat Product ({league})", "")
             if not value.endswith("%"):
                 continue
@@ -54,8 +55,12 @@ class Scan:
             except InvalidOperation:
                 continue
             if pct.is_finite() and Decimal("99.5") <= pct <= 100:
-                return True
-        return False
+                ranks.add(name)
+        return frozenset(ranks)
+
+    @property
+    def exported_s_rank(self):
+        return bool(self.exported_s_rank_leagues)
 
     @property
     def absolute_keep(self):
@@ -261,13 +266,16 @@ def main(argv=None):
 
     from .catalog import Catalog
     from .experiment_cache import ExperimentCache
-    from .storage_actions import analyze, analyze_parallel, existing_tags, search_groups, validate_batch_tag
+    from .storage_actions import (analyze, analyze_parallel, compact_decisions, existing_tags,
+                                  search_groups, validate_batch_tag)
     from .storage_matchups import Matchups
     from .storage_panels import season29_panels
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="Private Poké Genie CSV")
-    parser.add_argument("--output", type=Path, required=True, help="Private JSON report")
+    parser.add_argument("--output", type=Path, required=True, help="Private report")
+    parser.add_argument("--format", choices=("json", "compact"), default="json",
+                        help="Full JSON report or copyable decisions")
     parser.add_argument("--workers", type=int, default=1, help="Processes for independent species groups")
     parser.add_argument("--cache", type=Path, help="Optional private SQLite matchup cache")
     parser.add_argument("--panels", type=Path, help="JSON list of dated exact opponent panels")
@@ -275,6 +283,8 @@ def main(argv=None):
                         help="Include dynamic opponents in the default Season 29 panels")
     parser.add_argument("--custom-panels-only", action="store_true",
                         help="Use only the supplied panels instead of the default Season 29 panels")
+    parser.add_argument("--ignore-master", action="store_true",
+                        help="Skip Master matchups and tags")
     parser.add_argument("--tags", type=Path, help="Private JSON mapping CSV Index to existing league tags")
     parser.add_argument("--batch-tag", required=True, help="Existing in-game tag identifying exactly the export batch")
     parser.add_argument("--as-of", type=date.fromisoformat, required=True, help="Evidence cutoff (YYYY-MM-DD)")
@@ -304,15 +314,16 @@ def main(argv=None):
         if args.season == "daydream-destinations" and not args.custom_panels_only:
             specs = season29_panels(projections, args.as_of,
                                     include_dynamic=args.include_dynamic_opponents) + specs
+        excluded_leagues = ("Master League",) if args.ignore_master else ()
         if args.workers == 1:
             if cache_path is not None:
                 disk_cache = ExperimentCache(cache_path)
-            matchups = Matchups(projections, specs, args.as_of, disk_cache=disk_cache)
+            matchups = Matchups(projections, specs, args.as_of, disk_cache=disk_cache, excluded_leagues=excluded_leagues)
             rows = analyze(scans, projections, matchups, tags)
         else:
-            matchups = Matchups(projections, specs, args.as_of)
+            matchups = Matchups(projections, specs, args.as_of, excluded_leagues=excluded_leagues)
             rows = analyze_parallel(scans, tags, workers=args.workers, season=season,
-                                    specs=specs, as_of=args.as_of, cache_path=cache_path)
+                                    specs=specs, as_of=args.as_of, cache_path=cache_path, excluded_leagues=excluded_leagues)
         profiles = {}
         for row in rows:
             builds = row.pop("builds")
@@ -323,6 +334,7 @@ def main(argv=None):
         report = {
             "schema_version": 2, "build_profiles": dict(profiles.values()), "as_of": args.as_of.isoformat(), "batch_tag": batch_tag,
             "catalog_timestamp": catalog.raw.get("timestamp"), "season": args.season,
+            "excluded_leagues": excluded_leagues,
             "panel_provenance": [
                 {"panel": p.name, "league": p.league, "source": p.source, "basis": p.basis,
                  "opponents": len(p.opponents),
@@ -342,9 +354,13 @@ def main(argv=None):
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent,
                                 prefix=".storage-", delete=False) as stream:
             temporary = Path(stream.name)
-            json.dump(report, stream, sort_keys=True, ensure_ascii=False,
-                      allow_nan=False, separators=(",", ":"))
-            stream.write("\n")
+            if args.format == "compact":
+                summary, transfers, conditional = compact_decisions(rows)
+                stream.write(f"{summary}\n\nTransfers\n{transfers}\n\nConditional keeps\n{conditional}\n")
+            else:
+                json.dump(report, stream, sort_keys=True, ensure_ascii=False,
+                          allow_nan=False, separators=(",", ":"))
+                stream.write("\n")
         os.replace(temporary, output)
     except (ValueError, KeyError, TypeError, OSError, csv.Error) as exc:
         parser.exit(2, f"Storage analysis failed: {exc}\n")
