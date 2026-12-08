@@ -619,6 +619,37 @@ Reviewed notes that should stay with the project live in `data/battle_logs/`. Se
 python -m countercurrent.cli import-owner-log --input data/battle_logs/2026-11-06-received.csv --cup "Mega Edition" --format-id great-mega --output /tmp/owner-great-mega.jsonl
 ```
 
+Individual battle CSVs now accept optional `my_lead`, `my_shields_used`,
+`opp_shields_used`, `shield_events`, `switches`, `turning_point`,
+`problem_category`, and `opponent_moves_seen` columns. Existing logs still work.
+`opp_lead`, `opp_second`, `opp_third` retain the opponent's team **as seen**;
+`result` stays `W`/`L`/`T` or unknown. Blank shield usage means unknown, while
+`0` explicitly records no shields used. Session leads are never backfilled.
+See [the full format, JSON event examples and CSV writer example](data/battle_logs/README.md#optional-details-for-individual-battles).
+
+```bash
+python -m countercurrent.cli analyze-battle-logs
+python -m countercurrent.cli analyze-battle-logs --league great --cup "Mega Edition"
+python -m countercurrent.cli analyze-battle-logs --my-lead Nidoqueen --min-sample 10
+```
+
+This reads all battle CSVs recursively in `data/battle_logs` (or `--log-dir`)
+and prints JSON, separated by league/cup: lead-pair win rates, outcomes versus
+each observed opponent Pokémon/type, Marowak/Ground, Water+Grass and **observed
+Bite** Dunsparce flags, shield totals/timing in wins versus losses, and common
+loss turning points. It excludes session/aggregate tables, counts exact
+duplicate battles once, and rejects conflicting duplicates.
+
+Each rate includes wins, losses, ties, unknown outcomes and a Wilson sample
+interval; win rate is `W/(W+L)`. Samples below 10 decided battles are flagged
+`too_small` by default. Larger samples remain descriptive. Matchup, decision
+and mixed loss categories require explicit annotations and an explanatory note;
+unlabelled losses stay unknown. Correlation alone cannot diagnose a team or
+mistake. Partial event notes never establish full shield timing, and unseen
+teammates/moves stay unknown. The current historical logs cannot support a
+per-battle lead or shield/decision diagnosis. Full caveats and missing-data
+counts are included in every report.
+
 ### Evaluate observed shield decisions
 
 ```bash

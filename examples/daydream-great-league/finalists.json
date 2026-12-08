@@ -1,0 +1,236 @@
+{
+  "rank-01": [
+    {
+      "species_id": "corsola_galarian",
+      "fast_move": "ASTONISH",
+      "charged_moves": [
+        "NIGHT_SHADE",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "species_id": "dunsparce",
+      "fast_move": "ROLLOUT",
+      "charged_moves": [
+        "DRILL_RUN",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "guzzlord",
+      "fast_move": "DRAGON_TAIL",
+      "charged_moves": [
+        "BRUTAL_SWING",
+        "CRUNCH"
+      ]
+    }
+  ],
+  "rank-02": [
+    {
+      "species_id": "corsola_galarian",
+      "fast_move": "ASTONISH",
+      "charged_moves": [
+        "NIGHT_SHADE",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "species_id": "dunsparce",
+      "fast_move": "ROLLOUT",
+      "charged_moves": [
+        "DRILL_RUN",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "vigoroth",
+      "fast_move": "SCRATCH",
+      "charged_moves": [
+        "BRICK_BREAK",
+        "ROCK_SLIDE"
+      ]
+    }
+  ],
+  "rank-03": [
+    {
+      "species_id": "corsola_galarian",
+      "fast_move": "ASTONISH",
+      "charged_moves": [
+        "NIGHT_SHADE",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "species_id": "dunsparce",
+      "fast_move": "ROLLOUT",
+      "charged_moves": [
+        "DRILL_RUN",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "boltund",
+      "fast_move": "VOLT_SWITCH",
+      "charged_moves": [
+        "DIG",
+        "PSYCHIC_FANGS"
+      ]
+    }
+  ],
+  "rank-04": [
+    {
+      "species_id": "corsola_galarian",
+      "fast_move": "ASTONISH",
+      "charged_moves": [
+        "NIGHT_SHADE",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "species_id": "dunsparce",
+      "fast_move": "ROLLOUT",
+      "charged_moves": [
+        "DRILL_RUN",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "eelektrik",
+      "fast_move": "VOLT_SWITCH",
+      "charged_moves": [
+        "AQUA_TAIL",
+        "DISCHARGE"
+      ]
+    }
+  ],
+  "rank-05": [
+    {
+      "species_id": "corsola_galarian",
+      "fast_move": "ASTONISH",
+      "charged_moves": [
+        "NIGHT_SHADE",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "species_id": "dunsparce",
+      "fast_move": "ASTONISH",
+      "charged_moves": [
+        "DRILL_RUN",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "marowak",
+      "fast_move": "MUD_SLAP",
+      "charged_moves": [
+        "BONE_CLUB",
+        "ROCK_SLIDE"
+      ]
+    }
+  ],
+  "rank-06": [
+    {
+      "species_id": "corsola_galarian",
+      "fast_move": "ASTONISH",
+      "charged_moves": [
+        "NIGHT_SHADE",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "species_id": "dunsparce",
+      "fast_move": "ROLLOUT",
+      "charged_moves": [
+        "DRILL_RUN",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "clefable",
+      "fast_move": "FAIRY_WIND",
+      "charged_moves": [
+        "MYSTICAL_FIRE",
+        "MOONBLAST"
+      ]
+    }
+  ],
+  "rank-07": [
+    {
+      "species_id": "corsola_galarian",
+      "fast_move": "ASTONISH",
+      "charged_moves": [
+        "NIGHT_SHADE",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "species_id": "melmetal",
+      "fast_move": "THUNDER_SHOCK",
+      "charged_moves": [
+        "DOUBLE_IRON_BASH",
+        "DYNAMIC_PUNCH"
+      ]
+    },
+    {
+      "species_id": "boltund",
+      "fast_move": "VOLT_SWITCH",
+      "charged_moves": [
+        "DIG",
+        "PSYCHIC_FANGS"
+      ]
+    }
+  ],
+  "rank-08": [
+    {
+      "species_id": "corsola_galarian",
+      "fast_move": "ASTONISH",
+      "charged_moves": [
+        "NIGHT_SHADE",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "species_id": "dunsparce",
+      "fast_move": "ROLLOUT",
+      "charged_moves": [
+        "DRILL_RUN",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "golem_alolan",
+      "fast_move": "VOLT_SWITCH",
+      "charged_moves": [
+        "BRICK_BREAK",
+        "ROCK_SLIDE"
+      ]
+    }
+  ],
+  "rank-10": [
+    {
+      "species_id": "cramorant",
+      "fast_move": "PECK",
+      "charged_moves": [
+        "SURF",
+        "FLY"
+      ]
+    },
+    {
+      "species_id": "marowak",
+      "fast_move": "MUD_SLAP",
+      "charged_moves": [
+        "BONE_CLUB",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "eelektrik",
+      "fast_move": "VOLT_SWITCH",
+      "charged_moves": [
+        "AQUA_TAIL",
+        "DISCHARGE"
+      ]
+    }
+  ]
+}
