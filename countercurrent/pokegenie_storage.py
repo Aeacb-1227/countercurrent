@@ -1,0 +1,222 @@
+"""Offline Poké Genie import and exact storage build projections."""
+from __future__ import annotations
+
+import csv
+from collections import defaultdict
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+import re
+import unicodedata
+
+from .catalog import battle_stats, best_legal_level, check_ivs, load_reference_cpm
+from .cup_config import name_variants
+from .iv_analysis import iv_options, relative_stat_product
+
+LEAGUES = {"Great League": 1500, "Ultra League": 2500, "Master League": None}
+MASTER_CAP = 100_000  # Above every CPM-table build, including Megas.
+REQUIRED = {
+    "Index", "Name", "Pokemon", "CP", "HP", "Atk IV", "Def IV", "Sta IV",
+    "Level Min", "Level Max",
+}
+GENDER_EVOLUTIONS = {
+    "froslass": "female", "vespiquen": "female", "salazzle": "female",
+    "gallade": "male", "mothim": "male", "wormadam": "female",
+    "basculegion_male": "male", "basculegion_female": "female",
+    "meowstic_male": "male", "meowstic_female": "female",
+}
+
+
+def normalized(text):
+    return "".join(c for c in unicodedata.normalize("NFKD", text).casefold() if c.isalnum())
+
+
+@dataclass(frozen=True)
+class Scan:
+    index: str
+    raw: dict
+    dex: int
+    ivs: tuple[int, int, int]
+    cp: int
+    hp: int
+    levels: tuple[float, ...]
+
+    @property
+    def absolute_keep(self):
+        return self.ivs in ((0, 0, 0), (15, 15, 15))
+
+
+def read_scans(stream):
+    reader = csv.DictReader(stream, strict=True)
+    reader.fieldnames = [name.strip().lstrip("\ufeff") for name in reader.fieldnames or ()]
+    missing = REQUIRED - set(reader.fieldnames)
+    if missing or len(set(reader.fieldnames)) != len(reader.fieldnames):
+        raise ValueError(f"Invalid Poké Genie headers. Missing: {', '.join(sorted(missing))}")
+    seen = set()
+    for row in reader:
+        if None in row or None in row.values():
+            raise ValueError(f"Inconsistent column count on line {reader.line_num}")
+        row = {key: value.strip() for key, value in row.items()}
+        try:
+            index = row["Index"]
+            if not index or index in seen:
+                raise ValueError("empty or duplicate Index")
+            ivs = tuple(int(row[name]) for name in ("Atk IV", "Def IV", "Sta IV"))
+            check_ivs(ivs)
+            lo, hi = (float(row[name]) * 2 for name in ("Level Min", "Level Max"))
+            if not (2 <= lo <= hi <= 102 and lo.is_integer() and hi.is_integer()):
+                raise ValueError("invalid half-level range")
+            dex, cp, hp = int(row["Pokemon"]), int(row["CP"]), int(row["HP"])
+            if dex <= 0 or min(cp, hp) < 10 or not row["Name"]:
+                raise ValueError("invalid specimen identity, CP or HP")
+        except ValueError as exc:
+            raise ValueError(f"Invalid scan on line {reader.line_num}: {exc}") from exc
+        seen.add(index)
+        yield Scan(index, row, dex, ivs, cp, hp,
+                   tuple(step / 2 for step in range(int(lo), int(hi) + 1)))
+
+
+def private_path(path, *, checkout=None):
+    checkout = checkout or Path(__file__).resolve().parents[1]
+    resolved = Path(path).expanduser().resolve()
+    if resolved.is_relative_to(checkout.resolve()):
+        raise ValueError("Collection inputs and outputs must be outside the checkout")
+    # Reject tracked locations even in another checkout. Ignored paths in a
+    # separate private checkout and standalone directories are allowed.
+    import subprocess
+    for parent in resolved.parents:
+        if (parent / ".git").exists():
+            review = subprocess.run(
+                ["git", "-C", str(parent), "check-ignore", "-q", "--",
+                 str(resolved.relative_to(parent))], check=False,
+            )
+            if review.returncode != 0:
+                raise ValueError("Collection paths inside another checkout must be gitignored")
+            break
+    return resolved
+
+
+class Projections:
+    def __init__(self, catalog):
+        self.catalog = catalog
+        self.cpms = load_reference_cpm()
+        self.by_dex = defaultdict(list)
+        self.megas = defaultdict(list)
+        for sid, record in catalog.species.items():
+            self.by_dex[record["dex"]].append(sid)
+            if "mega" in record.get("tags", ()):
+                self.megas[sid.split("_mega", 1)[0]].append(sid)
+
+    def identify(self, scan):
+        form = scan.raw.get("Form", "")
+        if normalized(form) in {"normal", "default", "standard"}:
+            form = ""
+        status = normalized(scan.raw.get("Shadow/Purified", ""))
+        if status in {"", "normal", "no", "none", "0", "false", "na"}:
+            status = ""
+        if status not in {"", "shadow", "purified"}:
+            return None
+        name = scan.raw["Name"]
+        name = re.sub(r"\s*\((?:Shadow|Purified)\)$", "", name, flags=re.I)
+        labels = {normalized(value) for value in name_variants(name)}
+        if form:
+            labels = {normalized(f"{name} {form}"), normalized(f"{form} {name}")}
+            if normalized(name).endswith(normalized(form)):
+                labels.add(normalized(name))
+        matches = []
+        for sid in self.by_dex[scan.dex]:
+            record = self.catalog.species[sid]
+            tags = record.get("tags", ())
+            record_status = next((tag for tag in ("shadow", "purified") if tag in tags), "")
+            label = re.sub(r"\s*\((?:Shadow|Purified)\)$", "", record["speciesName"], flags=re.I)
+            if record_status == status and normalized(label) in labels and "mega" not in tags:
+                matches.append(sid)
+        return matches[0] if len(matches) == 1 else None
+
+    @cache
+    def reachable(self, sid, gender, ivs):
+        targets = {sid}
+        missing = set()
+        pending = [sid]
+        while pending:
+            parent = pending.pop()
+            record = self.catalog.species[parent]
+            family = record.get("family") or {}
+            for child in (*family.get("evolutions", ()), *self.megas[parent]):
+                stem = re.sub(r"_(?:shadow|purified)$", "", child)
+                required = GENDER_EVOLUTIONS.get(stem, GENDER_EVOLUTIONS.get(stem.split("_")[0]))
+                if required and gender and gender != required:
+                    continue
+                if required and not gender:
+                    missing.add(f"gender needed for {child}")
+                if parent == "tyrogue":
+                    highest = max(ivs)
+                    options = ("hitmonlee", "hitmonchan", "hitmontop")
+                    if stem in options and ivs[options.index(stem)] != highest:
+                        continue
+                if child not in self.catalog.species:
+                    # Known spelling in the pin, resolved to the exact catalog ID below.
+                    child = {"lycranroc_dusk": "lycanroc_dusk"}.get(child, child)
+                if child not in self.catalog.species:
+                    missing.add(f"source evolution missing: {child}")
+                elif child not in targets:
+                    targets.add(child)
+                    pending.append(child)
+        return tuple(sorted(targets)), tuple(sorted(missing))
+
+    @cache
+    def reference(self, sid, league, maximum):
+        record = self.catalog.species[sid]
+        cap = LEAGUES.get(league, 500)
+        if cap is None:
+            return battle_stats(record, (15, 15, 15), maximum, self.cpms)
+        return iv_options(record, self.cpms, cp_cap=cap, max_level=maximum,
+                          top_n=1).top_stat_product
+
+    @cache
+    def best(self, sid, ivs, league, maximum, minimum):
+        species = self.catalog.species[sid]
+        floor = max(minimum, species.get("levelFloor", 1))
+        if floor > maximum:
+            return None
+        return best_legal_level(species, ivs, self.cpms,
+                                cp_cap=LEAGUES.get(league, 500) or MASTER_CAP,
+                                min_level=floor, max_level=maximum)
+
+    def project(self, scan):
+        sid = self.identify(scan)
+        if sid is None:
+            return None, (), (), ("unresolved scanned species/form",)
+        species = self.catalog.species[sid]
+        levels = tuple(level for level in scan.levels
+                       if (stats := battle_stats(species, scan.ivs, level, self.cpms)).cp == scan.cp
+                       and stats.hp == scan.hp)
+        issues = []
+        if not levels:
+            issues.append("scan CP and HP do not reconcile with its level range")
+            levels = scan.levels
+        gender = {"m": "male", "male": "male", "♂": "male", "f": "female",
+                  "female": "female", "♀": "female"}.get(scan.raw.get("Gender", "").lower())
+        targets, uncertain = self.reachable(sid, gender, scan.ivs)
+        builds = []
+        for target in targets:
+            for league in (*LEAGUES, "Little League"):
+                for maximum in (50, 51):
+                    outcomes = defaultdict(list)
+                    for current in levels:
+                        # A level-51 build is the explicit Best Buddy profile.
+                        # Level 51 in a scan may itself include the reversible boost.
+                        current_floor = min(current, 50)
+                        outcome = self.best(target, scan.ivs, league, maximum, current_floor)
+                        outcomes[outcome].append(current)
+                    if set(outcomes) == {None}:
+                        builds.append({"species_id": target, "league": league, "max_level": maximum,
+                                       "stats": None, "scan_levels": list(levels), "s_rank": False})
+                        continue
+                    reference = self.reference(target, league, maximum)
+                    for stats, current_levels in outcomes.items():
+                        pct = relative_stat_product(stats, reference) if stats and reference else None
+                        builds.append({"species_id": target, "league": league, "max_level": maximum,
+                                       "stats": stats, "scan_levels": current_levels,
+                                       "stat_product_pct": pct, "s_rank": pct is not None and pct >= 99.5})
+        return sid, levels, tuple(builds), tuple(issues) + uncertain
