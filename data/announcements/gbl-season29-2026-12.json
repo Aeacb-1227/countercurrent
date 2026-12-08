@@ -1,0 +1,470 @@
+{
+  "schema_version": 1,
+  "id": "gbl-season29-2026-12",
+  "season": "GO Battle League Season 29",
+  "season_start": "2026-12-01T13:00:00-08:00 (approx.; JP sources say 2026-12-02 06:00 JST)",
+  "announced": "2026-11-21, during the 2027 Pokemon Latin America International Championships (LAIC) livestream",
+  "official_written_post_available": false,
+  "status_note": "Announcement graphics give exact Trainer Battle power for most changes but only a direction for energy changes. Exact energies, and any unannounced field changes, are unknown until the game data ships. Do not simulate Season 29 from this file alone.",
+  "baseline": {
+    "description": "Pre-season pinned Countercurrent Game Master (PvPoke 6477226, timestamp 2026-10-29 05:02:09). Its move records are identical to PvPoke master of 2026-11-20 for every announced move.",
+    "sha256": "2ab858404ba403a8555cf16aab3e1a426b2688d4e911b8bd1b7531cef6ec7c5a",
+    "path": "data/announcements/fixtures/season29-preseason-gamemaster.json",
+    "git_blob": "9374876be31f1575a10b6478d7966206527cc7dd"
+  },
+  "sources": [
+    {
+      "id": "dracoviz_laic_screens",
+      "kind": "screenshots of the official LAIC stream graphic (English)",
+      "url": "https://x.com/dracoviz/status/2124249590274854976",
+      "posted": "2026-11-21T21:12:23Z",
+      "covers": "attack_changes"
+    },
+    {
+      "id": "gamewith_s29",
+      "kind": "Japanese guide site summary",
+      "url": "https://pokemongo.gamewith.jp/article/show/589656",
+      "retrieved": "2026-11-22",
+      "covers": "attack_changes and learnset_additions"
+    },
+    {
+      "id": "j_jkundayo_cards",
+      "kind": "Japanese player summary cards",
+      "url": "https://x.com/j_jkundayo/status/2124259841439113587",
+      "posted": "2026-11-21T21:53:07Z",
+      "covers": "learnset_additions (fast/charged split shown)"
+    },
+    {
+      "id": "ta2_summary",
+      "kind": "Japanese player text summary",
+      "url": "https://x.com/Ta2_Channel/status/2124255792908108001",
+      "posted": "2026-11-21T21:37:02Z",
+      "covers": "attack_changes and learnset_additions"
+    }
+  ],
+  "attack_changes": [
+    {
+      "move": "ROCK_THROW",
+      "kind": "fast",
+      "changes": {
+        "energyGain": {
+          "direction": "decrease"
+        }
+      },
+      "sources": [
+        "dracoviz_laic_screens",
+        "gamewith_s29"
+      ]
+    },
+    {
+      "move": "PSYSTRIKE",
+      "kind": "charged",
+      "changes": {
+        "energy": {
+          "direction": "increase"
+        }
+      },
+      "sources": [
+        "dracoviz_laic_screens",
+        "gamewith_s29"
+      ]
+    },
+    {
+      "move": "ROCK_SLIDE",
+      "kind": "charged",
+      "changes": {
+        "power": {
+          "old": 75,
+          "new": 70
+        },
+        "energy": {
+          "direction": "decrease"
+        }
+      },
+      "sources": [
+        "dracoviz_laic_screens",
+        "gamewith_s29"
+      ]
+    },
+    {
+      "move": "MUD_BOMB",
+      "kind": "charged",
+      "changes": {
+        "power": {
+          "old": 65,
+          "new": 75
+        },
+        "energy": {
+          "direction": "increase"
+        }
+      },
+      "sources": [
+        "dracoviz_laic_screens",
+        "gamewith_s29"
+      ]
+    },
+    {
+      "move": "SANDSEAR_STORM",
+      "kind": "charged",
+      "changes": {
+        "power": {
+          "old": 60,
+          "new": 70
+        }
+      },
+      "sources": [
+        "dracoviz_laic_screens",
+        "gamewith_s29"
+      ]
+    },
+    {
+      "move": "WILDBOLT_STORM",
+      "kind": "charged",
+      "changes": {
+        "power": {
+          "old": 60,
+          "new": 70
+        }
+      },
+      "sources": [
+        "dracoviz_laic_screens",
+        "gamewith_s29"
+      ]
+    },
+    {
+      "move": "BLEAKWIND_STORM",
+      "kind": "charged",
+      "changes": {
+        "power": {
+          "old": 60,
+          "new": 70
+        }
+      },
+      "sources": [
+        "dracoviz_laic_screens",
+        "gamewith_s29"
+      ]
+    },
+    {
+      "move": "HEAT_WAVE",
+      "kind": "charged",
+      "changes": {
+        "power": {
+          "old": 75,
+          "new": 85
+        }
+      },
+      "sources": [
+        "dracoviz_laic_screens",
+        "gamewith_s29"
+      ]
+    },
+    {
+      "move": "BRUTAL_SWING",
+      "kind": "charged",
+      "changes": {
+        "power": {
+          "old": 55,
+          "new": 60
+        }
+      },
+      "sources": [
+        "dracoviz_laic_screens",
+        "gamewith_s29"
+      ]
+    },
+    {
+      "move": "DIG",
+      "kind": "charged",
+      "changes": {
+        "energy": {
+          "direction": "decrease"
+        }
+      },
+      "sources": [
+        "dracoviz_laic_screens",
+        "gamewith_s29"
+      ]
+    },
+    {
+      "move": "TRIPLE_AXEL",
+      "kind": "charged",
+      "changes": {
+        "energy": {
+          "direction": "decrease"
+        }
+      },
+      "sources": [
+        "dracoviz_laic_screens",
+        "gamewith_s29"
+      ]
+    },
+    {
+      "move": "CROSS_CHOP",
+      "kind": "charged",
+      "changes": {
+        "power": {
+          "old": 55,
+          "new": 60
+        }
+      },
+      "sources": [
+        "dracoviz_laic_screens",
+        "gamewith_s29"
+      ]
+    },
+    {
+      "move": "SYNCHRONOISE",
+      "kind": "charged",
+      "changes": {
+        "power": {
+          "old": 80,
+          "new": 65
+        },
+        "energy": {
+          "direction": "decrease"
+        }
+      },
+      "sources": [
+        "dracoviz_laic_screens",
+        "gamewith_s29"
+      ]
+    }
+  ],
+  "learnset_additions": [
+    {
+      "species": "flaaffy",
+      "fast": [
+        "THUNDER_SHOCK"
+      ],
+      "charged": []
+    },
+    {
+      "species": "eelektrik",
+      "fast": [
+        "VOLT_SWITCH"
+      ],
+      "charged": [
+        "LUNGE",
+        "AQUA_TAIL"
+      ]
+    },
+    {
+      "species": "eelektross",
+      "fast": [],
+      "charged": [
+        "LUNGE",
+        "PSYCHIC_FANGS"
+      ]
+    },
+    {
+      "species": "boltund",
+      "fast": [
+        "VOLT_SWITCH"
+      ],
+      "charged": [
+        "PSYCHIC_FANGS",
+        "DIG"
+      ]
+    },
+    {
+      "species": "electabuzz",
+      "fast": [
+        "KARATE_CHOP"
+      ],
+      "charged": [
+        "WILD_CHARGE",
+        "CROSS_CHOP"
+      ]
+    },
+    {
+      "species": "graveler_alolan",
+      "fast": [],
+      "charged": [
+        "EARTH_POWER",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species": "golem_alolan",
+      "fast": [],
+      "charged": [
+        "BRICK_BREAK",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species": "armaldo",
+      "fast": [],
+      "charged": [
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species": "carracosta",
+      "fast": [
+        "LOW_KICK"
+      ],
+      "charged": [
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species": "hariyama",
+      "fast": [],
+      "charged": [
+        "CHILLING_WATER"
+      ]
+    },
+    {
+      "species": "abomasnow",
+      "fast": [],
+      "charged": [
+        "CHILLING_WATER"
+      ]
+    },
+    {
+      "species": "beartic",
+      "fast": [],
+      "charged": [
+        "BRICK_BREAK"
+      ]
+    },
+    {
+      "species": "garganacl",
+      "fast": [],
+      "charged": [
+        "DYNAMIC_PUNCH"
+      ]
+    },
+    {
+      "species": "sudowoodo",
+      "fast": [
+        "LOW_KICK"
+      ],
+      "charged": []
+    },
+    {
+      "species": "staraptor",
+      "fast": [],
+      "charged": [
+        "BLAZE_KICK"
+      ]
+    },
+    {
+      "species": "drampa",
+      "fast": [],
+      "charged": [
+        "HEAT_WAVE"
+      ]
+    },
+    {
+      "species": "clefable",
+      "fast": [],
+      "charged": [
+        "MYSTICAL_FIRE"
+      ]
+    },
+    {
+      "species": "regice",
+      "fast": [],
+      "charged": [
+        "ICE_BEAM"
+      ]
+    },
+    {
+      "species": "starmie",
+      "fast": [],
+      "charged": [
+        "TRIPLE_AXEL"
+      ]
+    },
+    {
+      "species": "flamigo",
+      "fast": [],
+      "charged": [
+        "TRIPLE_AXEL"
+      ]
+    },
+    {
+      "species": "litleo",
+      "fast": [],
+      "charged": [
+        "SWIFT"
+      ]
+    },
+    {
+      "species": "pyroar",
+      "fast": [],
+      "charged": [
+        "SWIFT"
+      ],
+      "note": "Announcement lists male and female Pyroar; PvPoke has a single pyroar record."
+    },
+    {
+      "species": "tyrunt",
+      "fast": [],
+      "charged": [
+        "PSYCHIC_FANGS"
+      ]
+    },
+    {
+      "species": "regirock",
+      "fast": [],
+      "charged": [
+        "METEOR_BEAM"
+      ]
+    },
+    {
+      "species": "avalugg",
+      "fast": [],
+      "charged": [
+        "CHILLING_WATER"
+      ],
+      "note": "Base Avalugg only; Hisuian Avalugg is not named."
+    },
+    {
+      "species": "palossand",
+      "fast": [],
+      "charged": [
+        "CHILLING_WATER"
+      ]
+    },
+    {
+      "species": "omastar",
+      "fast": [],
+      "charged": [
+        "SCALD"
+      ]
+    },
+    {
+      "species": "wartortle",
+      "fast": [
+        "WATERFALL"
+      ],
+      "charged": []
+    }
+  ],
+  "learnset_rules": "Additions are checked on the named record and on its _shadow record when one exists. Mega records are reported but not required.",
+  "learnset_sources": [
+    "gamewith_s29",
+    "j_jkundayo_cards",
+    "ta2_summary"
+  ],
+  "source_disagreements": [
+    {
+      "item": "Eelektrik and Eelektross new move",
+      "detail": "GameWith and j_jkundayo cards say Lunge (とびかかる, charged); Ta2 summary says Leech Life (きゅうけつ). Two of three say Lunge; no English graphic of the availability list was found. Verify against the shipped game data.",
+      "assumed": "LUNGE"
+    },
+    {
+      "item": "Rock Throw energy decrease",
+      "detail": "One Japanese summary (masaXwhiz) wrote Smack Down (うちおとす); the English stream graphic says Rock Throw.",
+      "assumed": "ROCK_THROW"
+    }
+  ],
+  "assumptions": [
+    "A field not mentioned for a move is expected to stay the same. The checker reports any unannounced change for review instead of failing.",
+    "Learnset additions were translated from Japanese summaries; the English availability graphic was not found."
+  ]
+}

@@ -19,8 +19,7 @@ when no file has changed yet:
   changes.
 
 For a game change, step 1 starts by getting a Game Master that contains it.
-If the change is announced but not shipped, record it (as PR #147 does) and
-do not pin it until the data ships. A data
+Record announced changes and wait for the data to ship before pinning them. A data
 update is not finished until every step passes or its failure is reported to
 the owner. Do not edit a test's expected value to make it pass unless the new
 value is checked against its source and the commit message says so.
@@ -45,8 +44,10 @@ value is checked against its source and the commit message says so.
    energyGain, cooldown, turns, buffs, buffTarget, buffApplyChance,
    buffsSelf, buffsOpponent, type) and every species change (baseStats, types,
    move pools, eliteMoves, legacyMoves, released, tags, levelFloor) in the
-   commit message. If PR #147's `countercurrent.season_update` checker is on
-   `main`, run it against the candidate and require exit 0.
+   commit message. When reviewing a Season 29 candidate, run
+   `python -m countercurrent.season_update --candidate <file>`. Require exit 0
+   for the announcement check and review every `UNANNOUNCED` entry. Exit 0
+   permits those entries. [Season 29 checker and exit codes](SEASON29_MOVE_UPDATE.md#checking-a-candidate-and-reviewing-promotion)
 2. **Write the promotion record.** Add a new `data/pvpoke/review-YYYY-MM-DD.json`
    with the new sha256, upstream commit and timestamp. Update
    `research_engine/source_fact_chain.py` (`REVIEW_PATH`,
@@ -132,7 +133,8 @@ The December 1 move and learnset changes are available through the reviewed
 `daydream-destinations` overlay and match the published PvPoke snapshot. Its
 separate release and metadata changes need their own review before a full
 promotion. Keep the November pin reproducible for historical results.
-[Daydream data review](DAYDREAM_DESTINATIONS_DATA_2026-12-01.md)
+[Daydream data review](DAYDREAM_DESTINATIONS_DATA_2026-12-01.md) ·
+[Season 29 checker results](SEASON29_MOVE_UPDATE.md#checking-a-candidate-and-reviewing-promotion)
 
 ### Verify exact Attack ties in live play
 
