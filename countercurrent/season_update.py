@@ -25,7 +25,6 @@ from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SPEC = _ROOT / "data/announcements/gbl-season29-2026-12.json"
-PINNED_GM = _ROOT / "data/pvpoke/gamemaster.json"
 UPSTREAM = "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.min.json"
 MOVE_FIELDS = ("type", "power", "energy", "energyGain", "turns", "cooldown",
                "buffs", "buffTarget", "buffApplyChance", "buffsSelf", "buffsOpponent")
