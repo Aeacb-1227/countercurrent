@@ -2,7 +2,7 @@
 from dataclasses import replace
 
 from research_engine.battle_state_core import Combatant, SpecialMechanicRequired
-from research_engine.ordinary_team_battle import Member, SideState, run_battle
+from research_engine.ordinary_team_battle import DEFAULT_OPPONENT, DEFAULT_PLAYER, Member, SideState, run_battle
 
 from .shield_duel import DuelResult, Fighter, TURN_CAP, battle_rating
 from .special_adapters import alternate_form_moves, form_specimen, special_state
@@ -31,9 +31,11 @@ def _side(fighter: Fighter, shields: int) -> SideState:
 
 
 def form_duel(a: Fighter, b: Fighter, shields_a: int, shields_b: int, *,
-              chance_seed: int | None = None) -> DuelResult:
-    record = run_battle(_side(a, shields_a), _side(b, shields_b),
-                        chance_seed=chance_seed, max_turns=TURN_CAP, _exhaustive_duel=True)
+              chance_seed: int | None = None, fixed: bool = False) -> DuelResult:
+    # Storage compares fixed policies. Other callers retain the planner.
+    policy = DEFAULT_OPPONENT if fixed else DEFAULT_PLAYER
+    record = run_battle(_side(a, shields_a), _side(b, shields_b), policy_a=policy,
+                        chance_seed=chance_seed, max_turns=TURN_CAP, _exhaustive_duel=not fixed)
     active_a, active_b = record.a.current.combatant, record.b.current.combatant
     rating = battle_rating(active_a.hp, a.hp, active_b.hp, b.hp, record.winner)
     return DuelResult(record.winner, rating, record.turns, active_a.hp, active_b.hp, record.reason,
