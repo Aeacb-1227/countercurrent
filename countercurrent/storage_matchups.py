@@ -2,8 +2,6 @@
 from dataclasses import asdict, dataclass, replace
 from datetime import date
 from functools import cache, lru_cache
-import json
-from pathlib import Path
 
 from research_engine.battle_state_core import Move, SpecialMechanicRequired
 
@@ -12,31 +10,14 @@ from .experiment_cache import dependencies, digest
 from .form_duel import form_duel, form_member
 from .matchup_ivs import static_matchup
 from .pokegenie_storage import LEAGUES, MASTER_CAP
-from .rulesets import RULESETS, require_format_forms, ruleset_preflight
+from .rulesets import RULESETS, is_mega_form, require_format_forms, ruleset_preflight
 from .shield_duel import duel, make_fighter
 from .special_adapters import SUPPORTED_ENTRY_FORMS
+from .source_cup_filters import source_cup_matching_ids
 from .trait_index import SPECIAL_STATE_FORMS
 from .catalog import battle_stats
 
 LEAGUE_NAMES = {name.split()[0].lower(): name for name in (*LEAGUES, "Little League")}
-
-
-def bundled_great_panel(projections):
-    path = Path(__file__).resolve().parents[1] / "data/reference/daydream_open_great_panel.json"
-    frozen = json.loads(path.read_text(encoding="utf-8"))
-    opponents = []
-    for row in frozen["rows"][:24]:
-        sid = row["species_id"]
-        fast, *charges = row["moves"]
-        stats = projections.reference(sid, "Great League", 50)
-        if stats is None:
-            raise ValueError(f"Frozen Great League opponent {sid} cannot enter its cap")
-        opponents.append({"species_id": sid, "fast_move": fast, "charged_moves": charges,
-                          "ivs": stats.ivs, "level": stats.level})
-    return {"name": "November 24 PvPoke Open Great research panel",
-            "source": f"https://github.com/pvpoke/pvpoke/blob/{frozen['source_commit']}/{frozen['source_path']}",
-            "ruleset_id": "ordinary_great_1500_v1", "observed_from": "2026-11-24",
-            "observed_through": "2026-11-24", "opponents": opponents}
 
 
 @dataclass(frozen=True)
@@ -49,6 +30,7 @@ class Panel:
     allowed: frozenset
     opponents: tuple
     max_level: int
+    basis: str
 
 
 class Matchups:
@@ -73,6 +55,15 @@ class Matchups:
             league, cap, maximum = LEAGUE_NAMES[cup.league], cup.cp_cap, cup.max_level
             if cap != (LEAGUES.get(league, 500) or MASTER_CAP) or maximum not in (50, 51):
                 raise ValueError("Storage panels require standard league cap and level 50 or 51")
+        elif "source_cup" in spec:
+            cap = spec["source_cp"]
+            short = {500: "little", 1500: "great", 2500: "ultra", 10000: "master"}[cap]
+            league, maximum = LEAGUE_NAMES[short], spec["source_maximum"]
+            allowed = frozenset(sid for sid in source_cup_matching_ids(self.catalog, spec["source_cup"], cap)
+                                if self.catalog.species[sid].get("released") is True
+                                and (spec["allow_mega"] or not is_mega_form(self.catalog.species[sid])))
+            if short == "master":
+                cap = None
         else:
             rid = spec["ruleset_id"]
             if rid not in RULESETS:
@@ -86,7 +77,7 @@ class Matchups:
                 label += " halloween"
             rules = ruleset_preflight({"format_id": label, "ruleset_id": rid})
             allowed = frozenset(sid for sid in self.catalog.species if self.admitted(sid, rules))
-            maximum = 51
+            maximum = spec.get("max_level", 51)
         opponents = []
         for opponent in spec["opponents"]:
             sid, level = opponent["species_id"], opponent["level"]
@@ -104,7 +95,8 @@ class Matchups:
             opponents.append((stats, fast, charges))
         if not opponents or len(set(opponents)) != len(opponents):
             raise ValueError("Each panel requires distinct explicit opponent builds")
-        return Panel(name, league, source, first, last, allowed, tuple(opponents), maximum)
+        return Panel(name, league, source, first, last, allowed, tuple(opponents), maximum,
+                     spec.get("basis", "explicit local evidence"))
 
     def admitted(self, sid, rules):
         if self.catalog.species[sid].get("released") is not True:

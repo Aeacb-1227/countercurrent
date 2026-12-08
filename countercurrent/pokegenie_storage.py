@@ -245,15 +245,16 @@ def main(argv=None):
     from .catalog import Catalog
     from .experiment_cache import ExperimentCache
     from .storage_actions import analyze, existing_tags, search_groups, validate_batch_tag
-    from .storage_matchups import Matchups, bundled_great_panel
+    from .storage_matchups import Matchups
+    from .storage_panels import season29_panels
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="Private Poké Genie CSV")
     parser.add_argument("--output", type=Path, required=True, help="Private JSON report")
     parser.add_argument("--cache", type=Path, help="Optional private SQLite matchup cache")
     parser.add_argument("--panels", type=Path, help="JSON list of dated exact opponent panels")
-    parser.add_argument("--bundled-great-panel", action="store_true",
-                        help="Include the frozen November 24 PvPoke research panel")
+    parser.add_argument("--custom-panels-only", action="store_true",
+                        help="Use only the supplied panels instead of the default Season 29 panels")
     parser.add_argument("--tags", type=Path, help="Private JSON mapping CSV Index to existing league tags")
     parser.add_argument("--batch-tag", required=True, help="Existing in-game tag identifying exactly the export batch")
     parser.add_argument("--as-of", type=date.fromisoformat, required=True, help="Evidence cutoff (YYYY-MM-DD)")
@@ -277,8 +278,8 @@ def main(argv=None):
         specs = json.loads(args.panels.read_text()) if args.panels else []
         if not isinstance(specs, list):
             raise ValueError("Panels must be a JSON list")
-        if args.bundled_great_panel:
-            specs.append(bundled_great_panel(projections))
+        if args.season == "daydream-destinations" and not args.custom_panels_only:
+            specs = season29_panels(projections, args.as_of) + specs
         if cache_path is not None:
             disk_cache = ExperimentCache(cache_path)
         matchups = Matchups(projections, specs, args.as_of, disk_cache=disk_cache)
@@ -287,7 +288,8 @@ def main(argv=None):
             "schema_version": 1, "as_of": args.as_of.isoformat(), "batch_tag": batch_tag,
             "catalog_timestamp": catalog.raw.get("timestamp"), "season": args.season,
             "panel_provenance": [
-                {"panel": p.name, "league": p.league, "source": p.source, "opponents": len(p.opponents),
+                {"panel": p.name, "league": p.league, "source": p.source, "basis": p.basis,
+                 "opponents": len(p.opponents),
                  "observed_from": p.observed_from.isoformat(), "observed_through": p.observed_through.isoformat()}
                 for p in matchups.panels],
             "assumptions": [
