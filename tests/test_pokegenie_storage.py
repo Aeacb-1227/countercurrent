@@ -176,6 +176,27 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(rows[1]["action"], "keep")
         self.assertFalse(replace(duplicate, raw={"Stat Product (L)": "99.49%"}).exported_s_rank)
 
+    def test_dynamic_storage_uses_fixed_form_aware_duels(self):
+        from unittest.mock import patch
+        from countercurrent.form_duel import run_battle
+        from research_engine.ordinary_team_battle import DEFAULT_OPPONENT
+
+        matchups = self.empty
+        own_stats = self.projections.reference("mimikyu", "Great League", 50)
+        other_stats = self.projections.reference("altaria", "Great League", 50)
+        own = matchups.fighter(own_stats, "SHADOW_CLAW", ("SHADOW_SNEAK", "PLAY_ROUGH"),
+                               "Great League")
+        foe = matchups.fighter(other_stats, "DRAGON_BREATH", ("SKY_ATTACK", "MOONBLAST"),
+                               "Great League")
+        self.assertIsNotNone(own.form_member)
+        with patch("countercurrent.form_duel.run_battle", wraps=run_battle) as driver:
+            cells = matchups.trajectories(own, foe, True)
+        self.assertEqual(len(cells), 6)
+        self.assertTrue(all(outcome != "unknown" for _, _, outcome in cells))
+        for call in driver.call_args_list:
+            self.assertFalse(call.kwargs["_exhaustive_duel"])
+            self.assertEqual(call.kwargs["policy_a"], DEFAULT_OPPONENT)
+
     def test_ultra_cp_tiebreaker_matches_great(self):
         from countercurrent.storage_actions import nice_cp
 

@@ -170,7 +170,7 @@ class Matchups:
         outcomes = []
         for shields in range(3):
             for seed in seeds:
-                result = (form_duel(own, foe, shields, shields, chance_seed=seed) if dynamic
+                result = (form_duel(own, foe, shields, shields, chance_seed=seed, fixed=True) if dynamic
                           else duel(own, foe, shields, shields, plan_for=None, chance_seed=seed))
                 outcome = result.winner if result.reason == "faint" else "unknown"
                 outcomes.append((shields, seed, outcome))
