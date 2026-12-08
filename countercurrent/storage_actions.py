@@ -72,9 +72,10 @@ def is_favorite(scan):
 
 
 def nice_cp(cp, league):
-    if league == "Great League":
-        return {1500: 2, 1499: 1, 1498: 1}.get(cp, 0)
-    return 0
+    cap = LEAGUES.get(league)
+    if cap is None:
+        return 0
+    return {cap: 2, cap - 1: 1, cap - 2: 1}.get(cp, 0)
 
 
 def storage_evidence(row):
@@ -128,6 +129,8 @@ def finalize_distinct(scans, rows):
                 row["reason"] = row["issues"][0]
             elif row["absolute_keep"]:
                 row["reason"] = "15/15/15 or 0/0/0 absolute keep"
+            elif row["s_rank"] and not reliable:
+                row["reason"] = "Protected S-rank; no confirmed league tag"
             elif row["action"] == "keep" and not reliable:
                 if uncertainty:
                     row["reason"] = "Incomplete matchup or evolution coverage"
@@ -155,7 +158,7 @@ def finalize_distinct(scans, rows):
                     sum(scope[:3] in s_ranks for scope in reliable),
                     tuple(sorted(wins(row))), nice)
 
-        locked = [row for row in group if row["absolute_keep"] or is_favorite(scans_by_index[row["index"]])]
+        locked = [row for row in group if row["absolute_keep"] or row["s_rank"] or is_favorite(scans_by_index[row["index"]])]
         selected = list(locked)
         qualified = [row for row in group if verified(row)]
         if qualified and not any(verified(row) for row in selected):
@@ -313,7 +316,7 @@ def analyze(scans, projections, matchups, tag_map):
             sid, levels, builds, issues = projections.project(scan)
             qualified, league_fit = score_builds(builds, matchups)
             profile_cache[profile_key] = sid, levels, builds, issues, qualified, league_fit
-        s_rank = any(build["s_rank"] for build in builds)
+        s_rank = scan.exported_s_rank or any(build["s_rank"] for build in builds)
         tags = tag_map.get(scan.index, ())
         absolute = scan.absolute_keep
         favorite = is_favorite(scan)
@@ -321,7 +324,7 @@ def analyze(scans, projections, matchups, tag_map):
         duplicate = key in retained
         # An equivalence removal needs resolved level evidence and a retained
         # copy. Incomplete cup evidence cannot establish different-IV dominance.
-        if (duplicate and not absolute and not favorite and not issues and not tags
+        if (duplicate and not absolute and not s_rank and not favorite and not issues and not tags
                 and scan.raw.get("Catch Date") and scan.raw.get("Quick Move")
                 and scan.raw.get("Charge Move")):
             action, tag, reason = "transfer", None, "retained equivalent specimen"
@@ -356,7 +359,8 @@ def analyze(scans, projections, matchups, tag_map):
                      "shadow_or_purified": scan.raw.get("Shadow/Purified"),
                      "action": action, "league_tag": tag, "reason": reason,
                      "remaining_tags_to_review": remove_tags[1:] if action == "untag" else [],
-                     "absolute_keep": absolute, "s_rank": s_rank, "issues": issues, "builds": builds,
+                     "absolute_keep": absolute, "s_rank": s_rank,
+                     "exported_s_rank": scan.exported_s_rank, "issues": issues, "builds": builds,
                      "no_battle_loadout": bool(builds) and not issues and all(
                          not matchups.loadouts(build["species_id"]) for build in builds),
                      "tested_slots": []})
