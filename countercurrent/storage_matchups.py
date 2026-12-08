@@ -11,7 +11,7 @@ from .form_duel import form_duel, form_member
 from .matchup_ivs import static_matchup
 from .pokegenie_storage import LEAGUES, MASTER_CAP
 from .rulesets import RULESETS, is_mega_form, require_format_forms, ruleset_preflight
-from .shield_duel import duel, make_fighter
+from .shield_duel import duel, effectiveness, hit_damage, make_fighter
 from .special_adapters import SUPPORTED_ENTRY_FORMS
 from .source_cup_filters import source_cup_matching_ids
 from .trait_index import SPECIAL_STATE_FORMS
@@ -39,6 +39,7 @@ class Matchups:
         self.catalog = projections.catalog
         self.as_of = as_of
         self.disk_cache = disk_cache
+        self.ordinary_cells = {}
         self.cache_dependencies = dependencies(self.catalog) if disk_cache is not None else None
         self.panels = tuple(self.read_panel(spec) for spec in panel_specs)
         if len({p.name for p in self.panels}) != len(self.panels):
@@ -51,7 +52,7 @@ class Matchups:
             raise ValueError("Invalid panel name, provenance or evidence dates")
         if "cup_file" in spec:
             cup = load_cup(spec["cup_file"])
-            allowed = frozenset(eligible_species(self.catalog, cup)[0])
+            allowed = frozenset(p["speciesId"] for p in eligible_species(self.catalog, cup)[0])
             league, cap, maximum = LEAGUE_NAMES[cup.league], cup.cp_cap, cup.max_level
             if cap != (LEAGUES.get(league, 500) or MASTER_CAP) or maximum not in (50, 51):
                 raise ValueError("Storage panels require standard league cap and level 50 or 51")
@@ -132,31 +133,71 @@ class Matchups:
             fighter = replace(fighter, form_member=member)
         return fighter
 
-    @lru_cache(maxsize=32768)
+    @staticmethod
+    def damage_signature(attacker, defender):
+        # Every native fixed-policy damage read is covered, including all
+        # possible levels of any affected stage. Extra stages only cost reuse.
+        attack_stages = range(-4, 5) if (
+            any(m.chance and m.self_attack for m in attacker.charges)
+            or any(m.chance and m.opp_attack for m in defender.charges)
+        ) else (0,)
+        defense_stages = range(-4, 5) if (
+            any(m.chance and m.self_defense for m in defender.charges)
+            or any(m.chance and m.opp_defense for m in attacker.charges)
+        ) else (0,)
+        moves = [(attacker.fast_power, attacker.fast_stab, attacker.fast_type)]
+        moves.extend((m.power, m.stab, m.move_type) for m in attacker.charges)
+        return tuple(hit_damage(power, stab, attacker.attack, defender.defense,
+                                effectiveness(kind, defender.types), attack, defense,
+                                attacker.shadow_attack, defender.shadow_defense)
+                     for power, stab, kind in moves
+                     for attack in attack_stages for defense in defense_stages)
+
+    @staticmethod
+    def trajectories(own, foe, dynamic):
+        stochastic = dynamic or any(0 < m.chance < 1 for m in (*own.charges, *foe.charges))
+        seeds = (0, 1) if stochastic else (0,)
+        outcomes = []
+        for shields in range(3):
+            for seed in seeds:
+                result = (form_duel(own, foe, shields, shields, chance_seed=seed) if dynamic
+                          else duel(own, foe, shields, shields, plan_for=None, chance_seed=seed))
+                outcome = result.winner if result.reason == "faint" else "unknown"
+                outcomes.append((shields, seed, outcome))
+                if not stochastic:
+                    outcomes.append((shields, 1, outcome))
+        return tuple(outcomes)
+
+    @lru_cache(maxsize=65536)
+    def opponent_cells(self, stats, fast, charges, opponent, league):
+        other, foe_fast, foe_charges = opponent
+        own = self.fighter(stats, fast, charges, league)
+        foe = self.fighter(other, foe_fast, foe_charges, league)
+        if own.form_member is not None or foe.form_member is not None:
+            return self.trajectories(own, foe, True)
+        cmp = (own.attack > foe.attack) - (own.attack < foe.attack)
+        key = (stats.species_id, stats.hp, fast, charges, opponent, cmp,
+               self.damage_signature(own, foe), self.damage_signature(foe, own))
+        if key not in self.ordinary_cells:
+            if len(self.ordinary_cells) >= 100_000:
+                self.ordinary_cells.clear()
+            self.ordinary_cells[key] = self.trajectories(own, foe, False)
+        return self.ordinary_cells[key]
+
+    @lru_cache(maxsize=8192)
     def results(self, stats, fast, charges, panel):
         wins, losses, unknown = set(), set(), set()
-        try:
-            own = self.fighter(stats, fast, charges, panel.league)
-        except SpecialMechanicRequired:
-            return frozenset(), frozenset(), frozenset({("unsupported",)})
-        for number, (other, foe_fast, foe_charges) in enumerate(panel.opponents):
+        for number, opponent in enumerate(panel.opponents):
             try:
-                foe = self.fighter(other, foe_fast, foe_charges, panel.league)
-                dynamic = own.form_member is not None or foe.form_member is not None
-                stochastic = dynamic or any(0 < m.chance < 1 for m in (*own.charges, *foe.charges))
-                trajectories = ((0,), (1,)) if stochastic else ((0, 1),)
-                for shields in range(3):
-                    for seeds in trajectories:
-                        seed = seeds[0]
-                        result = (form_duel(own, foe, shields, shields, chance_seed=seed) if dynamic
-                                  else duel(own, foe, shields, shields, plan_for=None, chance_seed=seed))
-                        keys = {(number, shields, item) for item in seeds}
-                        if result.reason != "faint":
-                            unknown.update(keys)
-                        elif result.winner == "a":
-                            wins.update(keys)
-                        elif result.winner == "b":
-                            losses.update(keys)
+                for shields, seed, outcome in self.opponent_cells(
+                        stats, fast, charges, opponent, panel.league):
+                    key = (number, shields, seed)
+                    if outcome == "unknown":
+                        unknown.add(key)
+                    elif outcome == "a":
+                        wins.add(key)
+                    elif outcome == "b":
+                        losses.add(key)
             except SpecialMechanicRequired:
                 unknown.add((number, "unsupported"))
         return frozenset(wins), frozenset(losses), frozenset(unknown)
@@ -189,7 +230,8 @@ class Matchups:
             wins, losses, unknown = self.results(stats, fast, charges, panel)
             tested.append((fast, charges, base_wins, wins, losses, base_unknown | unknown))
         if not tested:
-            return {"panel": panel.name, "status": "unresolved", "movesets_tested": 0}
+            return {"panel": panel.name, "status": "unresolved", "movesets_tested": 0,
+                    "species_wins": 0, "possible_wins": [], "unresolved_cells": 1}
         # Use one fixed moveset over the panel. Keep alternate profiles that
         # preserve the reference wins for their own loadout and add coverage.
         attainable = max(len(t[2]) for t in tested)
@@ -216,9 +258,14 @@ class Matchups:
                            "opponent_fast": foe_fast,
                            "changes": {key: [baseline[key], actual[key]] for key in metrics
                                        if baseline[key] != actual[key]}})
-        return {"panel": panel.name, "status": "qualified" if qualified else "unresolved",
+        possible_wins = frozenset().union(*(item[3] for item in tested))
+        incomplete = max(len(item[5]) for item in tested)
+        return {"panel": panel.name,
+                "status": ("qualified" if qualified else "unresolved" if incomplete else
+                           "iv_regression" if attainable or possible_wins else "no_panel_win"),
+                "species_wins": attainable, "possible_wins": sorted(possible_wins),
                 "movesets_tested": len(tested), "fast_move": fast, "charged_moves": charges,
                 "wins": sorted(wins), "reference_wins": sorted(base_wins),
                 "iv_win_losses": sorted(losses & base_wins),
                 "missed_reference_wins": sorted(base_wins - wins),
-                "unresolved_cells": len(unknown), "breakpoints": points}
+                "unresolved_cells": incomplete, "breakpoints": points}
