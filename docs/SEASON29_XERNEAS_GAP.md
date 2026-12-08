@@ -150,3 +150,48 @@ revealed fixed player policies. Both revisions give
 Cells using the opt-in public counterplay player can change their trace
 when a corrected Super Mega stat envelope enters the forecast. No wins,
 losses or ties change across those three fixed-opponent control rows.
+
+## Main integration and live evidence check, December 8
+
+After merging main `51ec1d4080fe3ea86cb893eefb444d489bf3b592`
+into the original draft, the seed-0 reference replayed as 106 wins, 81
+losses and two ties on main and 102 wins, 85 losses and two ties on the
+integrated branch (`5364906925d2a2cb7fc85fee8b94e70edce6e7e2`).
+The integrated historical-catalog and historical-Psystrike-only variants
+each had 80 wins, 109 losses and zero ties, with identical per-cell
+outcomes. The energy audit checked 84,724 observations. The fixed-policy
+control hash still matched across 1,506 cells.
+
+| Seed-0 probe | Main wins / ties | Integrated wins / ties |
+| --- | ---: | ---: |
+| Survival-aware charging | 67 / 0 | 63 / 0 |
+| Opposing Xerneas in the middle | 114 / 2 | 110 / 2 |
+| Opposing Xerneas last | 114 / 2 | 110 / 2 |
+| Owner Bullet Punch | 120 / 0 | 116 / 0 |
+
+The repository's two individual opposing-Xerneas records are dated
+November 20 and 22. They describe different owner teams and contain no
+action timelines. The calibration record still gives the target Season 29
+comparison as approximately one win and five losses, with no individual
+rows. [Owner battle rows](../data/battle_logs/2026-12-01-owner-mega-master.csv)
+· [Calibration](SEASON29_MEGA_MASTER_CALIBRATION.md)
+
+The December 8 GoBattleLog `master-mega` export had 1,037 records. Filtering
+at the season start, December 1 at 4 p.m. Eastern, left 46 records with
+complete opponent trios, logged December 2–6 Eastern. Zero had opposing
+Xerneas, and zero matched the three target player forms even ignoring
+order. The downloaded gzip SHA-256 was
+`b9ce915451e9e792e2c543c9e699ba0e0e5042c7083995cf04d7bda1f8f5ab43`.
+The public record timestamps were used as supplied. PokeSHIORI's Season 29
+page and GBL Note's 30-day page were checked for context. Their team and
+usage summaries do not identify an owner's battle or provide a complete
+action timeline.
+[GoBattleLog](https://gobattlelog.com/league_history?league=master-mega)
+· [PokeSHIORI](https://www.poke-shiori.com/usage-ranking/party?season=29&league=master_mega&term=all)
+· [GBL Note](https://gblnote.com/en/gbl/meta/master_mega)
+
+The 46 public records describe only the export sample. The live comparison
+still requires dated, format-matched owner rows with outcome, lineup and
+order, observed moves, and enough of the action sequence to locate shield,
+charge and switch decisions. The sensitivity runs cannot establish which
+of those decisions or conditions occurred in the reported losses.
