@@ -1,4 +1,6 @@
 import json
+from contextlib import redirect_stderr
+from io import StringIO
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,6 +9,17 @@ from countercurrent.cli import run
 
 
 class CLITests(unittest.TestCase):
+    def test_iv_comparison_rejects_ignored_or_malformed_opponent_overrides(self):
+        command = ["compare-ivs", "cramorant"]
+        with self.assertRaisesRegex(ValueError, "corresponding named opponent"):
+            run([*command, "--opponent-fast", "melmetal:THUNDER_SHOCK"])
+        with self.assertRaisesRegex(ValueError, "only have one override"):
+            run([*command, "--opponent-fast", "cramorant:PECK", "--opponent-fast", "cramorant:WATER_GUN"])
+        for flag, value in (("--opponent-fast", "cramorant:"), ("--opponent-ivs", "cramorant:1/15/99")):
+            with self.subTest(flag=flag), redirect_stderr(StringIO()), self.assertRaises(SystemExit) as err:
+                run([*command, flag, value])
+            self.assertEqual(err.exception.code, 2)
+
     def test_explicit_quagsire_ivs(self):
         output=run(["stats","quagsire","--ivs","6/14/13"])
         self.assertEqual(output["input_ivs"],(6,14,13))

@@ -1,5 +1,4 @@
 from contextlib import redirect_stdout, redirect_stderr
-from copy import deepcopy
 from io import StringIO
 import json
 from pathlib import Path

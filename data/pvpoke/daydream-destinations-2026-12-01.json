@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "season_id": "daydream-destinations",
+  "effective_at": "2026-12-01T21:00:00Z",
+  "base_gamemaster_sha256": "d8e690f82c24d4037e3bb15ff664b63ff7a11005e8255e40c903e1b01712009b",
+  "sources": [
+    "https://pokemongo.com/news/go-battle-league-daydream-destinations",
+    "https://pokemongohub.net/post/guide/gbl-daydream-destinations-update/"
+  ],
+  "move_changes": {
+    "ROCK_THROW": {
+      "energyGain": [
+        5,
+        4
+      ]
+    },
+    "PSYSTRIKE": {
+      "energy": [
+        45,
+        50
+      ]
+    },
+    "ROCK_SLIDE": {
+      "power": [
+        75,
+        70
+      ],
+      "energy": [
+        45,
+        40
+      ]
+    },
+    "MUD_BOMB": {
+      "power": [
+        65,
+        75
+      ],
+      "energy": [
+        45,
+        50
+      ]
+    },
+    "SANDSEAR_STORM": {
+      "power": [
+        60,
+        70
+      ]
+    },
+    "WILDBOLT_STORM": {
+      "power": [
+        60,
+        70
+      ]
+    },
+    "BLEAKWIND_STORM": {
+      "power": [
+        60,
+        70
+      ]
+    },
+    "HEAT_WAVE": {
+      "power": [
+        75,
+        85
+      ]
+    },
+    "BRUTAL_SWING": {
+      "power": [
+        55,
+        60
+      ]
+    },
+    "DIG": {
+      "energy": [
+        50,
+        45
+      ]
+    },
+    "TRIPLE_AXEL": {
+      "energy": [
+        45,
+        40
+      ]
+    },
+    "CROSS_CHOP": {
+      "power": [
+        55,
+        60
+      ]
+    },
+    "SYNCHRONOISE": {
+      "power": [
+        80,
+        65
+      ],
+      "energy": [
+        50,
+        35
+      ]
+    }
+  },
+  "learnset_additions": {
+    "eelektrik": {
+      "fastMoves": [
+        "VOLT_SWITCH"
+      ],
+      "chargedMoves": [
+        "LUNGE",
+        "AQUA_TAIL"
+      ]
+    },
+    "eelektross": {
+      "chargedMoves": [
+        "LUNGE",
+        "PSYCHIC_FANGS"
+      ]
+    },
+    "flaaffy": {
+      "fastMoves": [
+        "THUNDER_SHOCK"
+      ]
+    },
+    "boltund": {
+      "fastMoves": [
+        "VOLT_SWITCH"
+      ],
+      "chargedMoves": [
+        "DIG",
+        "PSYCHIC_FANGS"
+      ]
+    },
+    "electabuzz": {
+      "fastMoves": [
+        "KARATE_CHOP"
+      ],
+      "chargedMoves": [
+        "WILD_CHARGE",
+        "CROSS_CHOP"
+      ]
+    },
+    "golem_alolan": {
+      "chargedMoves": [
+        "BRICK_BREAK",
+        "ROCK_SLIDE"
+      ]
+    },
+    "beartic": {
+      "chargedMoves": [
+        "BRICK_BREAK"
+      ]
+    },
+    "garganacl": {
+      "chargedMoves": [
+        "DYNAMIC_PUNCH"
+      ]
+    },
+    "sudowoodo": {
+      "fastMoves": [
+        "LOW_KICK"
+      ]
+    },
+    "carracosta": {
+      "fastMoves": [
+        "LOW_KICK"
+      ],
+      "chargedMoves": [
+        "ROCK_SLIDE"
+      ]
+    },
+    "staraptor": {
+      "chargedMoves": [
+        "BLAZE_KICK"
+      ]
+    },
+    "drampa": {
+      "chargedMoves": [
+        "HEAT_WAVE"
+      ]
+    },
+    "clefable": {
+      "chargedMoves": [
+        "MYSTICAL_FIRE"
+      ]
+    },
+    "graveler_alolan": {
+      "chargedMoves": [
+        "EARTH_POWER",
+        "ROCK_SLIDE"
+      ]
+    },
+    "regice": {
+      "chargedMoves": [
+        "ICE_BEAM"
+      ]
+    },
+    "starmie": {
+      "chargedMoves": [
+        "TRIPLE_AXEL"
+      ]
+    },
+    "flamigo": {
+      "chargedMoves": [
+        "TRIPLE_AXEL"
+      ]
+    },
+    "litleo": {
+      "chargedMoves": [
+        "SWIFT"
+      ]
+    },
+    "pyroar": {
+      "chargedMoves": [
+        "SWIFT"
+      ]
+    },
+    "tyrunt": {
+      "chargedMoves": [
+        "PSYCHIC_FANGS"
+      ]
+    },
+    "regirock": {
+      "chargedMoves": [
+        "METEOR_BEAM"
+      ]
+    },
+    "armaldo": {
+      "chargedMoves": [
+        "ROCK_SLIDE"
+      ]
+    },
+    "hariyama": {
+      "chargedMoves": [
+        "CHILLING_WATER"
+      ]
+    },
+    "abomasnow": {
+      "chargedMoves": [
+        "CHILLING_WATER"
+      ]
+    },
+    "avalugg": {
+      "chargedMoves": [
+        "CHILLING_WATER"
+      ]
+    },
+    "palossand": {
+      "chargedMoves": [
+        "CHILLING_WATER"
+      ]
+    },
+    "omastar": {
+      "chargedMoves": [
+        "SCALD"
+      ]
+    },
+    "wartortle": {
+      "fastMoves": [
+        "WATERFALL"
+      ]
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 The engine can compare each saved team's frozen policy under ideal inputs and
 explicit hypothetical own-input profiles. Teams, opponent scenarios/policies,
-chance seeds, CMP-tie branches and turn caps stay matched. Opponent execution
+chance seeds, the CMP rule, elapsed switch-clock settings and turn caps stay matched. Opponent execution
 remains ideal in this initial comparison; game chance and execution sampling use
 separate RNG streams. No skill or personal error rate is inferred.
 

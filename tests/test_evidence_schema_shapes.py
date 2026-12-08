@@ -2,12 +2,11 @@
 import json
 import unittest
 from dataclasses import replace
-from datetime import date
 
-from countercurrent.observations import Observation, read_jsonl
-from countercurrent.decision_evidence import ShieldEvent, load_events
-from countercurrent.action_evidence import ActionOpportunity, read_opportunities
-from countercurrent.move_cast_evidence import CastContext, CastRecord, read_casts
+from countercurrent.observations import read_jsonl
+from countercurrent.decision_evidence import load_events
+from countercurrent.action_evidence import read_opportunities
+from countercurrent.move_cast_evidence import read_casts
 
 
 def observation():

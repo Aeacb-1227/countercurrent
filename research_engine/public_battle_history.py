@@ -7,6 +7,11 @@ order within the same turn is explicit; a snapshot never backfills a reveal.
 from collections import deque
 from dataclasses import dataclass, replace
 
+if __package__:
+    from .elapsed_clock import SWITCH_COOLDOWN_MS, projected_switch_turns
+else:
+    from elapsed_clock import SWITCH_COOLDOWN_MS, projected_switch_turns
+
 
 def _integer(value, lo, hi, name):
     if type(value) is not int or not lo <= value <= hi:
@@ -75,6 +80,7 @@ class PublicSnapshot:
     recent_observations: tuple[PublicObservation, ...]
     energy_basis: str = 'inferred_from_observed_completed_moves_with_unknown_initial_energy'
     switch_basis: str = 'inferred_from_observed_voluntary_switches'
+    switch_remaining_ms_range: tuple[int, int] | None = None
 
     def __post_init__(self):
         if type(self.schema_version) is not int or self.schema_version != 1:
@@ -95,6 +101,12 @@ class PublicSnapshot:
             raise ValueError('Public cooldown must be an immutable range')
         _integer(self.switch_remaining_range[0], 0, 90, 'cooldown lower bound')
         _integer(self.switch_remaining_range[1], self.switch_remaining_range[0], 90, 'cooldown upper bound')
+        if self.switch_remaining_ms_range is not None:
+            bounds = self.switch_remaining_ms_range
+            if type(bounds) is not tuple or len(bounds) != 2:
+                raise ValueError('Public elapsed cooldown must be an immutable range')
+            _integer(bounds[0], 0, SWITCH_COOLDOWN_MS, 'elapsed cooldown lower bound')
+            _integer(bounds[1], bounds[0], SWITCH_COOLDOWN_MS, 'elapsed cooldown upper bound')
         if (type(self.recent_observations) is not tuple or len(self.recent_observations) > 64 or
                 any(not isinstance(e, PublicObservation) or e.turn > self.turn for e in self.recent_observations)):
             raise ValueError('Public event history cannot contain future or mutable observations')
@@ -103,18 +115,22 @@ class PublicSnapshot:
 class PublicHistory:
     """Pure observation consumer; counts are public, exact opposing HP is not."""
 
-    def __init__(self, *, initial_energy_known_zero=False, initial_stages_known_zero=False):
+    def __init__(self, *, initial_energy_known_zero=False, initial_stages_known_zero=False,
+                 initial_switch_known_ready=False):
         if type(initial_energy_known_zero) is not bool:
             raise ValueError('Fresh-battle energy knowledge must be an explicit boolean')
         self._initial_energy_known_zero = initial_energy_known_zero
         if type(initial_stages_known_zero) is not bool:
             raise ValueError('Initial stage knowledge must be an explicit boolean')
+        if type(initial_switch_known_ready) is not bool:
+            raise ValueError('Initial switch knowledge must be an explicit boolean')
         self._initial_stages_known_zero = initial_stages_known_zero
         self._members = []
         self._active = None
         self._entry = 0
         self._remaining = 3
-        self._ready_at = None
+        self._ready_at = 0 if initial_switch_known_ready else None
+        self._ready_at_ms = 0 if initial_switch_known_ready else None
         self._turn = 0
         self._events = deque(maxlen=64)
 
@@ -157,12 +173,14 @@ class PublicHistory:
             self._events.append(PublicObservation(turn, 'entry', index, (self._entry,)))
         if previous.hp_percent_range != hp_percent_range:
             self._events.append(PublicObservation(turn, 'hp', index, hp_percent_range))
-        self._members[index] = replace(previous, types=types, hp_percent_range=hp_percent_range,
-                                       last_seen_turn=turn, fainted=high == 0)
+        if (previous.types != types or previous.hp_percent_range != hp_percent_range or
+                previous.last_seen_turn != turn):
+            self._members[index] = replace(previous, types=types, hp_percent_range=hp_percent_range,
+                                           last_seen_turn=turn, fainted=high == 0)
         self._remaining = remaining_count
         self._turn = turn
 
-    def observe_voluntary_switch(self, turn):
+    def observe_voluntary_switch(self, turn, *, elapsed_ms=None):
         self._advance(turn)
         if self._active is not None:
             member = self._members[self._active]
@@ -171,6 +189,7 @@ class PublicHistory:
             self._members[self._active] = replace(member, attack_stage_range=(0, 0),
                                                   defense_stage_range=(-4, 4))
         self._ready_at = turn + 90
+        self._ready_at_ms = elapsed_ms + SWITCH_COOLDOWN_MS if elapsed_ms is not None else None
         self._events.append(PublicObservation(turn, 'voluntary_switch', self._active, (90,)))
         self._turn = turn
 
@@ -218,15 +237,21 @@ class PublicHistory:
         self._events.append(PublicObservation(turn, kind, self._active, (move_id, amount)))
         self._turn = turn
 
-    def snapshot(self, turn):
+    def snapshot(self, turn, *, elapsed_ms=None):
         self._advance(turn)
         cooldown = ((0, max(0, 90 - turn)) if self._ready_at is None else
                     (max(0, self._ready_at - turn),) * 2)
+        elapsed_cooldown = None
+        if elapsed_ms is not None:
+            elapsed_cooldown = ((0, max(0, SWITCH_COOLDOWN_MS - elapsed_ms)) if self._ready_at_ms is None
+                                else (max(0, self._ready_at_ms - elapsed_ms),) * 2)
+            cooldown = tuple(projected_switch_turns(ms) for ms in elapsed_cooldown)
         result = PublicSnapshot(1, turn, self._active, self._entry, self._remaining,
                                 tuple(self._members), cooldown, tuple(self._events),
                                 energy_basis=('known_zero_at_fresh_battle_start_then_observed_completed_moves'
                                               if self._initial_energy_known_zero else
-                                              'inferred_from_observed_completed_moves_with_unknown_initial_energy'))
+                                              'inferred_from_observed_completed_moves_with_unknown_initial_energy'),
+                                switch_remaining_ms_range=elapsed_cooldown)
         self._turn = turn
         return result
 

@@ -14,7 +14,7 @@ class RevealedPolicyIntegrationTests(unittest.TestCase):
         request.update(own_policies=policies,opponent_policies=policies,seeds=[0],max_candidates=2)
         catalog=Catalog.pinned()
         report=experiment_request(catalog,request)
-        self.assertEqual(report['battery_cells'],16)
+        self.assertEqual(report['battery_cells'],8)
         self.assertTrue(all(r['resolved_cells']==r['total_cells'] for r in report['results']))
         self.assertFalse(report['eligible_for_strategic_ranking'])
         holdout=json.loads((root/'examples/holdout.json').read_text())

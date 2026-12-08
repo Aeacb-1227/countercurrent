@@ -1,0 +1,23 @@
+battle_id,date_time_local,reported_date,league,cup,cup_rotation,elo_before,rating_after_set,opp_lead,opp_second,opp_third,result,video_file_ref,reviewed
+owner-2026-11-20-ml-01,2026-11-20,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,2237,Melmetal,Xerneas,Primal Kyogre,L,,True
+owner-2026-11-20-ml-02,2026-11-20,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,2237,Mega Gardevoir,Ho-Oh,Zarude,W,,True
+owner-2026-11-20-ml-03,2026-11-20,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,2237,Mewtwo Y,Ho-Oh,Palkia,L,,True
+owner-2026-11-20-ml-04,2026-11-20,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,2237,Mega Gyarados,Ho-Oh,Palkia,L,,True
+owner-2026-11-20-ml-05,2026-11-20,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,2237,Melmetal,Reshiram,Mega Garchomp,L,,True
+owner-2026-11-22-ml-01,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Dusk Mane,Primal Kyogre,Annihilape,L,,True
+owner-2026-11-22-ml-02,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Ho-Oh,Zacian,Mewtwo Y,L,,True
+owner-2026-11-22-ml-03,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Kyurem White,Mewtwo Y,Zacian,W,,True
+owner-2026-11-22-ml-04,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Zekrom,Yveltal,Primal Groudon,W,,True
+owner-2026-11-22-ml-05,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Lunala,Mega Garchomp,Zacian,W,,True
+owner-2026-11-22-ml-06,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Mewtwo Y,Zekrom,Zacian,L,,True
+owner-2026-11-22-ml-07,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Zacian,Mewtwo Y,Palkia,W,,True
+owner-2026-11-22-ml-08,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Dusk Mane,Keldeo,Ho-Oh,W,,True
+owner-2026-11-22-ml-09,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Mewtwo X,Zacian,Primal Kyogre,W,,True
+owner-2026-11-22-ml-10,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Zacian,Primal Kyogre,Kyurem Black,W,,True
+owner-2026-11-22-ml-11,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Zamazenta,Lugia,Mega Rayquaza,W,,True
+owner-2026-11-22-ml-12,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Zacian,Kyogre,Mewtwo X,W,,True
+owner-2026-11-22-ml-13,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Mewtwo Y,Palkia,Xerneas,W,,True
+owner-2026-11-22-ml-14,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Palkia,Primal Kyogre,Zacian,W,,True
+owner-2026-11-22-ml-15,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Mega Garchomp,Dialga Origin,,L,,True
+owner-2026-11-22-ml-16,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Kingambit,Palkia,Mewtwo Y,L,,True
+owner-2026-11-22-ml-17,2026-11-22,2026-12-01,Master League,Mega Edition,2026-11-17 to 2026-11-24,,,Kyurem Black,Mewtwo Y,Togekiss,L,,True

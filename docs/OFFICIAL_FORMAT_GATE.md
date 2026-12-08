@@ -1,4 +1,4 @@
-# Official-published GBL schedule gate (reviewed partial 2026)
+# Reviewed Twilight Trails GBL schedule gate
 
 This deliberately small utility answers: **"Which formats did Niantic's
 published season schedule say would be open at this instant?"**
@@ -9,17 +9,21 @@ Mega CP scaling and special mechanics are correctly simulated.
 
 ## Provenance
 
-- Niantic: https://pokemongo.com/news/go-battle-league-twilight-trails
-- Reviewed transcription date: **October 10, 2026**
-- The season page says the September/October rotations begin and end at
-  **1:00 p.m. PDT (UTC-7)**.
-- The code includes only the seven unambiguous weekly windows from
-  **September 8 at 20:00 UTC through October 27 at 20:00 UTC**.
-- The later published November schedule spans the end of daylight-saving
-  time and includes apparent date gaps/overlaps (Nov 17/18 and Nov 24/25).
-  Rather than silently resolve those ambiguities using guesses, the
-  utility **refuses dates on or after October 27**. A reviewed update with
-  confirmed boundary instants is required.
+- Reviewed November 25, 2026. The 12 windows cover **September 8 at 20:00 UTC**
+  through **December 1 at 21:00 UTC**, exclusive. Rotations change at 1:00 p.m.
+  Pacific time, which was 20:00 UTC before the daylight-saving change in
+  November and 21:00 UTC afterward. [Season announcement](https://pokemongo.com/news/go-battle-league-twilight-trails) · [November 3 rotation](https://leekduck.com/events/gbl-twilight-trails_great-league-mega-edition_ultra-league-mega-edition_master-league-mega-edition-split-3/)
+- Niantic lists November 10–17, November 18–25, and November 24–December 1
+  in adjacent rows. The reviewed middle window is November 17–24 at 21:00 UTC.
+  Serebii records November 17–24. PokéEvent's November 24 update lists that
+  Ultra, Mega Master and LAIC rotation under November 17 and identifies the
+  Catch Cup rotation as current. Digancy gives November 17 at 1:00 p.m. PST
+  for the earlier change. Leek Duck gives
+  November 24 at 1:00 p.m. PST for the later change, and players reported already
+  entering Catch Cup that day. [Serebii](https://www.serebii.net/pokemongo/battleleague/season28.shtml) · [PokéEvent](https://pokemongoevents.com/events/go-battle-league) · [November 17 report](https://digancy.com/pokemon-go-weekly-update-nov-16-22/) · [November 24 calendar](https://leekduck.com/events/gbl-twilight-trails_master-league_mega-catch-cup-great-league-edition/) · [Player reports](https://www.reddit.com/r/PokemonGOBattleLeague/comments/1y4prnh/mega_great_league/)
+- The published Mega Catch Cup is capped at 1,500 CP, allows Mega Evolution,
+  excludes Mythicals, and requires a Twilight Trails catch. The schedule
+  gate does not inspect specimen catch dates. [Cup rules](https://pokemongo.com/news/go-battle-league-twilight-trails)
 
 ## Run
 
@@ -50,7 +54,8 @@ has no timezone offset, or falls outside reviewed source coverage, it
 
 ## Integration policy
 
-A future team-optimizer orchestration must:
+The dashboard uses the same reviewed calendar for its published rotation.
+A team-optimizer orchestration must:
 
 1. Resolve an exact aware timestamp and official published format;
    verify the format against current in-game or independently checked

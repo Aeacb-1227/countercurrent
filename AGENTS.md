@@ -1,13 +1,30 @@
 # Countercurrent: instructions for repository-capable assistants
 
-Read [the current work order](docs/CURRENT_PLAN.md) before choosing a development
-task. The primary reasoning track prioritizes advanced complete-team strategy
+Read [docs/TODO_FOR_AGENTS.md](docs/TODO_FOR_AGENTS.md) first. It is the owner's
+live to-do list. Then read [the current work order](docs/CURRENT_PLAN.md) before
+choosing a development task. The primary reasoning track prioritizes advanced complete-team strategy
 and joint moveset search. If assigned objective data collection, execute
 [the objective-data work packet](docs/OBJECTIVE_DATA_COMPLETION_HANDOFF.md),
 including historical acquisition, joint equipment constraints, independent
 reconciliation and its explicit acceptance gates. Do not substitute an inventory
 count for legal coverage or start another competing roadmap. Dated audits and
 old “next task” paragraphs are historical when superseded by the current plan.
+
+## Every data update re-verifies everything that depends on it
+
+Changing the pinned Game Master, a review record, the CPM table, the reviewed
+supplement, the damage constants or type chart, or a cup file is a data
+update. So is any GBL addition or move change in the game, even before the pin
+changes: a Pokémon or form newly released or newly eligible at any league's CP
+cap or in any cup, a new move, a learnset change (including elite, Community
+Day or event moves), or any change to a move's numbers or effects. When one of
+those ships, start the checklist; do not wait for a routine pin update. Follow the full checklist in
+[docs/TODO_FOR_AGENTS.md](docs/TODO_FOR_AGENTS.md#standing-rule-every-data-update-re-verifies-what-depends-on-it)
+every time: diff first, update the promotion record, run every suite, re-run
+PvPoke parity, run the coverage ledger for every ruleset, rebuild caches in new
+locations, and regenerate or mark superseded every committed result that
+quotes game data. A data update is not done until each step passes or its
+failure is reported to the owner.
 
 ## Owner battle logs belong in Git
 
@@ -172,7 +189,7 @@ Common non-strategies to challenge: automatically throwing cheapest/bait wheneve
 
 When building a recommendation, supply an actual plan for early shield/energy threats, fast-move alignment, pivot counter-switch, remaining team win condition, and failure/alternative line. Source-declared timing diagnostics are not substitutes for measured complete 3v3 outcomes. Preserve strategies and limitations as source-controlled knowledge so new assistants do not ask users to restate them.
 
-1. From the checkout root, run `python -m countercurrent.run_search --capabilities`. This is a cheap query with no battles. Supported battle scopes are Little Cup (500 CP with evolution checks), ordinary Great League (1500 CP), Ultra League (2500 CP), uncapped Master League, and explicit Mega Great/Ultra/Master/Mega Halloween rulesets. Select an explicit ruleset; contradictory league/Mega/cup labels fail preflight. Mega Halloween permits one Mega per team and only Bug/Poison/Ghost/Dark/Fairy types. Source-declared Mega extra attacks and Mega Levels 1–4 use the experimental battle adapter and complete move-use commitments; independent game parity remains unverified. Master discovery includes level-50 and level-51 profiles with at most one boosted buddy per team, separately from the modeled Super Max bonus. Source-wide agent examples explicitly use `eligibility_mode: source_all`; other scored requests default to source-released forms. Neither mode certifies live legality. If execution tools are unavailable, say that no engine run was performed and provide the exact runnable request/command. Never invent a run.
+1. From the checkout root, run `python -m countercurrent.run_search --capabilities`. This is a cheap query with no battles. Supported battle scopes are Little Cup (500 CP with evolution checks), ordinary Great League (1500 CP), Ultra League (2500 CP), uncapped Master League, and explicit Mega Great/Ultra/Master/Mega Halloween rulesets. Select an explicit ruleset; contradictory league/Mega/cup labels fail preflight. Mega Halloween permits one Mega per team and only Bug/Poison/Ghost/Dark/Fairy types. Source-declared Mega extra attacks and Mega Levels 1–4 use the experimental battle adapter and complete move-use commitments; independent game parity remains unverified. Master discovery includes level-50 and level-51 profiles with at most one boosted buddy per team. Super Max boosts its Mega+ attack in Master League without adding battle levels. Source-wide agent examples explicitly use `eligibility_mode: source_all`; other scored requests default to source-released forms. Neither mode certifies live legality. If execution tools are unavailable, say that no engine run was performed and provide the exact runnable request/command. Never invent a run.
 2. Establish the requested format/date, supplied anchor/core/team, and any exact move/IV constraints. Verify time-sensitive live rules and source assumptions when relevant. Use exact source form/move IDs. Treat unknown equipment, IVs and ownership as unknown; do not silently reuse historical personal details.
 3. For open discovery, start from `examples/agent-open.json`; for a core example, see `examples/agent-core.json`. These reuse six explicitly hypothetical/adversarial opponent teams from a dated research example. Review or replace the battery for the actual question; these files are not today's observed meta. Never infer exact opponent moves from species-only sightings.
 4. For a substantive discovery request, use the broad preset rather than a tiny demonstration budget:

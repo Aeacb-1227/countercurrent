@@ -9,16 +9,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from itertools import product
 from math import isfinite
-from typing import Iterable, Mapping, Optional, Sequence
+from typing import Mapping, Optional, Sequence
 
 if __package__:
-    from .contextual_battle_features import OpponentScenario
+    pass
 else:
-    from contextual_battle_features import OpponentScenario
+    pass
 if __package__:
-    from .meta_response_model import MetaResponseModel, OpponentTeamScenario
+    from .charge_reply import PVPOKE_STYLE_REPLY
+    from .meta_response_model import MetaResponseModel
 else:
-    from meta_response_model import MetaResponseModel, OpponentTeamScenario
+    from charge_reply import PVPOKE_STYLE_REPLY
+    from meta_response_model import MetaResponseModel
 
 
 @dataclass(frozen=True)
@@ -34,12 +36,12 @@ class Policy:
     def __post_init__(self):
         allowed = {
             "shield": {"preserve", "lethal", "protect", "disguise_first", "public_threat", "team_reserve", "counterplay"},
-            "charge": {"cheap", "expensive", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"},
+            "charge": {"whole_battle", PVPOKE_STYLE_REPLY, "cheap", "expensive", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay"},
             "farm": {"throw_ready", "overfarm_one"},
             "switch": {"stay", "swap_first", "catch", "sacrifice",
-                       "after_charge_first", "revealed_matchup", "counterplay"},
-            "cmp_tie": {"a", "b"},
-            "replacement": {"first", "typed_pressure", "revealed_matchup"},
+                       "after_charge_first", "revealed_matchup", "counterplay", "public_rollout"},
+            "cmp_tie": {"a", "b", "simultaneous"},
+            "replacement": {"first", "typed_pressure", "revealed_matchup", "public_rollout"},
         }
         for field, options in allowed.items():
             if getattr(self, field) not in options:

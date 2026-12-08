@@ -37,16 +37,16 @@ class JointChargeSearchTests(unittest.TestCase):
         self.assertEqual(new['best_tested_charge_allowlists'][0],['EARTHQUAKE'])
         self.assertLess(new['full_equipment_policy_results']['protect_cheap']['battery_utility_bounds'][0],new['battery_utility_bounds'][0])
         self.assertEqual(new['team'][0]['charged_moves'],['ACID_SPRAY','EARTHQUAKE'])
-        self.assertEqual((len(new['strategy_results']),len(new['cells'])),(3,6))
+        self.assertEqual((len(new['strategy_results']),len(new['cells'])),(3,3))
 
     def test_all_masks_are_evaluated_and_complete_budget_is_enforced(self):
         raw=request();raw.update(max_turns=1)
         raw['team'][1]['charged_moves'].append('SUPER_POWER');raw['team'][2]['charged_moves'].append('DRAGON_PULSE')
         r=experiment_request(self.catalog,raw)
-        self.assertEqual(r['battery_cells'],54)
+        self.assertEqual(r['battery_cells'],27)
         self.assertEqual(len(r['results'][0]['strategy_results']),27)
         self.assertTrue(all(s['battery_utility_bounds']==[0,1] for s in r['results'][0]['strategy_results']))
-        raw['max_battles']=53
+        raw['max_battles']=26
         with patch('countercurrent.experiments.battle_cell') as battle:
             with self.assertRaisesRegex(ValueError,'exceeding'):experiment_request(self.catalog,raw)
             battle.assert_not_called()
@@ -72,7 +72,7 @@ class JointChargeSearchTests(unittest.TestCase):
         held=evaluate_frozen(self.catalog,parent,later)
         original=parent['results'][0];row=held['results_in_frozen_discovery_order_not_test_ranked'][0]
         self.assertEqual(row['best_tested_charge_allowlists'],original['best_tested_charge_allowlists'])
-        self.assertEqual(row['total_cells'],2)
+        self.assertEqual(row['total_cells'],1)
         execution=evaluate_execution(self.catalog,parent,{'profiles':[{'id':'zero'}],'execution_seeds':[0]})
         practical=execution['teams_in_frozen_discovery_order'][0]
         self.assertEqual(practical['frozen_charge_allowlists'],original['best_tested_charge_allowlists'])
@@ -83,14 +83,14 @@ class JointChargeSearchTests(unittest.TestCase):
         raw=request();raw.update(mode='search',max_candidates=6,max_battles=36)
         raw.pop('alternatives');raw['anchors']=[{**b,'lock_moves':True} for b in raw.pop('team')]
         report=optimize_request(self.catalog,{'experiment':raw,'rounds':3})
-        self.assertEqual(report['battery_cells'],36)
+        self.assertEqual(report['battery_cells'],18)
         self.assertTrue(report['coverage']['exhaustive_in_declared_modelable_pool'])
-        self.assertEqual(report['optimization']['cell_visits_including_cache_reuse'],36)
+        self.assertEqual(report['optimization']['cell_visits_including_cache_reuse'],18)
 
     def test_fixed_allowlists_cannot_change_equipment_or_leak_into_search(self):
         raw=request();raw.pop('charge_strategy_mode');raw['charge_allowlists']=[['EARTHQUAKE'],['ROCK_SLIDE'],['SKY_ATTACK']]
         report=experiment_request(self.catalog,raw)
-        self.assertEqual(report['results'][0]['total_cells'],2)
+        self.assertEqual(report['results'][0]['total_cells'],1)
         for change in ({'charge_allowlists':[['SURF'],['ROCK_SLIDE'],['SKY_ATTACK']]},{'charge_allowlists':[[],['ROCK_SLIDE'],['SKY_ATTACK']]},{'charge_allowlists':None},{'mode':'search'},{'charge_strategy_mode':'unknown'}):
             with self.subTest(change=change),self.assertRaises(ValueError):experiment_request(self.catalog,{**raw,**change})
 

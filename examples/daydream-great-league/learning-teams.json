@@ -1,0 +1,236 @@
+{
+  "0-familiar-starter": [
+    {
+      "species_id": "skeledirge",
+      "fast_move": "INCINERATE",
+      "charged_moves": [
+        "TORCH_SONG",
+        "SHADOW_BALL"
+      ]
+    },
+    {
+      "species_id": "tinkaton",
+      "fast_move": "FAIRY_WIND",
+      "charged_moves": [
+        "GIGATON_HAMMER",
+        "BULLDOZE"
+      ]
+    },
+    {
+      "species_id": "mandibuzz",
+      "fast_move": "SNARL",
+      "charged_moves": [
+        "DARK_PULSE",
+        "SHADOW_BALL"
+      ]
+    }
+  ],
+  "1-guzzlord": [
+    {
+      "species_id": "tinkaton",
+      "fast_move": "FAIRY_WIND",
+      "charged_moves": [
+        "GIGATON_HAMMER",
+        "BULLDOZE"
+      ]
+    },
+    {
+      "species_id": "guzzlord",
+      "fast_move": "DRAGON_TAIL",
+      "charged_moves": [
+        "BRUTAL_SWING",
+        "CRUNCH"
+      ]
+    },
+    {
+      "species_id": "mandibuzz",
+      "fast_move": "SNARL",
+      "charged_moves": [
+        "DARK_PULSE",
+        "SHADOW_BALL"
+      ]
+    }
+  ],
+  "2-wartortle": [
+    {
+      "species_id": "tinkaton",
+      "fast_move": "FAIRY_WIND",
+      "charged_moves": [
+        "GIGATON_HAMMER",
+        "BULLDOZE"
+      ]
+    },
+    {
+      "species_id": "guzzlord",
+      "fast_move": "DRAGON_TAIL",
+      "charged_moves": [
+        "BRUTAL_SWING",
+        "CRUNCH"
+      ]
+    },
+    {
+      "species_id": "wartortle",
+      "fast_move": "WATERFALL",
+      "charged_moves": [
+        "AQUA_JET",
+        "HYDRO_PUMP"
+      ]
+    }
+  ],
+  "3-galarian-corsola": [
+    {
+      "species_id": "corsola_galarian",
+      "fast_move": "ASTONISH",
+      "charged_moves": [
+        "NIGHT_SHADE",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "species_id": "guzzlord",
+      "fast_move": "DRAGON_TAIL",
+      "charged_moves": [
+        "BRUTAL_SWING",
+        "CRUNCH"
+      ]
+    },
+    {
+      "species_id": "wartortle",
+      "fast_move": "WATERFALL",
+      "charged_moves": [
+        "AQUA_JET",
+        "HYDRO_PUMP"
+      ]
+    }
+  ],
+  "4-dunsparce": [
+    {
+      "species_id": "corsola_galarian",
+      "fast_move": "ASTONISH",
+      "charged_moves": [
+        "NIGHT_SHADE",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "species_id": "dunsparce",
+      "fast_move": "ROLLOUT",
+      "charged_moves": [
+        "DRILL_RUN",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "guzzlord",
+      "fast_move": "DRAGON_TAIL",
+      "charged_moves": [
+        "BRUTAL_SWING",
+        "CRUNCH"
+      ]
+    }
+  ],
+  "5-clefable": [
+    {
+      "species_id": "corsola_galarian",
+      "fast_move": "ASTONISH",
+      "charged_moves": [
+        "NIGHT_SHADE",
+        "POWER_GEM"
+      ]
+    },
+    {
+      "species_id": "clefable",
+      "fast_move": "FAIRY_WIND",
+      "charged_moves": [
+        "MYSTICAL_FIRE",
+        "MOONBLAST"
+      ]
+    },
+    {
+      "species_id": "dunsparce",
+      "fast_move": "ROLLOUT",
+      "charged_moves": [
+        "DRILL_RUN",
+        "ROCK_SLIDE"
+      ]
+    }
+  ],
+  "guzzlord-same-lead-alternative": [
+    {
+      "species_id": "skeledirge",
+      "fast_move": "INCINERATE",
+      "charged_moves": [
+        "TORCH_SONG",
+        "SHADOW_BALL"
+      ]
+    },
+    {
+      "species_id": "guzzlord",
+      "fast_move": "DRAGON_TAIL",
+      "charged_moves": [
+        "BRUTAL_SWING",
+        "CRUNCH"
+      ]
+    },
+    {
+      "species_id": "mandibuzz",
+      "fast_move": "SNARL",
+      "charged_moves": [
+        "DARK_PULSE",
+        "SHADOW_BALL"
+      ]
+    }
+  ],
+  "dunsparce-first-alternative": [
+    {
+      "species_id": "tinkaton",
+      "fast_move": "FAIRY_WIND",
+      "charged_moves": [
+        "GIGATON_HAMMER",
+        "BULLDOZE"
+      ]
+    },
+    {
+      "species_id": "dunsparce",
+      "fast_move": "ROLLOUT",
+      "charged_moves": [
+        "DRILL_RUN",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "guzzlord",
+      "fast_move": "DRAGON_TAIL",
+      "charged_moves": [
+        "BRUTAL_SWING",
+        "CRUNCH"
+      ]
+    }
+  ],
+  "clodsire-reported-reference": [
+    {
+      "species_id": "talonflame",
+      "fast_move": "INCINERATE",
+      "charged_moves": [
+        "FLY",
+        "FLAME_CHARGE"
+      ]
+    },
+    {
+      "species_id": "azumarill",
+      "fast_move": "BUBBLE",
+      "charged_moves": [
+        "ICE_BEAM",
+        "PLAY_ROUGH"
+      ]
+    },
+    {
+      "species_id": "clodsire",
+      "fast_move": "POISON_STING",
+      "charged_moves": [
+        "EARTHQUAKE",
+        "STONE_EDGE"
+      ]
+    }
+  ]
+}

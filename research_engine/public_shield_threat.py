@@ -8,7 +8,7 @@ moveset, or unrevealed bench.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 if __package__:
     from .battle_state_core import Combatant, SpecialMechanicRequired, ordinary_damage

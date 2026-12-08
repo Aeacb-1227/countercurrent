@@ -17,19 +17,23 @@ from math import floor, isfinite
 from typing import Any, Mapping, Optional, Sequence, Tuple
 
 if __package__:
+    from .gamemaster_settings import BUFF_DIVISOR, MAX_BUFF_STAGES
     from .pinned_pvpoke_scalars import (
-        DEEP_RESISTED, MEGA_BONUS, PVP_BONUS, RESISTED, SHADOW_ATTACK,
-        SHADOW_DEFENSE, STAB, SUPER_EFFECTIVE,
+        DAMAGE_WINDOW, DEEP_RESISTED, MEGA_BONUS, PVP_BONUS, RESISTED,  # noqa: F401 (MEGA_BONUS is re-exported)
+        SHADOW_ATTACK, SHADOW_DEFENSE, STAB, SUPER_EFFECTIVE,
     )
+    from .type_chart import DEEP as _DEEP, RESIST as _RESIST, SUPER as _SUPER
 else:
+    from gamemaster_settings import BUFF_DIVISOR, MAX_BUFF_STAGES
     from pinned_pvpoke_scalars import (
-        DEEP_RESISTED, MEGA_BONUS, PVP_BONUS, RESISTED, SHADOW_ATTACK,
-        SHADOW_DEFENSE, STAB, SUPER_EFFECTIVE,
+        DAMAGE_WINDOW, DEEP_RESISTED, MEGA_BONUS, PVP_BONUS, RESISTED,  # noqa: F401 (MEGA_BONUS is re-exported)
+        SHADOW_ATTACK, SHADOW_DEFENSE, STAB, SUPER_EFFECTIVE,
     )
+    from type_chart import DEEP as _DEEP, RESIST as _RESIST, SUPER as _SUPER
 
-ENERGY_CAP = 100
-MAX_STAGE = 4
-SWITCH_CLOCK_TURNS = 90  # 45 seconds at 0.5 sec/turn
+ENERGY_CAP = 100  # not a Game Master settings field; moves in the pin are within 0..100
+MAX_STAGE = MAX_BUFF_STAGES
+SWITCH_CLOCK_TURNS = 90  # 45 seconds at 0.5 sec/turn; legacy proxy, not a measured animation clock
 
 
 class SpecialMechanicRequired(RuntimeError):
@@ -47,39 +51,11 @@ class ActionKind(str, Enum):
     WAIT = "wait"
 
 
-_SUPER = {
-    "normal": set(), "fire": {"grass","ice","bug","steel"}, "water": {"fire","ground","rock"},
-    "electric": {"water","flying"}, "grass": {"water","ground","rock"},
-    "ice": {"grass","ground","flying","dragon"},
-    "fighting": {"normal","ice","rock","dark","steel"}, "poison": {"grass","fairy"},
-    "ground": {"fire","electric","poison","rock","steel"}, "flying": {"grass","fighting","bug"},
-    "psychic": {"fighting","poison"}, "bug": {"grass","psychic","dark"},
-    "rock": {"fire","ice","flying","bug"}, "ghost": {"psychic","ghost"}, "dragon": {"dragon"},
-    "dark": {"psychic","ghost"}, "steel": {"ice","rock","fairy"},
-    "fairy": {"fighting","dragon","dark"},
-}
-_RESIST = {
-    "normal": {"rock","steel"}, "fire": {"fire","water","rock","dragon"},
-    "water": {"water","grass","dragon"}, "electric": {"electric","grass","dragon"},
-    "grass": {"fire","grass","poison","flying","bug","dragon","steel"},
-    "ice": {"fire","water","ice","steel"}, "fighting": {"poison","flying","psychic","bug","fairy"},
-    "poison": {"poison","ground","rock","ghost"}, "ground": {"grass","bug"},
-    "flying": {"electric","rock","steel"}, "psychic": {"psychic","steel"},
-    "bug": {"fire","fighting","poison","flying","ghost","steel","fairy"},
-    "rock": {"fighting","ground","steel"}, "ghost": {"dark"}, "dragon": {"steel"},
-    "dark": {"fighting","dark","fairy"}, "steel": {"fire","water","electric","steel"},
-    "fairy": {"fire","poison","steel"},
-}
-_DEEP = {
-    "normal": {"ghost"}, "electric": {"ground"}, "fighting": {"ghost"}, "poison": {"steel"},
-    "ground": {"flying"}, "psychic": {"dark"}, "ghost": {"normal"}, "dragon": {"fairy"},
-}
-
-
 def stage_multiplier(stage: int) -> float:
     if type(stage) is not int or stage < -MAX_STAGE or stage > MAX_STAGE:
         raise ValueError("stage must be within -4..+4")
-    return (4.0 + stage) / 4.0 if stage >= 0 else 4.0 / (4.0 - stage)
+    divisor = float(BUFF_DIVISOR)
+    return (divisor + stage) / divisor if stage >= 0 else divisor / (divisor - stage)
 
 
 def type_effectiveness(attack_type: str, defender_types: Sequence[str]) -> float:
@@ -318,7 +294,7 @@ def ordinary_damage(
     eff = type_effectiveness(move.move_type, defender.types)
     raw = (
         move.power * stab * (attacker.damage_attack / defender.damage_defense) * eff
-        * float(charge_multiplier) * float(mega_move_multiplier) * 0.5 * PVP_BONUS
+        * float(charge_multiplier) * float(mega_move_multiplier) * DAMAGE_WINDOW * PVP_BONUS
     )
     return floor(raw) + 1
 
@@ -422,8 +398,8 @@ def resolve_simultaneous_fast_moves(a: Combatant, move_a: Move, b: Combatant, mo
     # the pre-resolution state, then apply both, so a simultaneous faint still lands both attacks.
     dmg_to_b = ordinary_damage(a, b, move_a)
     dmg_to_a = ordinary_damage(b, a, move_b)
-    new_a = a.with_hp_delta(-dmg_to_a).with_energy_delta(move_a.energy_gain)
-    new_b = b.with_hp_delta(-dmg_to_b).with_energy_delta(move_b.energy_gain)
+    new_a = replace(a, hp=max(0, a.hp - dmg_to_a), energy=min(ENERGY_CAP, a.energy + move_a.energy_gain))
+    new_b = replace(b, hp=max(0, b.hp - dmg_to_b), energy=min(ENERGY_CAP, b.energy + move_b.energy_gain))
     return FastResolution(new_a, new_b, dmg_to_a, dmg_to_b)
 
 

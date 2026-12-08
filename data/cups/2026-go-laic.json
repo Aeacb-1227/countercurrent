@@ -1,0 +1,58 @@
+{
+  "cup_id": "2026-go-laic",
+  "title": "2026 GO LAIC Cup",
+  "league": "great",
+  "cp_cap": 1500,
+  "max_level": 50,
+  "allow_shadows": true,
+  "allow_megas": false,
+  "eligibility": "source_released",
+  "rules": [
+    {
+      "op": "ban_types",
+      "types": ["fire", "dark", "steel", "fairy"],
+      "note": "Any Pokémon with one of these types is ineligible, including dual types."
+    },
+    {
+      "op": "ban_tags",
+      "tags": ["legendary", "mythical", "ultrabeast"],
+      "note": "Tags are the pinned Game Master's legendary, mythical, and ultrabeast tags."
+    },
+    {
+      "op": "ban_species",
+      "names": [
+        "Chansey",
+        "Snorlax",
+        "Furret",
+        "Wobbuffet",
+        "Galarian Corsola",
+        "Kingdra",
+        "Medicham",
+        "Altaria",
+        "Dusclops",
+        "Jellicent",
+        "Araquanid",
+        "Oranguru",
+        "Annihilape",
+        "Clodsire"
+      ],
+      "note": "Leek Duck listed Jellicent twice. It is stored once. A named ban also removes that Pokémon's Shadow, Purified, and Mega forms. It does not remove a different regional form."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Leek Duck — Great League, Ultra League: Mega Edition, and 2026 GO LAIC Cup",
+      "url": "https://leekduck.com/events/gbl-twilight-trails_great-league_ultra-league-mega-edition_2026-go-laic-cup/",
+      "retrieved": "2026-11-25",
+      "note": "The CP cap, banned types, banned categories, named bans and GBL Mega exclusion were cross-checked against Niantic's Twilight Trails schedule."
+    }
+  ],
+  "observed_format_ids": ["2026-go-laic", "laic", "go-laic"],
+  "usage_cups": ["2026 GO LAIC", "LAIC", "laic"],
+  "shield_scenarios": [[0, 0], [1, 1], [2, 2]],
+  "notes": [
+    "The GBL version of this cup does not allow Mega Evolutions. The same Leek Duck page says Megas are allowed at the in-person championship. This file is the GBL cup.",
+    "The pinned Game Master has a different cup named laic2027, titled LAIC 2027 Championship Series Cup. That cup allows a list of Megas and bans extra Pokémon. It is not this 2026 GBL cup and is not applied here.",
+    "No format-matched battle log for this cup is in data/meta as of this file. The search will say so instead of borrowing Mega Edition usage."
+  ]
+}

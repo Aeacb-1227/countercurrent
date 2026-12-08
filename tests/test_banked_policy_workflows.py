@@ -1,5 +1,4 @@
 from contextlib import redirect_stderr, redirect_stdout
-from copy import deepcopy
 from io import StringIO
 import json
 from pathlib import Path
@@ -32,11 +31,11 @@ class BankedPolicyWorkflowTests(unittest.TestCase):
             r = experiment_request(self.catalog, request(), cache=cache)
             again = experiment_request(self.catalog, request(), cache=cache)
             self.assertEqual(r['results'], again['results'])
-            self.assertEqual(cache.hits, 16)
+            self.assertEqual(cache.hits, 8)
             row = r['results'][0]
             self.assertEqual(set(row['policy_results']), {'typed_pressure_protect', 'bank_for_coverage_protect'})
-            self.assertEqual(row['total_cells'], 16)
-            self.assertEqual(row['resolved_cells'], 16)
+            self.assertEqual(row['total_cells'], 8)
+            self.assertEqual(row['resolved_cells'], 8)
             self.assertFalse(row['eligible_for_strategic_ranking'])
             self.assertEqual(row['team'], request()['team'])
 

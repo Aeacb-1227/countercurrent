@@ -55,7 +55,9 @@ The raw note stays in the folder unchanged. The converted table is what the prog
 | video_file_ref | Leave this blank in files saved here. |
 | reviewed | `True` once you have handed the row in. This does not mean a video was checked. |
 
-Your team and your leads are not columns on these rows. They go in the session file:
+Session facts stay in the session file. A lead explicitly known for an individual
+battle can now be recorded in the optional `my_lead` column below. Never fill it
+from named team order or from a session lead whose exact battle range is unknown.
 
 | Column | Meaning |
 | --- | --- |
@@ -84,6 +86,131 @@ Write that converted file outside the project. The CSV in this folder is the sav
 The same table can be read in Python with `countercurrent.owner_log_adapter.parse_owner_log`. The shorthand converter is `shorthand_to_csv`. It does not fill in your lead. The session file is read with `parse_owner_session`. Names are kept as you wrote them, including `Shadow` and `Mega`.
 
 The private day-to-day journal (`python -m countercurrent.today_log`) is a different file and still stays off GitHub. It treats the first teammate as the lead, which would be wrong for this sitting: Cramorant was named first, but Nidoqueen led at the start.
+
+## Optional details for individual battles
+
+Old CSVs need no conversion. All the following columns may be omitted or left
+blank. Existing `opp_lead`, `opp_second`, `opp_third` hold the opponent's team
+**as seen**, and `result` remains `W`, `L`, `T`, or blank for unknown. Record the
+actual opening opponent in `opp_lead` when known; leave it blank if only the
+backline was seen. Historical written-order notes remain unchanged and are not
+newly certified lead observations.
+
+| Optional column | Value |
+| --- | --- |
+| my_lead | Your explicitly known opening Pokémon for this battle. Blank or `?` is unknown. This does not record your whole roster. |
+| my_shields_used, opp_shields_used | Total shields used by each side: `0`, `1`, or `2`. Blank is unknown, distinct from zero. |
+| shield_events | JSON array of shield-use events, with `side` (`self`/`opponent`) and `when` (short timing note). Optional `turn` is a nonnegative integer; optional `phase` is `opening`, `midgame`, or `endgame`. |
+| switches | JSON array with `side`, `when`, and `to_pokemon`; optional `from_pokemon`, `turn`, `phase`, and `kind` (`voluntary`, `forced`, `unknown`). A forced replacement is not automatically a decision error. |
+| turning_point | Up to 500 characters describing the key change, in your words. Optional for wins and losses. |
+| problem_category | Optional attribution: `team_matchup`, `play_decision`, `mixed`, or `unknown`. A non-unknown label needs a turning-point explanation. These are the logger's assessments, not proved causes. |
+| opponent_moves_seen | JSON array of `["Pokemon", "MOVE_ID or move name"]` pairs. Use the same Pokémon name as in its opponent slot. Record observed attacks only; never fill defaults. Enables the Bite Dunsparce flag. |
+
+Examples of the values **inside** JSON cells:
+
+```json
+{
+  "shield_events": [
+    {"side": "self", "when": "first Earthquake against my lead", "turn": 20, "phase": "opening"},
+    {"side": "opponent", "when": "last charged attack", "phase": "endgame"}
+  ],
+  "switches": [
+    {"side": "self", "when": "after shielding", "from_pokemon": "Nidoqueen", "to_pokemon": "Cramorant", "kind": "voluntary"}
+  ],
+  "opponent_moves_seen": [["Dunsparce", "BITE"]]
+}
+```
+
+Write these cells with `json.dumps(...)` and `csv.DictWriter` so commas and
+quotes are escaped correctly. A minimal example for a **synthetic** row:
+
+```python
+import csv, json
+from countercurrent.owner_log_adapter import BATTLE_COLUMNS
+from countercurrent.battle_log_details import OPTIONAL_BATTLE_COLUMNS
+
+with open("/tmp/example-battles.csv", "w", newline="", encoding="utf-8") as out:
+    writer = csv.DictWriter(out, fieldnames=(*BATTLE_COLUMNS, *OPTIONAL_BATTLE_COLUMNS))
+    writer.writeheader()
+    writer.writerow({
+        "battle_id": "example-only-1", "reported_date": "2026-11-06",
+        "league": "Great League", "cup": "Mega Edition", "reviewed": "True",
+        "my_lead": "Nidoqueen", "opp_lead": "Dunsparce",
+        "opp_second": "Azumarill", "opp_third": "Serperior", "result": "L",
+        "my_shields_used": 1, "opp_shields_used": 2,
+        "shield_events": json.dumps([{"side": "self", "when": "first Earthquake", "phase": "opening"}]),
+        "switches": json.dumps([{"side": "self", "when": "after shielding", "to_pokemon": "Cramorant"}]),
+        "opponent_moves_seen": json.dumps([["Dunsparce", "BITE"]]),
+        "turning_point": "Switched too late and lost alignment.",
+        "problem_category": "play_decision",
+    })
+```
+
+Event lists may be partial. Blank means unrecorded; `[]` means no events were
+listed, **not** proof of zero shields or zero switches. Only explicit shield
+totals establish usage. A total may exceed its side's recorded shield events,
+but events cannot exceed the total or two per side. List events in time order;
+turn numbers must not decrease. Turns are recorded battle indices, not measured
+wall-clock switch timings. Free timing notes work when a turn is unknown.
+
+`import-owner-log` preserves these annotations as optional `battle_details` in
+JSONL and preserves observed moves in `opponent_moves_seen`. Existing JSONL
+without details still loads. The opponent-only projection into `data/meta/`
+continues to discard own leads, results, shields, switches, notes, and moves.
+The shorthand converter still emits the original columns without guessing details.
+
+## Analyze all saved battles
+
+From the repository root:
+
+```bash
+python -m countercurrent.cli analyze-battle-logs
+python -m countercurrent.cli analyze-battle-logs --league great --cup "Mega Edition"
+python -m countercurrent.cli analyze-battle-logs --my-lead Nidoqueen --min-sample 10
+```
+
+The command recursively reads battle CSVs in `data/battle_logs`; `--log-dir`
+selects another directory. It reports JSON to stdout and does not modify logs.
+Session tables and aggregate set summaries are listed as skipped: a 2–3 set is
+not five invented individual matchups. Exact duplicate battle IDs count once;
+conflicting duplicates fail, including conflicts outside a requested filter.
+Unreviewed rows are excluded; malformed battle rows fail with file/row context.
+
+Each league/cup gets separate reports for:
+
+- Your lead versus the reported opponent lead, with missing leads counted.
+- Wins against each observed opposing Pokémon and type. Each battle counts once
+  for a Pokémon/type even if multiple teammates share it; type groups overlap.
+- Watch flags for Marowak (all its forms), Ground, Water+Grass on the same seen
+  team (including dual Water/Grass), and **observed Bite** Dunsparce. Alolan
+  Marowak alone does not trigger Ground. Unknown Dunsparce attacks stay unknown.
+- Shield total distributions and recorded timing in wins versus losses, with
+  separate missing-data counts for each side. Timing uses supplied phases and
+  the first **recorded** shield turn, which may not be the first actual shield.
+- The most common loss turning-point notes and separately labelled matchup,
+  play/decision, mixed, and unknown losses. Notes group only by case/whitespace;
+  wording differences stay separate. No keyword guesses assign blame.
+
+Rates are `wins / (wins + losses)`; ties and unknown outcomes are separate.
+Every rate includes counts and a Wilson 95% sample interval. Fewer than 10
+decided battles is labelled `too_small` by default; `--min-sample` changes that
+reporting threshold, not a statistical test. Even a larger sample only earns
+`descriptive_only`, not proof of a matchup effect. Shield samples and loss
+attributions also report sparse evidence.
+
+Names use exact pinned source names/IDs and form-modifier spellings, without
+fuzzy matching. Unresolved forms keep their original normalized name. Their
+types are used only if **all** matching source forms agree (for example, an
+unspecified Gourgeist size); otherwise types stay unknown and the gaps are
+reported. Catalog typing is source data, not a live legality certification.
+
+These are self-reported observational associations. Changing teams, ratings,
+patches, repeated opponents, missing sightings and selective logging can bias
+them; intervals do not correct those effects or multiple comparisons. A low
+win rate does not establish an unfixable team problem, and using or saving a
+shield does not by itself establish good or bad play. Unlabelled losses remain
+unclassified. The historical notes have no per-battle shield/decision details;
+the report cannot reconstruct them or certify a best team.
 
 ## What stays out
 

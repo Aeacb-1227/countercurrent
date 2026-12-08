@@ -1,3 +1,7 @@
+# Agents
+
+Read [docs/TODO_FOR_AGENTS.md](docs/TODO_FOR_AGENTS.md) before choosing a task.
+
 # Save the owner's battle logs in the repository
 
 When the owner sends a battle log, commit it in `data/battle_logs/` using

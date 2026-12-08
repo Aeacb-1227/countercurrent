@@ -1,0 +1,33 @@
+{
+  "context_id": "mirrored_fixed_reserves",
+  "description": "Both leads keep their fixture build. Both teams use these two reserves in order.",
+  "cp_cap": 1500,
+  "backline": [
+    {
+      "species_id": "clodsire",
+      "fast_move": "POISON_STING",
+      "charged_moves": [
+        "EARTHQUAKE"
+      ],
+      "level": 26.5,
+      "ivs": [
+        15,
+        15,
+        15
+      ]
+    },
+    {
+      "species_id": "azumarill",
+      "fast_move": "BUBBLE",
+      "charged_moves": [
+        "PLAY_ROUGH"
+      ],
+      "level": 36.0,
+      "ivs": [
+        15,
+        15,
+        15
+      ]
+    }
+  ]
+}

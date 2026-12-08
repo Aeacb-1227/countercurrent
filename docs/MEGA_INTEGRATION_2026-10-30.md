@@ -1,5 +1,9 @@
 # Mega integration checkpoint — October 30, 2026
 
+> Historical checkpoint. The November 25 correction removes the level bonus in
+> Master League. The Mega+ attack multiplier still follows Mega Level.
+> [Official Twilight Trails rules](https://pokemongo.com/news/go-battle-league-twilight-trails)
+
 **November 5 correction:** default generated extra-attack profiles now include
 all four Mega Levels, repairing the earlier omission of Levels 1 and 2. See
 [generated profile coverage](MEGA_PROFILE_COVERAGE_2026-11-05.md). The checkpoint
