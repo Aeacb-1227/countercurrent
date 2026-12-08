@@ -766,3 +766,43 @@ Source data and reference material from [PvPoke](https://github.com/pvpoke/pvpok
 The phone dashboard now offers a guided **Build around a Pokémon** flow with
 optional JSON: automatic opponent teams are explicit source-sampled hypotheses,
 not a live meta estimate. [Guided use and assumptions](docs/RUNNING_COUNTERCURRENT.md#build-around-a-pokémon-without-json).
+
+
+### Owner team versus top-30 Great Mega usage (hypothetical 1v1 screen)
+
+From a repository checkout, run:
+
+```bash
+python scripts/owner_team_top30_screen.py
+# Or supply a JSON array of three exact build objects (species_id, fast_move,
+# charged_moves, ivs; optional level):
+python scripts/owner_team_top30_screen.py --team-json /path/to/team.json
+
+# Compare explicit opponent variants with the same shield and CMP grid.
+python scripts/owner_team_top30_screen.py \
+  --opponent-kits data/research/great_mega_2026_11_06_opponent_kits.json
+```
+
+This reads `data/meta/2026-11-06-public-usage-snapshot.csv` and selects the
+30 highest-count species in the **GO Battle Log / Great Mega / 2000+ / meta**
+slice (not the separate lead, all-rating or BattleFlow slices). Each team
+member faces each opposing species at **0-0, 1-1 and 2-2 shields**, using the
+native battle engine with one living member on each side, both CMP tie orders,
+a fixed seed, and identical `typed_pressure_protect` policies. The table
+shows per-member W/L/D/? pairs and aggregate outcomes; the bottom lists the
+five most difficult **fully resolved** opponents by 1v1 wins.
+
+Without an opponent kit file, the command uses the first source-listed
+Fast Attack and first two source-listed Charged Attacks at reference CP-capped
+IVs and levels. The usage CSV records appearances and leaves equipment unknown.
+
+The version 1 opponent kit file maps each selected species ID to an array
+of exact builds under `opponents`. Each object has `fast_move` and
+`charged_moves` and can specify `ivs`, `level`, or `mega_level`.
+The November example uses source-valid kit hypotheses informed by
+[community move reports](https://pokemongo-get.com/pvpranking/) and
+[reference movesets](https://pvpoke.com/rankings/mega/1500/overall/).
+It includes Rollout, Bite and Astonish Dunsparce, both ordinary Stunfisk
+fast moves, and varied Mega Sableye builds and Mega levels. Each variant
+gets its own results and each form's hardest and easiest variant remain
+visible. These are deterministic 1v1 trajectories with no modeled alignment.

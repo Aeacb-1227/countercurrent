@@ -1,0 +1,488 @@
+{
+  "schema_version": 1,
+  "opponents": {
+    "mimikyu": [
+      {
+        "fast_move": "SHADOW_CLAW",
+        "charged_moves": [
+          "PLAY_ROUGH",
+          "SHADOW_SNEAK"
+        ]
+      },
+      {
+        "fast_move": "SHADOW_CLAW",
+        "charged_moves": [
+          "SHADOW_SNEAK",
+          "THUNDER"
+        ]
+      },
+      {
+        "fast_move": "HEX",
+        "charged_moves": [
+          "PLAY_ROUGH",
+          "SHADOW_SNEAK"
+        ]
+      }
+    ],
+    "azumarill": [
+      {
+        "fast_move": "BUBBLE",
+        "charged_moves": [
+          "ICE_BEAM",
+          "PLAY_ROUGH"
+        ]
+      },
+      {
+        "fast_move": "BUBBLE",
+        "charged_moves": [
+          "HYDRO_PUMP",
+          "PLAY_ROUGH"
+        ]
+      },
+      {
+        "fast_move": "BUBBLE",
+        "charged_moves": [
+          "HYDRO_PUMP",
+          "ICE_BEAM"
+        ]
+      }
+    ],
+    "cramorant": [
+      {
+        "fast_move": "PECK",
+        "charged_moves": [
+          "FLY",
+          "SURF"
+        ]
+      },
+      {
+        "fast_move": "PECK",
+        "charged_moves": [
+          "DIVE",
+          "FLY"
+        ]
+      },
+      {
+        "fast_move": "WATER_GUN",
+        "charged_moves": [
+          "FLY",
+          "SURF"
+        ]
+      }
+    ],
+    "melmetal": [
+      {
+        "fast_move": "THUNDER_SHOCK",
+        "charged_moves": [
+          "DOUBLE_IRON_BASH",
+          "DYNAMIC_PUNCH"
+        ]
+      },
+      {
+        "fast_move": "THUNDER_SHOCK",
+        "charged_moves": [
+          "DOUBLE_IRON_BASH",
+          "ROCK_SLIDE"
+        ]
+      },
+      {
+        "fast_move": "THUNDER_SHOCK",
+        "charged_moves": [
+          "DOUBLE_IRON_BASH",
+          "SUPER_POWER"
+        ]
+      }
+    ],
+    "altaria": [
+      {
+        "fast_move": "DRAGON_BREATH",
+        "charged_moves": [
+          "FLAMETHROWER",
+          "MOONBLAST"
+        ]
+      },
+      {
+        "fast_move": "DRAGON_BREATH",
+        "charged_moves": [
+          "FLAMETHROWER",
+          "SKY_ATTACK"
+        ]
+      },
+      {
+        "fast_move": "PECK",
+        "charged_moves": [
+          "MOONBLAST",
+          "SKY_ATTACK"
+        ]
+      }
+    ],
+    "clodsire": [
+      {
+        "fast_move": "POISON_STING",
+        "charged_moves": [
+          "EARTHQUAKE",
+          "STONE_EDGE"
+        ]
+      },
+      {
+        "fast_move": "POISON_STING",
+        "charged_moves": [
+          "EARTHQUAKE",
+          "SLUDGE_BOMB"
+        ]
+      }
+    ],
+    "tinkaton": [
+      {
+        "fast_move": "FAIRY_WIND",
+        "charged_moves": [
+          "BULLDOZE",
+          "GIGATON_HAMMER"
+        ]
+      },
+      {
+        "fast_move": "FAIRY_WIND",
+        "charged_moves": [
+          "GIGATON_HAMMER",
+          "PLAY_ROUGH"
+        ]
+      }
+    ],
+    "charjabug": [
+      {
+        "fast_move": "VOLT_SWITCH",
+        "charged_moves": [
+          "DISCHARGE",
+          "X_SCISSOR"
+        ]
+      },
+      {
+        "fast_move": "VOLT_SWITCH",
+        "charged_moves": [
+          "CRUNCH",
+          "X_SCISSOR"
+        ]
+      }
+    ],
+    "greninja": [
+      {
+        "fast_move": "WATER_SHURIKEN",
+        "charged_moves": [
+          "BRUTAL_SWING",
+          "HYDRO_CANNON"
+        ]
+      }
+    ],
+    "morpeko_full_belly": [
+      {
+        "fast_move": "THUNDER_SHOCK",
+        "charged_moves": [
+          "AURA_WHEEL_ELECTRIC",
+          "PSYCHIC_FANGS"
+        ]
+      },
+      {
+        "fast_move": "THUNDER_SHOCK",
+        "charged_moves": [
+          "AURA_WHEEL_ELECTRIC",
+          "SEED_BOMB"
+        ]
+      }
+    ],
+    "dunsparce": [
+      {
+        "fast_move": "ROLLOUT",
+        "charged_moves": [
+          "DRILL_RUN",
+          "ROCK_SLIDE"
+        ]
+      },
+      {
+        "fast_move": "BITE",
+        "charged_moves": [
+          "DRILL_RUN",
+          "ROCK_SLIDE"
+        ]
+      },
+      {
+        "fast_move": "ASTONISH",
+        "charged_moves": [
+          "DRILL_RUN",
+          "ROCK_SLIDE"
+        ]
+      }
+    ],
+    "quagsire": [
+      {
+        "fast_move": "MUD_SHOT",
+        "charged_moves": [
+          "AQUA_TAIL",
+          "STONE_EDGE"
+        ]
+      },
+      {
+        "fast_move": "WATER_GUN",
+        "charged_moves": [
+          "AQUA_TAIL",
+          "STONE_EDGE"
+        ]
+      },
+      {
+        "fast_move": "MUD_SHOT",
+        "charged_moves": [
+          "AQUA_TAIL",
+          "MUD_BOMB"
+        ]
+      }
+    ],
+    "ninetales": [
+      {
+        "fast_move": "EMBER",
+        "charged_moves": [
+          "ENERGY_BALL",
+          "WEATHER_BALL_FIRE"
+        ]
+      },
+      {
+        "fast_move": "EMBER",
+        "charged_moves": [
+          "SCORCHING_SANDS",
+          "WEATHER_BALL_FIRE"
+        ]
+      }
+    ],
+    "marowak": [
+      {
+        "fast_move": "MUD_SLAP",
+        "charged_moves": [
+          "BONE_CLUB",
+          "ROCK_SLIDE"
+        ]
+      },
+      {
+        "fast_move": "MUD_SLAP",
+        "charged_moves": [
+          "BONE_CLUB",
+          "DIG"
+        ]
+      }
+    ],
+    "talonflame": [
+      {
+        "fast_move": "INCINERATE",
+        "charged_moves": [
+          "BRAVE_BIRD",
+          "FLY"
+        ]
+      }
+    ],
+    "stunfisk": [
+      {
+        "fast_move": "THUNDER_SHOCK",
+        "charged_moves": [
+          "DISCHARGE",
+          "MUD_BOMB"
+        ]
+      },
+      {
+        "fast_move": "MUD_SHOT",
+        "charged_moves": [
+          "DISCHARGE",
+          "MUD_BOMB"
+        ]
+      },
+      {
+        "fast_move": "THUNDER_SHOCK",
+        "charged_moves": [
+          "MUDDY_WATER",
+          "MUD_BOMB"
+        ]
+      }
+    ],
+    "forretress": [
+      {
+        "fast_move": "VOLT_SWITCH",
+        "charged_moves": [
+          "ROCK_TOMB",
+          "SAND_TOMB"
+        ]
+      }
+    ],
+    "ninetales_shadow": [
+      {
+        "fast_move": "EMBER",
+        "charged_moves": [
+          "ENERGY_BALL",
+          "WEATHER_BALL_FIRE"
+        ]
+      }
+    ],
+    "sableye_mega": [
+      {
+        "fast_move": "SHADOW_CLAW",
+        "charged_moves": [
+          "DRAIN_PUNCH",
+          "FOUL_PLAY"
+        ],
+        "mega_level": 3
+      },
+      {
+        "fast_move": "SHADOW_CLAW",
+        "charged_moves": [
+          "DAZZLING_GLEAM",
+          "FOUL_PLAY"
+        ],
+        "mega_level": 4
+      },
+      {
+        "fast_move": "SHADOW_CLAW",
+        "charged_moves": [
+          "FOUL_PLAY",
+          "POWER_GEM"
+        ],
+        "mega_level": 1
+      }
+    ],
+    "umbreon": [
+      {
+        "fast_move": "SNARL",
+        "charged_moves": [
+          "DARK_PULSE",
+          "LAST_RESORT"
+        ]
+      }
+    ],
+    "cradily": [
+      {
+        "fast_move": "ACID",
+        "charged_moves": [
+          "GRASS_KNOT",
+          "ROCK_TOMB"
+        ]
+      },
+      {
+        "fast_move": "BULLET_SEED",
+        "charged_moves": [
+          "GRASS_KNOT",
+          "ROCK_SLIDE"
+        ]
+      }
+    ],
+    "corviknight": [
+      {
+        "fast_move": "SAND_ATTACK",
+        "charged_moves": [
+          "AIR_CUTTER",
+          "IRON_HEAD"
+        ]
+      },
+      {
+        "fast_move": "SAND_ATTACK",
+        "charged_moves": [
+          "AIR_CUTTER",
+          "PAYBACK"
+        ]
+      },
+      {
+        "fast_move": "AIR_SLASH",
+        "charged_moves": [
+          "AIR_CUTTER",
+          "IRON_HEAD"
+        ]
+      }
+    ],
+    "florges": [
+      {
+        "fast_move": "FAIRY_WIND",
+        "charged_moves": [
+          "CHILLING_WATER",
+          "MOONBLAST"
+        ]
+      },
+      {
+        "fast_move": "FAIRY_WIND",
+        "charged_moves": [
+          "CHILLING_WATER",
+          "TRAILBLAZE"
+        ]
+      }
+    ],
+    "jellicent": [
+      {
+        "fast_move": "HEX",
+        "charged_moves": [
+          "SHADOW_BALL",
+          "SURF"
+        ]
+      },
+      {
+        "fast_move": "HEX",
+        "charged_moves": [
+          "ICE_BEAM",
+          "SURF"
+        ]
+      }
+    ],
+    "furret": [
+      {
+        "fast_move": "SUCKER_PUNCH",
+        "charged_moves": [
+          "SWIFT",
+          "TRAILBLAZE"
+        ]
+      }
+    ],
+    "swampert": [
+      {
+        "fast_move": "MUD_SHOT",
+        "charged_moves": [
+          "EARTHQUAKE",
+          "HYDRO_CANNON"
+        ]
+      }
+    ],
+    "quagsire_shadow": [
+      {
+        "fast_move": "MUD_SHOT",
+        "charged_moves": [
+          "AQUA_TAIL",
+          "STONE_EDGE"
+        ]
+      },
+      {
+        "fast_move": "MUD_SHOT",
+        "charged_moves": [
+          "AQUA_TAIL",
+          "MUD_BOMB"
+        ]
+      }
+    ],
+    "jumpluff": [
+      {
+        "fast_move": "FAIRY_WIND",
+        "charged_moves": [
+          "ACROBATICS",
+          "ENERGY_BALL"
+        ]
+      }
+    ],
+    "marowak_alolan": [
+      {
+        "fast_move": "FIRE_SPIN",
+        "charged_moves": [
+          "BONE_CLUB",
+          "SHADOW_BONE"
+        ]
+      }
+    ],
+    "wigglytuff": [
+      {
+        "fast_move": "CHARM",
+        "charged_moves": [
+          "ICY_WIND",
+          "SWIFT"
+        ]
+      }
+    ]
+  }
+}
