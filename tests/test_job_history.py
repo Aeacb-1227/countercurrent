@@ -1,4 +1,4 @@
-from contextlib import redirect_stdout, redirect_stderr
+from contextlib import closing, redirect_stdout, redirect_stderr
 from io import StringIO
 import json
 from pathlib import Path
@@ -71,14 +71,14 @@ class JobHistoryTests(unittest.TestCase):
             path = Path(directory) / 'jobs.sqlite3'; store = JobHistory(path)
             try:
                 store.save(record(ID)); store.save(record('b' * 24, status='complete'))
-                with sqlite3.connect(path) as connection:
+                with closing(sqlite3.connect(path)) as connection, connection:
                     connection.execute('UPDATE jobs SET payload=? WHERE job_id=?', ('broken', ID))
                 rows, diagnostics = store.records()
                 self.assertEqual([r['job_id'] for r in rows], ['b' * 24])
                 self.assertEqual(diagnostics[0]['job_id'], ID)
                 with self.assertRaises(ValueError): store.get(ID)
                 self.assertEqual(len(read_history(path)['diagnostics']), 1)
-                with sqlite3.connect(path) as connection:
+                with closing(sqlite3.connect(path)) as connection, connection:
                     self.assertEqual(connection.execute('SELECT payload FROM jobs WHERE job_id=?', (ID,)).fetchone()[0], 'broken')
             finally:
                 store.close()
@@ -93,7 +93,7 @@ class JobHistoryTests(unittest.TestCase):
                     row = {**record(), **fields}
                     with self.subTest(fields=fields), self.assertRaises(ValueError): store.save(row)
                 row = record(); row['done'] = True
-                with sqlite3.connect(store.path) as connection:
+                with closing(sqlite3.connect(store.path)) as connection, connection:
                     connection.execute('INSERT INTO jobs VALUES (?, ?, ?)', (ID, json.dumps(row), digest(row)))
                 with self.assertRaises(ValueError): store.get(ID)
             finally:
@@ -127,7 +127,7 @@ class JobHistoryTests(unittest.TestCase):
     def test_future_database_version_releases_lease_on_failed_open(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'jobs.sqlite3'; store = JobHistory(path); store.close()
-            with sqlite3.connect(path) as connection:
+            with closing(sqlite3.connect(path)) as connection, connection:
                 connection.execute('UPDATE job_schema SET version=2')
             for _ in range(2):
                 with self.assertRaisesRegex(ValueError, 'database version'): JobHistory(path)
