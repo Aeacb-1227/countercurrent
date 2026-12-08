@@ -1,5 +1,5 @@
 """Date-scoped opponent panels for the Poké Genie storage workflow."""
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import date
 from functools import cache, lru_cache
 import json
@@ -8,6 +8,7 @@ from pathlib import Path
 from research_engine.battle_state_core import Move, SpecialMechanicRequired
 
 from .cup_config import eligible_species, load_cup
+from .experiment_cache import dependencies, digest
 from .form_duel import form_duel, form_member
 from .matchup_ivs import static_matchup
 from .pokegenie_storage import LEAGUES, MASTER_CAP
@@ -51,10 +52,12 @@ class Panel:
 
 
 class Matchups:
-    def __init__(self, projections, panel_specs, as_of):
+    def __init__(self, projections, panel_specs, as_of, disk_cache=None):
         self.projections = projections
         self.catalog = projections.catalog
         self.as_of = as_of
+        self.disk_cache = disk_cache
+        self.cache_dependencies = dependencies(self.catalog) if disk_cache is not None else None
         self.panels = tuple(self.read_panel(spec) for spec in panel_specs)
         if len({p.name for p in self.panels}) != len(self.panels):
             raise ValueError("Panel names must be unique")
@@ -168,6 +171,22 @@ class Matchups:
 
     @cache
     def assess(self, stats, maximum, panel):
+        if self.disk_cache is None:
+            return self.evaluate(stats, maximum, panel)
+        key = digest({
+            "kind": "pokegenie-storage-matchup-v1", "dependencies": self.cache_dependencies,
+            "stats": asdict(stats), "comparison_maximum": maximum,
+            "panel": panel.name, "league": panel.league,
+            "opponents": [(asdict(other), fast, charges) for other, fast, charges in panel.opponents],
+        })
+        cached = self.disk_cache.get(key)
+        if cached is not None:
+            return cached["assessment"]
+        result = self.evaluate(stats, maximum, panel)
+        self.disk_cache.put(key, {"assessment": result})
+        return result
+
+    def evaluate(self, stats, maximum, panel):
         sid = stats.species_id
         reference = self.projections.reference(sid, panel.league, maximum)
         if reference is None:

@@ -243,12 +243,14 @@ def main(argv=None):
     from tempfile import NamedTemporaryFile
 
     from .catalog import Catalog
+    from .experiment_cache import ExperimentCache
     from .storage_actions import analyze, existing_tags, search_groups, validate_batch_tag
     from .storage_matchups import Matchups, bundled_great_panel
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="Private Poké Genie CSV")
     parser.add_argument("--output", type=Path, required=True, help="Private JSON report")
+    parser.add_argument("--cache", type=Path, help="Optional private SQLite matchup cache")
     parser.add_argument("--panels", type=Path, help="JSON list of dated exact opponent panels")
     parser.add_argument("--bundled-great-panel", action="store_true",
                         help="Include the frozen November 24 PvPoke research panel")
@@ -258,11 +260,14 @@ def main(argv=None):
     parser.add_argument("--season", default="daydream-destinations", choices=("pinned", "daydream-destinations"))
     args = parser.parse_args(argv)
     temporary = None
+    disk_cache = None
     try:
         source, output = private_path(args.input), private_path(args.output)
         tag_path = private_path(args.tags) if args.tags else None
-        if output in (source, tag_path, args.panels.resolve() if args.panels else None):
-            raise ValueError("Output cannot overwrite any input")
+        inputs = (source, tag_path, args.panels.resolve() if args.panels else None)
+        cache_path = private_path(args.cache) if args.cache else None
+        if output in inputs or (cache_path is not None and cache_path in (*inputs, output)):
+            raise ValueError("Output and cache paths must be distinct from inputs and each other")
         batch_tag = validate_batch_tag(args.batch_tag)
         with source.open(encoding="utf-8-sig", newline="") as stream:
             scans = list(read_scans(stream))
@@ -274,7 +279,9 @@ def main(argv=None):
             raise ValueError("Panels must be a JSON list")
         if args.bundled_great_panel:
             specs.append(bundled_great_panel(projections))
-        matchups = Matchups(projections, specs, args.as_of)
+        if cache_path is not None:
+            disk_cache = ExperimentCache(cache_path)
+        matchups = Matchups(projections, specs, args.as_of, disk_cache=disk_cache)
         rows = analyze(scans, projections, matchups, tags)
         report = {
             "schema_version": 1, "as_of": args.as_of.isoformat(), "batch_tag": batch_tag,
@@ -300,6 +307,8 @@ def main(argv=None):
     except (ValueError, KeyError, TypeError, OSError, csv.Error) as exc:
         parser.exit(2, f"Storage analysis failed: {exc}\n")
     finally:
+        if disk_cache is not None:
+            disk_cache.close()
         if temporary is not None:
             temporary.unlink(missing_ok=True)
 
