@@ -68,6 +68,16 @@ class CounterplayExperimentTests(unittest.TestCase):
                 self.assertEqual(first["results"], replay["results"])
                 self.assertGreater(cache.hits, 0)
 
+    def test_forced_counterplay_policy_runs_through_the_experiment(self):
+        raw = request()
+        raw["own_policies"] = ["public_counterplay_forced"]
+        raw["opponent_policies"] = ["protect_cheap"]
+        report = experiment_request(self.catalog, raw)
+        row = report["results"][0]
+        self.assertEqual(row["total_cells"], row["resolved_cells"])
+        self.assertIn("public_counterplay_forced", row["policy_results"])
+        self.assertFalse(report["eligible_for_strategic_ranking"])
+
     def test_frozen_counterplay_does_not_select_a_new_policy_on_holdout(self):
         raw = request()
         raw["own_policies"] = ["public_counterplay"]

@@ -50,6 +50,24 @@ Draws are weighted by occurrence, and each distinct opponent contributes one sco
 
 Outputs and the cell cache (`cells.jsonl`) must sit outside the repository. Cache keys include the loaded catalog and CPMs, engine fingerprint, effective rules, policies, and both source files used by an optional prior. Re-running with matching dependencies resumes completed cells. A single writer owns the journal. The reader recovers a torn final JSON record and reports corruption in earlier records.
 
+## Forced replacement policies
+
+For a bounded public alternative to full-battle rollouts, use
+`--own-policy public_counterplay_forced --replacement counterplay` in
+two-stage search. The explicit replacement flag overrides the search's
+`public_rollout` default. In an experiment request, select the named policy
+`public_counterplay_forced` directly.
+
+The two-window planner compares our living reserves when the opponent's
+entire surviving lineup has been revealed and has supported public combat
+bounds. It uses the revealed-matchup fallback with incomplete evidence, and
+blind slot order after a simultaneous knockout. After a projected opposing
+knockout, the planner tests every eligible revealed entry and takes the worst
+continuation, carrying forward public HP and energy bounds and projected
+shield usage. Unknown opposing entries end the projection at the current
+resource estimate. Forced entries consume no decision window or switch
+cooldown. The planner's utility is experimental and uncalibrated.
+
 ## Inputs
 
 Pool file (any league):

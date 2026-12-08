@@ -16,14 +16,14 @@ from math import ceil
 
 if __package__:
     from .battle_state_core import Combatant, Move, SpecialMechanicRequired, ordinary_damage, _effect_vectors
-    from .observable_policy import choose_charge
+    from .observable_policy import choose_charge, choose_matchup_replacement
     from .public_combat import PublicCombatOptions, attack_priority
     from .public_team_shield import assess_team_reserve_shield
     from .public_shield_threat import PublicShieldDecision
     from .public_survival import incoming_forecast
 else:
     from battle_state_core import Combatant, Move, SpecialMechanicRequired, ordinary_damage, _effect_vectors
-    from observable_policy import choose_charge
+    from observable_policy import choose_charge, choose_matchup_replacement
     from public_combat import PublicCombatOptions, attack_priority
     from public_team_shield import assess_team_reserve_shield
     from public_shield_threat import PublicShieldDecision
@@ -149,6 +149,7 @@ class PublicCounterplayContext:
     target: Combatant
     opponent_switch_status: str
     revealed_options: tuple[PublicCombatOptions | None, ...]
+    forced_replacements: bool = False
     # Source-public counterfactuals may already have damaged the former
     # opponent active. Never resurrect its pre-projection HP or energy
     # when it is moved to the known bench.
@@ -160,7 +161,7 @@ class PublicCounterplayContext:
         default_factory=dict, init=False, repr=False, compare=False)
 
     @classmethod
-    def from_view(cls, view):
+    def from_view(cls, view, *, forced_replacements=False):
         snapshot = view.public_opponent
         options = view.opponent_combat_options
         if (snapshot is None or snapshot.active_seen_index is None or
@@ -229,12 +230,14 @@ class PublicCounterplayContext:
             status = "possible_unknown_opponent_counter_switch_not_scored"
         elif any(revealed[p.seen_index] is None for p in known_bench):
             status = "revealed_counter_switch_source_missing_not_scored"
+        elif forced_replacements and any(p.species_id == "mimikyu" for p in known_bench):
+            status = "revealed_counter_switch_disguise_unknown_not_scored"
         elif known_bench:
             status = "revealed_counter_switch_publicly_branched"
         else:
             status = "possible_unknown_opponent_counter_switch_not_scored"
         return cls(view, options, fast, charges, foe_max_hp, enemy, target,
-                   status, revealed)
+                   status, revealed, forced_replacements=forced_replacements)
 
     def initial(self):
         pub = self.view.public_opponent.members[self.view.public_opponent.active_seen_index]
@@ -313,11 +316,13 @@ class PublicCounterplayContext:
         # identities/stats. Own bench retains exact HP and energy resources.
         own = sum(HP_WEIGHT * hp / m.max_hp + (SURVIVOR_WEIGHT if hp > 0 else 0)
                   + ENERGY_WEIGHT * en / 100
-                  for hp, en, m in zip(pos.hp, pos.energy, self.view.own))
+                  for hp, en, m in zip(pos.hp, pos.energy, self.view.own)
+                  if hp > 0 or not self.forced_replacements)
         own += SHIELD_WEIGHT * pos.own_shields
+        foe_energy = pos.foe_energy_upper if pos.foe_hp or not self.forced_replacements else 0
         foe = (HP_WEIGHT * pos.foe_hp / self.foe_max_hp
                + (SURVIVOR_WEIGHT if pos.foe_hp > 0 else 0)
-               + ENERGY_WEIGHT * pos.foe_energy_upper / 100
+               + ENERGY_WEIGHT * foe_energy / 100
                + SHIELD_WEIGHT * pos.foe_shields)
         for term in self._foe_bench_terms:
             foe += term
@@ -344,6 +349,8 @@ class PublicCounterplayContext:
                 member.seen_index,
                 (ceil(option.max_hp_range[1] * member.hp_percent_range[1] / 100),
                  member.energy_range[1]))
+            if self.forced_replacements and not hp_up:
+                continue
             terms.append(HP_WEIGHT * hp_up / option.max_hp_range[1]
                          + (SURVIVOR_WEIGHT if hp_up else 0)
                          + ENERGY_WEIGHT * energy_up / 100)
@@ -353,8 +360,16 @@ class PublicCounterplayContext:
         if pos.foe_hp == 0:
             return ()
         if pos.hp[pos.active] == 0:
-            return tuple(("replace", None, i)
-                         for i, hp in enumerate(pos.hp) if hp > 0)
+            targets = tuple(i for i, hp in enumerate(pos.hp) if hp > 0)
+            if self.forced_replacements and len(targets) > 1 and not self.opponent_reserves_known:
+                # With incomplete alignment information, projected choices
+                # use the same revealed-matchup fallback as the scheduler.
+                projected_view = replace(
+                    self.view, active=pos.active,
+                    own=tuple(replace(member, hp=hp)
+                              for member, hp in zip(self.view.own, pos.hp)))
+                targets = (choose_matchup_replacement(projected_view),)
+            return tuple(("replace", None, i) for i in targets)
         member = self.view.own[pos.active]
         result = [("fast", None, None)]
         result.extend(("charge", move, None) for move in member.charged
@@ -363,6 +378,12 @@ class PublicCounterplayContext:
             result.extend(("switch", None, i) for i, hp in enumerate(pos.hp)
                           if i != pos.active and hp > 0)
         return tuple(result)
+
+    def selectable(self, action):
+        return action[0] != "switch" or self.opponent_switch_status in {
+            "opponent_switch_unavailable_in_public_window",
+            "revealed_counter_switch_publicly_branched",
+        }
 
     def cmp_orders(self, pos):
         """Possible *unmodified Attack* priorities from public source ranges.
@@ -535,10 +556,7 @@ class PublicCounterplayContext:
                                if foe_shield in selected_opponent_shields)
             return tuple(replies)
         # Enemy may continue farming, OR throw any publicly affordable charge.
-        result = [(f"opponent_fast_{move.move_id}:" + effect_name, next_pos)
-                  for move in self.fast
-                  for effect_name, next_pos in self.effect_options(
-                      self.after_opponent_move(pos, move, False), move, own_attacking=False)]
+        result = list(self.opponent_fast_replies(pos))
         affordable = [m for m in self.charge
                       if m.energy_cost <= pos.foe_energy_upper]
         if affordable:
@@ -561,12 +579,24 @@ class PublicCounterplayContext:
             result.append(selected)
         return tuple(result)
 
+    def opponent_fast_replies(self, pos):
+        return tuple((f"opponent_fast_{move.move_id}:" + effect_name, next_pos)
+                     for move in self.fast
+                     for effect_name, next_pos in self.effect_options(
+                         self.after_opponent_move(pos, move, False),
+                         move, own_attacking=False))
+
     def branch(self, pos, action):
         next_pos, kind = self.own_step(pos, action)
         if kind == "forced":
             return (("forced_own_replacement", next_pos),)
         responses = list(self.enemy_replies(
             next_pos, kind, action[1] if kind == "charged" else None))
+        if self.forced_replacements and action[0] == "fast" and next_pos.foe_hp == 0:
+            # Both Fast Attacks can complete at the same boundary, including
+            # a double KO, when the foe's Fast Attack phase is uncertain.
+            responses.extend(("possible_simultaneous_" + label, after)
+                             for label, after in self.opponent_fast_replies(next_pos))
         if action[0] == "fast" and any(
                 m.energy_cost <= pos.foe_energy_upper for m in self.charge):
             # The 2026 turn scheduler may allow a ready opposing Charged Attack
@@ -581,66 +611,114 @@ class PublicCounterplayContext:
                 if label.startswith("opponent_charge_"))
         return tuple(responses)
 
-    def publicly_revealed_counter_switches(self, pos, action):
-        """Counter-switch only to a previously revealed living identity.
+    def revealed_opponent_reserves(self):
+        snapshot = self.view.public_opponent
+        return tuple(member for member in snapshot.members
+                     if not member.fainted and member.seen_index != snapshot.active_seen_index)
 
-        This is a reactive branch of our *proactive own switch*, not a claim
-        that the opponent will actually pivot or that a hidden Pokémon has
-        any guessed properties. A source-unknown/partly-unseen backline does
-        not authorize an optimistic switch recommendation.
-        """
+    @cached_property
+    def opponent_reserves_known(self):
+        reserves = self.revealed_opponent_reserves()
+        if len(reserves) != self.view.public_opponent.remaining_count - 1:
+            return False
+        # Validate each potential entrant with the same source and mechanics
+        # checks used when a projected knockout actually brings it in.
+        try:
+            pos = self.initial()
+            for member in reserves:
+                self.project_opponent_entry(pos, member, forced=True)
+        except (SpecialMechanicRequired, ValueError):
+            return False
+        return True
+
+    def project_opponent_entry(self, pos, member, *, forced):
+        """Carry resources into a new matchup using only a public sighting."""
+        snapshot = self.view.public_opponent
+        outgoing = snapshot.active_seen_index
+        option = self.revealed_options[member.seen_index]
+        if option is None:
+            raise UnresolvedCounterplay("revealed_reserve_source_missing")
+        # The active disguise is visible in PolicyView, but bench disguise
+        # state is absent from PublicMember.
+        if self.forced_replacements and member.species_id == "mimikyu":
+            raise UnresolvedCounterplay("revealed_reserve_disguise_unknown")
+        prior = {idx: (hp, energy) for idx, hp, energy in self.sidelined_resources}
+        incoming_resources = prior.pop(member.seen_index, None)
+        if forced:
+            members = list(snapshot.members)
+            members[outgoing] = replace(members[outgoing], fainted=True,
+                                        hp_percent_range=(0, 0), energy_range=(0, 0))
+            candidate_snapshot = replace(snapshot, active_seen_index=member.seen_index,
+                                         members=tuple(members),
+                                         remaining_count=snapshot.remaining_count - 1)
+        else:
+            prior[outgoing] = (pos.foe_hp, pos.foe_energy_upper)
+            candidate_snapshot = replace(snapshot, active_seen_index=member.seen_index,
+                                         switch_remaining_range=(90, 90))
+        observed_fast = tuple(m.move_type for m in option.fast
+                              if m.move_id in member.fast_moves_seen)
+        candidate_view = replace(
+            self.view, public_opponent=candidate_snapshot, opponent_types=member.types,
+            opponent_fast_type=(observed_fast[0] if len(observed_fast) == 1
+                                and len(member.fast_moves_seen) == 1 else None),
+            opponent_combat_options=option)
+        opponent = replace(
+            PublicCounterplayContext.from_view(
+                candidate_view, forced_replacements=self.forced_replacements),
+            sidelined_resources=tuple(
+                (idx, hp, energy) for idx, (hp, energy) in sorted(prior.items())))
+        initial = opponent.initial()
+        foe_hp, foe_energy = incoming_resources or (initial.foe_hp, initial.foe_energy_upper)
+        return opponent, replace(
+            pos, foe_hp=foe_hp, foe_energy_upper=foe_energy,
+            foe_shields=pos.foe_shields if self.forced_replacements else initial.foe_shields,
+            foe_attack_stage=initial.foe_attack_stage, foe_defense_stage=initial.foe_defense_stage)
+
+    def publicly_revealed_counter_switches(self, pos, action):
+        """Branch on a previously revealed survivor reacting to our switch."""
         if (action[0] != "switch" or
                 self.opponent_switch_status != "revealed_counter_switch_publicly_branched"):
             return ()
-        after, kind = self.own_step(pos, action)
-        if kind != "waiting":
-            raise UnresolvedCounterplay("invalid_switch_projection")
-        snapshot = self.view.public_opponent
+        after, _ = self.own_step(pos, action)
         alternatives = []
-        for member in snapshot.members:
-            if member.fainted or member.seen_index == snapshot.active_seen_index:
-                continue
-            option = self.revealed_options[member.seen_index]
-            if option is None:
-                raise UnresolvedCounterplay("counter_switch_source_missing")
-            # Construct a counterfactual PUBLIC view, not an actual state:
-            # the candidate species, its last publicly known HP/energy and
-            # previously revealed attacks are the only new facts.
-            candidate_snapshot = replace(
-                snapshot, active_seen_index=member.seen_index,
-                switch_remaining_range=(90, 90))
-            candidates = [m for m in option.fast
-                          if m.move_id in member.fast_moves_seen]
-            candidate_view = replace(
-                self.view, public_opponent=candidate_snapshot,
-                opponent_types=member.types,
-                opponent_fast_type=(candidates[0].move_type
-                                    if len(candidates) == 1 and
-                                    len(member.fast_moves_seen) == 1 else None),
-                opponent_combat_options=option)
-            opponent = PublicCounterplayContext.from_view(candidate_view)
-            # A hypothetical earlier attack may have reduced the original
-            # active's HP and its publicly possible energy. Carry both
-            # amounts onto the BENCH when that opponent counterswitches.
-            # Previous known bench overrides, if any, are also preserved.
-            prior = {idx: (hp, energy) for idx, hp, energy
-                     in self.sidelined_resources}
-            prior[snapshot.active_seen_index] = (
-                pos.foe_hp, pos.foe_energy_upper)
-            opponent = replace(opponent, sidelined_resources=tuple(
-                (idx, hp, energy) for idx, (hp, energy)
-                in sorted(prior.items())))
-            projected = opponent.initial()
-            projected = replace(
-                projected, hp=after.hp, energy=after.energy,
-                active=after.active, own_shields=after.own_shields,
-                switch_ready=False,
-                own_attack_stages=after.own_attack_stages,
-                own_defense_stages=after.own_defense_stages)
-            alternatives.append((
-                f"revealed_counter_switch_seen_{member.seen_index}_"
-                f"{member.species_id}", opponent, projected))
+        for member in self.revealed_opponent_reserves():
+            opponent, projected = self.project_opponent_entry(after, member, forced=False)
+            label = f"revealed_counter_switch_seen_{member.seen_index}_{member.species_id}"
+            alternatives.append((label, opponent, projected))
         return tuple(alternatives)
+
+    def continue_reply(self, label, pos, depth, budget):
+        if not self.forced_replacements or pos.foe_hp > 0 or not any(pos.hp):
+            return label, self.maximin(pos, depth, budget)
+        snapshot = self.view.public_opponent
+        if snapshot.remaining_count == 1:
+            return label, self.maximin(pos, depth, budget)
+        if not pos.hp[pos.active]:
+            # Both players choose replacements before seeing the other's.
+            return label + ":simultaneous_replacements_unscored", self.utility(pos)
+        if depth <= 0:
+            return label + ":replacement_beyond_horizon", self.utility(pos)
+        reserves = self.revealed_opponent_reserves()
+        if len(reserves) != snapshot.remaining_count - 1:
+            return label + ":unseen_forced_replacement_unscored", self.utility(pos)
+        try:
+            replacements = [(member, *self.project_opponent_entry(pos, member, forced=True))
+                            for member in reserves]
+        except (SpecialMechanicRequired, ValueError) as error:
+            return label + ":forced_replacement_unscored:" + str(error), self.utility(pos)
+        self.count_branches(budget, len(replacements))
+        # Entry itself consumes no decision window and preserves both switch
+        # clocks. Only the following action consumes a window.
+        return min(((f"{label}:forced_replacement_seen_{member.seen_index}_{member.species_id}",
+                     opponent.maximin(projected, depth, budget))
+                    for member, opponent, projected in replacements),
+                   key=lambda pair: pair[1])
+
+    @staticmethod
+    def count_branches(budget, count):
+        budget[0] += count
+        if budget[0] > MAX_BRANCHES:
+            raise UnresolvedCounterplay("branch_limit")
 
     def worst_continuation(self, pos, action, depth, budget):
         """Evaluate all replies using the correct newly visible foe source."""
@@ -648,9 +726,10 @@ class PublicCounterplayContext:
         budget[0] += len(branches)
         if budget[0] > MAX_BRANCHES:
             raise UnresolvedCounterplay("branch_limit")
-        possible = [
-            (label, self.maximin(next_pos, depth, budget))
-            for label, next_pos in branches]
+        possible = ([self.continue_reply(label, next_pos, depth, budget)
+                     for label, next_pos in branches] if self.forced_replacements else
+                    [(label, self.maximin(next_pos, depth, budget))
+                     for label, next_pos in branches])
         known = self.publicly_revealed_counter_switches(pos, action)
         budget[0] += len(known)
         if budget[0] > MAX_BRANCHES:
@@ -680,6 +759,8 @@ class PublicCounterplayContext:
         starting_budget = budget[0]
         best = float("-inf")
         for action in possible:
+            if self.forced_replacements and not self.selectable(action):
+                continue
             _, worst = self.worst_continuation(
                 pos, action, depth - (action[0] != "replace"), budget)
             best = max(best, worst)
@@ -786,10 +867,13 @@ class PublicCounterplayContext:
 
     def analyze(self):
         pos = self.initial()
+        replacing = pos.hp[pos.active] == 0 and self.forced_replacements
+        if replacing and not self.opponent_reserves_known:
+            raise UnresolvedCounterplay("own_replacement_alignment_unresolved")
         budget = [0]
         ranked = []
         for action in self.actions(pos):
-            worst_reason, worst = self.worst_continuation(pos, action, 1, budget)
+            worst_reason, worst = self.worst_continuation(pos, action, 1 + replacing, budget)
             ranked.append((action, CandidateResult(action[0],
                            action[1].move_id if action[1] else None,
                            action[2], worst_reason, worst)))
@@ -799,11 +883,7 @@ class PublicCounterplayContext:
         # claiming a new advantage from an arbitrary candidate ordering.
         # Do not claim an opponent-proof voluntary switch when the opponent
         # might immediately counter-switch into an unrevealed teammate.
-        selectable = [item for item in ranked if not (
-            item[0][0] == "switch" and (
-                self.opponent_switch_status.startswith("possible_unknown_") or
-                self.opponent_switch_status ==
-                "revealed_counter_switch_source_missing_not_scored"))]
+        selectable = [item for item in ranked if self.selectable(item[0])]
         if not selectable:
             selectable = ranked
         chosen, _ = max(selectable, key=lambda entry: (
@@ -811,7 +891,7 @@ class PublicCounterplayContext:
             entry[0][0] == "fast",
             -(entry[0][1].energy_cost if entry[0][1] else 0),
             -(entry[0][2] or 0)))
-        banking = self.timed_banking_lines()
+        banking = () if replacing else self.timed_banking_lines()
         bank = max((line for line in banking if line.selectable),
                    key=lambda line: (line.worst_utility, -line.wait_turns,
                                      line.target_move_id, line.throw_move_id), default=None)
@@ -825,7 +905,8 @@ class PublicCounterplayContext:
                 banking_lines=banking, bank_target_move_id=bank.target_move_id)
         return CounterplayPlan(
             chosen[0], chosen[1], chosen[2],
-            ("bounded_two_decision_public_maximin_counter_switch_unscored"
+            ("bounded_two_decision_public_maximin_forced_replacement" if replacing else
+             "bounded_two_decision_public_maximin_counter_switch_unscored"
              if self.opponent_switch_status.startswith("possible_unknown_") else
              "bounded_two_decision_public_maximin_opponent_switch_locked"),
             tuple(result for _, result in ranked),
@@ -834,13 +915,18 @@ class PublicCounterplayContext:
         )
 
 
-def analyze_public_counterplay(view) -> CounterplayPlan:
+def analyze_public_counterplay(view, *, forced_replacements=False) -> CounterplayPlan:
     """Choose charge / one Fast Attack / legal swap by public two-step maximin."""
     try:
-        return PublicCounterplayContext.from_view(view).analyze()
+        return PublicCounterplayContext.from_view(
+            view, forced_replacements=forced_replacements).analyze()
     except (UnresolvedCounterplay, SpecialMechanicRequired, ValueError) as error:
         # When unsupported source detail arises, fail to a clearly labeled
         # existing action instead of manufacturing confident best responses.
+        if forced_replacements and view.own[view.active].hp == 0:
+            return CounterplayPlan(
+                "replace", None, choose_matchup_replacement(view),
+                "unknown_public_continuation_baseline:" + str(error), (), "unresolved")
         baseline = choose_charge(view)
         return CounterplayPlan(
             "charge" if baseline else "fast", baseline, None,
@@ -849,7 +935,7 @@ def analyze_public_counterplay(view) -> CounterplayPlan:
         )
 
 
-def assess_public_counterplay_shield(view):
+def assess_public_counterplay_shield(view, *, forced_replacements=False):
     """One shield commitment vs all legal source threats; follow with own action.
 
     The defender's shield/call decision NEVER depends on the *actual* queued
@@ -862,7 +948,7 @@ def assess_public_counterplay_shield(view):
             "shield_chip_would_faint_active"}):
         return base
     try:
-        context = PublicCounterplayContext.from_view(view)
+        context = PublicCounterplayContext.from_view(view, forced_replacements=forced_replacements)
         pos = context.initial()
         legal = tuple(move for move in context.charge
                       if move.energy_cost <= pos.foe_energy_upper)
