@@ -104,7 +104,7 @@ class StorageTests(unittest.TestCase):
             finally:
                 disk.close()
 
-    def test_distinct_wins_beat_redundant_s_rank(self):
+    def test_same_secondary_gain_prefers_higher_rank(self):
         scans = self.scans(("altaria", (0, 14, 15), 12), ("altaria", (0, 15, 14), 12),
                            ("altaria", (4, 13, 13), 12), ("altaria", (3, 14, 13), 12))
 
@@ -123,7 +123,7 @@ class StorageTests(unittest.TestCase):
         rows = [row(scans[0], True, [a, b], 1500), row(scans[1], True, [a, b], 1499),
                 row(scans[2], False, [a, c], 1497), row(scans[3], True, [c], 1498)]
         finalize_distinct(scans, rows)
-        self.assertEqual([r["action"] for r in rows], ["keep", "transfer", "keep", "transfer"])
+        self.assertEqual([r["action"] for r in rows], ["keep", "transfer", "transfer", "keep"])
 
     def test_no_panel_win_does_not_extinguish_a_species(self):
         scan, = self.scans(("altaria", (1, 14, 15), 12))
@@ -278,6 +278,23 @@ class StorageTests(unittest.TestCase):
             self.assertEqual([x["index"] for x in rows if x["action"] == "keep"], ["4"])
             for dropped in (x for x in rows if x["action"] == "transfer"):
                 self.assertEqual(dropped["transfer_audit"][0]["replacement_index"], "4")
+
+    def test_second_slot_ignores_wins_already_covered_by_the_first(self):
+        original, = self.scans(("altaria", (1, 2, 3), 12))
+        scans = [replace(original, index=str(i), raw=dict(original.raw, **{"Rank % (G)": str(rank)}))
+                 for i, rank in enumerate((100, 99, 97), start=1)]
+        def row(scan, opponents, locked=False):
+            wins = [(i, 0, seed) for i in opponents for seed in (0, 1)]
+            return {"index": scan.index, "species_id": "altaria", "ivs": scan.ivs,
+                    "absolute_keep": locked, "s_rank": False, "action": "keep", "issues": (),
+                    "league_tag": "Great League", "scan_levels": (12,),
+                    "builds": [{"species_id": "altaria", "league": "Great League", "s_rank": False,
+                                "stats": {"cp": 1499, "level": 50}, "scan_levels": [12],
+                                "matchups": [{"panel": "open", "wins": wins, "robust_wins": wins,
+                                              "robust_reference_wins": wins, "possible_wins": wins}]}]}
+        rows = [row(scans[0], [0, 1], True), row(scans[1], [0, 2]), row(scans[2], [0, 1, 2])]
+        finalize_distinct(scans, rows)
+        self.assertEqual([r["action"] for r in rows], ["keep", "keep", "transfer"])
 
     def test_rejects_checkout_paths(self):
         with self.assertRaises(ValueError):
