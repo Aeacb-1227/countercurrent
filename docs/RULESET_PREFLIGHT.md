@@ -34,5 +34,7 @@ For the December 8–15 Mountain Cup rotation, use
 `--season daydream-destinations --ruleset-id mountain_great_1500_v1` with
 an anchored headless run. For saved requests, set `format_id` to
 `mountain-cup` and `ruleset_id` to `mountain_great_1500_v1`. The dashboard
-also offers Mountain Cup in its league selector.
+also offers Mountain Cup in its league selector. Start it with
+`python -m countercurrent --season daydream-destinations` to load the same
+seasonal moves and species data as the headless run.
 [Official season and cup rules](https://pokemongo.com/news/go-battle-league-daydream-destinations)
