@@ -58,6 +58,18 @@ class PublicCombatKnowledgeTests(unittest.TestCase):
             self.assertGreater(resolved, 0, sid)
         self.assertGreater(options.mega_multiplier_range[1], 1.29)
 
+    def test_master_super_max_envelope_stops_at_level_51(self):
+        sid = 'mewtwo_mega_y'
+        rules = ruleset_preflight({'format_id': 'mega-master-hypothesis',
+                                   'ruleset_id': 'mega_master_uncapped_v1'}, catalog=self.catalog)
+        source = public_combat_options(self.catalog, sid, self.cpms, rules)
+        pokemon = self.catalog.species[sid]
+        highest = battle_stats(pokemon, (15, 15, 15), 51, self.cpms)
+        self.assertEqual(source.attack_range[1], highest.attack)
+        self.assertEqual(source.defense_range[1], highest.defense)
+        self.assertEqual(source.max_hp_range[1], highest.hp)
+        self.assertGreater(source.mega_multiplier_range[1], 1.29)
+
     def test_capped_mega_encloses_downscaled_and_low_level_profiles(self):
         rules = ruleset_preflight({'format_id': 'mega-great-hypothesis', 'ruleset_id': 'mega_great_1500_v1'},
                                   catalog=self.catalog)

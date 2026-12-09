@@ -52,6 +52,9 @@ def assess_public_shield(view) -> PublicShieldDecision:
         return PublicShieldDecision(False, "fainted")
     if own.disguise_intact:
         return PublicShieldDecision(False, "intact_disguise_absorbs_first_charge")
+    # Blocking an ordinary incoming charge still costs one HP.
+    if own.hp == 1:
+        return PublicShieldDecision(False, "shield_chip_would_faint_active")
     if not own.dynamic_form_forecast_supported or not isinstance(own.combatant, Combatant):
         return PublicShieldDecision(True, "unknown_own_defense_or_dynamic_form")
     snapshot, options = view.public_opponent, view.opponent_combat_options
@@ -66,6 +69,9 @@ def assess_public_shield(view) -> PublicShieldDecision:
             not set(public.fast_moves_seen).issubset(m.move_id for m in options.fast) or
             not set(public.charged_moves_seen).issubset(m.move_id for m in options.charged)):
         return PublicShieldDecision(True, "inconsistent_public_source_or_reveals")
+    possible = options.possible_charged(public.charged_moves_seen)
+    if possible is None:
+        return PublicShieldDecision(True, "inconsistent_public_source_or_reveals")
     energy = public.energy_range
     # Source-wide *upper* attack and public upper Attack stage are not hidden
     # exact stats. This deliberately overincludes possible lethality.
@@ -76,7 +82,7 @@ def assess_public_shield(view) -> PublicShieldDecision:
         attack_stage=public.attack_stage_range[1], shadow=options.shadow,
     )
     credible = []
-    for move in options.charged:
+    for move in possible:
         if move.energy_cost > energy[1]:
             continue  # The experienced opponent could not have this energy yet.
         try:

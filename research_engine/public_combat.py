@@ -29,6 +29,7 @@ class PublicCombatOptions:
     shadow: bool = False
     mega_multiplier_range: tuple[float, float] = (1.0, 1.0)
     basis: str = 'all_source_IVs_and_legal_half_levels'
+    regular_charged_slots: int | None = None
 
     def __post_init__(self):
         if type(self.species_id) is not str or not self.species_id or type(self.shadow) is not bool:
@@ -48,5 +49,20 @@ class PublicCombatOptions:
                         (not fast and not m.is_charged) or m.damage_method for m in moves) or
                     len({m.move_id for m in moves}) != len(moves)):
                 raise ValueError('Public combat options require immutable supported source moves')
+        if self.regular_charged_slots is not None and (
+                type(self.regular_charged_slots) is not int or self.regular_charged_slots not in (1, 2)):
+            raise ValueError('Public combat slot limit must be one or two regular charges')
         if type(self.basis) is not str or not self.basis:
             raise ValueError('Public combat envelope needs a declared basis')
+
+    def possible_charged(self, revealed):
+        """Constrain regular buttons only when all source-declared slots are known."""
+        if self.regular_charged_slots is None:
+            return self.charged
+        seen = set(revealed)
+        regular_seen = sum(move.move_id in seen for move in self.charged if not move.is_mega_move)
+        if regular_seen > self.regular_charged_slots:
+            return None
+        if regular_seen < self.regular_charged_slots:
+            return self.charged
+        return tuple(move for move in self.charged if move.is_mega_move or move.move_id in seen)

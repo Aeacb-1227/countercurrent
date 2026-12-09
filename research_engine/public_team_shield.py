@@ -39,9 +39,6 @@ def assess_team_reserve_shield(view):
     if not base.shield or base.reason != "credible_lethal_charge_possible":
         return base
     active = view.own[view.active]
-    # Even a blocked Charged Attack inflicts one HP of chip.
-    if active.hp == 1:
-        return replace(base, shield=False, reason="shield_chip_would_faint_active")
     if (view.opponent_fast_type is None or view.opponent_types is None or
             any(move.energy_cost <= active.energy for move in active.charged) or
             not active.dynamic_form_forecast_supported):
@@ -57,7 +54,7 @@ def assess_team_reserve_shield(view):
             observed_fast[0].move_type != view.opponent_fast_type):
         return base
 
-    possible = tuple(move for move in options.charged
+    possible = tuple(move for move in options.possible_charged(public.charged_moves_seen)
                      if move.energy_cost <= public.energy_range[1])
     # This first increment cannot value stat-changing charge moves correctly.
     # Reject, rather than silently assume that an unshielded debuff has no cost.
