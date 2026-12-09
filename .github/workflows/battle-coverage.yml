@@ -1,6 +1,6 @@
 name: Battle form coverage
-# Free-tier budget: one job runs all eight rulesets in sequence instead of an
-# eight-job matrix (each job is billed as at least one whole minute).
+# Free-tier budget: one job runs all nine rulesets in sequence instead of an
+# nine-job matrix (each job is billed as at least one whole minute).
 on:
   push:
     branches: [main]
@@ -40,7 +40,7 @@ jobs:
           failed=""
           for ruleset in ordinary_little_500_v1 ordinary_great_1500_v1 ordinary_ultra_2500_v1 \
                          ordinary_master_uncapped_v1 mega_great_1500_v1 mega_ultra_2500_v1 \
-                         mega_master_uncapped_v1 mega_halloween_1500_v1; do
+                         mega_master_uncapped_v1 mega_halloween_1500_v1 mountain_great_1500_v1; do
             echo "::group::$ruleset"
             out="/tmp/coverage/$ruleset.json"
             if python -m countercurrent.battle_coverage --ruleset-id "$ruleset" --exercise-entries --require-no-model-gaps > "$out" \

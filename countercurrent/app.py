@@ -30,6 +30,7 @@ from .engine_contract import capabilities, normalize_request
 from .experiments import obj, text_id, _LOADED_ENGINE_SHA256
 from .learning_report import behavior_report
 from .rulesets import is_mega_form
+from .season_overlay import SEASONS
 from .loadout_tradeoffs import compare_loadouts
 from .meta_opponent_log import import_jsonl as import_meta_jsonl, project_private, read_jsonl as read_meta_jsonl, report as meta_report, unique as unique_meta
 from .official_formats import format_window
@@ -510,12 +511,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Start the local Countercurrent dashboard")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--data-dir", default=str(Path.home().resolve() / ".local/share/countercurrent"))
+    parser.add_argument("--season", choices=SEASONS, help="Use reviewed battle data for this season")
     parser.add_argument("--open-browser", action="store_true", help="Open the dashboard in this device's browser")
     args = parser.parse_args(argv)
     if not 1 <= args.port <= 65535:
         parser.error("port must be in 1..65535")
     try:
-        app = Application(args.data_dir)
+        catalog = Catalog.pinned(season=args.season) if args.season else None
+        app = Application(args.data_dir, catalog=catalog)
     except (ValueError, sqlite3.Error, OSError) as exc:
         parser.exit(1, f"Cannot open private Countercurrent storage: {exc}. Use the existing server or a separate --data-dir.\n")
     try:

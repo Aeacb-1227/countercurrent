@@ -12,15 +12,13 @@ import json
 from .catalog import Catalog, load_reference_cpm
 from .experiment_cache import dependencies
 from .experiments import Build, POLICIES, make_side, source_pool
-from .rulesets import RULESETS, ruleset_preflight
+from .rulesets import RULESETS, default_format_label, ruleset_preflight
 from .season_overlay import SEASONS
 from research_engine.ordinary_team_battle import run_battle
 
 
 def audit_battle_coverage(catalog, *, ruleset_id='ordinary_great_1500_v1', exercise_entries=False):
-    league = RULESETS[ruleset_id][0]
-    label = ('mega-halloween-cup-hypothesis' if ruleset_id == 'mega_halloween_1500_v1'
-             else league + ('-mega-hypothesis' if ruleset_id.startswith('mega_') else '-hypothesis'))
+    label = default_format_label(ruleset_id)
     rules = ruleset_preflight(dict(format_id=label, ruleset_id=ruleset_id), catalog=catalog)
     groups, census = source_pool(catalog, ruleset=rules)
     excluded = Counter()
@@ -37,8 +35,12 @@ def audit_battle_coverage(catalog, *, ruleset_id='ordinary_great_1500_v1', exerc
     if exercise_entries:
         # Deterministic ordinary partners, selected for compatibility rather
         # than competitive strength. These are explicitly software fixtures.
-        probes = [('bulbasaur','VINE_WHIP','SEED_BOMB'),('weedle','BUG_BITE','STRUGGLE'),
-                  ('caterpie','BUG_BITE','STRUGGLE'),('wurmple','BUG_BITE','STRUGGLE')]
+        if ruleset_id == 'mountain_great_1500_v1':
+            probes = [('swinub', 'POWDER_SNOW', 'BODY_SLAM'), ('geodude', 'ROCK_THROW', 'DIG'),
+                      ('skarmory', 'AIR_SLASH', 'BRAVE_BIRD'), ('drilbur', 'MUD_SLAP', 'ROCK_TOMB')]
+        else:
+            probes = [('bulbasaur','VINE_WHIP','SEED_BOMB'),('weedle','BUG_BITE','STRUGGLE'),
+                      ('caterpie','BUG_BITE','STRUGGLE'),('wurmple','BUG_BITE','STRUGGLE')]
         by_form = {}
         for choices in groups.values():
             for build in choices:

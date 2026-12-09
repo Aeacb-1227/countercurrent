@@ -81,7 +81,7 @@ value is checked against its source and the commit message says so.
    (`ordinary_great_1500_v1`, `ordinary_little_500_v1`,
    `ordinary_ultra_2500_v1`, `ordinary_master_uncapped_v1`,
    `mega_great_1500_v1`, `mega_ultra_2500_v1`, `mega_master_uncapped_v1`,
-   `mega_halloween_1500_v1`):
+   `mega_halloween_1500_v1`, `mountain_great_1500_v1`):
    `python -m countercurrent.battle_coverage --ruleset-id <id> --exercise-entries --require-no-model-gaps`
    must report every form classified and every modelable entry exercised.
 8. **Rebuild local caches.** They are keyed by data and refuse or rebuild on
