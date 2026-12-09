@@ -108,6 +108,9 @@ class StorageTests(unittest.TestCase):
         scans = self.scans(("altaria", (0, 14, 15), 12), ("altaria", (0, 15, 14), 12),
                            ("altaria", (4, 13, 13), 12), ("altaria", (3, 14, 13), 12))
 
+        scans = [replace(scan, raw=dict(scan.raw, **{"Rank % (G)": rank})) for scan, rank in zip(
+            scans, ("100.00%", "99.95%", "98.00%", "99.70%"), strict=True)]
+
         def row(scan, s_rank, cells, cp):
             return {"index": scan.index, "species_id": "altaria", "ivs": scan.ivs,
                     "absolute_keep": False, "s_rank": s_rank, "action": "keep", "issues": [],
@@ -169,7 +172,7 @@ class StorageTests(unittest.TestCase):
             scan.raw, **{"Shadow/Purified": "2"}))), "nidoran_male_purified")
         original, duplicate = self.scans(("magikarp", (1, 2, 3), 10), ("magikarp", (1, 2, 3), 10))
         duplicate = replace(duplicate, raw=dict(duplicate.raw, **{
-            "Stat Product (L)": "99.50%", "Name (L)": "Gyarados",
+            "Stat Product (L)": "99.50%", "Rank % (G)": "100.00%", "Name (L)": "Gyarados",
         }))
         rows = analyze([original, duplicate], self.projections, self.empty, {})
         self.assertTrue(rows[1]["exported_s_rank"])
@@ -245,6 +248,36 @@ class StorageTests(unittest.TestCase):
         builds = [{"league": "Master League", "stats": stats, "max_level": 50}]
         self.assertEqual(score_builds(builds, ignored), ([], set()))
         self.assertTrue(builds[0]["decision_excluded"])
+
+    def test_ties_use_rank_then_level_then_cp_in_either_input_order(self):
+        from countercurrent.storage_actions import league_tiebreak
+        original, = self.scans(("altaria", (1, 2, 3), 12))
+        def scan(index, cp, level, rank):
+            return replace(original, index=index, cp=cp, levels=(level,), raw=dict(
+                original.raw, **{"Rank % (G)": rank, "Rank % (U)": rank}))
+        scans = [
+            scan("1", 1500, 48, "97.00%"), scan("2", 1490, 42, "99.00%"),
+            scan("3", 1500, 41, "99.00%"), scan("4", 1499, 42, "99.00%")
+        ]
+        expected = ["4", "2", "3", "1"]
+        for league in ("Great League", "Ultra League"):
+            self.assertEqual([s.index for s in sorted(
+                scans, key=lambda s: league_tiebreak(s, s.levels, league), reverse=True)], expected)
+        def row(s):
+            wins = [(0, 0, seed) for seed in (0, 1)]
+            return {"index": s.index, "species_id": "altaria", "ivs": s.ivs,
+                    "absolute_keep": False, "s_rank": False, "action": "keep", "issues": (),
+                    "league_tag": "Great League", "scan_levels": s.levels,
+                    "builds": [{"species_id": "altaria", "league": "Great League", "s_rank": False,
+                                "stats": {"cp": 1499, "level": 50}, "scan_levels": s.levels,
+                                "matchups": [{"panel": "open", "wins": wins, "robust_wins": wins,
+                                              "robust_reference_wins": wins, "possible_wins": wins}]}]}
+        for ordered in (scans, list(reversed(scans))):
+            rows = [row(s) for s in ordered]
+            finalize_distinct(ordered, rows)
+            self.assertEqual([x["index"] for x in rows if x["action"] == "keep"], ["4"])
+            for dropped in (x for x in rows if x["action"] == "transfer"):
+                self.assertEqual(dropped["transfer_audit"][0]["replacement_index"], "4")
 
     def test_rejects_checkout_paths(self):
         with self.assertRaises(ValueError):
