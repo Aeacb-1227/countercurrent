@@ -103,6 +103,16 @@ class Investment:
         return self.xl, self.half_levels, self.buddy
 
 
+PVP_LEAGUES = ("Great League", "Ultra League", "Little League", "Master League")
+
+
+def league_tiebreak(scan, levels, league):
+    rank = scan.rank_percent(league)
+    current = min((min(level, 50) for level in levels), default=0)
+    xl_spent = sum(STANDARD_XL_COST[:max(0, int(2 * (current - 40)))])
+    return rank if rank is not None else -1, current, xl_spent, nice_cp(scan.cp, league)
+
+
 @dataclass
 class CopyEvidence:
     functional: set = field(default_factory=set)
@@ -146,7 +156,7 @@ def storage_evidence(row):
             reference = set(map(tuple, result.get("robust_reference_wins",
                                                  result.get("reference_wins", ()))))
             evidence.possible.update((scope, cell) for cell in possible)
-            if not strong or reference - wins or result.get("iv_draw_losses"):
+            if not strong or reference - wins:
                 continue
             repeatable = {cell for cell in strong if (*cell[:2], 1 - cell[2]) in strong}
             evidence.borderline.update((scope, cell) for cell in strong - repeatable)
@@ -193,32 +203,54 @@ def finalize_distinct(scans, rows):
         def evidence(row):
             return copies[row["index"]]
 
-        def preference(row):
-            ev = evidence(row)
-            roles = {scope[:2] for scope in ev.functional}
-            costs = tuple(sorted(plan.cost for plan in ev.builds.values()))
-            ready = sum(not plan.half_levels and not plan.buddy and scope[0] == row["species_id"]
-                        for scope, plan in ev.builds.items())
-            return (len(roles), len(ev.functional), len(ev.strong), tuple(sorted(ev.strong)),
-                    ready, sum(rank > 0 for rank in ev.s_ranks.values()), sum(ev.s_ranks.values()),
-                    tuple(tuple(-value for value in cost) for cost in costs),
-                    sum(ev.cp_preference.values()))
-
         def locked(row):
             return (row["absolute_keep"] or is_favorite(scans_by_index[row["index"]]) or row["action"] == "untag")
 
-        selected = [row for row in group if locked(row)]
-        if not selected and all(row.get("no_battle_loadout") for row in group):
-            for row in group:
-                row.update(action="transfer", league_tag=None,
-                           reason="No battle loadout for any reachable form")
-            continue
+        def stable_key(row, league):
+            scan = scans_by_index[row["index"]]
+            # Index breaks an exact observational tie only. CSV traversal
+            # order never determines which physical copy is selected.
+            index = -int(scan.index) if scan.index.isdecimal() else 0
+            return league_tiebreak(scan, row["scan_levels"], league), scan.ivs, index, scan.index
+
+        def league_scopes(items, league):
+            return {scope for scope in items if scope[1] == league}
+
+        def advantage(left, right, league, *, open_only=False):
+            a, b = evidence(left), evidence(right)
+            role = {scope[:2] for scope in b.functional}
+            scopes = league_scopes(a.functional, league)
+            if open_only:
+                scopes = {scope for scope in scopes if scope[2].startswith("ordinary_")}
+            return ({scope for scope in scopes if scope[:2] not in role},
+                    {(scope, cell) for scope, cell in a.strong - b.possible if scope in scopes})
+
+        def preferred(candidates, league, *, open_only=False):
+            ordered = sorted(candidates, key=lambda row: stable_key(row, league), reverse=True)
+            for row in ordered:
+                if not any(any(advantage(peer, row, league, open_only=open_only))
+                           and not any(advantage(row, peer, league, open_only=open_only))
+                           for peer in ordered):
+                    return row
+            return ordered[0]
+
+        selected = sorted((row for row in group if locked(row)), key=lambda row: row["index"])
         usable = [row for row in group if not row["issues"] and evidence(row).functional]
+        primary_league = next((league for league in PVP_LEAGUES
+                               if any(league_scopes(evidence(row).functional, league) for row in usable)),
+                              "Great League")
+        selected_leagues = {}
         if not selected and usable:
-            selected.append(max(usable, key=preference))
+            contenders = [row for row in usable if league_scopes(evidence(row).functional, primary_league)]
+            open_contenders = [row for row in contenders if any(scope[2].startswith("ordinary_")
+                               for scope in league_scopes(evidence(row).functional, primary_league))]
+            primary = preferred(open_contenders or contenders, primary_league,
+                                open_only=bool(open_contenders))
+            selected.append(primary)
+            selected_leagues[primary["index"]] = primary_league
         if not selected:
             selected.append(max(group, key=lambda row: (not row["issues"],
-                len(evidence(row).possible), len(evidence(row).tested), row["s_rank"], min(row["scan_levels"], default=0))))
+                len(evidence(row).tested), len(evidence(row).possible), stable_key(row, primary_league))))
 
         def coverage(peers):
             functional, playable, tested, fit = set(), set(), set(), set()
@@ -233,7 +265,8 @@ def finalize_distinct(scans, rows):
             return functional, playable, tested, fit
 
         def contribution(ev, functional, playable):
-            missing = ev.functional - functional
+            covered_roles = {scope[:2] for scope in functional}
+            missing = {scope for scope in ev.functional if scope[:2] not in covered_roles}
             gains = ev.strong - playable
             # Cup and evolution roles count only where a reference-strength
             # copy can fill them. An alternate kit's win alone is insufficient.
@@ -241,18 +274,35 @@ def finalize_distinct(scans, rows):
 
         if len(selected) < 2:
             functional, playable, _, _ = coverage(selected)
-            alternatives = []
+            covered_leagues = {scope[1] for scope in functional}
+            alternatives = defaultdict(list)
             for row in usable:
                 if row in selected:
                     continue
-                ev = evidence(row)
-                missing, gains = contribution(ev, functional, playable)
-                if missing or gains:
-                    different_league = {scope[1] for scope in missing} - {scope[1] for scope in functional}
-                    alternatives.append((len(different_league), len(missing), len(gains),
-                                         preference(row), row))
+                missing, gains = contribution(evidence(row), functional, playable)
+                for league in {scope[1] for scope in missing} | {scope[1] for scope, _ in gains}:
+                    alternatives[league].append(row)
             if alternatives:
-                selected.append(max(alternatives, key=lambda item: item[:-1])[-1])
+                league = min(alternatives, key=lambda item: (item in covered_leagues, PVP_LEAGUES.index(item)))
+                second = preferred(alternatives[league], league)
+                selected.append(second)
+                selected_leagues[second["index"]] = league
+
+        # Identical acquisitions can be collapsed even without a modeled
+        # win. Keep a deterministic representative if the group is on hold.
+        duplicates = defaultdict(list)
+        for row in group:
+            scan = scans_by_index[row["index"]]
+            if not row["issues"] and all(scan.raw.get(field) for field in
+                                         ("Catch Date", "Quick Move", "Charge Move")):
+                duplicates[equivalent_key(scan, row["species_id"], row["scan_levels"])].append(row)
+        equivalent_peers = {}
+        for copies_with_same_acquisition in duplicates.values():
+            if len(copies_with_same_acquisition) > 1:
+                preferred_copy = max(copies_with_same_acquisition, key=lambda row:
+                                     (row in selected, stable_key(row, primary_league)))
+                equivalent_peers.update((row["index"], preferred_copy)
+                                        for row in copies_with_same_acquisition if row is not preferred_copy)
 
         functional, playable, tested, fit = coverage(selected)
         for row in group:
@@ -269,9 +319,18 @@ def finalize_distinct(scans, rows):
                              for scope in evidence(peer).functional}
                     for scope in ev.functional:
                         counts[scope[1]] = counts.get(scope[1], 0) + 1
-                    row["league_tag"] = max(sorted(counts), key=lambda league:
-                                            (league not in prior, counts[league]))
+                    row["league_tag"] = selected_leagues.get(row["index"]) or max(
+                        sorted(counts), key=lambda league: (league not in prior, counts[league]))
                     row["reason"] = "Functional copy for " + row["league_tag"]
+                    if row is not selected[0] and not locked(row):
+                        other_functional, other_playable, _, _ = coverage(
+                            [peer for peer in selected if peer is not row])
+                        other_roles, other_wins = contribution(ev, other_functional, other_playable)
+                        distinct = other_roles | {scope for scope, _ in other_wins}
+                        in_league = {scope for scope in distinct if scope[1] == row["league_tag"]}
+                        if in_league:
+                            form, _, panel = min(in_league)
+                            row["reason"] = f"Distinct role for {form.replace('_', ' ')} in {panel}"
                     row["tested_slots"] = [
                         {"species_id": sid, "league": league,
                          "slot": "main" if row is selected[0] else "secondary"}
@@ -281,6 +340,8 @@ def finalize_distinct(scans, rows):
                     row["league_tag"] = REVIEW_TAG
                     row["reason"] = ("Absolute IV keep" if row["absolute_keep"] else
                                      "Best available copy; viability unresolved")
+            elif row["index"] in equivalent_peers:
+                row.update(action="transfer", league_tag=None, reason="Equivalent copy")
             elif missing or gains:
                 scope = min(missing or {scope for scope, _ in gains})
                 row.update(league_tag=REVIEW_TAG,
@@ -318,10 +379,64 @@ def finalize_distinct(scans, rows):
                         step = f"row {peer['index']}{evolution} at L{plan.target:g}{buddy} ({scope[1]}{xl})"
                         steps[step] = None
                     row.update(action="conditional_keep", league_tag=pending[0][1][1],
-                               reason="Transfer after building " + " and ".join(steps))
+                               reason="Transfer after building " + " and ".join(steps),
+                               replacements=[{"index": peer["index"], "target": plan.target,
+                                              "form": scope[0], "league": scope[1],
+                                              "buddy": plan.buddy, "xl": plan.xl}
+                                             for _, scope, peer, plan in pending])
                 else:
                     row.update(action="transfer", league_tag=None,
                                reason="Retained copy fills the role without a meaningful loss")
+
+
+        # Audit against actual retained replacements, not the first scan
+        # seen. A higher numerical profile needs a recorded battle reason.
+        for row in group:
+            if row["action"] != "transfer":
+                continue
+            ev = evidence(row)
+            roles = {scope[:2] for scope in ev.functional}
+            if not roles:
+                leagues = {peer["league_tag"] for peer in selected
+                           if peer["league_tag"] in PVP_LEAGUES} or {primary_league}
+                roles = {(None, league) for league in leagues}
+            checks = []
+            exact_peer = equivalent_peers.get(row["index"])
+            replacements = selected + ([exact_peer] if exact_peer is not None
+                                       and exact_peer["action"] == "keep" and exact_peer not in selected else [])
+            for form, league in sorted(roles):
+                candidates = [peer for peer in replacements if not peer["issues"] and (
+                    form is None or any(scope[:2] == (form, league) for scope in evidence(peer).functional))]
+                if not candidates:
+                    row.update(action="keep", league_tag=REVIEW_TAG, reason="No verified replacement for " + league)
+                    break
+                peer = exact_peer if exact_peer in candidates else preferred(candidates, league)
+                candidate_key = league_tiebreak(scans_by_index[row["index"]], row["scan_levels"], league)
+                peer_key = league_tiebreak(scans_by_index[peer["index"]], peer["scan_levels"], league)
+                advantage_scopes, wins = advantage(peer, row, league)
+                if form is not None:
+                    advantage_scopes = {scope for scope in advantage_scopes if scope[0] == form}
+                    wins = {(scope, cell) for scope, cell in wins if scope[0] == form}
+                higher = candidate_key > peer_key
+                dominates = all(x >= y for x, y in zip(candidate_key, peer_key))
+                assigned = not peer.get("tested_slots") or peer["league_tag"] == league
+                if higher and not (advantage_scopes or wins) and (assigned or dominates):
+                    row.update(action="keep", league_tag=REVIEW_TAG,
+                               reason="Transfer audit: higher tie priority for " + league)
+                    break
+                battle_reasons = sorted(advantage_scopes or {scope for scope, _ in wins})
+                checks.append({"form": form, "league": league, "replacement_index": peer["index"],
+                               "numeric_advantage": dominates, "exact_tie": candidate_key == peer_key,
+                               "higher_tie_priority": higher, "battle_roles": battle_reasons,
+                               "substantial_win_cells": len(wins),
+                               "unused_league": higher and not assigned and not battle_reasons})
+            row["transfer_audit"] = checks
+            overrides = [check for check in checks if check["higher_tie_priority"] and check["battle_roles"]]
+            if row["action"] == "transfer" and overrides:
+                form, _, panel = overrides[0]["battle_roles"][0]
+                row["reason"] = f"Retained build covers {form.replace('_', ' ')} in {panel}"
+            elif row["action"] == "transfer" and any(check["exact_tie"] for check in checks):
+                row["reason"] = "Equivalent on rank, level and CP for a tested role"
 
 
 def score_builds(builds, matchups):
@@ -375,7 +490,6 @@ def score_builds(builds, matchups):
 
 def analyze(scans, projections, matchups, tag_map):
     rows = []
-    retained = set()
     profile_cache = {}
     for scan in sorted(scans, key=lambda s: (not is_favorite(s), not bool(tag_map.get(s.index)),
                                              not s.absolute_keep, not s.exported_s_rank, s.index)):
@@ -392,37 +506,27 @@ def analyze(scans, projections, matchups, tag_map):
         tags = [tag for tag in tag_map.get(scan.index, ()) if tag not in matchups.excluded_leagues]
         absolute = scan.absolute_keep
         favorite = is_favorite(scan)
-        key = equivalent_key(scan, sid, levels)
-        duplicate = key in retained
-        # An equivalence removal needs resolved level evidence and a retained
-        # copy. Incomplete cup evidence cannot establish different-IV dominance.
-        if (duplicate and not absolute and not favorite and not issues and not tags
-                and scan.raw.get("Catch Date") and scan.raw.get("Quick Move")
-                and scan.raw.get("Charge Move")):
-            action, tag, reason = "transfer", None, "retained equivalent specimen"
+        impossible_tags = [tag for tag in tags if tag not in league_fit]
+        unsupported_tags = []
+        if absolute or favorite:
+            for tag in tags:
+                profiles = [build for build in builds if build["league"] == tag and build["stats"]]
+                results = [result for build in profiles for result in build["matchups"]]
+                if (results and not any(build["coverage_missing"] for build in profiles)
+                        and all(not result["unresolved_cells"] and not result["possible_wins"]
+                                and not result.get("possible_draws") for result in results)):
+                    unsupported_tags.append(tag)
+        remove_tags = list(dict.fromkeys([*impossible_tags, *unsupported_tags]))
+        if (absolute or favorite) and remove_tags and not issues:
+            action, tag = "untag", remove_tags[0]
+            reason = ("Protected copy cannot fit tagged league" if tag in impossible_tags
+                      else "Protected copy has no wins in tested panels for this tag")
+        elif qualified and not issues:
+            _, tag, target = max(qualified)
+            action, reason = "keep", f"qualified in supplied matchups as {target}"
         else:
-            retained.add(key)
-            impossible_tags = [tag for tag in tags if tag not in league_fit]
-            unsupported_tags = []
-            if absolute or favorite:
-                for tag in tags:
-                    profiles = [build for build in builds if build["league"] == tag and build["stats"]]
-                    results = [result for build in profiles for result in build["matchups"]]
-                    if (results and not any(build["coverage_missing"] for build in profiles)
-                            and all(not result["unresolved_cells"] and not result["possible_wins"]
-                                    and not result.get("possible_draws") for result in results)):
-                        unsupported_tags.append(tag)
-            remove_tags = list(dict.fromkeys([*impossible_tags, *unsupported_tags]))
-            if (absolute or favorite) and remove_tags and not issues:
-                action, tag = "untag", remove_tags[0]
-                reason = ("Protected copy cannot fit tagged league" if tag in impossible_tags
-                          else "Protected copy has no wins in tested panels for this tag")
-            elif qualified and not issues:
-                _, tag, target = max(qualified)
-                action, reason = "keep", f"qualified in supplied matchups as {target}"
-            else:
-                action, tag = "keep", REVIEW_TAG
-                reason = "absolute keep" if absolute else "incomplete or borderline PvP evidence"
+            action, tag = "keep", REVIEW_TAG
+            reason = "absolute keep" if absolute else "incomplete or borderline PvP evidence"
         rows.append({"index": scan.index, "name": scan.raw["Name"], "form": scan.raw.get("Form"),
                      "dex": scan.dex, "gender": scan.raw.get("Gender"), "cp": scan.cp, "hp": scan.hp,
                      "ivs": scan.ivs, "species_id": sid, "scan_levels": levels,

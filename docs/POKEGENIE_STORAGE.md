@@ -76,12 +76,16 @@ eligibility are validated. The `pinned` season option uses the base catalog.
   wins unavailable to the main. Extra wins from arbitrary alternate kits
   do not require another copy. A possible third role stays in review until
   its coverage can be resolved within the two slots.
-- Equivalent performance favors a copy already at its functional level.
-  S-rank prefers at least 99.5% stat product in the relevant league when
-  the fight evidence and readiness are comparable. Redundant S-ranks can
-  transfer. Remaining XL and power-up levels affect the build choice.
-  For negligible battle differences after those checks, prefer projected
-  CP closest to 1500 in Great League or 2500 in Ultra League.
+- For equivalent fights in a league, the order is higher exported
+  Poké Genie Rank %, higher reconciled current level and standard XL
+  investment, then current CP closest to 1500 in Great or 2500 in Ultra.
+  Open-league function gets first consideration for the main slot.
+  A second copy needs a distinct form/league role or repeatable matchup gain.
+  Before a transfer is reported, the analyzer records the actual replacement
+  for each functional role and checks the tie order again. A higher-priority
+  copy without a recorded battle reason for the override is flagged for
+  review when the role is assigned to the replacement or the copy is at
+  least as good on every numerical criterion.
 - Where a ready copy is being replaced by a projected upgrade, keep it
   conditionally until the replacement meets its listed build conditions.
   XL figures use the standard power-up schedule and exclude discounts.

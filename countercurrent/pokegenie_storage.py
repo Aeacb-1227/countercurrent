@@ -43,6 +43,17 @@ class Scan:
     hp: int
     levels: tuple[float, ...]
 
+    def rank_percent(self, league):
+        suffix = {"Great League": "G", "Ultra League": "U", "Little League": "L"}.get(league)
+        value = self.raw.get(f"Rank % ({suffix})", "").strip()
+        if not value:
+            return None
+        try:
+            pct = Decimal(value.removesuffix("%").strip())
+        except InvalidOperation:
+            return None
+        return pct if pct.is_finite() and 0 <= pct <= 100 else None
+
     @property
     def exported_s_rank_leagues(self):
         ranks = set()
