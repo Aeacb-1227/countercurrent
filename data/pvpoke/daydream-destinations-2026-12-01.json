@@ -9,7 +9,8 @@
     "https://pokemongo.com/en/news/clefable-super-mega-raid-day-2026",
     "https://github.com/pvpoke/pvpoke/blob/499f7ebcb201b8e615ea2f3423dbdcc1143bbd83/src/data/gamemaster.min.json",
     "https://pokemongo.com/en/news/tropical-paradise-2026",
-    "https://github.com/pvpoke/pvpoke/blob/25cfce538f253dd0acbd01499be9782363546fbf/src/data/gamemaster.min.json"
+    "https://github.com/pvpoke/pvpoke/blob/25cfce538f253dd0acbd01499be9782363546fbf/src/data/gamemaster.min.json",
+    "https://github.com/pvpoke/pvpoke/blob/e78e2f70dc0107fc75be377686f1c97d3bdbc4b5/src/data/gamemaster.min.json"
   ],
   "move_changes": {
     "ROCK_THROW": {
@@ -104,6 +105,11 @@
     }
   },
   "learnset_additions": {
+    "pyukumuku": {
+      "fastMoves": [
+        "SOAK"
+      ]
+    },
     "eelektrik": {
       "fastMoves": [
         "VOLT_SWITCH"
@@ -264,6 +270,12 @@
     }
   },
   "form_changes": {
+    "pyukumuku": {
+      "released": [
+        false,
+        true
+      ]
+    },
     "clefable_mega": {
       "released": [
         false,
