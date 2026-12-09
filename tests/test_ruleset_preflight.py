@@ -8,6 +8,7 @@ from countercurrent.experiments import experiment_request, search_candidates, so
 from countercurrent.adaptive_search import optimize_request
 from countercurrent.guided_search import guided_request
 from countercurrent.validation import evaluate_frozen
+from countercurrent.rulesets import require_format_forms, ruleset_preflight
 from test_experiments import request
 
 
@@ -25,6 +26,22 @@ class RulesetPreflightTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'Unsupported format'):
                     experiment_request(self.catalog, raw)
                 battle.assert_not_called()
+
+    def test_mountain_cup_applies_type_and_mega_rules(self):
+        raw = {'format_id': 'Mountain Cup: Great League Edition',
+               'ruleset_id': 'mountain_great_1500_v1'}
+        rules = ruleset_preflight(raw, catalog=self.catalog)
+        self.assertEqual(rules['cp_cap'], 1500)
+        self.assertEqual(rules['allowed_types'], ['ground', 'ice', 'rock', 'steel'])
+        require_format_forms(self.catalog, ['swampert', 'corviknight', 'lapras', 'geodude'], rules,
+                             context='Mountain fixtures')
+        with self.assertRaisesRegex(ValueError, 'outside the cup type restriction'):
+            require_format_forms(self.catalog, ['altaria'], rules, context='Mountain fixtures')
+        with self.assertRaisesRegex(ValueError, 'Mega forms in a non-Mega ruleset'):
+            require_format_forms(self.catalog, ['swampert_mega'], rules, context='Mountain fixtures')
+        for mismatch in ({'format_id': 'Mountain Cup'}, {**raw, 'format_id': 'great-hypothesis'}):
+            with self.assertRaisesRegex(ValueError, 'Unsupported format'):
+                ruleset_preflight(mismatch, catalog=self.catalog)
 
     def test_optimizer_and_guided_preflight_before_pool_generation(self):
         for engine in (optimize_request, guided_request):
