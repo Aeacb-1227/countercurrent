@@ -216,21 +216,24 @@ def finalize_distinct(scans, rows):
         def league_scopes(items, league):
             return {scope for scope in items if scope[1] == league}
 
-        def advantage(left, right, league, *, open_only=False):
+        def advantage(left, right, league, *, open_only=False, form=None):
             a, b = evidence(left), evidence(right)
             role = {scope[:2] for scope in b.functional}
             scopes = league_scopes(a.functional, league)
+            if form is not None:
+                scopes = {scope for scope in scopes if scope[0] == form}
             if open_only:
                 scopes = {scope for scope in scopes if scope[2].startswith("ordinary_")}
             return ({scope for scope in scopes if scope[:2] not in role},
                     {(scope, cell) for scope, cell in a.strong - b.possible if scope in scopes})
 
-        def preferred(candidates, league, *, open_only=False):
+        def preferred(candidates, league, *, open_only=False, form=None, compare=None):
+            if compare is None:
+                def compare(left, right):
+                    return any(advantage(left, right, league, open_only=open_only, form=form))
             ordered = sorted(candidates, key=lambda row: stable_key(row, league), reverse=True)
             for row in ordered:
-                if not any(any(advantage(peer, row, league, open_only=open_only))
-                           and not any(advantage(row, peer, league, open_only=open_only))
-                           for peer in ordered):
+                if not any(compare(peer, row) and not compare(row, peer) for peer in ordered):
                     return row
             return ordered[0]
 
@@ -284,7 +287,15 @@ def finalize_distinct(scans, rows):
                     alternatives[league].append(row)
             if alternatives:
                 league = min(alternatives, key=lambda item: (item in covered_leagues, PVP_LEAGUES.index(item)))
-                second = preferred(alternatives[league], league)
+                def adds_secondary_value(left, right):
+                    a, b = evidence(left), evidence(right)
+                    left_roles, left_wins = contribution(a, functional, playable)
+                    right_roles, _ = contribution(b, functional, playable)
+                    return (bool({scope[:2] for scope in left_roles if scope[1] == league}
+                                 - {scope[:2] for scope in right_roles if scope[1] == league})
+                            or any(scope[1] == league for scope, _ in left_wins - b.possible))
+
+                second = preferred(alternatives[league], league, compare=adds_secondary_value)
                 selected.append(second)
                 selected_leagues[second["index"]] = league
 
@@ -410,13 +421,10 @@ def finalize_distinct(scans, rows):
                 if not candidates:
                     row.update(action="keep", league_tag=REVIEW_TAG, reason="No verified replacement for " + league)
                     break
-                peer = exact_peer if exact_peer in candidates else preferred(candidates, league)
+                peer = exact_peer if exact_peer in candidates else preferred(candidates, league, form=form)
                 candidate_key = league_tiebreak(scans_by_index[row["index"]], row["scan_levels"], league)
                 peer_key = league_tiebreak(scans_by_index[peer["index"]], peer["scan_levels"], league)
-                advantage_scopes, wins = advantage(peer, row, league)
-                if form is not None:
-                    advantage_scopes = {scope for scope in advantage_scopes if scope[0] == form}
-                    wins = {(scope, cell) for scope, cell in wins if scope[0] == form}
+                advantage_scopes, wins = advantage(peer, row, league, form=form)
                 higher = candidate_key > peer_key
                 dominates = all(x >= y for x, y in zip(candidate_key, peer_key))
                 assigned = not peer.get("tested_slots") or peer["league_tag"] == league
