@@ -123,7 +123,10 @@ class StorageTests(unittest.TestCase):
         rows = [row(scans[0], True, [a, b], 1500), row(scans[1], True, [a, b], 1499),
                 row(scans[2], False, [a, c], 1497), row(scans[3], True, [c], 1498)]
         finalize_distinct(scans, rows)
-        self.assertEqual([r["action"] for r in rows], ["keep", "keep", "transfer", "keep"])
+        self.assertEqual([r["action"] for r in rows], ["keep"] * 4)
+        self.assertEqual(rows[3]["tested_slots"][0]["slot"], "secondary")
+        self.assertTrue(rows[2]["borderline"])
+        self.assertIn("Repeatable meaningful win", rows[2]["reason"])
 
     def test_transfer_audit_respects_each_exported_league_and_form(self):
         from countercurrent.storage_actions import audit_retention
@@ -337,7 +340,9 @@ class StorageTests(unittest.TestCase):
                                               "robust_reference_wins": wins, "possible_wins": wins}]}]}
         rows = [row(scans[0], [0, 1], True), row(scans[1], [0, 2]), row(scans[2], [0, 1, 2])]
         finalize_distinct(scans, rows)
-        self.assertEqual([r["action"] for r in rows], ["keep", "keep", "transfer"])
+        self.assertEqual(rows[1]["tested_slots"][0]["slot"], "secondary")
+        self.assertTrue(rows[2]["borderline"])
+        self.assertIn("Repeatable meaningful win", rows[2]["reason"])
 
     def test_rejects_checkout_paths(self):
         with self.assertRaises(ValueError):

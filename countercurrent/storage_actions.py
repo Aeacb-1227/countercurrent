@@ -407,11 +407,25 @@ def finalize_distinct(scans, rows):
                     row.update(action="transfer", league_tag=None,
                                reason="Retained copy fills the role without a meaningful loss")
 
-
         for row in group:
-            if row["action"] != "transfer":
+            if row["action"] not in {"transfer", "conditional_keep"}:
                 continue
             ev = evidence(row)
+            for peer in selected:
+                league = peer["league_tag"]
+                if peer["action"] != "keep" or league not in PVP_LEAGUES:
+                    continue
+                shared = ev.functional & evidence(peer).functional
+                wins = ev.strong - evidence(peer).possible
+                winning_scope = next((scope for scope, _ in sorted(wins)
+                                  if scope in shared and scope[1] == league), None)
+                if winning_scope:
+                    target, _, panel = winning_scope
+                    hold_copy(row, f"Repeatable meaningful win over assigned {league} copy "
+                                   f"as {target.replace('_', ' ')} in {panel}")
+                    break
+            if row["action"] != "transfer":
+                continue
             roles = {scope[:2] for scope in ev.functional}
             exact = equivalent_peers.get(row["index"])
             checks = []
@@ -428,12 +442,12 @@ def finalize_distinct(scans, rows):
                 checks.append({"form": form, "league": league, "replacement_index": peer["index"]})
             row["transfer_audit"] = checks
             if row["action"] == "transfer" and checks:
-                first = checks[0]
-                peer = scans_by_index[first["replacement_index"]]
-                label = copy_label(peer)
-                row["reason"] = f"{label} covers {first['league']} without a meaningful loss"
-                if exact is not None and exact["index"] == peer.index:
-                    row["reason"] = f"same acquisition profile as {label}"
+                replacements = dict.fromkeys(
+                    f"{copy_label(scans_by_index[check['replacement_index']])} for {check['league']}"
+                    for check in checks)
+                row["reason"] = "no uncovered repeatable role, retained " + ", ".join(replacements)
+                if exact is not None and exact["action"] == "keep":
+                    row["reason"] = f"same acquisition profile as {copy_label(scans_by_index[exact['index']])}"
 
     audit_retention(scans, rows)
 
