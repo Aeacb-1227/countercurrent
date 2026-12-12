@@ -169,10 +169,11 @@ class StorageTests(unittest.TestCase):
         finalize_simple_decisions(scans, rows)
         self.assertEqual(rows[0]["action"], "transfer")
         self.assertEqual(rows[0]["transfer_audit"][0]["replacement_index"], "2")
-        for worse in ([], wins + [(1, 0, 0), (1, 0, 1)]):
-            rows = [row(scans[0], "transfer", wins), row(scans[1], "keep", worse)]
+        for replacement_wins, expected in (([], "keep"),
+                                           (wins + [(1, 0, 0), (1, 0, 1)], "transfer")):
+            rows = [row(scans[0], "transfer", wins), row(scans[1], "keep", replacement_wins)]
             finalize_simple_decisions(scans, rows)
-            self.assertEqual(rows[0]["action"], "keep")
+            self.assertEqual(rows[0]["action"], expected)
 
     def test_grouped_output_verifies_source_and_shows_only_keep_or_transfer(self):
         from countercurrent.storage_actions import grouped_decisions, scan_identity, REVIEW_TAG

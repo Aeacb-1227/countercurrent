@@ -642,7 +642,7 @@ def scan_identity(scan):
 
 
 def finalize_simple_decisions(scans, rows):
-    """Require one retained physical comparator for each immediate transfer."""
+    """Require a retained physical comparator in every relevant league."""
     scans_by_index = {scan.index: scan for scan in scans}
     peers = defaultdict(list)
     evidence = {}
@@ -666,32 +666,45 @@ def finalize_simple_decisions(scans, rows):
                 continue
             scan = scans_by_index[row["index"]]
             candidate = storage_evidence(row)
-            for peer in retained:
-                reference = scans_by_index[peer["index"]]
-                leagues = {scope[1] for scope in candidate.functional}
-                if not leagues or any(
-                        scan.rank_percent(league) is not None and
-                        (reference.rank_percent(league) is None or
-                         reference.rank_percent(league) < scan.rank_percent(league))
-                        for league in RANKED_LEAGUES):
-                    continue
-                ranks = [(league_tiebreak(reference, peer["scan_levels"], league),
-                          league_tiebreak(scan, row["scan_levels"], league)) for league in leagues]
-                if not any(left > right for left, right in ranks) or any(left < right for left, right in ranks):
-                    continue
-                if peer["index"] not in evidence:
-                    evidence[peer["index"]] = storage_evidence(peer)
-                other = evidence[peer["index"]]
-                if (candidate.unknown or other.unknown or candidate.functional != other.functional
-                        or candidate.strong - other.possible or other.strong - candidate.possible
-                        or candidate.borderline - other.possible or other.borderline - candidate.possible):
-                    continue
-                # A projected upgrade cannot replace an already playable build.
-                if any(other.builds[scope].cost > plan.cost for scope, plan in candidate.builds.items()):
-                    continue
-                row["transfer_audit"] = [{"replacement_index": peer["index"], "leagues": sorted(leagues)}]
-                row["reason"] = f"Redundant with {copy_label(reference)}"
-                break
+            leagues = ({scope[1] for scope in candidate.functional}
+                       or {league for _, league in candidate.tested})
+            leagues.update(league for league in RANKED_LEAGUES if scan.rank_percent(league) is not None)
+            coverage = []
+            for league in sorted(leagues):
+                scopes = {scope for scope in candidate.functional if scope[1] == league}
+                wins = {(scope, cell) for scope, cell in candidate.strong | candidate.borderline
+                        if scope[1] == league}
+                rank = scan.rank_percent(league)
+                for peer in retained:
+                    reference = scans_by_index[peer["index"]]
+                    peer_rank = reference.rank_percent(league)
+                    if rank is not None and (peer_rank is None or peer_rank < rank):
+                        continue
+                    if peer["index"] not in evidence:
+                        evidence[peer["index"]] = storage_evidence(peer)
+                    other = evidence[peer["index"]]
+                    if any(target[1] == league and target not in other.tested
+                           for target in candidate.unknown):
+                        continue
+                    if scopes - other.functional or wins - other.possible:
+                        continue
+                    if not scopes and rank is None and not any(
+                            scope[1] == league for scope in other.functional):
+                        continue
+                    if any(not plan.half_levels and not plan.buddy and
+                           (other.builds[scope].half_levels or other.builds[scope].buddy)
+                           for scope, plan in candidate.builds.items() if scope in scopes):
+                        continue
+                    equivalent = not any(scope[1] == league for scope in other.functional - scopes)
+                    equivalent &= not any(scope[1] == league for scope, _ in other.strong - candidate.possible)
+                    if equivalent and league_tiebreak(reference, peer["scan_levels"], league) < (
+                            league_tiebreak(scan, row["scan_levels"], league)):
+                        continue
+                    coverage.append({"replacement_index": peer["index"], "league": league})
+                    break
+            if coverage and len(coverage) == len(leagues):
+                row["transfer_audit"] = coverage
+                row["reason"] = "Retained copies cover every evaluated league"
             else:
                 hold_copy(row, "Keep")
 
