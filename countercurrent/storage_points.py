@@ -1,9 +1,8 @@
 """Compare owned builds on neutral-stage damage, CMP and fixed-policy fights."""
 from collections import defaultdict
-import csv
 from dataclasses import asdict
 from functools import cache, lru_cache
-from math import ceil
+from math import ceil, fsum, isclose, isfinite
 
 from research_engine.battle_state_core import Move, SpecialMechanicRequired, ordinary_damage
 
@@ -13,11 +12,11 @@ from .matchup_ivs import _fighter, opponent_scenarios
 from .pokegenie_storage import LEAGUES, scan_gender
 from .rulesets import little_eligible
 from .storage_actions import copy_label, exported_ranks, is_favorite
-from .storage_panels import LITTLE, MASTER, ROOT, read_json
+from .storage_panels import LITTLE, MASTER, read_json
 
 CAPS = {**{k: v for k, v in LEAGUES.items() if v}, "Little League": 500}
 SUFFIXES = dict(zip(CAPS, "GUL", strict=True))
-USAGE = ROOT / "data/meta/2026-11-06-public-usage-snapshot.csv"
+GRADE_ORDER = "SABCD"
 
 
 def stat_letter(value):
@@ -27,13 +26,68 @@ def stat_letter(value):
                 if value >= floor)
 
 
-def rank_grade(missed, total):
+def rank_grade(missed, total, cutoffs):
     if not total:
         return "—"
-    if not missed:
-        return "S"
     share = missed / total
-    return "A" if share <= .02 else "B" if share <= .08 else "C" if share <= .20 else "D"
+    return next(letter for letter in GRADE_ORDER
+                if share <= cutoffs[letter] or (cutoffs[letter] > 0 and
+                                               isclose(share, cutoffs[letter], rel_tol=1e-12)))
+
+
+def validate_point_config(config, catalog):
+    if not isinstance(config, dict) or set(config) != {"cutoffs", "leagues"}:
+        raise ValueError("Point config requires cutoffs and leagues objects")
+    cutoffs = config["cutoffs"]
+    if (not isinstance(cutoffs, dict) or set(cutoffs) != set(GRADE_ORDER) or
+            any(type(v) not in (int, float) or not isfinite(v) or not 0 <= v <= 1
+                for v in cutoffs.values()) or
+            list(cutoffs[grade] for grade in GRADE_ORDER) != sorted(cutoffs.values()) or cutoffs["D"] != 1):
+        raise ValueError("Cutoffs must be ordered maximum missed shares S through D in [0,1], with D = 1")
+    leagues = config["leagues"]
+    if not isinstance(leagues, dict) or not leagues or set(leagues) - CAPS.keys():
+        raise ValueError("Use Great League, Ultra League or Little League in leagues")
+    selected = {}
+    fields = {"species", "form", "shadow", "fast_move", "charged_moves", "weight"}
+    for league, layers in leagues.items():
+        if not isinstance(layers, dict) or set(layers) != {"core", "risers"}:
+            raise ValueError(f"{league} requires core and risers arrays")
+        weights = {}
+        for layer in ("core", "risers"):
+            entries = layers[layer]
+            if not isinstance(entries, list):
+                raise ValueError(f"{league} {layer} must be an array")
+            for entry in entries:
+                if (not isinstance(entry, dict) or set(entry) != fields or
+                        any(not isinstance(entry[key], str) or not entry[key]
+                            for key in ("species", "form", "fast_move")) or
+                        type(entry["shadow"]) is not bool or
+                        not isinstance(entry["charged_moves"], list) or
+                        not 1 <= len(entry["charged_moves"]) <= 2 or
+                        any(not isinstance(move, str) for move in entry["charged_moves"]) or
+                        len(set(entry["charged_moves"])) != len(entry["charged_moves"]) or
+                        type(entry["weight"]) not in (float, int) or
+                        not isfinite(entry["weight"]) or entry["weight"] <= 0):
+                    raise ValueError(f"Invalid opponent entry in {league} {layer}")
+                species, form = entry["species"], entry["form"]
+                default_male = species in {"meowstic", "oinkologne"} and form == "male"
+                suffix = "" if form == "normal" or default_male else "_" + form
+                sid = species + suffix + ("_shadow" if entry["shadow"] else "")
+                record = catalog.species.get(sid)
+                fast, charges = entry["fast_move"], tuple(sorted(entry["charged_moves"]))
+                if (not record or record.get("released") is not True or fast not in record["fastMoves"] or
+                        not set(charges) <= set(record["chargedMoves"])):
+                    raise ValueError(f"Unreleased or invalid opponent form or moves for {sid} in {league}")
+                if league == "Little League" and not little_eligible(record):
+                    raise ValueError(f"{sid} is outside the Little League first-stage filter")
+                key = sid, (fast, charges)
+                if key in weights:
+                    raise ValueError(f"Duplicate opponent kit for {sid} in {league}")
+                weights[key] = entry["weight"]
+        if not weights or not isfinite(sum(weights.values())):
+            raise ValueError(f"{league} needs opponents with finite total weight")
+        selected[league] = weights
+    return cutoffs, selected
 
 
 def lagging(candidate, reference):
@@ -42,45 +96,27 @@ def lagging(candidate, reference):
 
 
 class PointCheck:
-    def __init__(self, matchups):
+    def __init__(self, matchups, config):
         self.matchups = matchups
         self.projections = matchups.projections
         self.catalog = matchups.catalog
         self.kits = defaultdict(list)
-        self.opponent_kits = defaultdict(dict)
+        self.cutoffs, self.opponent_kits = validate_point_config(config, self.catalog)
+        for weights in self.opponent_kits.values():
+            for sid, kit in weights:
+                self.add_kit(sid, kit)
         for panel in matchups.panels:
             for stats, fast, charges in panel.opponents:
                 kit = fast, charges
                 self.add_kit(stats.species_id, kit)
-                self.opponent_kits[panel.league].setdefault((stats.species_id, kit), stats)
         for row in read_json(MASTER):
             sid = row["speciesId"]
             if row.get("moveset") and sid in self.catalog.species:
                 fast, *charged = row["moveset"]
                 self.add_kit(sid, (fast, tuple(charged)))
-        if matchups.as_of.isoformat() >= "2026-11-06":
-            top = defaultdict(dict)
-            with USAGE.open(newline="", encoding="utf-8") as stream:
-                for row in csv.DictReader(stream):
-                    league = row["league"].title() + " League"
-                    if league in CAPS and row["section"] in {"meta", "most_used"}:
-                        try:
-                            value = float(row["value"].removesuffix("%"))
-                        except ValueError:
-                            continue
-                        sid = row["pokemon"]
-                        top[league][sid] = max(value, top[league].get(sid, 0))
-            for league, usage in top.items():
-                for sid in sorted(usage, key=lambda sid: (-usage[sid], sid))[:20]:
-                    for kit in self.kits[sid]:
-                        self.opponent_kits[league].setdefault((sid, kit), None)
         for scenario in read_json(LITTLE)["request"]["experiment"]["scenarios"]:
             for row in scenario["team"]:
-                sid = row["species_id"]
-                kit = row["fast_move"], tuple(row["charged_moves"])
-                self.add_kit(sid, kit)
-                if kit in self.kits[sid]:
-                    self.opponent_kits["Little League"].setdefault((sid, kit), None)
+                self.add_kit(row["species_id"], (row["fast_move"], tuple(row["charged_moves"])))
 
     def add_kit(self, sid, kit):
         if sid not in self.catalog.species or kit in self.kits[sid]:
@@ -112,12 +148,18 @@ class PointCheck:
 
     @cache
     def opponents(self, league):
-        selected = {}
-        for (sid, kit), published in self.opponent_kits[league].items():
-            for profile, stats in ((*self.spreads(sid, league), ("panel", published))
-                                   if published else self.spreads(sid, league)):
-                selected.setdefault((stats, kit), profile)
-        return tuple((profile, stats, kit) for (stats, kit), profile in selected.items())
+        return tuple((profile, stats, kit)
+                     for (sid, kit), _ in self.opponent_kits.get(league, {}).items()
+                     for stats, profile in self.unique_spreads(sid, league).items())
+
+    @cache
+    def unique_spreads(self, sid, league):
+        unique = {}
+        for name, stats in self.spreads(sid, league):
+            unique.setdefault(stats, name)
+        if not unique:
+            raise ValueError(f"{sid} has no legal level in {league}")
+        return unique
 
     @lru_cache(maxsize=48)
     def static(self, stats, league):
@@ -217,27 +259,27 @@ class PointCheck:
             # Group the correlated IV scenarios of the same opponent into
             # fractions of their scenario count before aggregating.
             vector = vectors[index]
-            loss, _ = self.weighted_misses(league, lagging(vector, ideal), ideal)
-            return loss, -pool[index].stat_product, pool[index].ivs
+            missed = lagging(vector, ideal)
+            loss, _ = self.weighted_misses(league, missed, ideal)
+            weights = self.scenario_weights(league)
+            depth = fsum(weights[key[0]] for key in missed)
+            return loss, depth, -pool[index].stat_product, pool[index].ivs
 
         return pool[min(range(len(pool)), key=selection)]
 
     @cache
-    def scenario_counts(self, league):
-        counts = defaultdict(int)
-        for _, foe, _ in self.opponents(league):
-            counts[foe.species_id] += 1
-        return counts
+    def scenario_weights(self, league):
+        return tuple(self.opponent_kits[league][stats.species_id, kit] /
+                     len(self.unique_spreads(stats.species_id, league))
+                     for _, stats, kit in self.opponents(league))
 
     def weighted_misses(self, league, missed, universe):
-        opponents = self.opponents(league)
-        counts = self.scenario_counts(league)
+        weights = self.scenario_weights(league)
 
-        def weight(key):
-            index, kind, _ = key
-            return (2 if kind in {"CMP", "duel"} else 1) / counts[opponents[index][1].species_id]
+        def exposure(points):
+            return fsum(weights[index] for index in sorted({key[0] for key in points}))
 
-        return sum(map(weight, missed)), sum(map(weight, universe))
+        return exposure(missed), exposure(universe)
 
     def owned_example(self, group, results):
         for offset, (left, *_) in enumerate(group):
@@ -289,7 +331,8 @@ class PointCheck:
         results = defaultdict(dict)
         for scope, copies in builds.items():
             target, league, maximum = scope
-            reference = self.field_reference(target, league, maximum) if self.kits[target] else None
+            reference = (self.field_reference(target, league, maximum)
+                         if self.kits[target] and self.opponent_kits.get(league) else None)
             if reference is None:
                 for index in copies:
                     complete[index] = False
@@ -327,12 +370,12 @@ class PointCheck:
                                                "snorunt", "combee", "kirlia", "ralts", "salandit"} else None
             groups[(sid, scan.raw["Name"], scan.raw.get("Form", ""), scan.raw.get("Shadow/Purified", ""), sex)].append(
                 (scan, sid, levels, builds, issues))
-        sizes = ", ".join(f"{league.split()[0]} {len(self.scenario_counts(league))} forms/"
+        sizes = ", ".join(f"{league.split()[0]} {len({foe.species_id for _, foe, _ in self.opponents(league)})} forms/"
                           f"{len(self.opponents(league))} kits and spreads" for league in CAPS)
         out = ["Brackets: exported Great / Ultra / Little Rank %. Letters: old stat product > practical.",
                "Practical rank 1 is the lowest weighted threshold loss among exact legal representative spreads.",
-               "Grades use the weighted share of missed points. CMP and duel points count twice.",
-               "Panel coverage: " + sizes,
+               "Grades use the supplied cutoffs and usage-weighted share of opponent builds with any missed point.",
+               "Configured opponent coverage: " + sizes,
                "A dash means usable evidence is unavailable. Duel results sample up to two opponent builds "
                "per stage, at zero through two shields with two seeds."]
         up = down = transfers = 0
@@ -367,7 +410,7 @@ class PointCheck:
                             by_target[scope[0]] = scope, point
                     weighted = sum(point[4] for _, point in by_target.values())
                     total = sum(point[5] for _, point in by_target.values())
-                    new = rank_grade(weighted, total)
+                    new = rank_grade(weighted, total, self.cutoffs)
                     if old != "—" and new != "—":
                         up += new < old
                         down += new > old
@@ -383,7 +426,7 @@ class PointCheck:
                             examples.append(self.describe((target_scope, key), (ref_raw.get(key), raw.get(key)),
                                                           ref_values[key], values[key]))
                     stages = ", ".join(
-                        f"{scope[0]} {'/'.join(map(str, stage[0].ivs))} {rank_grade(stage[4], stage[5])}"
+                        f"{scope[0]} {'/'.join(map(str, stage[0].ivs))} {rank_grade(stage[4], stage[5], self.cutoffs)}"
                         for scope, stage in sorted(by_target.values()))
                     details.append(f"{league.split()[0]} ref {stages}, "
                                    f"{100 * weighted / total:.1f}% missed"
