@@ -42,6 +42,20 @@ class StoragePointTests(unittest.TestCase):
         self.assertEqual(values[0, "CMP", ""], (own.attack > foe.attack) - (own.attack < foe.attack))
         self.assertEqual(lagging(values, values), ())
 
+    def test_practical_reference_can_differ_from_stat_product_leader(self):
+        matchups = Matchups(self.projections, [], date(2026, 12, 12))
+        check = PointCheck(matchups)
+        league = "Great League"
+        bulky = self.projections.reference("corviknight", league, 50)
+        attack = self.projections.best("corviknight", (8, 5, 6), league, 50, 1)
+        self.assertGreater(bulky.stat_product, attack.stat_product)
+        check.spreads = lambda *args, **kwargs: (("product", bulky), ("attack", attack))
+        check.opponents = lambda _: (("fixture", bulky, ("SAND_ATTACK", ("SKY_ATTACK",))),)
+        charge, cmp = (0, "attack", "SKY_ATTACK"), (0, "CMP", "")
+        vectors = {bulky: {charge: -4, cmp: -1}, attack: {charge: -3, cmp: 1}}
+        check.static = lambda stats, _: (vectors[stats], {}, True)
+        self.assertEqual(check.field_reference("corviknight", league, 50), attack)
+
     def test_transfer_requires_every_league_and_uses_favorable_direction(self):
         great, ultra = ("form", "Great League", 50), ("form", "Ultra League", 50)
         attack, bulk = (0, "attack", "CHARGE"), (0, "bulk", "FAST")
