@@ -310,6 +310,7 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True, help="Private report")
     parser.add_argument("--format", choices=("json", "compact", "grouped", "points"), default="json",
                         help="Full JSON report or copyable decisions")
+    parser.add_argument("--point-config", type=Path, help="JSON opponents, usage weights and cutoffs for points")
     parser.add_argument("--workers", type=int, default=1, help="Processes for independent species groups")
     parser.add_argument("--cache", type=Path, help="Optional private SQLite matchup cache")
     parser.add_argument("--panels", type=Path, help="JSON list of dated exact opponent panels")
@@ -329,7 +330,8 @@ def main(argv=None):
     try:
         source, output = private_path(args.input), private_path(args.output)
         tag_path = private_path(args.tags) if args.tags else None
-        inputs = (source, tag_path, args.panels.resolve() if args.panels else None)
+        point_path = args.point_config.resolve() if args.point_config else None
+        inputs = (source, tag_path, point_path, args.panels.resolve() if args.panels else None)
         cache_path = private_path(args.cache) if args.cache else None
         if output in inputs or (cache_path is not None and cache_path in (*inputs, output)):
             raise ValueError("Output and cache paths must be distinct from inputs and each other")
@@ -351,11 +353,13 @@ def main(argv=None):
         if args.format == "points":
             from .storage_points import PointCheck
 
+            if point_path is None:
+                raise ValueError("--format points requires --point-config")
             if cache_path is not None:
                 disk_cache = ExperimentCache(cache_path)
             matchups = Matchups(projections, specs, args.as_of, disk_cache=disk_cache,
                                 excluded_leagues=("Master League",))
-            result = PointCheck(matchups).report(scans)
+            result = PointCheck(matchups, json.loads(point_path.read_text(encoding="utf-8"))).report(scans)
             with NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent,
                                     prefix=".storage-", delete=False) as stream:
                 temporary = Path(stream.name)

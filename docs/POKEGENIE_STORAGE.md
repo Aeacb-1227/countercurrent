@@ -113,27 +113,58 @@ row count. The report stores shared build profiles once for repeated exact scans
 
 ## Practical breakpoint and bulkpoint report
 
-Run the storage command with `--format points` and a private `--cache`
-database. Great and Ultra stages need to reach 80% of the cap. Little uses
-first stages that can evolve. Master stays outside this report. Use the
-exported rank columns for display and the exported stat-product columns for
-the old letters.
+Run the point checker with a private input CSV and an opponent configuration.
 
-The report compares each stage with a reference independent of ownership.
-It enumerates legal IVs to build a shortlist of stat-product, attack and
-bulk extremes, published spreads and eight attack-band representatives.
-It selects the lowest weighted neutral-stage point loss from that shortlist.
-No single spread necessarily reaches every attack, bulk and CMP threshold.
+```sh
+python -m countercurrent.pokegenie_storage \
+  --input ~/private/export.csv --output ~/private/points.txt \
+  --format points --point-config ~/private/opponents.json \
+  --cache ~/private/points.sqlite --batch-tag Bozo --as-of 2026-12-12
+```
 
-The static sweep uses fast and charged moves from legal ranked and panel kits,
-and multiple builds of each opponent in the panel and usage union. The duel
-spot checks use up to two opponents, three equal-shield starts and two seeds.
-Grades use the weighted share of missed point opportunities. CMP and duel
-points count twice, and correlated opponent spreads share their species'
-weight. S has zero misses. A, B and C
-cover up to 2%, 8% and 20% respectively. Higher shares are D. These exposure
-weights are sample weights. Actual ladder encounter rates can differ.
+The configuration has two keys. `cutoffs` sets increasing inclusive upper
+bounds for the missed share, as fractions from 0 to 1. `D` must be 1.
+Use 0 for `S` to require zero misses. The numbers below illustrate syntax.
+Replace them with your own thresholds.
 
-Transfers compare physical copies directly across every modeled stage and
-league and require coverage of each practical point. Unresolved mechanics,
-unmatched damage advantages and more-invested copies can block a transfer.
+```json
+{
+  "cutoffs": {"S": 0, "A": 0.02, "B": 0.08, "C": 0.20, "D": 1},
+  "leagues": {
+    "Great League": {
+      "core": [
+        {"species": "azumarill", "form": "normal", "shadow": false,
+         "fast_move": "BUBBLE", "charged_moves": ["ICE_BEAM", "PLAY_ROUGH"],
+         "weight": 8}
+      ],
+      "risers": []
+    }
+  }
+}
+```
+
+Use `Great League`, `Ultra League`, and `Little League` as league keys. Each
+league has `core` and `risers` arrays. Either array can be empty if the other
+contains entries. Use catalog IDs and move IDs. For example,
+`species: giratina` and `form: altered` resolve to `giratina_altered`.
+Use `normal` for a base form, or `female` and `male` for catalog forms that
+use those suffixes. Set `shadow` to true for the Shadow form.
+Weights are positive and relative within a league. An opponent kit's weight
+is shared equally across its distinct IV scenarios. An omitted league
+receives no practical grades and prevents a transfer if it contains a
+potentially usable build. The repository panels supply additional focal
+move kits. The JSON supplies the opponent sample.
+
+A matchup counts once toward the missed share if a copy misses any
+meaningful point. Hit counts use repeated, unshielded applications of
+the same move. CMP and the sampled fixed-policy fights contribute additional
+points. Duel checks sample up to two opponent builds per stage with three
+shield settings and two seeds.
+
+The reference is independent of ownership. The checker compares exact
+legal candidates representing stat-product, attack and bulk extremes,
+published builds and attack bands. Opposing attack and bulk thresholds
+can favor different spreads. Great and Ultra require 80% of the league
+cap. Little uses first stages that can still evolve. Master is out of scope.
+Transfers require another retained owned copy to cover all tested points
+across the candidate's applicable stages and leagues.
