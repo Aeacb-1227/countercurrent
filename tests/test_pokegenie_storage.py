@@ -123,7 +123,7 @@ class StorageTests(unittest.TestCase):
         rows = [row(scans[0], True, [a, b], 1500), row(scans[1], True, [a, b], 1499),
                 row(scans[2], False, [a, c], 1497), row(scans[3], True, [c], 1498)]
         finalize_distinct(scans, rows)
-        self.assertEqual([r["action"] for r in rows], ["keep", "transfer", "transfer", "keep"])
+        self.assertEqual([r["action"] for r in rows], ["keep", "keep", "transfer", "keep"])
 
     def test_no_panel_win_does_not_extinguish_a_species(self):
         scan, = self.scans(("altaria", (1, 14, 15), 12))
@@ -233,7 +233,7 @@ class StorageTests(unittest.TestCase):
         rows = [row(scans[0], base, base, 42), row(scans[1], base, base, 42, True),
                 row(scans[2], base + extra, base, 42)]
         finalize_distinct(scans, rows)
-        self.assertEqual([r["action"] for r in rows], ["keep", "transfer", "transfer"])
+        self.assertEqual([r["action"] for r in rows], ["keep", "keep", "transfer"])
         rows = [row(scans[0], base, base, 42), row(scans[1], base + extra, base + extra, 42, True)]
         finalize_distinct(scans[:2], rows)
         self.assertEqual([r["action"] for r in rows], ["conditional_keep", "keep"])

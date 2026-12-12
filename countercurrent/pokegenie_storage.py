@@ -58,6 +58,8 @@ class Scan:
     def exported_s_rank_leagues(self):
         ranks = set()
         for league, name in (("G", "Great League"), ("U", "Ultra League"), ("L", "Little League")):
+            if (self.rank_percent(name) or 0) >= Decimal("99.5"):
+                ranks.add(name)
             value = self.raw.get(f"Stat Product ({league})", "")
             if not value.endswith("%"):
                 continue
