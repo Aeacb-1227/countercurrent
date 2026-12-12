@@ -279,7 +279,7 @@ def main(argv=None):
 
     from .catalog import Catalog
     from .experiment_cache import ExperimentCache
-    from .storage_actions import (analyze, analyze_parallel, compact_decisions, existing_tags,
+    from .storage_actions import (analyze, analyze_parallel, compact_decisions, existing_tags, grouped_decisions,
                                   search_groups, validate_batch_tag)
     from .storage_matchups import Matchups
     from .storage_panels import season29_panels
@@ -287,7 +287,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="Private Poké Genie CSV")
     parser.add_argument("--output", type=Path, required=True, help="Private report")
-    parser.add_argument("--format", choices=("json", "compact"), default="json",
+    parser.add_argument("--format", choices=("json", "compact", "grouped"), default="json",
                         help="Full JSON report or copyable decisions")
     parser.add_argument("--workers", type=int, default=1, help="Processes for independent species groups")
     parser.add_argument("--cache", type=Path, help="Optional private SQLite matchup cache")
@@ -370,6 +370,8 @@ def main(argv=None):
             if args.format == "compact":
                 summary, transfers, conditional = compact_decisions(rows)
                 stream.write(f"{summary}\n\nTransfers\n{transfers}\n\nConditional keeps\n{conditional}\n")
+            elif args.format == "grouped":
+                stream.write(grouped_decisions(scans, rows))
             else:
                 json.dump(report, stream, sort_keys=True, ensure_ascii=False,
                           allow_nan=False, separators=(",", ":"))

@@ -135,6 +135,8 @@ def storage_evidence(row):
         if build["stats"] is None or build.get("decision_excluded"):
             continue
         target = build["species_id"], build["league"]
+        if target[1] == "Master League" and min(row["ivs"]) < 14:
+            continue
         if build.get("coverage_missing"):
             evidence.unknown.add(target)
         if build["matchups"] and tuple(build["scan_levels"]) != row["scan_levels"]:
@@ -324,6 +326,7 @@ def finalize_distinct(scans, rows):
             ev = evidence(row)
             missing, gains = contribution(ev, functional, playable)
             if row in selected:
+                row["_selection_order"] = selected.index(row)
                 if locked(row) and row is not selected[0]:
                     others = coverage([peer for peer in selected if peer is not row])
                     if not any(contribution(ev, *others[:2])):
@@ -424,6 +427,13 @@ def finalize_distinct(scans, rows):
                 peer = preferred(candidates, league, form=form)
                 checks.append({"form": form, "league": league, "replacement_index": peer["index"]})
             row["transfer_audit"] = checks
+            if row["action"] == "transfer" and checks:
+                first = checks[0]
+                peer = scans_by_index[first["replacement_index"]]
+                label = copy_label(peer)
+                row["reason"] = f"{label} covers {first['league']} without a meaningful loss"
+                if exact is not None and exact["index"] == peer.index:
+                    row["reason"] = f"same acquisition profile as {label}"
 
     audit_retention(scans, rows)
 
@@ -454,8 +464,7 @@ def audit_retention(scans, rows):
                 assigned[row["league_tag"]].append(row)
             row["tested_slots"] = []
         for league, peers in assigned.items():
-            peers.sort(key=lambda row: league_tiebreak(
-                by_index[row["index"]], row["scan_levels"], league), reverse=True)
+            peers.sort(key=lambda row: row.get("_selection_order", 0))
             for slot, peer in zip(("main", "secondary"), peers):
                 peer["tested_slots"] = [{"species_id": peer["species_id"], "league": league,
                                          "slot": slot}]
@@ -486,6 +495,7 @@ def audit_retention(scans, rows):
                     break
 
     for row in rows:
+        row.pop("_selection_order", None)
         row["borderline"] = row["action"] == "keep" and row["league_tag"] == REVIEW_TAG
 
 
@@ -585,6 +595,7 @@ def analyze(scans, projections, matchups, tag_map):
         rows.append({"index": scan.index, "name": scan.raw["Name"], "form": scan.raw.get("Form"),
                      "dex": scan.dex, "gender": scan.raw.get("Gender"), "cp": scan.cp, "hp": scan.hp,
                      "ivs": scan.ivs, "species_id": sid, "scan_levels": levels,
+                     "exported_ranks": exported_ranks(scan),
                      "shadow_or_purified": scan.raw.get("Shadow/Purified"),
                      "action": action, "league_tag": tag, "reason": reason,
                      "remaining_tags_to_review": remove_tags[1:] if action == "untag" else [],
@@ -597,6 +608,80 @@ def analyze(scans, projections, matchups, tag_map):
     finalize_distinct(scans, rows)
     by_index = {row["index"]: row for row in rows}
     return [by_index[scan.index] for scan in scans]
+
+
+def exported_ranks(scan):
+    return {league: scan.raw.get(f"Rank % ({suffix})", "")
+            for league, suffix in zip(RANKED_LEAGUES, "GUL", strict=True)}
+
+
+def scan_identity(scan):
+    return {"name": scan.raw["Name"], "form": scan.raw.get("Form"), "dex": scan.dex,
+            "shadow_or_purified": scan.raw.get("Shadow/Purified"), "cp": scan.cp,
+            "ivs": scan.ivs, "exported_ranks": exported_ranks(scan)}
+
+
+def grouped_decisions(scans, rows):
+    """Render one verified decision per input scan, including every review hold."""
+    input_by_index = {scan.index: scan for scan in scans}
+    decisions = {row["index"]: row for row in rows}
+    if len(decisions) != len(rows) or decisions.keys() != input_by_index.keys():
+        raise ValueError("Decision rows do not match the export")
+    lines = defaultdict(list)
+    counts = Counter()
+    for scan in scans:
+        row = decisions[scan.index]
+        actual = scan_identity(scan)
+        if any((tuple(row["ivs"]) if key == "ivs" else row.get(key)) != value
+               for key, value in actual.items()):
+            raise ValueError("Decision identity or league ranks do not match the export")
+        name = actual["name"]
+        form = actual["form"]
+        if form and form.casefold() != "normal":
+            name += f" ({form})"
+        status = {"1": "Shadow", "2": "Purified"}.get(actual["shadow_or_purified"],
+                                                       actual["shadow_or_purified"])
+        if status and status.casefold() not in {"0", "normal", "none"} and status.casefold() not in name.casefold():
+            name += f" ({status})"
+        label = copy_label(scan)
+        action, league, reason = row["action"], row["league_tag"], row["reason"]
+        if action == "transfer":
+            if scan.absolute_keep or scan.exported_s_rank or row.get("s_rank"):
+                raise ValueError("Protected copy marked for transfer")
+            text = f"transfer {label} unless you have a reason to keep it ({reason})"
+        elif action == "conditional_keep":
+            steps = []
+            for replacement in row["replacements"]:
+                peer = input_by_index[replacement["index"]]
+                if decisions[peer.index]["action"] != "keep":
+                    raise ValueError("Conditional replacement is not retained")
+                form = replacement["form"].replace("_", " ")
+                buddy = " + Best Buddy" if replacement["buddy"] else ""
+                steps.append(f"{copy_label(peer)} is built as {form} at L{replacement['target']:g}{buddy}"
+                             f" for {replacement['league']}")
+            text = f"keep {label} until " + " and ".join(steps)
+        elif action == "keep" and league == REVIEW_TAG:
+            action, text = "hold", f"hold {label} for {reason}"
+        elif action == "keep":
+            text = f"keep {label} for {league}"
+            if reason != f"Functional copy for {league}":
+                text += f" ({reason})"
+        elif action == "untag":
+            text = f"untag {label} from {league} ({reason})"
+        else:
+            raise ValueError("Unknown storage decision")
+        counts[action] += 1
+        lines[name].append(text)
+    labels = ("keep", "transfer", "conditional_keep", "hold")
+    summary = ", ".join(f"{counts[label]} {label.replace('_', ' ')}" for label in labels)
+    if counts["untag"]:
+        summary += f", {counts['untag']} untag"
+    return summary + "\n\n" + "\n".join(
+        f"{name}: " + "; ".join(lines[name]) for name in sorted(lines, key=str.casefold)) + "\n"
+
+
+def copy_label(scan):
+    return f"{'/'.join(map(str, scan.ivs))} ({scan.cp} CP)"
 
 
 def compact_decisions(rows):

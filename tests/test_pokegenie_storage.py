@@ -125,6 +125,49 @@ class StorageTests(unittest.TestCase):
         finalize_distinct(scans, rows)
         self.assertEqual([r["action"] for r in rows], ["keep", "keep", "transfer", "keep"])
 
+    def test_transfer_audit_respects_each_exported_league_and_form(self):
+        from countercurrent.storage_actions import audit_retention
+
+        scans = self.scans(*(('altaria', (1, 2, i), 12) for i in range(7)))
+        columns = ({"Rank % (G)": "94%", "Rank % (U)": "97%"},
+                   {"Rank % (G)": "98%"}, {"Rank % (U)": "99.49%"},
+                   {"Rank % (L)": "99.1%"}, {"Rank % (L)": "99.50%", "Shadow/Purified": "Shadow"},
+                   {"Stat Product (U)": "99.50%"}, {"Rank % (G)": "91%"})
+        scans = [replace(s, raw={**s.raw, **raw}) for s, raw in zip(scans, columns, strict=True)]
+        rows = [{"index": s.index, "species_id": "altaria", "scan_levels": s.levels,
+                 "action": "transfer", "league_tag": None, "reason": "Cup role"}
+                for s in scans]
+        rows[0].update(action="keep", league_tag="Great League")
+        audit_retention(scans, rows)
+        self.assertEqual([r["action"] for r in rows], ["keep"] * 6 + ["transfer"])
+        self.assertIn("exceeds an assigned copy", rows[1]["reason"])
+        self.assertIn("Ultra League rank", rows[2]["reason"])
+        self.assertIn("Little League rank", rows[3]["reason"])
+        self.assertIn("S-rank protection", rows[4]["reason"])
+        self.assertIn("S-rank protection", rows[5]["reason"])
+        self.assertEqual(sum(r["borderline"] for r in rows), 5)
+
+    def test_grouped_output_verifies_source_identity_and_lists_every_hold(self):
+        from countercurrent.storage_actions import grouped_decisions, scan_identity, REVIEW_TAG
+
+        scans = self.scans(("altaria", (1, 2, 3), 12), ("altaria", (1, 2, 4), 12),
+                           ("altaria", (1, 2, 5), 12))
+        rows = [{**scan_identity(scan), "index": scan.index, "action": "keep",
+                 "league_tag": REVIEW_TAG, "reason": "Unresolved comparison"} for scan in scans]
+        rows[2].update(action="transfer", league_tag=None, reason="Equivalent copy")
+        report = grouped_decisions(scans, rows)
+        self.assertIn("0 keep, 1 transfer, 0 conditional keep, 2 hold", report)
+        self.assertIn("Altaria: hold 1/2/3", report)
+        self.assertIn("; hold 1/2/4", report)
+        self.assertIn("unless you have a reason to keep it", report)
+        for key, bad in (("ivs", (1, 2, 6)), ("cp", -1), ("form", "incorrect"),
+                         ("shadow_or_purified", "Shadow"), ("name", "different"),
+                         ("exported_ranks", {})):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "do not match"):
+                grouped_decisions(scans, [{**rows[0], key: bad}, *rows[1:]])
+        with self.assertRaisesRegex(ValueError, "do not match"):
+            grouped_decisions(scans, rows[:2])
+
     def test_no_panel_win_does_not_extinguish_a_species(self):
         scan, = self.scans(("altaria", (1, 14, 15), 12))
         row = {"index": scan.index, "species_id": "altaria", "ivs": scan.ivs,

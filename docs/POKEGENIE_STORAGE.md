@@ -82,15 +82,20 @@ eligibility are validated. The `pinned` season option uses the base catalog.
   Open-league function gets first consideration for the main slot.
   A second copy needs a distinct form/league role or repeatable matchup gain.
   Before a transfer is reported, the analyzer records the actual replacement
-  for each functional role and checks the tie order again. A higher-priority
-  copy without a recorded battle reason for the override is flagged for
-  review when the role is assigned to the replacement or the copy is at
-  least as good on every numerical criterion.
+  for each functional role. The audit checks exported Great, Ultra and Little
+  ranks regardless of the cup that supplied the replacement. It holds any
+  proposed transfer with a higher rank than an assigned copy or with no
+  equally ranked retained copy in a league where the export supplies a rank.
 - Where a ready copy is being replaced by a projected upgrade, keep it
   conditionally until the replacement meets its listed build conditions.
   XL figures use the standard power-up schedule and exclude discounts.
-  Hundos, nundos and favorites are retained. Unresolved coverage and
+  Hundos, nundos, favorites and S-ranks are retained. Any exported Rank % or
+  Stat Product % of at least 99.5 protects the physical copy, as does a
+  qualifying projected S-rank. Protection alone does not earn a second slot.
+  Unresolved coverage and
   temporary conditional keeps can exceed the two selected slots.
+- Use `--format grouped` for the complete source-verified list, including each
+  review hold and its reason. Keep this report outside the repository.
 - Use `--ignore-master` to exclude Master League from decisions.
   Use `--format compact` to write just the counts, transfers and conditional
   keeps as text. Review counts are separate from confirmed keeps.
