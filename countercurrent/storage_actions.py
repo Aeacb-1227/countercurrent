@@ -493,6 +493,9 @@ def flag_david_decisions(scans, rows):
             if suffix is None:
                 metrics[index, league]["stat_product"] = f"{projected:.2f}% (modeled)"
             reasons = notes[index][league]
+            if suffix is not None and score < threshold and projected >= 99.5 and builds[league]:
+                target = max(builds[league], key=builds[league].get).replace("_", " ")
+                reasons.append(f"Modeled stat product reaches {projected:.2f}% as {target}")
             if rank is not None and product is not None and (rank >= threshold) != (product >= threshold):
                 reasons.append("Rank % and stat product fall on opposite sides of 99.5%")
             stronger = [other for other in RANKED_LEAGUES if other != league
@@ -531,9 +534,12 @@ def flag_david_decisions(scans, rows):
             row["borderline"] = False
             deferred[index] = row
     for row in rows:
-        if row["action"] == "conditional_keep" and any(
-                peer["index"] in deferred for peer in row["replacements"]):
-            hold_copy(row, "Wait for David to choose the replacement before powering up")
+        pending = (row["action"] == "conditional_keep" and any(
+            peer["index"] in deferred for peer in row["replacements"]))
+        audited = (row["action"] == "transfer" and any(
+            peer["replacement_index"] in deferred for peer in row.get("transfer_audit", ())))
+        if pending or audited:
+            hold_copy(row, "Wait for David to choose the replacement")
             row["borderline"] = True
 
 
