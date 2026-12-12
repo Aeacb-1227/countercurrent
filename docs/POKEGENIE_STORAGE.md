@@ -86,22 +86,17 @@ eligibility are validated. The `pinned` season option uses the base catalog.
   ranks regardless of the cup that supplied the replacement. It holds any
   proposed transfer with a higher rank than an assigned copy or with no
   equally ranked retained copy in a league where the export supplies a rank.
-- Where a ready copy is being replaced by a projected upgrade, keep it
-  conditionally until the replacement meets its listed build conditions.
-  XL figures use the standard power-up schedule and exclude discounts.
-  Hundos, nundos, favorites and S-ranks are retained. Any exported Rank % or
-  Stat Product % of at least 99.5 protects the physical copy, as does a
-  qualifying projected S-rank. Protection alone does not earn a second slot.
-  Unresolved coverage and
-  temporary conditional keeps can exceed the two selected slots.
-- Use `--format grouped` for the complete source-verified list, including each
-  review hold and its reason. The separate David decides section retains
-  competing S-ranks and flags ambiguous 99.4%+ labels, including conflicts
-  at the 99.5% threshold and rankings that apply to a different evolution.
-  Keep this report outside the repository.
-- Use `--ignore-master` to exclude Master League from decisions.
-  Use `--format compact` to write just the counts, transfers and conditional
-  keeps as text. Review counts are separate from confirmed keeps.
+- The final transfer check requires a strictly better retained copy of the
+  same species form with equivalent practical results across shared panels.
+  Copies that need a replacement built first stay as keeps. Hundos and nundos
+  receive a keep without a league assignment. XL figures use the standard
+  power-up schedule and exclude discounts.
+- Use `--format grouped` for the complete source-verified keep or transfer
+  list. It shows the exported Great, Ultra and Little ranks for each copy.
+  A dash means Poké Genie supplied no rank. Keep this report outside the
+  repository.
+- Use `--ignore-master` to exclude Master League from the fight evidence.
+  Use `--format compact` for counts and the transfer list.
 - The selector uses the batch tag, dex, current CP/HP and in-game IV buckets.
   When two rows collide on a selector and their actions differ, the report
   withholds the direct search and supplies an optional manual transfer group.

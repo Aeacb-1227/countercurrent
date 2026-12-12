@@ -1,10 +1,9 @@
 """Conservative storage decisions and collision-checked in-game selectors."""
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
-from decimal import Decimal
 import re
 
-from .pokegenie_storage import LEAGUES, normalized
+from .pokegenie_storage import LEAGUES
 from .rulesets import little_eligible
 
 REVIEW_TAG = "PvP Review"
@@ -451,96 +450,9 @@ def finalize_distinct(scans, rows):
                     row["reason"] = f"same acquisition profile as {copy_label(scans_by_index[exact['index']])}"
 
     audit_retention(scans, rows)
-    flag_david_decisions(scans, rows)
 
 
 RANKED_LEAGUES = ("Great League", "Ultra League", "Little League")
-
-
-def flag_david_decisions(scans, rows):
-    """Defer competing S-ranks and ambiguous near-threshold labels."""
-    threshold, near = Decimal("99.5"), Decimal("99.4")
-    by_index = {scan.index: scan for scan in scans}
-    notes = defaultdict(lambda: defaultdict(list))
-    contenders = defaultdict(list)
-    metrics = {}
-    for row in rows:
-        scan = by_index[row["index"]]
-        index = scan.index
-        builds = defaultdict(dict)
-        for build in row["builds"]:
-            product = build.get("stat_product_pct")
-            if product is None or build.get("decision_ineligible") or build.get("decision_excluded"):
-                continue
-            targets = builds[build["league"]]
-            target = build["species_id"]
-            targets[target] = max(targets.get(target, 0), product)
-        s_ranks = scan.exported_s_rank_leagues
-        form_key = row["species_id"] or (scan.dex, scan.raw.get("Form"))
-        for league, suffix in (*zip(RANKED_LEAGUES, "GUL", strict=True), ("Master League", None)):
-            rank = scan.rank_percent(league)
-            product = scan.league_percent("Stat Product", suffix)
-            metrics[index, league] = {
-                "league": league, "rank": scan.raw.get(f"Rank % ({suffix})", ""),
-                "stat_product": scan.raw.get(f"Stat Product ({suffix})", ""),
-            }
-            score = max(rank or 0, product or 0)
-            projected = max(builds[league].values(), default=0)
-            if score >= threshold or projected >= 99.5:
-                contenders[form_key, scan.raw.get("Shadow/Purified"), league].append(row)
-            if score < near and projected < 99.5:
-                continue
-            if suffix is None:
-                metrics[index, league]["stat_product"] = f"{projected:.2f}% (modeled)"
-            reasons = notes[index][league]
-            if suffix is not None and score < threshold and projected >= 99.5 and builds[league]:
-                target = max(builds[league], key=builds[league].get).replace("_", " ")
-                reasons.append(f"Modeled stat product reaches {projected:.2f}% as {target}")
-            if rank is not None and product is not None and (rank >= threshold) != (product >= threshold):
-                reasons.append("Rank % and stat product fall on opposite sides of 99.5%")
-            stronger = [other for other in RANKED_LEAGUES if other != league
-                        and other in s_ranks]
-            if near <= score < threshold and stronger:
-                reasons.append("Below S-rank here and S-rank in " + ", ".join(stronger))
-            targets = builds[league]
-            own = targets.get(row["species_id"])
-            evolved = {target: pct for target, pct in targets.items() if target != row["species_id"]}
-            qualifies_after = any(pct >= 99.5 for pct in evolved.values())
-            if own is not None and own < 99.5 and qualifies_after:
-                target, pct = max(evolved.items(), key=lambda pair: pair[1])
-                reasons.append(f"S-rank only after evolving to {target.replace('_', ' ')} ({pct:.2f}% vs {own:.2f}% as scanned)")
-            elif own is not None and own >= 99.5 and evolved and not qualifies_after:
-                reasons.append(f"S-rank as scanned ({own:.2f}%) and below threshold after evolving")
-            elif score >= threshold and own is not None and own < 99.5 and not qualifies_after:
-                reasons.append(f"Export crosses 99.5% but modeled stat product peaks at {max(targets.values()):.2f}%")
-            ranked_name = scan.raw.get(f"Name ({suffix})", "")
-            if score >= threshold and ranked_name and normalized(ranked_name) != normalized(scan.raw["Name"]):
-                reasons.append(f"Poké Genie ranks this as {ranked_name}")
-    for (_, _, league), copies in contenders.items():
-        if len(copies) < 2:
-            continue
-        for row in copies:
-            notes[row["index"]][league].append(
-                f"One of {len(copies)} S-rank copies of this form in {league}; choose the slots")
-
-    deferred = {}
-    for row in rows:
-        index = row["index"]
-        details = [{**metrics[index, league], "note": ". ".join(reasons)}
-                   for league, reasons in notes[index].items() if reasons]
-        if details:
-            hold_copy(row, "David decides")
-            row["david_decides"] = details
-            row["borderline"] = False
-            deferred[index] = row
-    for row in rows:
-        pending = (row["action"] == "conditional_keep" and any(
-            peer["index"] in deferred for peer in row["replacements"]))
-        audited = (row["action"] == "transfer" and any(
-            peer["replacement_index"] in deferred for peer in row.get("transfer_audit", ())))
-        if pending or audited:
-            hold_copy(row, "Wait for David to choose the replacement")
-            row["borderline"] = True
 
 
 def audit_retention(scans, rows):
@@ -713,6 +625,7 @@ def analyze(scans, projections, matchups, tag_map):
                          not matchups.loadouts(build["species_id"]) for build in builds),
                      "tested_slots": []})
     finalize_distinct(scans, rows)
+    finalize_simple_decisions(scans, rows)
     by_index = {row["index"]: row for row in rows}
     return [by_index[scan.index] for scan in scans]
 
@@ -728,14 +641,68 @@ def scan_identity(scan):
             "ivs": scan.ivs, "exported_ranks": exported_ranks(scan)}
 
 
+def finalize_simple_decisions(scans, rows):
+    """Require one retained physical comparator for each immediate transfer."""
+    scans_by_index = {scan.index: scan for scan in scans}
+    peers = defaultdict(list)
+    evidence = {}
+    for row in rows:
+        scan = scans_by_index[row["index"]]
+        key = row["species_id"], scan.raw.get("Shadow/Purified")
+        peers[key].append(row)
+        if row["action"] in {"conditional_keep", "untag"} or scan.absolute_keep:
+            hold_copy(row, "Keep")
+        if scan.absolute_keep:
+            row["league_tag"] = None
+        row["borderline"] = False
+        row.pop("replacements", None)
+        if row["action"] == "transfer":
+            row.pop("transfer_audit", None)
+
+    for group in peers.values():
+        retained = [row for row in group if row["action"] == "keep" and not row["issues"]]
+        for row in group:
+            if row["action"] != "transfer":
+                continue
+            scan = scans_by_index[row["index"]]
+            candidate = storage_evidence(row)
+            for peer in retained:
+                reference = scans_by_index[peer["index"]]
+                leagues = {scope[1] for scope in candidate.functional}
+                if not leagues or any(
+                        scan.rank_percent(league) is not None and
+                        (reference.rank_percent(league) is None or
+                         reference.rank_percent(league) < scan.rank_percent(league))
+                        for league in RANKED_LEAGUES):
+                    continue
+                ranks = [(league_tiebreak(reference, peer["scan_levels"], league),
+                          league_tiebreak(scan, row["scan_levels"], league)) for league in leagues]
+                if not any(left > right for left, right in ranks) or any(left < right for left, right in ranks):
+                    continue
+                if peer["index"] not in evidence:
+                    evidence[peer["index"]] = storage_evidence(peer)
+                other = evidence[peer["index"]]
+                if (candidate.unknown or other.unknown or candidate.functional != other.functional
+                        or candidate.strong - other.possible or other.strong - candidate.possible
+                        or candidate.borderline - other.possible or other.borderline - candidate.possible):
+                    continue
+                # A projected upgrade cannot replace an already playable build.
+                if any(other.builds[scope].cost > plan.cost for scope, plan in candidate.builds.items()):
+                    continue
+                row["transfer_audit"] = [{"replacement_index": peer["index"], "leagues": sorted(leagues)}]
+                row["reason"] = f"Redundant with {copy_label(reference)}"
+                break
+            else:
+                hold_copy(row, "Keep")
+
+
 def grouped_decisions(scans, rows):
-    """Render one verified decision per input scan, including every review hold."""
+    """Render a verified keep or transfer and raw Poké Genie ranks for every scan."""
     input_by_index = {scan.index: scan for scan in scans}
     decisions = {row["index"]: row for row in rows}
     if len(decisions) != len(rows) or decisions.keys() != input_by_index.keys():
         raise ValueError("Decision rows do not match the export")
     lines = defaultdict(list)
-    david = defaultdict(list)
     counts = Counter()
     for scan in scans:
         row = decisions[scan.index]
@@ -752,55 +719,20 @@ def grouped_decisions(scans, rows):
         if status and status.casefold() not in {"0", "normal", "none"} and status.casefold() not in name.casefold():
             name += f" ({status})"
         label = copy_label(scan)
-        action, league, reason = row["action"], row["league_tag"], row["reason"]
-        if row.get("david_decides"):
-            if action != "keep":
-                raise ValueError("David decides copy must be retained")
-            details = " | ".join(
-                f"{detail['league']}, Rank % {detail['rank'] or '—'}, "
-                f"stat product {detail['stat_product'] or '—'}: {detail['note']}"
-                for detail in row["david_decides"])
-            david[name].append(f"keep {label} [{details}]")
-            counts["David decides"] += 1
-            continue
+        ranks = ", ".join(f"{league.split()[0]} {value or '—'}"
+                          for league, value in actual["exported_ranks"].items())
+        action = row["action"]
         if action == "transfer":
             if scan.absolute_keep or scan.exported_s_rank or row.get("s_rank"):
                 raise ValueError("Protected copy marked for transfer")
-            text = f"transfer {label} unless you have a reason to keep it ({reason})"
-        elif action == "conditional_keep":
-            steps = {}
-            for replacement in row["replacements"]:
-                peer = input_by_index[replacement["index"]]
-                if decisions[peer.index]["action"] != "keep":
-                    raise ValueError("Conditional replacement is not retained")
-                form = replacement["form"].replace("_", " ")
-                buddy = " + Best Buddy" if replacement["buddy"] else ""
-                step = (f"{copy_label(peer)} is built as {form} at L{replacement['target']:g}{buddy}"
-                        f" for {replacement['league']}")
-                steps[step] = None
-            text = f"keep {label} until " + " and ".join(steps)
-        elif action == "keep" and league == REVIEW_TAG:
-            action, text = "hold", f"hold {label} for {reason}"
-        elif action == "keep":
-            text = f"keep {label} for {league}"
-            if reason != f"Functional copy for {league}":
-                text += f" ({reason})"
-        elif action == "untag":
-            text = f"untag {label} from {league} ({reason})"
+            text = f"transfer {label} unless you have a reason to keep it"
         else:
-            raise ValueError("Unknown storage decision")
+            action, text = "keep", f"keep {label}"
         counts[action] += 1
-        lines[name].append(text)
-    labels = ("keep", "transfer", "conditional_keep", "hold", "David decides")
-    summary = ", ".join(f"{counts[label]} {label.replace('_', ' ')}" for label in labels)
-    if counts["untag"]:
-        summary += f", {counts['untag']} untag"
-    blocks = [summary, "\n".join(f"{name}: " + "; ".join(lines[name])
-                                 for name in sorted(lines, key=str.casefold))]
-    if david:
-        blocks.append("David decides\n" + "\n".join(
-            f"{name}: " + "; ".join(david[name]) for name in sorted(david, key=str.casefold)))
-    return "\n\n".join(blocks) + "\n"
+        lines[name].append(f"{text} [{ranks}]")
+    summary = f"{counts['keep']} keep, {counts['transfer']} transfer"
+    return summary + "\n\n" + "\n".join(
+        f"{name}: " + "; ".join(lines[name]) for name in sorted(lines, key=str.casefold)) + "\n"
 
 
 def copy_label(scan):
@@ -809,9 +741,8 @@ def copy_label(scan):
 
 def compact_decisions(rows):
     """Return copyable summary, immediate transfers and conditional holds."""
-    counts = Counter("David decides" if row.get("david_decides") else
-                     "borderline" if row.get("borderline") else row["action"] for row in rows)
-    labels = ("keep", "transfer", "conditional_keep", "borderline", "David decides")
+    counts = Counter("borderline" if row.get("borderline") else row["action"] for row in rows)
+    labels = ("keep", "transfer", "conditional_keep", "borderline")
     summary = [f"Rows: {len(rows)}", *(f"{label.replace('_', ' ')}: {counts[label]}"
                                       for label in labels)]
     if counts["untag"]:
