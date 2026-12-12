@@ -70,15 +70,16 @@ class StorageTests(unittest.TestCase):
         scans = self.scans(("magikarp", (1, 2, 3), 10), ("magikarp", (1, 2, 3), 10),
                            ("magikarp", (0, 0, 0), 10), ("magikarp", (15, 15, 15), 10))
         rows = analyze(scans, self.projections, self.empty, {})
-        self.assertEqual([row["action"] for row in rows], ["keep", "transfer", "keep", "keep"])
+        self.assertEqual([row["action"] for row in rows], ["keep"] * 4)
+        rows[1].update(action="transfer", league_tag=None)
         searches = search_groups(scans, rows, "Bozo")
         self.assertEqual(set(searches["collision_indices"]), {"1", "2"})
         self.assertTrue(all(group["action"] != "transfer" for group in searches["groups"]))
 
-    def test_protected_copy_can_be_untagged(self):
+    def test_protected_copy_is_keep_without_league_call(self):
         scan, = self.scans(("garchomp", (15, 15, 15), 50))
         row, = analyze([scan], self.projections, self.empty, {"1": ["Great League"]})
-        self.assertEqual((row["action"], row["league_tag"]), ("untag", "Great League"))
+        self.assertEqual((row["action"], row["league_tag"]), ("keep", None))
 
     def test_real_panel_reports_duel_and_damage_comparisons(self):
         panel = {"name": "Fixture", "source": "Synthetic unit test",
@@ -104,7 +105,7 @@ class StorageTests(unittest.TestCase):
             finally:
                 disk.close()
 
-    def test_multiple_s_ranks_are_deferred_even_when_battle_gains_differ(self):
+    def test_multiple_protected_copies_and_meaningful_wins_are_retained(self):
         scans = self.scans(("altaria", (0, 14, 15), 12), ("altaria", (0, 15, 14), 12),
                            ("altaria", (4, 13, 13), 12), ("altaria", (3, 14, 13), 12))
 
@@ -124,9 +125,6 @@ class StorageTests(unittest.TestCase):
                 row(scans[2], False, [a, c], 1497), row(scans[3], True, [c], 1498)]
         finalize_distinct(scans, rows)
         self.assertEqual([r["action"] for r in rows], ["keep"] * 4)
-        for i in (0, 1, 3):
-            self.assertFalse(rows[i]["tested_slots"])
-            self.assertIn("One of 3 S-rank copies", rows[i]["david_decides"][0]["note"])
         self.assertTrue(rows[2]["borderline"])
         self.assertIn("Repeatable meaningful win", rows[2]["reason"])
 
@@ -152,25 +150,31 @@ class StorageTests(unittest.TestCase):
         self.assertIn("S-rank protection", rows[5]["reason"])
         self.assertEqual(sum(r["borderline"] for r in rows), 5)
 
-    def test_disputed_s_rank_is_kept_and_reported_once(self):
-        from countercurrent.storage_actions import flag_david_decisions, grouped_decisions, scan_identity
+    def test_transfer_requires_one_better_comparable_copy(self):
+        from countercurrent.storage_actions import finalize_simple_decisions
 
-        scan, = self.scans(("altaria", (1, 2, 3), 12))
-        scan = replace(scan, raw={**scan.raw, "Rank % (G)": "99.52%", "Stat Product (G)": "99.42%",
-                                  "Rank % (U)": "99.43%", "Stat Product (U)": "99.42%"})
-        row = {**scan_identity(scan), "species_id": "altaria", "index": scan.index,
-               "builds": [], "action": "transfer", "league_tag": None}
-        flag_david_decisions([scan], [row])
-        self.assertEqual(row["action"], "keep")
-        self.assertFalse(row["borderline"])
-        self.assertEqual(len(row["david_decides"]), 2)
-        report = grouped_decisions([scan], [row])
-        self.assertIn("0 hold, 1 David decides", report)
-        self.assertIn("Rank % 99.52%, stat product 99.42%", report)
-        self.assertIn("opposite sides of 99.5%", report)
-        self.assertEqual(report.count("keep 1/2/3"), 1)
+        scans = self.scans(("altaria", (1, 2, 3), 12), ("altaria", (1, 2, 4), 12))
+        scans = [replace(scan, raw={**scan.raw, "Rank % (G)": rank})
+                 for scan, rank in zip(scans, ("95%", "96%"), strict=True)]
+        wins = [(0, 0, 0), (0, 0, 1)]
 
-    def test_grouped_output_verifies_source_identity_and_lists_every_hold(self):
+        def row(scan, action, cells):
+            return {"index": scan.index, "species_id": "altaria", "ivs": scan.ivs,
+                    "scan_levels": scan.levels, "issues": [], "action": action,
+                    "builds": [{"stats": {"level": 12, "cp": 1499}, "species_id": "altaria",
+                                "league": "Great League", "s_rank": False, "scan_levels": scan.levels,
+                                "matchups": [{"panel": "open", "wins": cells, "possible_wins": cells,
+                                              "robust_wins": cells, "robust_reference_wins": wins}]}]}
+        rows = [row(scans[0], "transfer", wins), row(scans[1], "keep", wins)]
+        finalize_simple_decisions(scans, rows)
+        self.assertEqual(rows[0]["action"], "transfer")
+        self.assertEqual(rows[0]["transfer_audit"][0]["replacement_index"], "2")
+        for worse in ([], wins + [(1, 0, 0), (1, 0, 1)]):
+            rows = [row(scans[0], "transfer", wins), row(scans[1], "keep", worse)]
+            finalize_simple_decisions(scans, rows)
+            self.assertEqual(rows[0]["action"], "keep")
+
+    def test_grouped_output_verifies_source_and_shows_only_keep_or_transfer(self):
         from countercurrent.storage_actions import grouped_decisions, scan_identity, REVIEW_TAG
 
         scans = self.scans(("altaria", (1, 2, 3), 12), ("altaria", (1, 2, 4), 12),
@@ -179,9 +183,9 @@ class StorageTests(unittest.TestCase):
                  "league_tag": REVIEW_TAG, "reason": "Unresolved comparison"} for scan in scans]
         rows[2].update(action="transfer", league_tag=None, reason="Equivalent copy")
         report = grouped_decisions(scans, rows)
-        self.assertIn("0 keep, 1 transfer, 0 conditional keep, 2 hold", report)
-        self.assertIn("Altaria: hold 1/2/3", report)
-        self.assertIn("; hold 1/2/4", report)
+        self.assertIn("2 keep, 1 transfer", report)
+        self.assertIn("Altaria: keep 1/2/3", report)
+        self.assertIn("; keep 1/2/4", report)
         self.assertIn("unless you have a reason to keep it", report)
         for key, bad in (("ivs", (1, 2, 6)), ("cp", -1), ("form", "incorrect"),
                          ("shadow_or_purified", "Shadow"), ("name", "different"),
