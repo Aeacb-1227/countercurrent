@@ -239,17 +239,6 @@ class PointCheck:
 
         return sum(map(weight, missed)), sum(map(weight, universe))
 
-    def exposure(self, league, missing, points):
-        """Count an opponent build once even when several of its moves differ."""
-        opponents = self.opponents(league)
-        counts = self.scenario_counts(league)
-
-        def weighted(keys):
-            ids = {key[0] for key in keys}
-            return sum(1 / counts[opponents[index][1].species_id] for index in ids)
-
-        return weighted(missing), weighted(points)
-
     def owned_example(self, group, results):
         for offset, (left, *_) in enumerate(group):
             for right, *_ in group[offset + 1:]:
@@ -323,7 +312,7 @@ class PointCheck:
                 points = points | duels
                 complete[index] &= valid and own_valid and ref_valid and duel_valid
                 missing = lagging(points, ref_points)
-                weighted, total = self.exposure(league, missing, ref_points)
+                weighted, total = self.weighted_misses(league, missing, ref_points)
                 results[index][scope] = (reference, points, raw, missing, weighted, total, ref_points, reference_raw)
         return profiles, results, complete
 
@@ -342,6 +331,7 @@ class PointCheck:
                           f"{len(self.opponents(league))} kits and spreads" for league in CAPS)
         out = ["Brackets: exported Great / Ultra / Little Rank %. Letters: old stat product > practical.",
                "Practical rank 1 is the lowest weighted threshold loss among exact legal representative spreads.",
+               "Grades use the weighted share of missed points. CMP and duel points count twice.",
                "Panel coverage: " + sizes,
                "A dash means usable evidence is unavailable. Duel results sample up to two opponent builds "
                "per stage, at zero through two shields with two seeds."]
@@ -395,9 +385,9 @@ class PointCheck:
                     stages = ", ".join(
                         f"{scope[0]} {'/'.join(map(str, stage[0].ivs))} {rank_grade(stage[4], stage[5])}"
                         for scope, stage in sorted(by_target.values()))
-                    details.append(f"{league.split()[0]} refs {stages} | {target_scope[0]} "
-                                   f"{len(ref_values) - len(missing)}/{len(ref_values)} points"
-                                   + (", " + " / ".join(examples[:2]) if examples else ""))
+                    details.append(f"{league.split()[0]} ref {stages}, "
+                                   f"{100 * weighted / total:.1f}% missed"
+                                   + (", " + examples[0] if examples else ""))
                 replacement = None
                 if complete[index] and scopes and not (scan.absolute_keep or is_favorite(scan)):
                     for peer, peer_levels in selected:
