@@ -109,3 +109,30 @@ across runs and invalidates them
 when dependencies change. It contains specimen-related calculations and belongs
 with the private export. Cold runtime depends on unique exact builds, not just
 row count. The report stores shared build profiles once for repeated exact scans.
+
+
+## Practical breakpoint and bulkpoint report
+
+Run the storage command with `--format points` and a private `--cache`
+database. Great and Ultra stages need to reach 80% of the cap. Little uses
+first stages that can evolve. Master stays outside this report. Use the
+exported rank columns for display and the exported stat-product columns for
+the old letters.
+
+The report compares each stage with a reference independent of ownership.
+It enumerates legal IVs to build a shortlist of stat-product, attack and
+bulk extremes, published spreads and eight attack-band representatives.
+It selects the lowest weighted neutral-stage point loss from that shortlist.
+No single spread necessarily reaches every attack, bulk and CMP threshold.
+
+The static sweep uses fast and charged moves from legal ranked and panel kits,
+and multiple builds of each opponent in the panel and usage union. The duel
+spot checks use up to two opponents, three equal-shield starts and two seeds.
+Grades use the share of sampled opponent builds with any missed point, with
+correlated spreads split across their species. S has zero misses. A, B and C
+cover up to 2%, 8% and 20% respectively. Higher shares are D. These exposure
+weights are sample weights. Actual ladder encounter rates can differ.
+
+Transfers compare physical copies directly across every modeled stage and
+league and require coverage of each practical point. Unresolved mechanics,
+unmatched damage advantages and more-invested copies can block a transfer.

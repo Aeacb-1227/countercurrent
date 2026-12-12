@@ -49,7 +49,7 @@ def all_spreads(p, cpms, cap=1500, max_level=50.0,
 
 
 def opponent_scenarios(p, cpms, *, cap=1500, max_level=50., min_ivs=(0,0,0),
-                       stat_cache=None):
+                       stat_cache=None, attack_bands=0):
     spreads=all_spreads(p,cpms,cap,max_level,min_ivs,
                         stat_cache=stat_cache)
     if not spreads:
@@ -61,6 +61,14 @@ def opponent_scenarios(p, cpms, *, cap=1500, max_level=50., min_ivs=(0,0,0),
         ("max_hp",max(spreads,key=lambda x:(x.hp,x.defense,x.stat_product))),
         ("max_bulk",max(spreads,key=lambda x:(x.defense*x.hp,x.stat_product))),
     ]
+    if attack_bands:
+        by_attack = sorted(spreads, key=lambda stats: stats.attack)
+        for band in range(attack_bands):
+            start = len(by_attack) * band // attack_bands
+            end = len(by_attack) * (band + 1) // attack_bands
+            if start < end:
+                stats = max(by_attack[start:end], key=lambda item: item.stat_product)
+                chosen.append((f"attack_band_{band + 1}", stats))
     key="cp1500" if cap==1500 else "cp2500" if cap==2500 else None
     ref=p.get("defaultIVs",{}).get(key) if key else None
     if (ref and len(ref)==4
