@@ -86,8 +86,10 @@ eligibility are validated. The `pinned` season option uses the base catalog.
   ranks regardless of the cup that supplied the replacement. It holds any
   proposed transfer with a higher rank than an assigned copy or with no
   equally ranked retained copy in a league where the export supplies a rank.
-- The final transfer check requires a strictly better retained copy of the
-  same species form with equivalent practical results across shared panels.
+- The final transfer check requires a retained copy of the same species form
+  in each relevant league. Its fights may be equivalent or better, provided
+  it covers the candidate's useful results. Different leagues can use
+  different retained copies.
   Copies that need a replacement built first stay as keeps. Hundos and nundos
   receive a keep without a league assignment. XL figures use the standard
   power-up schedule and exclude discounts.
