@@ -41,6 +41,27 @@ class StorageTests(unittest.TestCase):
         stream.seek(0)
         return list(read_scans(stream))
 
+    def test_sex_dependent_evolutions_and_exported_forms(self):
+        for sid, gender, allowed, blocked in (
+            ("lechonk", "female", "oinkologne_female", "oinkologne"),
+            ("lechonk", "male", "oinkologne", "oinkologne_female"),
+            ("espurr", "female", "meowstic_female", "meowstic"),
+            ("basculin", "male", "basculegion_male", "basculegion_female"),
+            ("snorunt", "male", "glalie", "froslass"),
+            ("kirlia", "female", "gardevoir", "gallade"),
+        ):
+            with self.subTest(species=sid, gender=gender):
+                reachable, issues = self.projections.reachable(sid, gender, (1, 2, 3))
+                self.assertIn(allowed, reachable)
+                self.assertNotIn(blocked, reachable)
+                self.assertFalse(issues)
+        female, male = self.scans(("oinkologne_female", (1, 2, 3), 12),
+                                  ("oinkologne", (1, 2, 3), 12))
+        for scan, form, sid in ((female, "Female", "oinkologne_female"),
+                                (male, "Male", "oinkologne")):
+            scan = replace(scan, raw={**scan.raw, "Name": "Oinkologne", "Form": form, "Gender": form})
+            self.assertEqual(self.projections.identify(scan), sid)
+
     def test_branching_gender_mega_and_status(self):
         p = self.projections
         sites, issues = p.reachable("ralts", "male", (1, 2, 3))
