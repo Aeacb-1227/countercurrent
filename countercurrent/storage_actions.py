@@ -463,6 +463,8 @@ def audit_retention(scans, rows):
         scan = by_index[row["index"]]
         if row["species_id"] is not None:
             groups[row["species_id"], scan.raw.get("Shadow/Purified")].append(row)
+        elif row.get("issues"):
+            hold_copy(row, row["issues"][0])
         if row["action"] in {"transfer", "conditional_keep"}:
             leagues = scan.exported_s_rank_leagues
             if scan.absolute_keep or leagues or row.get("s_rank"):
@@ -511,6 +513,9 @@ def audit_retention(scans, rows):
     for row in rows:
         row.pop("_selection_order", None)
         row["borderline"] = row["action"] == "keep" and row["league_tag"] == REVIEW_TAG
+        leagues = by_index[row["index"]].exported_s_rank_leagues
+        if row["borderline"] and leagues and not row["reason"].startswith("S-rank protection"):
+            row["reason"] = "S-rank protection in " + ", ".join(sorted(leagues)) + " (" + row["reason"] + ")"
 
 
 def hold_copy(row, reason):
@@ -664,15 +669,16 @@ def grouped_decisions(scans, rows):
                 raise ValueError("Protected copy marked for transfer")
             text = f"transfer {label} unless you have a reason to keep it ({reason})"
         elif action == "conditional_keep":
-            steps = []
+            steps = {}
             for replacement in row["replacements"]:
                 peer = input_by_index[replacement["index"]]
                 if decisions[peer.index]["action"] != "keep":
                     raise ValueError("Conditional replacement is not retained")
                 form = replacement["form"].replace("_", " ")
                 buddy = " + Best Buddy" if replacement["buddy"] else ""
-                steps.append(f"{copy_label(peer)} is built as {form} at L{replacement['target']:g}{buddy}"
-                             f" for {replacement['league']}")
+                step = (f"{copy_label(peer)} is built as {form} at L{replacement['target']:g}{buddy}"
+                        f" for {replacement['league']}")
+                steps[step] = None
             text = f"keep {label} until " + " and ".join(steps)
         elif action == "keep" and league == REVIEW_TAG:
             action, text = "hold", f"hold {label} for {reason}"
