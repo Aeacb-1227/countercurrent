@@ -45,7 +45,12 @@ class Scan:
 
     def rank_percent(self, league):
         suffix = {"Great League": "G", "Ultra League": "U", "Little League": "L"}.get(league)
-        value = self.raw.get(f"Rank % ({suffix})", "").strip()
+        return self.league_percent("Rank %", suffix)
+
+    def league_percent(self, field, suffix):
+        value = self.raw.get(f"{field} ({suffix})", "").strip()
+        if field == "Stat Product" and not value.endswith("%"):
+            return None
         if not value:
             return None
         try:
@@ -60,14 +65,7 @@ class Scan:
         for league, name in (("G", "Great League"), ("U", "Ultra League"), ("L", "Little League")):
             if (self.rank_percent(name) or 0) >= Decimal("99.5"):
                 ranks.add(name)
-            value = self.raw.get(f"Stat Product ({league})", "")
-            if not value.endswith("%"):
-                continue
-            try:
-                pct = Decimal(value[:-1].strip())
-            except InvalidOperation:
-                continue
-            if pct.is_finite() and Decimal("99.5") <= pct <= 100:
+            if (self.league_percent("Stat Product", league) or 0) >= Decimal("99.5"):
                 ranks.add(name)
         return frozenset(ranks)
 

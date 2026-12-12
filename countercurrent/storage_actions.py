@@ -1,9 +1,10 @@
 """Conservative storage decisions and collision-checked in-game selectors."""
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
+from decimal import Decimal
 import re
 
-from .pokegenie_storage import LEAGUES
+from .pokegenie_storage import LEAGUES, normalized
 from .rulesets import little_eligible
 
 REVIEW_TAG = "PvP Review"
@@ -450,9 +451,90 @@ def finalize_distinct(scans, rows):
                     row["reason"] = f"same acquisition profile as {copy_label(scans_by_index[exact['index']])}"
 
     audit_retention(scans, rows)
+    flag_david_decisions(scans, rows)
 
 
 RANKED_LEAGUES = ("Great League", "Ultra League", "Little League")
+
+
+def flag_david_decisions(scans, rows):
+    """Defer competing S-ranks and ambiguous near-threshold labels."""
+    threshold, near = Decimal("99.5"), Decimal("99.4")
+    by_index = {scan.index: scan for scan in scans}
+    notes = defaultdict(lambda: defaultdict(list))
+    contenders = defaultdict(list)
+    metrics = {}
+    for row in rows:
+        scan = by_index[row["index"]]
+        index = scan.index
+        builds = defaultdict(dict)
+        for build in row["builds"]:
+            product = build.get("stat_product_pct")
+            if product is None or build.get("decision_ineligible") or build.get("decision_excluded"):
+                continue
+            targets = builds[build["league"]]
+            target = build["species_id"]
+            targets[target] = max(targets.get(target, 0), product)
+        s_ranks = scan.exported_s_rank_leagues
+        form_key = row["species_id"] or (scan.dex, scan.raw.get("Form"))
+        for league, suffix in (*zip(RANKED_LEAGUES, "GUL", strict=True), ("Master League", None)):
+            rank = scan.rank_percent(league)
+            product = scan.league_percent("Stat Product", suffix)
+            metrics[index, league] = {
+                "league": league, "rank": scan.raw.get(f"Rank % ({suffix})", ""),
+                "stat_product": scan.raw.get(f"Stat Product ({suffix})", ""),
+            }
+            score = max(rank or 0, product or 0)
+            projected = max(builds[league].values(), default=0)
+            if score >= threshold or projected >= 99.5:
+                contenders[form_key, scan.raw.get("Shadow/Purified"), league].append(row)
+            if score < near and projected < 99.5:
+                continue
+            if suffix is None:
+                metrics[index, league]["stat_product"] = f"{projected:.2f}% (modeled)"
+            reasons = notes[index][league]
+            if rank is not None and product is not None and (rank >= threshold) != (product >= threshold):
+                reasons.append("Rank % and stat product fall on opposite sides of 99.5%")
+            stronger = [other for other in RANKED_LEAGUES if other != league
+                        and other in s_ranks]
+            if near <= score < threshold and stronger:
+                reasons.append("Below S-rank here and S-rank in " + ", ".join(stronger))
+            targets = builds[league]
+            own = targets.get(row["species_id"])
+            evolved = {target: pct for target, pct in targets.items() if target != row["species_id"]}
+            qualifies_after = any(pct >= 99.5 for pct in evolved.values())
+            if own is not None and own < 99.5 and qualifies_after:
+                target, pct = max(evolved.items(), key=lambda pair: pair[1])
+                reasons.append(f"S-rank only after evolving to {target.replace('_', ' ')} ({pct:.2f}% vs {own:.2f}% as scanned)")
+            elif own is not None and own >= 99.5 and evolved and not qualifies_after:
+                reasons.append(f"S-rank as scanned ({own:.2f}%) and below threshold after evolving")
+            elif score >= threshold and own is not None and own < 99.5 and not qualifies_after:
+                reasons.append(f"Export crosses 99.5% but modeled stat product peaks at {max(targets.values()):.2f}%")
+            ranked_name = scan.raw.get(f"Name ({suffix})", "")
+            if score >= threshold and ranked_name and normalized(ranked_name) != normalized(scan.raw["Name"]):
+                reasons.append(f"Poké Genie ranks this as {ranked_name}")
+    for (_, _, league), copies in contenders.items():
+        if len(copies) < 2:
+            continue
+        for row in copies:
+            notes[row["index"]][league].append(
+                f"One of {len(copies)} S-rank copies of this form in {league}; choose the slots")
+
+    deferred = {}
+    for row in rows:
+        index = row["index"]
+        details = [{**metrics[index, league], "note": ". ".join(reasons)}
+                   for league, reasons in notes[index].items() if reasons]
+        if details:
+            hold_copy(row, "David decides")
+            row["david_decides"] = details
+            row["borderline"] = False
+            deferred[index] = row
+    for row in rows:
+        if row["action"] == "conditional_keep" and any(
+                peer["index"] in deferred for peer in row["replacements"]):
+            hold_copy(row, "Wait for David to choose the replacement before powering up")
+            row["borderline"] = True
 
 
 def audit_retention(scans, rows):
@@ -647,6 +729,7 @@ def grouped_decisions(scans, rows):
     if len(decisions) != len(rows) or decisions.keys() != input_by_index.keys():
         raise ValueError("Decision rows do not match the export")
     lines = defaultdict(list)
+    david = defaultdict(list)
     counts = Counter()
     for scan in scans:
         row = decisions[scan.index]
@@ -664,6 +747,16 @@ def grouped_decisions(scans, rows):
             name += f" ({status})"
         label = copy_label(scan)
         action, league, reason = row["action"], row["league_tag"], row["reason"]
+        if row.get("david_decides"):
+            if action != "keep":
+                raise ValueError("David decides copy must be retained")
+            details = " | ".join(
+                f"{detail['league']}, Rank % {detail['rank'] or '—'}, "
+                f"stat product {detail['stat_product'] or '—'}: {detail['note']}"
+                for detail in row["david_decides"])
+            david[name].append(f"keep {label} [{details}]")
+            counts["David decides"] += 1
+            continue
         if action == "transfer":
             if scan.absolute_keep or scan.exported_s_rank or row.get("s_rank"):
                 raise ValueError("Protected copy marked for transfer")
@@ -692,12 +785,16 @@ def grouped_decisions(scans, rows):
             raise ValueError("Unknown storage decision")
         counts[action] += 1
         lines[name].append(text)
-    labels = ("keep", "transfer", "conditional_keep", "hold")
+    labels = ("keep", "transfer", "conditional_keep", "hold", "David decides")
     summary = ", ".join(f"{counts[label]} {label.replace('_', ' ')}" for label in labels)
     if counts["untag"]:
         summary += f", {counts['untag']} untag"
-    return summary + "\n\n" + "\n".join(
-        f"{name}: " + "; ".join(lines[name]) for name in sorted(lines, key=str.casefold)) + "\n"
+    blocks = [summary, "\n".join(f"{name}: " + "; ".join(lines[name])
+                                 for name in sorted(lines, key=str.casefold))]
+    if david:
+        blocks.append("David decides\n" + "\n".join(
+            f"{name}: " + "; ".join(david[name]) for name in sorted(david, key=str.casefold)))
+    return "\n\n".join(blocks) + "\n"
 
 
 def copy_label(scan):
@@ -706,8 +803,9 @@ def copy_label(scan):
 
 def compact_decisions(rows):
     """Return copyable summary, immediate transfers and conditional holds."""
-    counts = Counter("borderline" if row.get("borderline") else row["action"] for row in rows)
-    labels = ("keep", "transfer", "conditional_keep", "borderline")
+    counts = Counter("David decides" if row.get("david_decides") else
+                     "borderline" if row.get("borderline") else row["action"] for row in rows)
+    labels = ("keep", "transfer", "conditional_keep", "borderline", "David decides")
     summary = [f"Rows: {len(rows)}", *(f"{label.replace('_', ' ')}: {counts[label]}"
                                       for label in labels)]
     if counts["untag"]:
