@@ -26,7 +26,20 @@ GENDER_EVOLUTIONS = {
     "gallade": "male", "mothim": "male", "wormadam": "female",
     "basculegion_male": "male", "basculegion_female": "female",
     "meowstic": "male", "meowstic_female": "female",
+    "oinkologne": "male", "oinkologne_female": "female",
 }
+
+
+GENDERED_EVOLUTION_PAIRS = {
+    "espurr": ("meowstic", "meowstic_female"),
+    "lechonk": ("oinkologne", "oinkologne_female"),
+}
+SEX_NAMED_FORMS = {"meowstic", "oinkologne", "indeedee", "basculegion", "nidoran"}
+
+
+def scan_gender(scan):
+    return {"m": "male", "male": "male", "♂": "male", "f": "female",
+            "female": "female", "♀": "female"}.get(scan.raw.get("Gender", "").casefold())
 
 
 def normalized(text):
@@ -168,7 +181,19 @@ class Projections:
             tags = record.get("tags", ())
             record_status = next((tag for tag in ("shadow", "purified") if tag in tags), "")
             label = re.sub(r"\s*\((?:Shadow|Purified)\)$", "", record["speciesName"], flags=re.I)
-            if record_status == status and normalized(label) in labels and "mega" not in tags:
+            label_key = normalized(label)
+            model = re.sub(r"_(?:male|female|shadow|purified)$", "", sid)
+            sex_form = model in SEX_NAMED_FORMS
+            sex = ("female" if "_female" in sid else "male") if sex_form else None
+            gender = scan_gender(scan)
+            if sex_form and normalized(form) not in {"", sex}:
+                continue
+            if sex_form and gender and gender != sex:
+                continue
+            sex_label = normalized(f"{model} {sex}") if sex_form else None
+            if (record_status == status and "mega" not in tags
+                    and (label_key in labels or (sex_form and
+                         (sex_label in labels or (gender and normalized(model) in labels))))):
                 matches.append(sid)
         return matches[0] if len(matches) == 1 else None
 
@@ -182,8 +207,7 @@ class Projections:
             record = self.catalog.species[parent]
             family = record.get("family") or {}
             children = family.get("evolutions", ())
-            if parent == "espurr":
-                children = ("meowstic", "meowstic_female")
+            children = GENDERED_EVOLUTION_PAIRS.get(parent, children)
             for child in (*children, *self.megas[parent]):
                 stem = re.sub(r"_(?:shadow|purified)$", "", child)
                 required = GENDER_EVOLUTIONS.get(stem, GENDER_EVOLUTIONS.get(stem.split("_")[0]))
@@ -237,8 +261,7 @@ class Projections:
         if not levels:
             issues.append("scan CP and HP do not reconcile with its level range")
             levels = scan.levels
-        gender = {"m": "male", "male": "male", "♂": "male", "f": "female",
-                  "female": "female", "♀": "female"}.get(scan.raw.get("Gender", "").lower())
+        gender = scan_gender(scan)
         targets, uncertain = self.reachable(sid, gender, scan.ivs)
         builds = []
         for target in targets:
