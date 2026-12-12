@@ -104,7 +104,7 @@ class StorageTests(unittest.TestCase):
             finally:
                 disk.close()
 
-    def test_same_secondary_gain_prefers_higher_rank(self):
+    def test_multiple_s_ranks_are_deferred_even_when_battle_gains_differ(self):
         scans = self.scans(("altaria", (0, 14, 15), 12), ("altaria", (0, 15, 14), 12),
                            ("altaria", (4, 13, 13), 12), ("altaria", (3, 14, 13), 12))
 
@@ -124,7 +124,9 @@ class StorageTests(unittest.TestCase):
                 row(scans[2], False, [a, c], 1497), row(scans[3], True, [c], 1498)]
         finalize_distinct(scans, rows)
         self.assertEqual([r["action"] for r in rows], ["keep"] * 4)
-        self.assertEqual(rows[3]["tested_slots"][0]["slot"], "secondary")
+        for i in (0, 1, 3):
+            self.assertFalse(rows[i]["tested_slots"])
+            self.assertIn("One of 3 S-rank copies", rows[i]["david_decides"][0]["note"])
         self.assertTrue(rows[2]["borderline"])
         self.assertIn("Repeatable meaningful win", rows[2]["reason"])
 
@@ -149,6 +151,24 @@ class StorageTests(unittest.TestCase):
         self.assertIn("S-rank protection", rows[4]["reason"])
         self.assertIn("S-rank protection", rows[5]["reason"])
         self.assertEqual(sum(r["borderline"] for r in rows), 5)
+
+    def test_disputed_s_rank_is_kept_and_reported_once(self):
+        from countercurrent.storage_actions import flag_david_decisions, grouped_decisions, scan_identity
+
+        scan, = self.scans(("altaria", (1, 2, 3), 12))
+        scan = replace(scan, raw={**scan.raw, "Rank % (G)": "99.52%", "Stat Product (G)": "99.42%",
+                                  "Rank % (U)": "99.43%", "Stat Product (U)": "99.42%"})
+        row = {**scan_identity(scan), "species_id": "altaria", "index": scan.index,
+               "builds": [], "action": "transfer", "league_tag": None}
+        flag_david_decisions([scan], [row])
+        self.assertEqual(row["action"], "keep")
+        self.assertFalse(row["borderline"])
+        self.assertEqual(len(row["david_decides"]), 2)
+        report = grouped_decisions([scan], [row])
+        self.assertIn("0 hold, 1 David decides", report)
+        self.assertIn("Rank % 99.52%, stat product 99.42%", report)
+        self.assertIn("opposite sides of 99.5%", report)
+        self.assertEqual(report.count("keep 1/2/3"), 1)
 
     def test_grouped_output_verifies_source_identity_and_lists_every_hold(self):
         from countercurrent.storage_actions import grouped_decisions, scan_identity, REVIEW_TAG

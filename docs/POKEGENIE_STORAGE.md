@@ -95,7 +95,10 @@ eligibility are validated. The `pinned` season option uses the base catalog.
   Unresolved coverage and
   temporary conditional keeps can exceed the two selected slots.
 - Use `--format grouped` for the complete source-verified list, including each
-  review hold and its reason. Keep this report outside the repository.
+  review hold and its reason. The separate David decides section retains
+  competing S-ranks and flags ambiguous 99.4%+ labels, including conflicts
+  at the 99.5% threshold and rankings that apply to a different evolution.
+  Keep this report outside the repository.
 - Use `--ignore-master` to exclude Master League from decisions.
   Use `--format compact` to write just the counts, transfers and conditional
   keeps as text. Review counts are separate from confirmed keeps.
