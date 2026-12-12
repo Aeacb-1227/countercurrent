@@ -128,8 +128,9 @@ No single spread necessarily reaches every attack, bulk and CMP threshold.
 The static sweep uses fast and charged moves from legal ranked and panel kits,
 and multiple builds of each opponent in the panel and usage union. The duel
 spot checks use up to two opponents, three equal-shield starts and two seeds.
-Grades use the share of sampled opponent builds with any missed point, with
-correlated spreads split across their species. S has zero misses. A, B and C
+Grades use the weighted share of missed point opportunities. CMP and duel
+points count twice, and correlated opponent spreads share their species'
+weight. S has zero misses. A, B and C
 cover up to 2%, 8% and 20% respectively. Higher shares are D. These exposure
 weights are sample weights. Actual ladder encounter rates can differ.
 
