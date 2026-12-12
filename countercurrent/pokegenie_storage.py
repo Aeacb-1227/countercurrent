@@ -249,7 +249,7 @@ class Projections:
                                 cp_cap=LEAGUES.get(league, 500) or MASTER_CAP,
                                 min_level=floor, max_level=maximum)
 
-    def project(self, scan):
+    def project(self, scan, *, leagues=(*LEAGUES, "Little League"), include_stat_product=True):
         sid = self.identify(scan)
         if sid is None:
             return None, (), (), ("unresolved scanned species/form",)
@@ -265,7 +265,7 @@ class Projections:
         targets, uncertain = self.reachable(sid, gender, scan.ivs)
         builds = []
         for target in targets:
-            for league in (*LEAGUES, "Little League"):
+            for league in leagues:
                 for maximum in (50, 51):
                     outcomes = defaultdict(list)
                     for current in levels:
@@ -281,7 +281,7 @@ class Projections:
                         builds.append({"species_id": target, "league": league, "max_level": maximum,
                                        "stats": None, "scan_levels": list(levels), "s_rank": False})
                         continue
-                    reference = self.reference(target, league, maximum)
+                    reference = self.reference(target, league, maximum) if include_stat_product else None
                     for stats, current_levels in outcomes.items():
                         pct = relative_stat_product(stats, reference) if stats and reference else None
                         builds.append({"species_id": target, "league": league, "max_level": maximum,
@@ -308,7 +308,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="Private Poké Genie CSV")
     parser.add_argument("--output", type=Path, required=True, help="Private report")
-    parser.add_argument("--format", choices=("json", "compact", "grouped"), default="json",
+    parser.add_argument("--format", choices=("json", "compact", "grouped", "points"), default="json",
                         help="Full JSON report or copyable decisions")
     parser.add_argument("--workers", type=int, default=1, help="Processes for independent species groups")
     parser.add_argument("--cache", type=Path, help="Optional private SQLite matchup cache")
@@ -348,6 +348,20 @@ def main(argv=None):
         if args.season == "daydream-destinations" and not args.custom_panels_only:
             specs = season29_panels(projections, args.as_of,
                                     include_dynamic=args.include_dynamic_opponents) + specs
+        if args.format == "points":
+            from .storage_points import PointCheck
+
+            if cache_path is not None:
+                disk_cache = ExperimentCache(cache_path)
+            matchups = Matchups(projections, specs, args.as_of, disk_cache=disk_cache,
+                                excluded_leagues=("Master League",))
+            result = PointCheck(matchups).report(scans)
+            with NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent,
+                                    prefix=".storage-", delete=False) as stream:
+                temporary = Path(stream.name)
+                stream.write(result)
+            os.replace(temporary, output)
+            return
         excluded_leagues = ("Master League",) if args.ignore_master else ()
         if args.workers == 1:
             if cache_path is not None:
