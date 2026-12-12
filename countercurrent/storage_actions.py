@@ -230,7 +230,7 @@ def finalize_distinct(scans, rows):
         def preferred(candidates, league, *, open_only=False, form=None, compare=None):
             if compare is None:
                 def compare(left, right):
-                    return any(advantage(left, right, league, open_only=open_only, form=form))
+                    return bool(advantage(left, right, league, open_only=open_only, form=form)[1])
             ordered = sorted(candidates, key=lambda row: stable_key(row, league), reverse=True)
             for row in ordered:
                 if not any(compare(peer, row) and not compare(row, peer) for peer in ordered):
@@ -324,6 +324,11 @@ def finalize_distinct(scans, rows):
             ev = evidence(row)
             missing, gains = contribution(ev, functional, playable)
             if row in selected:
+                if locked(row) and row is not selected[0]:
+                    others = coverage([peer for peer in selected if peer is not row])
+                    if not any(contribution(ev, *others[:2])):
+                        hold_copy(row, "Protected extra without a distinct tested role")
+                        continue
                 if ev.functional:
                     counts = {}
                     prior = {scope[1] for peer in selected[:selected.index(row)]
@@ -400,51 +405,93 @@ def finalize_distinct(scans, rows):
                                reason="Retained copy fills the role without a meaningful loss")
 
 
-        # Audit against actual retained replacements, not the first scan
-        # seen. A higher numerical profile needs a recorded battle reason.
         for row in group:
             if row["action"] != "transfer":
                 continue
             ev = evidence(row)
             roles = {scope[:2] for scope in ev.functional}
-            if not roles:
-                leagues = {peer["league_tag"] for peer in selected
-                           if peer["league_tag"] in PVP_LEAGUES} or {primary_league}
-                roles = {(None, league) for league in leagues}
+            exact = equivalent_peers.get(row["index"])
             checks = []
-            exact_peer = equivalent_peers.get(row["index"])
-            replacements = selected + ([exact_peer] if exact_peer is not None
-                                       and exact_peer["action"] == "keep" and exact_peer not in selected else [])
-            for form, league in sorted(roles):
-                candidates = [peer for peer in replacements if not peer["issues"] and (
-                    form is None or any(scope[:2] == (form, league) for scope in evidence(peer).functional))]
+            for form, league in sorted(roles or {(None, primary_league)}):
+                candidates = [peer for peer in selected if peer["action"] == "keep"
+                              and not peer["issues"] and (form is None or any(
+                                  scope[:2] == (form, league) for scope in evidence(peer).functional))]
+                if exact is not None and exact["action"] == "keep":
+                    candidates = [exact]
                 if not candidates:
-                    row.update(action="keep", league_tag=REVIEW_TAG, reason="No verified replacement for " + league)
+                    hold_copy(row, f"No verified replacement for {league}")
                     break
-                peer = exact_peer if exact_peer in candidates else preferred(candidates, league, form=form)
-                candidate_key = league_tiebreak(scans_by_index[row["index"]], row["scan_levels"], league)
-                peer_key = league_tiebreak(scans_by_index[peer["index"]], peer["scan_levels"], league)
-                advantage_scopes, wins = advantage(peer, row, league, form=form)
-                higher = candidate_key > peer_key
-                dominates = all(x >= y for x, y in zip(candidate_key, peer_key))
-                assigned = not peer.get("tested_slots") or peer["league_tag"] == league
-                if higher and not (advantage_scopes or wins) and (assigned or dominates):
-                    row.update(action="keep", league_tag=REVIEW_TAG,
-                               reason="Transfer audit: higher tie priority for " + league)
-                    break
-                battle_reasons = sorted(advantage_scopes or {scope for scope, _ in wins})
-                checks.append({"form": form, "league": league, "replacement_index": peer["index"],
-                               "numeric_advantage": dominates, "exact_tie": candidate_key == peer_key,
-                               "higher_tie_priority": higher, "battle_roles": battle_reasons,
-                               "substantial_win_cells": len(wins),
-                               "unused_league": higher and not assigned and not battle_reasons})
+                peer = preferred(candidates, league, form=form)
+                checks.append({"form": form, "league": league, "replacement_index": peer["index"]})
             row["transfer_audit"] = checks
-            overrides = [check for check in checks if check["higher_tie_priority"] and check["battle_roles"]]
-            if row["action"] == "transfer" and overrides:
-                form, _, panel = overrides[0]["battle_roles"][0]
-                row["reason"] = f"Retained build covers {form.replace('_', ' ')} in {panel}"
-            elif row["action"] == "transfer" and any(check["exact_tie"] for check in checks):
-                row["reason"] = "Equivalent on rank, level and CP for a tested role"
+
+    audit_retention(scans, rows)
+
+
+RANKED_LEAGUES = ("Great League", "Ultra League", "Little League")
+
+
+def audit_retention(scans, rows):
+    """Apply source-rank protections to every decision, including duplicates."""
+    by_index = {scan.index: scan for scan in scans}
+    groups = defaultdict(list)
+    for row in rows:
+        scan = by_index[row["index"]]
+        if row["species_id"] is not None:
+            groups[row["species_id"], scan.raw.get("Shadow/Purified")].append(row)
+        if row["action"] in {"transfer", "conditional_keep"}:
+            leagues = scan.exported_s_rank_leagues
+            if scan.absolute_keep or leagues or row.get("s_rank"):
+                reason = ("Protected IVs" if scan.absolute_keep else
+                          "S-rank protection in " + ", ".join(sorted(leagues)) if leagues else
+                          "Projected S-rank protection")
+                hold_copy(row, reason)
+
+    for group in groups.values():
+        assigned = defaultdict(list)
+        for row in group:
+            if row["action"] == "keep" and row["league_tag"] in PVP_LEAGUES:
+                assigned[row["league_tag"]].append(row)
+            row["tested_slots"] = []
+        for league, peers in assigned.items():
+            peers.sort(key=lambda row: league_tiebreak(
+                by_index[row["index"]], row["scan_levels"], league), reverse=True)
+            for slot, peer in zip(("main", "secondary"), peers):
+                peer["tested_slots"] = [{"species_id": peer["species_id"], "league": league,
+                                         "slot": slot}]
+            for peer in peers[2:]:
+                hold_copy(peer, f"Protected extra; both {league} slots are filled")
+
+        for row in group:
+            if row["action"] not in {"transfer", "conditional_keep"}:
+                continue
+            scan = by_index[row["index"]]
+            for league in RANKED_LEAGUES:
+                rank = scan.rank_percent(league)
+                if rank is None:
+                    continue
+                peers = [peer for peer in group if peer is not row
+                         and peer["action"] in {"keep", "conditional_keep", "untag"}]
+                assigned_ranks = [by_index[peer["index"]].rank_percent(league) for peer in peers
+                                  if peer["league_tag"] == league and peer["action"] == "keep"]
+                assigned_ranks = [value for value in assigned_ranks if value is not None]
+                retained_ranks = [by_index[peer["index"]].rank_percent(league) for peer in peers]
+                retained_ranks = [value for value in retained_ranks if value is not None]
+                lower = next((value for value in assigned_ranks if rank > value), None)
+                if lower is not None:
+                    hold_copy(row, f"{league} rank {rank}% exceeds an assigned copy at {lower}%")
+                    break
+                if not retained_ranks or rank > max(retained_ranks):
+                    hold_copy(row, f"{league} rank {rank}% has no equally ranked retained copy")
+                    break
+
+    for row in rows:
+        row["borderline"] = row["action"] == "keep" and row["league_tag"] == REVIEW_TAG
+
+
+def hold_copy(row, reason):
+    row.update(action="keep", league_tag=REVIEW_TAG, reason=reason, tested_slots=[])
+    row.pop("replacements", None)
 
 
 def score_builds(builds, matchups):
@@ -548,10 +595,6 @@ def analyze(scans, projections, matchups, tag_map):
                          not matchups.loadouts(build["species_id"]) for build in builds),
                      "tested_slots": []})
     finalize_distinct(scans, rows)
-    by_scan = {scan.index: scan for scan in scans}
-    for row in rows:
-        row["borderline"] = (row["action"] == "keep" and row["league_tag"] == REVIEW_TAG
-                             and not row["absolute_keep"] and not is_favorite(by_scan[row["index"]]))
     by_index = {row["index"]: row for row in rows}
     return [by_index[scan.index] for scan in scans]
 
