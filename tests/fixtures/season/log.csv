@@ -1,0 +1,7 @@
+battle_id,observed_date,opp_lead,opp_second,opp_third
+a,2026-12-01T16:00:00-05:00,Altaria,Talonflame,Clodsire
+b,2026-12-02,altaria,talonflame,clodsire
+c,2026-12-01,altaria,talonflame,clodsire
+d,,altaria,talonflame,clodsire
+e,2026-12-03,altaria,?,clodsire
+f,2026-12-05,altaria,talonflame,clodsire
