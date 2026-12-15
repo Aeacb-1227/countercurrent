@@ -41,6 +41,29 @@ def _tiny_cup():
 
 
 class ExhaustiveSearchTests(unittest.TestCase):
+    def test_joint_coverage_changes_winner_before_top_one_cutoff(self):
+        from countercurrent.cup_config import DEFAULT_TEAM_MODEL
+
+        ratings = {"a": (1000, 0, 0), "b": (900, 0, 0), "c": (0, 1000, 0),
+                   "d": (0, 0, 700), "b2": (0, 0, 800)}
+        kits = [exhaustive_search.Loadout(
+            key, key[0], ord(key[0]), key[0], key, ("charge",), (), (), False, False,
+            20, (0, 15, 15), 1500, 5, SimpleNamespace(types=("normal",)),
+        ) for key in ratings]
+        panel = kits[:3]
+        means = {key: sum(values) / 3 for key, values in ratings.items()}
+        table = {(key, foe.loadout_id, (1, 1)): SimpleNamespace(
+            rating=value, turns=10, min_rating=value, wins=0, losses=0, ties=1, samples=1,
+        ) for key, values in ratings.items() for foe, value in zip(panel, values)}
+        model = dict(DEFAULT_TEAM_MODEL, top_teams=1, shared_weakness_penalty=0)
+        with mock.patch.object(exhaustive_search, "_resim", return_value=table):
+            baseline, _, _ = exhaustive_search.build_teams(kits[:-1], panel, means, ((1, 1),), model, ())
+            joint, _, _ = exhaustive_search.build_teams(kits, panel, means, ((1, 1),), model, ())
+        self.assertEqual({m["fast_move"] for m in baseline[0]["order"]}, {"a", "c", "d"})
+        self.assertEqual({m["fast_move"] for m in joint[0]["order"]}, {"a", "b2", "c"})
+        self.assertGreater(joint[0]["score"], baseline[0]["score"])
+        self.assertAlmostEqual(joint[0]["detail"]["best_answer"], 2800 / 3)
+
     def test_released_mew_rank_one_uses_reviewed_research_acquisition_bounds(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         cup_path = root / "cup.json"
