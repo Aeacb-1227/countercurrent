@@ -20,7 +20,7 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
 from hashlib import sha256
-from itertools import combinations, permutations, product
+from itertools import combinations, permutations
 import json
 import os
 from pathlib import Path
@@ -507,6 +507,50 @@ def _collapse_purified_twins(loadouts):
     )
 
 
+@dataclass(frozen=True)
+class _KitRange:
+    kits: tuple
+    ratings: tuple
+    solo: float
+    children: tuple
+
+
+def _kit_range(kits, opponents, total, mean_of):
+    """Bound a range by its best solo mean and its best answer to each foe."""
+    if len(kits) == 1:
+        ratings = tuple(mean_of[kits[0].loadout_id, foe.loadout_id] for foe, _ in opponents)
+        solo = sum(value * weight for value, (_, weight) in zip(ratings, opponents)) / total
+        return _KitRange(kits, ratings, solo, ())
+    mid = len(kits) // 2
+    left, right = (_kit_range(part, opponents, total, mean_of) for part in (kits[:mid], kits[mid:]))
+    return _KitRange(kits, tuple(map(max, left.ratings, right.ratings)),
+                     max(left.solo, right.solo), (left, right))
+
+
+def _competitive_groups(ranges, opponents, total, model, penalty, incumbent):
+    """Split the largest range first. All cup score weights are nonnegative."""
+    weights = model["weights"]
+    roles = sorted(weights[key] for key in ("lead", "switch", "closer"))
+    stack = [ranges]
+    while stack:
+        nodes = stack.pop()
+        # Relax the requirement to use the same kit against every opponent.
+        # Pair the highest solo mean with the largest role weight, and allow
+        # perfect timing. Keep near ties for the exact scorer and stable ties.
+        coverage = sum(weight * max(a, b, c) for (_, weight), a, b, c in zip(
+            opponents, nodes[0].ratings, nodes[1].ratings, nodes[2].ratings))
+        role_score = sum(w * v for w, v in zip(roles, sorted(n.solo for n in nodes)))
+        upper = weights["best_answer"] * (coverage / total) + role_score + model["timing_weight"]
+        if upper - penalty + 1e-12 * max(1, upper) < incumbent():
+            continue
+        index = max(range(3), key=lambda i: len(nodes[i].kits))
+        if not nodes[index].children:
+            yield tuple(node.kits[0] for node in nodes)
+        else:
+            for child in reversed(nodes[index].children):
+                stack.append(nodes[:index] + (child,) + nodes[index + 1:])
+
+
 def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, chance_seeds=CHANCE_SEEDS):
     by_species: dict[str, list] = {}
     for loadout in _collapse_purified_twins(loadouts):
@@ -544,6 +588,22 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, c
     observed_weight = model["observed_weight"]
     table = _resim(members, panel, scenarios, chance_seeds)
     mean_of, focus_of = _lookup_tables(members, panel, table, scenarios)
+
+    # Coverage and role means are linear in opponent weights. Timing is
+    # bounded separately because it conditions on losing lead matchups.
+    bound_panel = opponents
+    if observed and observed_weight:
+        bound_panel = tuple(
+            (foe, weight * ((1 - observed_weight) / opponent_weight
+                            + observed_weight * observations[foe.species_id] / observed_total))
+            for foe, weight in opponents
+        )
+    bound_total = 1.0 if observed and observed_weight else opponent_weight
+    ranges = {
+        item.species_id: _kit_range(tuple(by_species[item.species_id]), bound_panel, bound_total, mean_of)
+        for item in pool
+    }
+
     def best_order(group, surprise):
         best = None
         for order in permutations(group):
@@ -563,21 +623,29 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, c
         if len({item.dex for item in trio}) < 3 or sum(item.mega for item in trio) > 1:
             continue
         # Preserve the separate one-swap diagnostic without restricting the main search.
-        surprise_ids = set()
+        diagnostics = {}
         for index, member in enumerate(trio):
             for alt in surprises[member.species_id]:
                 group = trio[:index] + (alt,) + trio[index + 1:]
-                surprise_ids.add(tuple(item.loadout_id for item in group))
+                row = best_order(group, True)
+                diagnostics[tuple(item.loadout_id for item in group)] = row
+                surprise_rows.append(row)
+                teams_scored += 1
 
-        winner = None
-        for group in product(*(by_species[item.species_id] for item in trio)):
-            surprise = tuple(item.loadout_id for item in group) in surprise_ids
-            row = best_order(group, surprise)
-            teams_scored += 1
-            if surprise:
-                surprise_rows.append(row.copy())
-            if winner is None or row["score"] > winner["score"]:
-                winner = row
+        winner = best_order(trio, False)
+        teams_scored += 1
+        nodes = tuple(ranges[item.species_id] for item in trio)
+        penalty = model["shared_weakness_penalty"] * _shared_weaknesses(trio)
+        for group in _competitive_groups(nodes, bound_panel, bound_total, model, penalty,
+                                         lambda: winner["score"]):
+            if group == trio:
+                continue
+            row = diagnostics.get(tuple(item.loadout_id for item in group))
+            if row is None:
+                row = best_order(group, False)
+                teams_scored += 1
+            if row["score"] > winner["score"]:
+                winner = row.copy()
         overall.append(winner)
     overall.sort(key=lambda row: -row["score"])
     surprise_rows.sort(key=lambda row: -row["score"])
