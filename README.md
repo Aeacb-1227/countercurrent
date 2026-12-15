@@ -242,6 +242,29 @@ results survive restart, interrupted attempts can resume under matching
 versions, and history can be read/exported through Python/CLI without a browser.
 See [current issue triage](docs/ISSUE_STATUS_2026-10-12.md) for open acceptance work.
 
+## How cup teams are ranked
+
+`python -m countercurrent.exhaustive_search` uses solo duel averages to
+select the `strong_pool_size` species. For every legal trio in that pool,
+all retained movesets can compete together in all six orders. The highest
+team score for each trio enters the ranking before the `top_teams` cutoff.
+The report keeps the exact moves and order that earned that score.
+The separate surprise list still checks single substitutions within the
+configured solo score gap. Its limits apply only to that list.
+
+The search skips combinations when even taking the best available answer
+to each opponent, assigning the highest solo averages to the most valuable
+roles and allowing perfect timing cannot beat the current trio score.
+`counts.trios_scored` counts legal species trios. `counts.teams_scored`
+counts exact moveset combinations scored across those trios, including
+surprise checks, before multiplying by six orders.
+
+The model combines independent shield duels. Its result depends on the
+species cutoff, retained moves, opponent panel and cup weights. Large pools
+can require substantial additional time, memory and SQLite space for
+matchup details. Use a fresh output directory after upgrading the engine.
+Subsequent runs with the same fingerprint reuse the saved matchup panels.
+
 ## Search Pokémon by objective traits, not rank cutoffs
 
 Countercurrent now offers a **roster-blind, source-only trait facet index**
