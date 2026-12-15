@@ -207,12 +207,64 @@ def collect(config, base_dir):
                 sources=sources, records=rows, team_weights=teams, pick_rates=usage)
 
 
+def reweight(request, report, team_share, usage_share):
+    """Project signals onto caller-supplied scenarios, preserving unmatched mass."""
+    from copy import deepcopy
+    from countercurrent.engine_contract import normalize_request
+    from countercurrent.experiments import parse_scenarios
+    from countercurrent.rulesets import ruleset_preflight
+
+    if not (team_share >= 0 and usage_share >= 0 and 0 < team_share + usage_share < 1):
+        raise ValueError("reserve a positive prior and choose nonnegative evidence shares")
+    effective = deepcopy(request)
+    kind, native, _ = normalize_request(effective)
+    experiment = native.get("experiment", native)
+    if kind == "guided" or "scenarios" not in experiment:
+        raise ValueError("supply explicit scenarios")
+    catalog = Catalog.pinned(season="daydream-destinations")
+    rules = ruleset_preflight(experiment, catalog=catalog)
+    if experiment["format_id"] != report["format_id"] or rules["league"] != report["league"]:
+        raise ValueError("scenario scope mismatch")
+    parsed = parse_scenarios(catalog, experiment["scenarios"])
+    prior = {key: weight for key, _, weight, _ in parsed}
+    lines = {key: "/".join(member.species_id for member in team) for key, team, _, _ in parsed}
+    totals = Counter()
+    for key, line in lines.items():
+        totals[line] += prior[key]
+    appearances = {line: sum(report["pick_rates"].get(sid, 0) for sid in line.split("/"))
+                   for line in totals}
+    coverage = sum(report["team_weights"].get(line, 0) for line in totals)
+    appearance_total = sum(appearances.values())
+    if (team_share and not coverage) or (usage_share and not appearance_total):
+        raise ValueError("no matching evidence for requested share")
+    prior_mass = 1 - usage_share - team_share * coverage
+    total = sum(prior.values())
+    for scenario in experiment["scenarios"]:
+        key = scenario["id"]
+        line = lines[key]
+        evidence = team_share * report["team_weights"].get(line, 0)
+        if usage_share:
+            evidence += usage_share * appearances[line] / appearance_total
+        scenario["weight"] = prior_mass * prior[key] / total + evidence * prior[key] / totals[line]
+    return dict(request=effective, matched_team_mass=coverage, retained_prior=prior_mass,
+                team_share=team_share, usage_share=usage_share)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
+    parser.add_argument("--request", type=Path)
+    parser.add_argument("--team-share", type=float, default=0)
+    parser.add_argument("--usage-share", type=float, default=0)
     args = parser.parse_args()
     config = json.loads(args.manifest.read_text(encoding="utf-8"))
-    print(json.dumps(collect(config, args.manifest.parent), indent=2, allow_nan=False))
+    report = collect(config, args.manifest.parent)
+    if args.request:
+        request = json.loads(args.request.read_text(encoding="utf-8"))
+        report["projection"] = reweight(request, report, args.team_share, args.usage_share)
+    elif args.team_share or args.usage_share:
+        parser.error("shares require --request")
+    print(json.dumps(report, indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

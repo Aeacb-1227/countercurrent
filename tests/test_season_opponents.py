@@ -90,3 +90,19 @@ class SeasonTests(unittest.TestCase):
         self.assertEqual(result["records"], [])
         for source in result["sources"].values():
             self.assertGreater(source["excluded"]["outside season or cutoff"], 0)
+
+    def test_opt_in_projection(self):
+        request = intake.json.loads((FIX.parents[2] / "examples/agent-open.json").read_text())
+        report = intake.collect(self.config, FIX)
+        with self.assertRaisesRegex(ValueError, "scope mismatch"):
+            intake.reweight(request, report, 0, .2)
+        request["request"]["experiment"]["format_id"] = "great"
+        with self.assertRaisesRegex(ValueError, "no matching"):
+            intake.reweight(request, report, .3, 0)
+        report["team_weights"] = {"melmetal/altaria/jumpluff": .5, "a/b/c": .5}
+        result = intake.reweight(request, report, .4, .2)
+        self.assertAlmostEqual(result["retained_prior"], .6)
+        scenarios = result["request"]["request"]["experiment"]["scenarios"]
+        self.assertAlmostEqual(sum(s["weight"] for s in scenarios), 1)
+        self.assertGreater(scenarios[0]["weight"], .2)
+        self.assertEqual(scenarios[0]["team"], request["request"]["experiment"]["scenarios"][0]["team"])
