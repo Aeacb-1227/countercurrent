@@ -20,6 +20,7 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
 from hashlib import sha256
+from itertools import combinations, permutations, product
 import json
 import os
 from pathlib import Path
@@ -532,9 +533,7 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, c
     if len(pool) < 3:
         return [], [], {"strong_pool": len(pool), "reason": "fewer_than_three_species"}
 
-    members = list(pool)
-    for sid in [item.species_id for item in pool]:
-        members.extend(surprises.get(sid, ()))
+    members = [kit for item in pool for kit in by_species[item.species_id]]
     observations = Counter(observed_species)
     observed_ids = observations.keys() & {item.species_id for item in panel}
     opponents = _panel_weights(panel)
@@ -545,51 +544,44 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, c
     observed_weight = model["observed_weight"]
     table = _resim(members, panel, scenarios, chance_seeds)
     mean_of, focus_of = _lookup_tables(members, panel, table, scenarios)
-    from itertools import combinations, permutations
+    def best_order(group, surprise):
+        best = None
+        for order in permutations(group):
+            score, detail = _team_score(order, opponents, opponent_weight, mean_of, focus_of, model)
+            if observed and observed_weight:
+                observed_score, _ = _team_score(order, observed, observed_total, mean_of, focus_of, model)
+                score = (1.0 - observed_weight) * score + observed_weight * observed_score
+                detail["observed_component"] = observed_score
+            if best is None or score > best["score"]:
+                best = dict(score=score, order=order, detail=detail, surprise=surprise)
+        return best
+
     overall = []
     surprise_rows = []
-    pool_ids = {item.species_id: item for item in pool}
+    teams_scored = 0
     for trio in combinations(pool, 3):
         if len({item.dex for item in trio}) < 3 or sum(item.mega for item in trio) > 1:
             continue
-        candidates = [trio]
+        # Preserve the separate one-swap diagnostic without restricting the main search.
+        surprise_ids = set()
         for index, member in enumerate(trio):
-            for alt in surprises.get(member.species_id, ()):
-                swapped = list(trio)
-                swapped[index] = alt
-                candidates.append(tuple(swapped))
-        for group in candidates:
-            if len({item.species_id for item in group}) < 3:
-                continue
-            if len({item.dex for item in group}) < 3:
-                continue
-            best_order = None
-            best_score = None
-            best_detail = None
-            for order in permutations(group):
-                score, detail = _team_score(order, opponents, opponent_weight, mean_of, focus_of, model)
-                if observed and observed_weight:
-                    observed_score, _ = _team_score(order, observed, observed_total, mean_of, focus_of, model)
-                    score = (1.0 - observed_weight) * score + observed_weight * observed_score
-                    detail["observed_component"] = observed_score
-                if best_score is None or score > best_score:
-                    best_score = score
-                    best_order = order
-                    best_detail = detail
-            row = {
-                "score": best_score,
-                "order": best_order,
-                "detail": best_detail,
-                "surprise": any(item.loadout_id != pool_ids[item.species_id].loadout_id
-                                for item in best_order),
-            }
-            if row["surprise"]:
-                surprise_rows.append(row)
-            else:
-                overall.append(row)
+            for alt in surprises[member.species_id]:
+                group = trio[:index] + (alt,) + trio[index + 1:]
+                surprise_ids.add(tuple(item.loadout_id for item in group))
+
+        winner = None
+        for group in product(*(by_species[item.species_id] for item in trio)):
+            surprise = tuple(item.loadout_id for item in group) in surprise_ids
+            row = best_order(group, surprise)
+            teams_scored += 1
+            if surprise:
+                surprise_rows.append(row.copy())
+            if winner is None or row["score"] > winner["score"]:
+                winner = row
+        overall.append(winner)
     overall.sort(key=lambda row: -row["score"])
     surprise_rows.sort(key=lambda row: -row["score"])
-    teams_scored = len(overall) + len(surprise_rows)
+    trios_scored = len(overall)
     overall = overall[: model["top_teams"]]
     surprise_rows = surprise_rows[: model["top_surprise_teams"]]
     for row in (*overall, *surprise_rows):
@@ -602,7 +594,7 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, c
     return (
         overall,
         surprise_rows,
-        {"strong_pool": len(pool), "teams_scored": teams_scored,
+        {"strong_pool": len(pool), "teams_scored": teams_scored, "trios_scored": trios_scored,
          "observed_opponents_in_pool": len(observed_ids)},
     )
 
