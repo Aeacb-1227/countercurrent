@@ -37,3 +37,12 @@ class DaydreamMoveReview(TestCase):
             else:
                 self.assertTrue(moves.keys().isdisjoint(extras), form)
         self.assertEqual(actual, expected)
+
+    def test_kingambit_retains_community_day_attack(self):
+        move = self.catalog.moves["KOWTOW_CLEAVE"]
+        self.assertEqual((move["type"], move["power"], move["energy"]), ("dark", 75, 40))
+        for form in ("pawniard", "bisharp", "kingambit"):
+            species = self.catalog.species[form]
+            for slot in ("chargedMoves", "eliteMoves"):
+                self.assertEqual(species.get(slot, []).count("KOWTOW_CLEAVE"),
+                                 int(form == "kingambit"), (form, slot))

@@ -131,3 +131,9 @@ and enables Clefable, whose Moonblast+ was already defined.
   have separate event announcements.
 - Beedrill (Fell Stinger+) and Houndoom (Dark Pulse+) are verified from
   the linked PvPoke snapshot. No independent event confirmation is claimed here.
+
+[November Pawniard Community Day](https://pokemongo.com/en/news/communityday-november-2026-pawniard)
+introduced Kowtow Cleave for Kingambit. [December Community Day](https://pokemongo.com/en/news/community-day-december-2026)
+offers it again. PvPoke lists it once each in Kingambit's charged and elite
+pools (Dark, 75 power, 40 energy). Both lists match the November pin.
+There is no further Kingambit addition in the December snapshot.
