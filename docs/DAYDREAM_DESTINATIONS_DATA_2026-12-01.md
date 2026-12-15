@@ -129,8 +129,8 @@ and enables Clefable, whose Moonblast+ was already defined.
   [Clefable](https://pokemongo.com/en/news/clefable-super-mega-raid-day-2026)
   and [Slowbro](https://pokemongo.com/en/news/tropical-paradise-2026)
   have separate event announcements.
-- Beedrill (Fell Stinger+) and Houndoom (Dark Pulse+) are verified from
-  the linked PvPoke snapshot. No independent event confirmation is claimed here.
+- [Mega Squads](https://pokemongo.com/en/news/mega-squads-2026) confirms
+  Beedrill (Fell Stinger+) and Houndoom (Dark Pulse+).
 
 [November Pawniard Community Day](https://pokemongo.com/en/news/communityday-november-2026-pawniard)
 introduced Kowtow Cleave for Kingambit. [December Community Day](https://pokemongo.com/en/news/community-day-december-2026)
