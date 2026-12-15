@@ -37,7 +37,10 @@ def required(row, key):
 def observation(row, src, cutoff, resolve):
     kind = src["kind"]
     for field in ("season", "format_id", "league", "cup", "source", "rating_floor"):
-        if row.get(field) and row[field] != str(src.get("league_label" if field == "league" and "league_label" in src else field)):
+        expected = src.get(field)
+        if field == "league":
+            expected = src.get("league_label", expected)
+        if row.get(field) and row[field] != str(expected):
             raise ValueError("different " + field)
     if src["season"] != 29:
         raise ValueError("different season")
@@ -58,15 +61,15 @@ def observation(row, src, cutoff, resolve):
         names = [required(row, "pokemon")]
         unit = required(row, "value_kind")
         value = float(required(row, "value"))
-        if unit == "pct" and 0 <= value <= 100:
-            rate = value / 100
-        elif unit == "count" and value.is_integer() and int(row["battles"]) > 0 and 0 <= value <= int(row["battles"]):
-            rate = value / int(row["battles"])
-        else:
-            raise ValueError("invalid usage")
         sample = int(row["battles"]) if row.get("battles") else None
         if sample is not None and sample <= 0:
             raise ValueError("invalid sample")
+        if unit == "pct" and 0 <= value <= 100:
+            rate = value / 100
+        elif unit == "count" and value.is_integer() and sample and 0 <= value <= sample:
+            rate = value / sample
+        else:
+            raise ValueError("invalid usage")
         result.update(rate=rate, value=value, unit=unit, battles=sample)
     elif kind == "party":
         names = required(row, "species_ids").split("/")
@@ -93,6 +96,7 @@ def collect(config, base_dir):
     resolve = _form_resolver(Catalog.pinned(season="daydream-destinations"),
                              config.get("form_aliases", {}))
     sources, records, windows = {}, {}, {}
+    team_kinds = {}
     for src in config["sources"]:
         key = required(src, "id")
         origin = required(src, "origin")
@@ -110,7 +114,8 @@ def collect(config, base_dir):
         audit = dict(id=key, origin=origin, kind=src["kind"], reference=required(src, "reference"),
                      retrieved_at=captured.isoformat(), sha256=hashlib.sha256(raw).hexdigest(),
                      confidence=confidence, season=src["season"], rating_floor=src.get("rating_floor"),
-                     accepted=0, duplicates=0, excluded=Counter())
+                     provider=src.get("source"), cup=src.get("cup"),
+                     authorized=True, accepted=0, duplicates=0, excluded=Counter())
         sources[key] = audit
         reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
         if not reader.fieldnames or len(set(reader.fieldnames)) != len(reader.fieldnames):
@@ -131,13 +136,20 @@ def collect(config, base_dir):
             if "battle_id" in item:
                 identity = (origin, "battle", item["battle_id"])
             else:
-                # One independent slice per provider and metric. Never add
-                # season totals to a nested rotation or rating slice.
+                # Allow successive rotations but never add a nested total.
                 group = (origin, src["kind"])
                 window = (item["start"], item["end"], src.get("rating_floor"))
-                if windows.setdefault(group, window) != window:
-                    raise ValueError(f"{origin}: select one aggregate window and rating slice")
-                identity = (*group, tuple(item["species_ids"]))
+                intervals = windows.setdefault(group, set())
+                if window not in intervals:
+                    for start, end, _ in intervals:
+                        if start <= item["end"] and item["start"] <= end:
+                            raise ValueError(f"{origin}: overlapping aggregate windows")
+                    intervals.add(window)
+                identity = (*group, window, tuple(item["species_ids"]))
+            if src["kind"] != "usage":
+                kind = identity[1]
+                if team_kinds.setdefault(origin, kind) != kind:
+                    raise ValueError(f"{origin}: choose party totals or underlying battles")
             ref = dict(source=key, row=number)
             if identity in records:
                 old = records[identity]
@@ -151,6 +163,7 @@ def collect(config, base_dir):
     rows = list(records.values())
     # A mirror never adds confidence. Break equal confidence ties by stable ID.
     totals = Counter()
+    strengths = {}
     for row in rows:
         refs = row["provenance"]
         refs.sort(key=lambda r: (-sources[r["source"]]["confidence"], r["source"]))
@@ -158,22 +171,35 @@ def collect(config, base_dir):
         item = row["observation"]
         row["source"] = source
         row["confidence"] = sources[source]["confidence"]
+        origin = sources[source]["origin"]
         if "rate" in item:
-            totals[("usage", *item["species_ids"])] += row["confidence"]
+            group = ("usage", origin, *item["species_ids"])
+            totals[group] += row["confidence"] * (item["battles"] or 1)
         elif None not in item["species_ids"]:
-            totals[("team", source)] += item["count"]
+            group = ("team", origin)
+            totals[group] += row["confidence"] * item["count"]
+        else:
+            continue
+        strengths[group] = max(strengths.get(group, 0), row["confidence"])
     teams, usage = Counter(), Counter()
-    mass = sum(sources[key]["confidence"] for kind, key in totals if kind == "team")
+    mass = Counter()
+    for (kind, origin, *species), strength in strengths.items():
+        mass[(kind, *species)] += strength
     for row in rows:
         item = row["observation"]
         ids = item["species_ids"]
+        origin = sources[row["source"]]["origin"]
         if "rate" in item:
-            weight = row["confidence"] / totals[("usage", *ids)]
+            group = ("usage", origin, *ids)
+            share = row["confidence"] * (item["battles"] or 1) / totals[group]
+            weight = strengths[group] / mass[("usage", *ids)] * share
             usage[ids[0]] += weight * item["rate"]
         elif None in ids:
             weight = 0
         else:
-            weight = row["confidence"] / mass * (item["count"] / totals[("team", row["source"])])
+            group = ("team", origin)
+            share = row["confidence"] * item["count"] / totals[group]
+            weight = strengths[group] / mass[("team",)] * share
             teams["/".join(ids)] += weight
         row["weight"] = weight
     return dict(season=29, start=START.isoformat(), as_of=cutoff.isoformat(),

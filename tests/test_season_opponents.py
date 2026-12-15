@@ -52,7 +52,7 @@ class SeasonTests(unittest.TestCase):
     def test_overlap_and_conflict(self):
         party = self.config["sources"][2]
         self.config["sources"].append(dict(party, id="overlap", window_end="2026-12-02"))
-        with self.assertRaisesRegex(ValueError, "one aggregate window"):
+        with self.assertRaisesRegex(ValueError, "overlapping aggregate"):
             intake.collect(self.config, FIX)
         self.config["sources"].pop()
         self.config["sources"][1].update(path="conflict.csv")
@@ -66,3 +66,27 @@ class SeasonTests(unittest.TestCase):
         report = intake.collect(self.config, FIX)
         self.assertAlmostEqual(report["pick_rates"]["altaria"], .3)
         self.assertEqual(len(report["team_weights"]), 2)
+
+    def test_separate_rotations_do_not_multiply_provider_mass(self):
+        party = self.config["sources"][2]
+        party.update(window_end="2026-12-02")
+        self.config["sources"].append(dict(party, id="later", window_start="2026-12-03",
+                                            window_end="2026-12-03"))
+        report = intake.collect(self.config, FIX)
+        self.assertAlmostEqual(report["team_weights"]["clodsire/altaria/talonflame"], 1/3)
+        self.assertEqual(report["sources"]["later"]["accepted"], 1)
+
+    def test_real_preseason_owner_logs_and_summaries(self):
+        root = FIX.parents[2]
+        config = dict(self.config, league="master", format_id="master-mega", sources=[])
+        for folder, suffix, extra in [
+            ("battle_logs", "", dict(league_label="Master League", cup="Mega Edition")),
+            ("meta", "-opponents", dict(source="owner_2026_12_01_mega_master")),
+        ]:
+            path = f"data/{folder}/2026-12-01-owner-mega-master{suffix}.csv"
+            config["sources"].append(dict(self.config["sources"][0], id=folder, path=path,
+                                          league="master", format_id="master-mega", **extra))
+        result = intake.collect(config, root)
+        self.assertEqual(result["records"], [])
+        for source in result["sources"].values():
+            self.assertGreater(source["excluded"]["outside season or cutoff"], 0)
