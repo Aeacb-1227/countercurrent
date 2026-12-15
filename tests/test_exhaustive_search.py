@@ -53,7 +53,7 @@ class ExhaustiveSearchTests(unittest.TestCase):
         panel = kits[:3]
         means = {key: sum(values) / 3 for key, values in ratings.items()}
         table = {(key, foe.loadout_id, (1, 1)): SimpleNamespace(
-            rating=value, turns=10, min_rating=value, wins=0, losses=0, ties=1, samples=1,
+            rating=value, turns=10, min_rating=value, max_rating=value, wins=0, losses=0, ties=1, samples=1,
         ) for key, values in ratings.items() for foe, value in zip(panel, values)}
         model = dict(DEFAULT_TEAM_MODEL, top_teams=1, shared_weakness_penalty=0)
         with mock.patch.object(exhaustive_search, "_resim", return_value=table):
