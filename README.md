@@ -194,6 +194,10 @@ frozen later source-family-separated holdout. See
 [opponent ensembles](docs/OPPONENT_ENSEMBLES.md). The bundled example is a
 fictional fixture; the software does not supply representative live meta.
 
+See [seasonal opponent intake](docs/SEASON_OPPONENTS.md) for authorized local
+battle logs, community sightings, published teams and pick rates, including
+optional reweighting of an explicit search request.
+
 For a declared Mega-league opponent battery, the saved runner can also apply
 [opponent frequency weights](docs/META_FREQUENCY_WEIGHTS.md) with
 `--meta-weights examples/mega-great-meta-weights.json`. The opt-in weights
