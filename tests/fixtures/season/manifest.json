@@ -1,0 +1,65 @@
+{
+  "as_of": "2026-12-04T12:00:00Z",
+  "league": "great",
+  "format_id": "great",
+  "sources": [
+    {
+      "id": "log",
+      "kind": "battle",
+      "origin": "local",
+      "confidence": 1,
+      "path": "log.csv",
+      "season": 29,
+      "league": "great",
+      "format_id": "great",
+      "authorized": true,
+      "reference": "fictional fixture log",
+      "retrieved_at": "2026-12-04T02:00:00Z"
+    },
+    {
+      "id": "report",
+      "kind": "community",
+      "origin": "local",
+      "confidence": 0.3,
+      "path": "report.csv",
+      "season": 29,
+      "league": "great",
+      "format_id": "great",
+      "authorized": true,
+      "reference": "fictional fixture report",
+      "retrieved_at": "2026-12-04T02:00:00Z"
+    },
+    {
+      "id": "party",
+      "kind": "party",
+      "origin": "pokeshiori",
+      "confidence": 0.5,
+      "path": "party.csv",
+      "season": 29,
+      "league": "great",
+      "format_id": "great",
+      "authorized": true,
+      "reference": "fictional fixture party",
+      "retrieved_at": "2026-12-04T02:00:00Z",
+      "source": "shiori",
+      "window_start": "2026-12-02",
+      "window_end": "2026-12-03"
+    },
+    {
+      "id": "rates",
+      "kind": "usage",
+      "origin": "gbl",
+      "confidence": 0.8,
+      "path": "rates.csv",
+      "season": 29,
+      "league": "great",
+      "format_id": "great",
+      "authorized": true,
+      "reference": "fictional fixture rates",
+      "retrieved_at": "2026-12-04T02:00:00Z",
+      "source": "GBL",
+      "cup": "Open",
+      "rating_floor": "0"
+    }
+  ]
+}

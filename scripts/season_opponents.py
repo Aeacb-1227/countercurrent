@@ -4,7 +4,6 @@ import csv
 import hashlib
 import io
 import json
-import math
 from collections import Counter
 from datetime import UTC, date, datetime, time
 from pathlib import Path
@@ -85,3 +84,110 @@ def observation(row, src, cutoff, resolve):
     if not seen or len(set(seen)) != len(seen) or (kind == "party" and None in ids):
         raise ValueError("missing or repeated species")
     return dict(result, species_ids=ids)
+
+
+def collect(config, base_dir):
+    cutoff = instant(config["as_of"])
+    if not START <= cutoff <= datetime.now(UTC):
+        raise ValueError("as_of must be within the elapsed season")
+    resolve = _form_resolver(Catalog.pinned(season="daydream-destinations"),
+                             config.get("form_aliases", {}))
+    sources, records, windows = {}, {}, {}
+    for src in config["sources"]:
+        key = required(src, "id")
+        origin = required(src, "origin")
+        confidence = src["confidence"]
+        if (key in sources or src["kind"] not in KINDS or src["authorized"] is not True
+                or type(confidence) not in (float, int) or not 0 < confidence <= 1):
+            raise ValueError("invalid source, authorization or confidence")
+        for field in ("league", "format_id"):
+            if required(src, field) != required(config, field):
+                raise ValueError("mixed scope")
+        captured = instant(required(src, "retrieved_at"))
+        if captured > cutoff:
+            raise ValueError("future retrieval")
+        raw = (base_dir / required(src, "path")).read_bytes()
+        audit = dict(id=key, origin=origin, kind=src["kind"], reference=required(src, "reference"),
+                     retrieved_at=captured.isoformat(), sha256=hashlib.sha256(raw).hexdigest(),
+                     confidence=confidence, season=src["season"], rating_floor=src.get("rating_floor"),
+                     accepted=0, duplicates=0, excluded=Counter())
+        sources[key] = audit
+        reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
+        if not reader.fieldnames or len(set(reader.fieldnames)) != len(reader.fieldnames):
+            raise ValueError("missing or duplicate CSV header")
+        for number, row in enumerate(reader, 2):
+            if None in row or None in row.values():
+                raise ValueError(f"{key} row {number}: malformed CSV")
+            try:
+                item = observation(row, src, captured, resolve)
+            except (ValueError, KeyError, OverflowError) as exc:
+                reason = str(exc)
+                if reason.startswith(("different ", "missing ", "outside ", "future ",
+                                      "unresolved ", "timestamp needs", "invalid usage")):
+                    audit["excluded"][reason] += 1
+                else:
+                    audit["excluded"]["invalid row"] += 1
+                continue
+            if "battle_id" in item:
+                identity = (origin, "battle", item["battle_id"])
+            else:
+                # One independent slice per provider and metric. Never add
+                # season totals to a nested rotation or rating slice.
+                group = (origin, src["kind"])
+                window = (item["start"], item["end"], src.get("rating_floor"))
+                if windows.setdefault(group, window) != window:
+                    raise ValueError(f"{origin}: select one aggregate window and rating slice")
+                identity = (*group, tuple(item["species_ids"]))
+            ref = dict(source=key, row=number)
+            if identity in records:
+                old = records[identity]
+                if old["observation"] != item:
+                    raise ValueError(f"{key} row {number}: conflicting duplicate")
+                old["provenance"].append(ref)
+                audit["duplicates"] += 1
+            else:
+                records[identity] = dict(observation=item, provenance=[ref])
+                audit["accepted"] += 1
+    rows = list(records.values())
+    # A mirror never adds confidence. Break equal confidence ties by stable ID.
+    totals = Counter()
+    for row in rows:
+        refs = row["provenance"]
+        refs.sort(key=lambda r: (-sources[r["source"]]["confidence"], r["source"]))
+        source = refs[0]["source"]
+        item = row["observation"]
+        row["source"] = source
+        row["confidence"] = sources[source]["confidence"]
+        if "rate" in item:
+            totals[("usage", *item["species_ids"])] += row["confidence"]
+        elif None not in item["species_ids"]:
+            totals[("team", source)] += item["count"]
+    teams, usage = Counter(), Counter()
+    mass = sum(sources[key]["confidence"] for kind, key in totals if kind == "team")
+    for row in rows:
+        item = row["observation"]
+        ids = item["species_ids"]
+        if "rate" in item:
+            weight = row["confidence"] / totals[("usage", *ids)]
+            usage[ids[0]] += weight * item["rate"]
+        elif None in ids:
+            weight = 0
+        else:
+            weight = row["confidence"] / mass * (item["count"] / totals[("team", row["source"])])
+            teams["/".join(ids)] += weight
+        row["weight"] = weight
+    return dict(season=29, start=START.isoformat(), as_of=cutoff.isoformat(),
+                league=config["league"], format_id=config["format_id"],
+                sources=sources, records=rows, team_weights=teams, pick_rates=usage)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    args = parser.parse_args()
+    config = json.loads(args.manifest.read_text(encoding="utf-8"))
+    print(json.dumps(collect(config, args.manifest.parent), indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()
