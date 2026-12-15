@@ -112,3 +112,22 @@ confirms 45 → 50 energy with power unchanged at 90. The candidate SHA-256 is
 `68308dc5a862595c6b6a51ab4397201f2e1a1714a3c0609c6e50f1c60e4bf8e1`.
 Use `--season daydream-destinations` for these values. The historical default
 retains 45 energy for reproducibility.
+
+The [reviewed Mega+ inventory](../data/pvpoke/daydream-mega-review-2026-12-15.json)
+lists all 20 PvPoke `isMegaMove` definitions by owner, base power and energy.
+Each belongs in `extraChargedMoves`. Purified variants inherit the same bonus.
+The November pin already supplies 19. The overlay adds Slowbro's Chilling Water+
+and enables Clefable, whose Moonblast+ was already defined.
+
+- [Mega Finale](https://pokemongo.com/en/news/more-mega-updates-2026)
+  lists Mewtwo X (Dynamic Punch+), Mewtwo Y (Future Sight+), Chesnaught,
+  Delphox, Greninja, both Raichu forms, Skarmory, Falinks, Starmie,
+  Victreebel, Malamar and Dragonite.
+- [Staraptor](https://pokemongo.com/en/news/staraptor-super-mega-raid-day-2026),
+  [Chandelure](https://pokemongo.com/en/news/chandelure-super-mega-raid-day-2026),
+  [Sableye](https://pokemongo.com/en/news/halloween-part-2-2026),
+  [Clefable](https://pokemongo.com/en/news/clefable-super-mega-raid-day-2026)
+  and [Slowbro](https://pokemongo.com/en/news/tropical-paradise-2026)
+  have separate event announcements.
+- Beedrill (Fell Stinger+) and Houndoom (Dark Pulse+) are verified from
+  the linked PvPoke snapshot. No independent event confirmation is claimed here.

@@ -1,0 +1,27 @@
+{
+  "source": "https://github.com/pvpoke/pvpoke/blob/e19c05632673bfa9b5f4ea6e4516fb76e1c5297e/src/data/gamemaster.min.json",
+  "sha256": "68308dc5a862595c6b6a51ab4397201f2e1a1714a3c0609c6e50f1c60e4bf8e1",
+  "columns": ["moveId", "power", "energy"],
+  "extraChargedMoves": {
+    "beedrill_mega": ["FELL_STINGER_PLUS", 40, 35],
+    "chandelure_mega": ["OMINOUS_WIND_PLUS", 50, 40],
+    "chesnaught_mega": ["SEED_BOMB_PLUS", 60, 40],
+    "clefable_mega": ["MOONBLAST_PLUS", 80, 50],
+    "delphox_mega": ["MYSTICAL_FIRE_PLUS", 50, 40],
+    "dragonite_mega": ["OUTRAGE_PLUS", 80, 50],
+    "falinks_mega": ["BRICK_BREAK_PLUS", 40, 35],
+    "greninja_mega": ["SURF_PLUS", 55, 35],
+    "houndoom_mega": ["DARK_PULSE_PLUS", 60, 40],
+    "malamar_mega": ["PSYBEAM_PLUS", 60, 45],
+    "mewtwo_mega_x": ["DYNAMIC_PUNCH_PLUS", 130, 80],
+    "mewtwo_mega_y": ["FUTURE_SIGHT_PLUS", 130, 80],
+    "raichu_mega_x": ["VOLT_TACKLE_PLUS", 65, 35],
+    "raichu_mega_y": ["ZAP_CANNON_PLUS", 70, 45],
+    "sableye_mega": ["NIGHT_SHADE_PLUS", 55, 45],
+    "skarmory_mega": ["DRILL_PECK_PLUS", 60, 35],
+    "slowbro_mega": ["CHILLING_WATER_PLUS", 45, 40],
+    "staraptor_mega": ["BRAVE_BIRD_PLUS", 70, 40],
+    "starmie_mega": ["LIQUIDATION_PLUS", 55, 40],
+    "victreebel_mega": ["ACID_SPRAY_PLUS", 20, 40]
+  }
+}
