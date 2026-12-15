@@ -70,12 +70,20 @@ class ExhaustiveSearchTests(unittest.TestCase):
                 for order in permutations(group):
                     score, _ = exhaustive_search._team_score(order, opponents, 3, mean, focus, model)
                     other, _ = exhaustive_search._team_score(order, observed, 3, mean, focus, model)
-                    expected = max(expected, (1 - weight) * score + weight * other)
+                    combined = (1 - weight) * score + weight * other
+                    if combined > expected:
+                        expected = combined
+                        winning_orders = set()
+                    if combined == expected:
+                        winning_orders.add(tuple(kit.fast for kit in order))
             with mock.patch.object(exhaustive_search, "_resim", return_value=table):
                 rows, _, counts = exhaustive_search.build_teams(
                     kits, panel, means, scenarios, model, ("b", "b", "c"))
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["score"], expected)
+            selected = tuple(member["fast_move"] for member in rows[0]["order"])
+            self.assertIn(selected, winning_orders)
+            self.assertGreaterEqual(sum(move[1] != "0" for move in selected), 2)
             self.assertLess(counts["teams_scored"], 64)
 
     def test_joint_coverage_changes_winner_before_top_one_cutoff(self):
