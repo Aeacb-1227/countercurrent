@@ -42,7 +42,7 @@ A child two-window evaluation uses the newly visible opposing type/source for ac
 - resources unchanged by changing opposing active alone, including previously projected damage and energy;
 - the adversarial counter-switch outcome never improving a switch's min-reply payoff over the same scenario with no legal counter-switch.
 
-The opt-in policy stays in the native complete-team search and reproducible 128-cell hypothetical adversarial battery. The focused workflow is `.github/workflows/public-counterplay-regression.yml`, with original CMP/reserve/hidden-attack tests and frozen holdout/cache integrity unchanged. This battery is **not** a sample of current GBL humans and is not evidence of a live win rate.
+The opt-in policy stays in the native complete-team search and reproducible 64-cell hypothetical adversarial battery. The focused workflow is `.github/workflows/public-counterplay-regression.yml`, with original CMP/reserve/hidden-attack tests and frozen holdout/cache integrity unchanged. This battery is **not** a sample of current GBL humans and is not evidence of a live win rate.
 
 ## Official timing evidence and unresolved next steps
 

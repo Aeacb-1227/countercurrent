@@ -50,7 +50,7 @@ The opponent may be able to counter-switch into **an unrevealed team member**. T
 
 `tests/test_public_counterplay_integration.py` compares complete-team policies with integrity-checked experiment-cache replay and a separate frozen-policy holdout. The focused workflow is `.github/workflows/public-counterplay-regression.yml`; it also reruns previous public shield and team reserve regressions.
 
-The saved non-private **128 battle-cell** adversarial battery is at `examples/public-counterplay-adversarial.json`: four hypothetical opponent trios, four fixed own policies, four fixed opponent policies (including response switching), and both hidden backline orders. It is a *test fixture*, never a current GBL population sample.
+The saved non-private **64 battle-cell** adversarial battery is at `examples/public-counterplay-adversarial.json`: four hypothetical opponent trios, four fixed own policies, four fixed opponent policies (including response switching), and one chance seed with simultaneous resolution on exact Attack ties. It is a *test fixture*, never a current GBL population sample.
 
 ```bash
 python -m countercurrent.run_search \
