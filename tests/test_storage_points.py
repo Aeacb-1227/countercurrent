@@ -107,3 +107,72 @@ class StoragePointTests(unittest.TestCase):
         self.assertFalse(PointCheck.covers("a", "b", results["a"], builds, results))
         del results["b"][ultra]
         self.assertFalse(PointCheck.covers("a", "b", results["a"], builds, results))
+
+    def test_known_great_league_bulkpoints_and_grade_inputs(self):
+        league = "Great League"
+        matchups = Matchups(self.projections, [], date(2026, 12, 12))
+        check = PointCheck(matchups, config())
+        foe_kit = "THUNDER_SHOCK", ("ROCK_SLIDE",)
+        for sid, better, worse, foe_ivs, expected in (
+                ("oinkologne", (2, 15, 12), (0, 12, 14), (1, 15, 14), (3, 4, 53, 40)),
+                ("corviknight", (0, 12, 15), (1, 10, 14), (15, 1, 1), (4, 5, 38, 31)),
+                ("azumarill", (0, 15, 15), (15, 0, 0), (1, 15, 14), (4, 5, 49, 36)),
+        ):
+            with self.subTest(species=sid):
+                if not check.kits[sid]:
+                    kit = next(iter(self.catalog.move_sets(sid)))
+                    check.add_kit(sid, (kit.fast_move, kit.charged_moves))
+                foe = self.projections.best("melmetal", foe_ivs, league, 50, 1)
+                check.opponents = lambda _: (("fixture", foe, foe_kit),)
+                check.scenario_weights = lambda _: (1,)
+                first = self.projections.best(sid, better, league, 50, 1)
+                second = self.projections.best(sid, worse, league, 50, 1)
+                strong, strong_raw, _ = check.static(first, league)
+                weak, weak_raw, _ = check.static(second, league)
+                hit = (0, "bulk", "THUNDER_SHOCK")
+                damage = (0, "bulk damage", "THUNDER_SHOCK")
+                self.assertEqual((strong_raw[hit], weak_raw[hit], strong[hit], weak[hit]), expected)
+                self.assertIn(damage, lagging(weak, strong))
+                self.assertNotIn(damage, lagging(strong, weak))
+                subset = {key: strong[key] for key in (hit, damage)}
+                self.assertEqual(rank_grade(*check.weighted_misses(
+                    league, lagging(strong, subset), subset), CUTOFFS), "S")
+                self.assertEqual(rank_grade(*check.weighted_misses(
+                    league, lagging(weak, subset), subset), CUTOFFS), "D")
+
+    def test_failed_duel_preserves_other_tiles_and_their_indices(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        league = "Great League"
+        matchups = Matchups(self.projections, [], date(2026, 12, 12))
+        check = PointCheck(matchups, config())
+        stats = self.projections.best("azumarill", (0, 15, 15), league, 50, 1)
+        terminal = SimpleNamespace(reason="faint", winner="a", hp_a=4, hp_b=0,
+                                   energy_a=8, energy_b=0, shields_a=0, shields_b=0)
+        capped = SimpleNamespace(reason="turn_cap")
+        with patch.object(matchups, "margin_result", side_effect=[capped] + [terminal] * 11):
+            points, complete = check.duel_points(stats, league, (0, 1))
+        self.assertFalse(complete)
+        self.assertEqual(len(points), 11)
+        self.assertNotIn((0, "duel", "0 shields seed 0"), points)
+        self.assertIn((1, "duel", "0 shields seed 0"), points)
+
+    def test_partial_league_coverage_cannot_publish_a_grade(self):
+        from countercurrent.pokegenie_storage import Scan
+        from unittest.mock import patch
+
+        league = "Great League"
+        stats = self.projections.best("azumarill", (0, 15, 15), league, 50, 1)
+        scan = Scan("1", {"Name": "Azumarill", "Stat Product (G)": "99.6%"},
+                    184, stats.ivs, stats.cp, stats.hp, (stats.level,))
+        check = PointCheck(Matchups(self.projections, [], date(2026, 12, 12)), config())
+        scope = "azumarill", league, 50
+        tile = (0, "CMP", "")
+        result = (stats, {tile: 1}, {}, (), 0, 1, {tile: 1}, {})
+        with patch.object(check, "evaluate_group",
+                          return_value=({}, {"1": {scope: result}}, {"1": {league}})):
+            report = check.report([scan])
+        self.assertIn("Great S>—", report)
+        self.assertIn("Great incomplete coverage", report)
+        self.assertIn("Keep: 1. Transfer: 0.", report)

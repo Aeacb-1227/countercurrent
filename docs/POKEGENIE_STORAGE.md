@@ -156,10 +156,13 @@ potentially usable build. The repository panels supply additional focal
 move kits. The JSON supplies the opponent sample.
 
 A matchup counts once toward the missed share if a copy misses any
-meaningful point. Hit counts use repeated, unshielded applications of
-the same move. CMP and the sampled fixed-policy fights contribute additional
-points. Duel checks sample up to two opponent builds per stage with three
-shield settings and two seeds.
+meaningful point. Incoming damage per hit and hits to faint contribute
+separate bulkpoints. Hit counts use repeated, unshielded applications of the
+same move. CMP and the sampled fixed-policy fights contribute additional
+points. Duel checks use the same two highest-weight opponent kits per league
+for the reference and every owned copy, with three shield settings and two
+seeds. Incomplete evidence for an applicable build leaves the league
+ungraded and keeps the copy in the report.
 
 The reference is independent of ownership. The checker compares exact
 legal candidates representing stat-product, attack and bulk extremes,
