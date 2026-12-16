@@ -41,6 +41,74 @@ def _tiny_cup():
 
 
 class ExhaustiveSearchTests(unittest.TestCase):
+    def test_joint_search_matches_full_product_with_timing_and_observations(self):
+        from itertools import permutations, product
+        from countercurrent.cup_config import DEFAULT_TEAM_MODEL
+
+        rng = Random(42)
+        options = [[exhaustive_search.Loadout(
+            f"{sid}{i}", sid, ord(sid), sid, f"{sid}{i}", ("charge",), (), (), False, False,
+            20, (0, 15, 15), 1500, i + 2, SimpleNamespace(types=("normal",)),
+        ) for i in range(4)] for sid in "abc"]
+        kits = [kit for group in options for kit in group]
+        panel = (kits[0], kits[1], kits[4], kits[8])
+        scenarios = ((1, 1),)
+        means = {kit.loadout_id: 900 - index for index, kit in enumerate(kits)}
+        table = {}
+        for kit in kits:
+            for foe in panel:
+                value = rng.randrange(1000)
+                table[kit.loadout_id, foe.loadout_id, scenarios[0]] = exhaustive_search._Matchup(
+                    value, rng.randrange(2, 7), value, value, 1, 0, 0, 1, 0)
+        mean, focus = exhaustive_search._lookup_tables(kits, panel, table, scenarios)
+        opponents = exhaustive_search._panel_weights(panel)
+        observed = ((panel[2], 2), (panel[3], 1))
+        for weight in (0, 0.4, 1):
+            model = dict(DEFAULT_TEAM_MODEL, timing_weight=25, observed_weight=weight)
+            expected = float("-inf")
+            for group in product(*options):
+                for order in permutations(group):
+                    score, _ = exhaustive_search._team_score(order, opponents, 3, mean, focus, model)
+                    other, _ = exhaustive_search._team_score(order, observed, 3, mean, focus, model)
+                    combined = (1 - weight) * score + weight * other
+                    if combined > expected:
+                        expected = combined
+                        winning_orders = set()
+                    if combined == expected:
+                        winning_orders.add(tuple(kit.fast for kit in order))
+            with mock.patch.object(exhaustive_search, "_resim", return_value=table):
+                rows, _, counts = exhaustive_search.build_teams(
+                    kits, panel, means, scenarios, model, ("b", "b", "c"))
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["score"], expected)
+            selected = tuple(member["fast_move"] for member in rows[0]["order"])
+            self.assertIn(selected, winning_orders)
+            self.assertGreaterEqual(sum(move[1] != "0" for move in selected), 2)
+            self.assertLess(counts["teams_scored"], 64)
+
+    def test_joint_coverage_changes_winner_before_top_one_cutoff(self):
+        from countercurrent.cup_config import DEFAULT_TEAM_MODEL
+
+        ratings = {"a": (1000, 0, 0), "b": (900, 0, 0), "c": (0, 1000, 0),
+                   "d": (0, 0, 700), "b2": (0, 0, 800)}
+        kits = [exhaustive_search.Loadout(
+            key, key[0], ord(key[0]), key[0], key, ("charge",), (), (), False, False,
+            20, (0, 15, 15), 1500, 5, SimpleNamespace(types=("normal",)),
+        ) for key in ratings]
+        panel = kits[:3]
+        means = {key: sum(values) / 3 for key, values in ratings.items()}
+        table = {(key, foe.loadout_id, (1, 1)): SimpleNamespace(
+            rating=value, turns=10, min_rating=value, max_rating=value, wins=0, losses=0, ties=1, samples=1,
+        ) for key, values in ratings.items() for foe, value in zip(panel, values)}
+        model = dict(DEFAULT_TEAM_MODEL, top_teams=1, shared_weakness_penalty=0)
+        with mock.patch.object(exhaustive_search, "_resim", return_value=table):
+            baseline, _, _ = exhaustive_search.build_teams(kits[:-1], panel, means, ((1, 1),), model, ())
+            joint, _, _ = exhaustive_search.build_teams(kits, panel, means, ((1, 1),), model, ())
+        self.assertEqual({m["fast_move"] for m in baseline[0]["order"]}, {"a", "c", "d"})
+        self.assertEqual({m["fast_move"] for m in joint[0]["order"]}, {"a", "b2", "c"})
+        self.assertGreater(joint[0]["score"], baseline[0]["score"])
+        self.assertAlmostEqual(joint[0]["detail"]["best_answer"], 2800 / 3)
+
     def test_released_mew_rank_one_uses_reviewed_research_acquisition_bounds(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         cup_path = root / "cup.json"
@@ -102,7 +170,10 @@ class ExhaustiveSearchTests(unittest.TestCase):
             self.assertEqual(first["counts"]["panel_species"], 3)
             self.assertEqual(first["counts"]["panel_loadouts"], 6)
             self.assertIn("not a usage ranking", first["surprise_note"])
-            second = run_exhaustive(cup_path, root / "out", workers=1, meta_dir=meta)
+            with mock.patch.object(exhaustive_search, "_duel_matchup", side_effect=AssertionError):
+                second = run_exhaustive(cup_path, root / "out", workers=1, meta_dir=meta)
+            self.assertEqual(first["best_teams"], second["best_teams"])
+            self.assertEqual(first["surprise_teams"], second["surprise_teams"])
             self.assertEqual(second["counts"]["newly_scored"], 0)
             self.assertTrue((root / "out" / "summary.md").is_file())
 

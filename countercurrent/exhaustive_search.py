@@ -18,8 +18,9 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
+from itertools import combinations, permutations
 import json
 import os
 from pathlib import Path
@@ -158,7 +159,8 @@ def _duel_matchup(fighter, opponent, scenario, chance_seeds=CHANCE_SEEDS):
 
 
 def _score_loadout(payload):
-    loadout_id, fighter = payload
+    loadout_id, fighter, retain = payload
+    details = []
     panel = _WORKER["panel"]
     scenarios = _WORKER["scenarios"]
     totals = {scenario: 0.0 for scenario in scenarios}
@@ -171,6 +173,8 @@ def _score_loadout(payload):
         total_weight += weight
         for scenario in scenarios:
             result = _duel_matchup(fighter, opponent, scenario, _WORKER["chance_seeds"])
+            if retain:
+                details.append(result)
             totals[scenario] += weight * result.rating
             wins[scenario] += result.wins
             samples[scenario] += result.samples
@@ -186,7 +190,13 @@ def _score_loadout(payload):
             samples[scenario],
             (loss_turns[scenario] / losses[scenario]) if losses[scenario] else None,
         ))
-    return rows
+    return rows, details
+
+
+def _save_panel(db, loadout_id, details):
+    # The cache identity fixes panel and scenario order, fighters and seeds.
+    payload = json.dumps([asdict(result) for result in details], separators=(",", ":"))
+    db.execute("INSERT OR REPLACE INTO team_panels VALUES (?, ?)", (loadout_id, payload))
 
 
 def _open_cache(path: Path, identity: str) -> sqlite3.Connection:
@@ -210,6 +220,7 @@ def _open_cache(path: Path, identity: str) -> sqlite3.Connection:
         db.execute("INSERT INTO meta (k, v) VALUES ('identity', ?)", (identity,))
         db.execute("INSERT INTO meta (k, v) VALUES ('version', ?)", (CACHE_VERSION,))
         db.commit()
+    db.execute("CREATE TABLE IF NOT EXISTS team_panels (loadout_id TEXT PRIMARY KEY, results TEXT)")
     return db
 
 
@@ -354,20 +365,22 @@ def _panel_weights(panel):
 
 
 def score_pool(loadouts, panel, scenarios, db, workers: int, progress: bool = False, *,
-               chance_seeds=CHANCE_SEEDS) -> int:
+               chance_seeds=CHANCE_SEEDS, retain_panels=False) -> int:
     scenario_count = len(scenarios)
     done = _done_ids(db, scenario_count)
-    pending = [(item.loadout_id, item.fighter) for item in loadouts if item.loadout_id not in done]
+    pending = [(item.loadout_id, item.fighter, retain_panels) for item in loadouts if item.loadout_id not in done]
     if not pending:
         return 0
     fighters = [(item.fighter, weight) for item, weight in _panel_weights(panel)]
 
     def checkpoint(results):
-        for index, rows in enumerate(results, start=1):
+        for index, (rows, details) in enumerate(results, start=1):
             # A full opponent panel can take minutes per loadout. Commit its
             # shield scenarios together as soon as the result is available.
             with db:
                 db.executemany("INSERT OR REPLACE INTO scores VALUES (?, ?, ?, ?, ?, ?)", rows)
+                if details:
+                    _save_panel(db, rows[0][0], details)
             if progress and (index == 1 or index % 25 == 0 or index == len(pending)):
                 print(f"scored {index} of {len(pending)} new movesets", file=sys.stderr)
 
@@ -457,14 +470,24 @@ def _team_score(order, opponents, opponent_weight, mean_of, focus_of, model):
     }
 
 
-def _resim(members, opponents, scenarios, chance_seeds=CHANCE_SEEDS):
+def _resim(members, opponents, scenarios, chance_seeds=CHANCE_SEEDS, *, db=None):
     table = {}
     needed = {item.loadout_id: item for item in members}
-    for member in needed.values():
-        for opponent in opponents:
-            for scenario in scenarios:
-                table[(member.loadout_id, opponent.loadout_id, scenario)] = _duel_matchup(
-                    member.fighter, opponent.fighter, scenario, chance_seeds)
+    cells = [(opponent, scenario) for opponent in opponents for scenario in scenarios]
+    for key, member in needed.items():
+        cached = None if db is None else db.execute(
+            "SELECT results FROM team_panels WHERE loadout_id = ?", (key,)
+        ).fetchone()
+        if cached:
+            details = [_Matchup(**row) for row in json.loads(cached[0])]
+        else:
+            details = [_duel_matchup(member.fighter, foe.fighter, scenario, chance_seeds)
+                       for foe, scenario in cells]
+            if db is not None:
+                with db:
+                    _save_panel(db, key, details)
+        for (foe, scenario), result in zip(cells, details, strict=True):
+            table[key, foe.loadout_id, scenario] = result
     return table
 
 
@@ -506,7 +529,51 @@ def _collapse_purified_twins(loadouts):
     )
 
 
-def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, chance_seeds=CHANCE_SEEDS):
+@dataclass(frozen=True)
+class _KitRange:
+    kits: tuple
+    ratings: tuple
+    solo: float
+    children: tuple
+
+
+def _kit_range(kits, opponents, total, mean_of):
+    """Bound a range by its best solo mean and its best answer to each foe."""
+    if len(kits) == 1:
+        ratings = tuple(mean_of[kits[0].loadout_id, foe.loadout_id] for foe, _ in opponents)
+        solo = sum(value * weight for value, (_, weight) in zip(ratings, opponents)) / total
+        return _KitRange(kits, ratings, solo, ())
+    mid = len(kits) // 2
+    left, right = (_kit_range(part, opponents, total, mean_of) for part in (kits[:mid], kits[mid:]))
+    return _KitRange(kits, tuple(map(max, left.ratings, right.ratings)),
+                     max(left.solo, right.solo), (left, right))
+
+
+def _competitive_groups(ranges, opponents, total, model, penalty, incumbent):
+    """Split the largest range first. All cup score weights are nonnegative."""
+    weights = model["weights"]
+    roles = sorted(weights[key] for key in ("lead", "switch", "closer"))
+    stack = [ranges]
+    while stack:
+        nodes = stack.pop()
+        # Relax the requirement to use the same kit against every opponent.
+        # Pair the highest solo mean with the largest role weight, and allow
+        # perfect timing. Keep near ties for the exact scorer and stable ties.
+        coverage = sum(weight * max(a, b, c) for (_, weight), a, b, c in zip(
+            opponents, nodes[0].ratings, nodes[1].ratings, nodes[2].ratings))
+        role_score = sum(w * v for w, v in zip(roles, sorted(n.solo for n in nodes)))
+        upper = weights["best_answer"] * (coverage / total) + role_score + model["timing_weight"]
+        if upper - penalty + 1e-12 * max(1, upper) < incumbent():
+            continue
+        index = max(range(3), key=lambda i: len(nodes[i].kits))
+        if not nodes[index].children:
+            yield tuple(node.kits[0] for node in nodes)
+        else:
+            for child in reversed(nodes[index].children):
+                stack.append(nodes[:index] + (child,) + nodes[index + 1:])
+
+
+def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, chance_seeds=CHANCE_SEEDS, db=None):
     by_species: dict[str, list] = {}
     for loadout in _collapse_purified_twins(loadouts):
         by_species.setdefault(loadout.species_id, []).append(loadout)
@@ -532,9 +599,7 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, c
     if len(pool) < 3:
         return [], [], {"strong_pool": len(pool), "reason": "fewer_than_three_species"}
 
-    members = list(pool)
-    for sid in [item.species_id for item in pool]:
-        members.extend(surprises.get(sid, ()))
+    members = [kit for item in pool for kit in by_species[item.species_id]]
     observations = Counter(observed_species)
     observed_ids = observations.keys() & {item.species_id for item in panel}
     opponents = _panel_weights(panel)
@@ -543,53 +608,70 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, c
                      for item, weight in opponents if item.species_id in observed_ids)
     observed_total = sum(observations[sid] for sid in observed_ids)
     observed_weight = model["observed_weight"]
-    table = _resim(members, panel, scenarios, chance_seeds)
+    table = _resim(members, panel, scenarios, chance_seeds, db=db)
     mean_of, focus_of = _lookup_tables(members, panel, table, scenarios)
-    from itertools import combinations, permutations
+
+    # Coverage and role means are linear in opponent weights. Timing is
+    # bounded separately because it conditions on losing lead matchups.
+    bound_panel = opponents
+    if observed and observed_weight:
+        bound_panel = tuple(
+            (foe, weight * ((1 - observed_weight) / opponent_weight
+                            + observed_weight * observations[foe.species_id] / observed_total))
+            for foe, weight in opponents
+        )
+    bound_total = 1.0 if observed and observed_weight else opponent_weight
+    ranges = {
+        item.species_id: _kit_range(tuple(by_species[item.species_id]), bound_panel, bound_total, mean_of)
+        for item in pool
+    }
+
+    def best_order(group, surprise):
+        best = None
+        for order in permutations(group):
+            score, detail = _team_score(order, opponents, opponent_weight, mean_of, focus_of, model)
+            if observed and observed_weight:
+                observed_score, _ = _team_score(order, observed, observed_total, mean_of, focus_of, model)
+                score = (1.0 - observed_weight) * score + observed_weight * observed_score
+                detail["observed_component"] = observed_score
+            if best is None or score > best["score"]:
+                best = dict(score=score, order=order, detail=detail, surprise=surprise)
+        return best
+
     overall = []
     surprise_rows = []
-    pool_ids = {item.species_id: item for item in pool}
+    teams_scored = 0
     for trio in combinations(pool, 3):
         if len({item.dex for item in trio}) < 3 or sum(item.mega for item in trio) > 1:
             continue
-        candidates = [trio]
+        # Preserve the separate one-swap diagnostic without restricting the main search.
+        diagnostics = {}
         for index, member in enumerate(trio):
-            for alt in surprises.get(member.species_id, ()):
-                swapped = list(trio)
-                swapped[index] = alt
-                candidates.append(tuple(swapped))
-        for group in candidates:
-            if len({item.species_id for item in group}) < 3:
-                continue
-            if len({item.dex for item in group}) < 3:
-                continue
-            best_order = None
-            best_score = None
-            best_detail = None
-            for order in permutations(group):
-                score, detail = _team_score(order, opponents, opponent_weight, mean_of, focus_of, model)
-                if observed and observed_weight:
-                    observed_score, _ = _team_score(order, observed, observed_total, mean_of, focus_of, model)
-                    score = (1.0 - observed_weight) * score + observed_weight * observed_score
-                    detail["observed_component"] = observed_score
-                if best_score is None or score > best_score:
-                    best_score = score
-                    best_order = order
-                    best_detail = detail
-            row = {
-                "score": best_score,
-                "order": best_order,
-                "detail": best_detail,
-                "surprise": any(item.loadout_id != pool_ids[item.species_id].loadout_id
-                                for item in best_order),
-            }
-            if row["surprise"]:
+            for alt in surprises[member.species_id]:
+                group = trio[:index] + (alt,) + trio[index + 1:]
+                row = best_order(group, True)
+                diagnostics[tuple(item.loadout_id for item in group)] = row
                 surprise_rows.append(row)
-            else:
-                overall.append(row)
+                teams_scored += 1
+
+        winner = best_order(trio, False)
+        teams_scored += 1
+        nodes = tuple(ranges[item.species_id] for item in trio)
+        penalty = model["shared_weakness_penalty"] * _shared_weaknesses(trio)
+        for group in _competitive_groups(nodes, bound_panel, bound_total, model, penalty,
+                                         lambda: winner["score"]):
+            if group == trio:
+                continue
+            row = diagnostics.get(tuple(item.loadout_id for item in group))
+            if row is None:
+                row = best_order(group, False)
+                teams_scored += 1
+            if row["score"] > winner["score"]:
+                winner = row.copy()
+        overall.append(winner)
     overall.sort(key=lambda row: -row["score"])
     surprise_rows.sort(key=lambda row: -row["score"])
-    teams_scored = len(overall) + len(surprise_rows)
+    trios_scored = len(overall)
     overall = overall[: model["top_teams"]]
     surprise_rows = surprise_rows[: model["top_surprise_teams"]]
     for row in (*overall, *surprise_rows):
@@ -602,7 +684,7 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, c
     return (
         overall,
         surprise_rows,
-        {"strong_pool": len(pool), "teams_scored": teams_scored,
+        {"strong_pool": len(pool), "teams_scored": teams_scored, "trios_scored": trios_scored,
          "observed_opponents_in_pool": len(observed_ids)},
     )
 
@@ -789,13 +871,16 @@ def run_exhaustive(cup_path, output_dir, *, workers: int = 1, meta_dir: Path | N
     output.mkdir(parents=True, exist_ok=True)
     identity = _identity(cup, loadouts, panel, chance_seeds)
     db = _open_cache(output / "scores.sqlite", identity)
+    # For small cups every species enters team search. Larger cups persist
+    # detailed results only for the selected pool to limit disk usage.
+    retain = len({kit.species_id for kit in loadouts}) <= cup.team_model["strong_pool_size"]
     newly = score_pool(loadouts, panel, cup.shield_scenarios, db, workers, progress=progress,
-                       chance_seeds=chance_seeds)
+                       chance_seeds=chance_seeds, retain_panels=retain)
     means = _means(db)
     meta = load_observed_species(Path(meta_dir) if meta_dir else _META, cup, catalog)
     best, surprise, team_counts = build_teams(
         loadouts, panel, means, cup.shield_scenarios, cup.team_model, meta.get("species_ids", []),
-        chance_seeds=chance_seeds,
+        chance_seeds=chance_seeds, db=db,
     )
     counts.update(team_counts)
     counts["loadouts_scored"] = len(loadouts)
