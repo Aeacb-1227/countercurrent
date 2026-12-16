@@ -187,6 +187,8 @@ class PointCheck:
                     key = index, direction, name
                     points[key] = ceil(defender.hp / damage) * sign
                     raw[key] = damage
+                    if direction == "bulk":
+                        points[index, "bulk damage", name] = -damage
         return points, raw, complete and bool(points)
 
     @lru_cache(maxsize=4096)
@@ -194,7 +196,7 @@ class PointCheck:
         disk = self.matchups.disk_cache
         kit = self.kits[stats.species_id][0]
         opponents = self.opponents(league)
-        key = digest({"kind": "owned-points-duels-v2", "source": self.matchups.cache_dependencies,
+        key = digest({"kind": "owned-points-duels-v3", "source": self.matchups.cache_dependencies,
                       "stats": asdict(stats), "league": league, "kit": kit,
                       "opponents": [(asdict(opponents[i][1]), opponents[i][2]) for i in foes]})
         saved = disk.get(key) if disk is not None else None
@@ -206,7 +208,7 @@ class PointCheck:
                     own = self.matchups.fighter(stats, *kit, league)
                     foe = self.matchups.fighter(other, *other_kit, league)
                 except SpecialMechanicRequired:
-                    cells.append(None)
+                    cells.extend([None] * 6)
                     continue
                 for shields in range(3):
                     for seed in (0, 1):
@@ -223,10 +225,12 @@ class PointCheck:
             if disk is not None:
                 disk.put(key, saved)
         cells = saved["cells"]
-        if len(cells) != len(foes) * 6 or None in cells:
-            return {}, False
-        return {(index, "duel", f"{cell % 6 // 2} shields seed {cell % 2}"):
-                tuple(cells[cell]) for cell, index in enumerate(i for i in foes for _ in range(6))}, True
+        if len(cells) != len(foes) * 6:
+            raise ValueError("Invalid cached duel coverage")
+        points = {(index, "duel", f"{cell % 6 // 2} shields seed {cell % 2}"): tuple(cells[cell])
+                  for cell, index in enumerate(i for i in foes for _ in range(6))
+                  if cells[cell] is not None}
+        return points, len(points) == len(cells)
 
     def describe(self, scoped, profiles, better, worse):
         scope, metric = scoped
@@ -241,6 +245,8 @@ class PointCheck:
             return f"{lead} CMP {outcomes[better]} vs {outcomes[worse]} (opponent Atk {foe.attack:.2f})"
         if kind == "duel":
             return f"{lead} {move} outcome/margin {better} vs {worse}"
+        if kind == "bulk damage":
+            return f"{lead} {move.replace('_', ' ')} takes {-better} vs {-worse} damage per hit"
         before, after = profiles
         hits = f"{abs(better)} vs {abs(worse)} hits"
         return f"{lead} {kind} {move.replace('_', ' ')} {before} vs {after} damage, {hits}"
@@ -289,7 +295,7 @@ class PointCheck:
                     _, one, first, *_ = a[scope]
                     _, two, second, *_ = b[scope]
                     examples = []
-                    for kind in ("CMP", "attack", "bulk"):
+                    for kind in ("CMP", "attack", "bulk damage", "bulk"):
                         key = next((metric for metric in one if metric[1] == kind
                                     and metric in two and one[metric] != two[metric]), None)
                         if key is None:
@@ -305,13 +311,26 @@ class PointCheck:
                         return "Key owned differences: " + " / ".join(examples)
         return None
 
+    @cache
+    def duel_sample(self, league):
+        """Use the same high-weight matchups for every owned and reference spread."""
+        opponents = self.opponents(league)
+        weights = self.scenario_weights(league)
+        distinct = {}
+        for index, (_, stats, kit) in enumerate(opponents):
+            distinct.setdefault((stats.species_id, kit), index)
+        return tuple(sorted(distinct.values(), key=lambda index: (
+            -self.opponent_kits[league][opponents[index][1].species_id, opponents[index][2]],
+            -weights[index], index))[:2])
+
     def evaluate_group(self, group):
         """Evaluate practical references and each physical copy's coverage."""
         builds = defaultdict(dict)
         profiles = {}
-        complete = defaultdict(lambda: True)
+        incomplete = defaultdict(set)
         for scan, _, levels, possible, issues in group:
-            complete[scan.index] = not issues
+            if issues:
+                incomplete[scan.index].update(CAPS)
             for build in possible:
                 target, league = build["species_id"], build["league"]
                 stats = build["stats"]
@@ -323,7 +342,7 @@ class PointCheck:
                 elif stats.cp < .8 * CAPS[league]:
                     continue
                 if list(levels) != build["scan_levels"]:
-                    complete[scan.index] = False
+                    incomplete[scan.index].add(league)
                     continue
                 scope = target, league, build["max_level"]
                 builds[scope][scan.index] = stats
@@ -335,29 +354,23 @@ class PointCheck:
                          if self.kits[target] and self.opponent_kits.get(league) else None)
             if reference is None:
                 for index in copies:
-                    complete[index] = False
+                    incomplete[index].add(league)
                 continue
             reference_points, reference_raw, valid = self.static(reference, league)
             raw_profiles = {index: self.static(stats, league) for index, stats in copies.items()}
-            # Sample a neutral panel case and the first changed damage case.
-            # The static pass still checks every opponent, spread and move.
-            opponents = self.opponents(league)
-            first = next((i for i, (_, foe, _) in enumerate(opponents)
-                          if not self.catalog.species[foe.species_id].get("formChange")), None)
-            changed = next((key[0] for key, damage in reference_raw.items()
-                            if any(raw.get(key) != damage for _, raw, _ in raw_profiles.values())), first)
-            foes = tuple(dict.fromkeys(i for i in (first, changed) if i is not None))
+            foes = self.duel_sample(league)
             ref_duels, ref_valid = self.duel_points(reference, league, foes) if foes else ({}, False)
             ref_points = reference_points | ref_duels
             for index, stats in copies.items():
                 points, raw, own_valid = raw_profiles[index]
                 duels, duel_valid = self.duel_points(stats, league, foes) if foes else ({}, False)
                 points = points | duels
-                complete[index] &= valid and own_valid and ref_valid and duel_valid
+                if not (valid and own_valid and ref_valid and duel_valid):
+                    incomplete[index].add(league)
                 missing = lagging(points, ref_points)
                 weighted, total = self.weighted_misses(league, missing, ref_points)
                 results[index][scope] = (reference, points, raw, missing, weighted, total, ref_points, reference_raw)
-        return profiles, results, complete
+        return profiles, results, incomplete
 
     def report(self, scans):
         groups = defaultdict(list)
@@ -380,7 +393,7 @@ class PointCheck:
                "per stage, at zero through two shields with two seeds."]
         up = down = transfers = 0
         for (_, name, form, status, sex), group in sorted(groups.items(), key=lambda pair: str(pair[0][1:]).casefold()):
-            profiles, results, complete = self.evaluate_group(group)
+            profiles, results, incomplete = self.evaluate_group(group)
             label = name + (f" ({form})" if form and form.casefold() != "normal" else "")
             if status and status.casefold() not in {"0", "normal", "none"}:
                 label += f" ({ {'1': 'Shadow', '2': 'Purified'}.get(status, status) })"
@@ -410,17 +423,20 @@ class PointCheck:
                             by_target[scope[0]] = scope, point
                     weighted = sum(point[4] for _, point in by_target.values())
                     total = sum(point[5] for _, point in by_target.values())
-                    new = rank_grade(weighted, total, self.cutoffs)
+                    new = "—" if league in incomplete[index] else rank_grade(weighted, total, self.cutoffs)
                     if old != "—" and new != "—":
                         up += new < old
                         down += new > old
                     grades.append(f"{league.split()[0]} {old}>{new}")
+                    if league in incomplete[index]:
+                        details.append(f"{league.split()[0]} incomplete coverage")
+                        continue
                     if not by_target:
                         continue
                     target_scope, point = max(by_target.values(), key=lambda pair: pair[1][4])
                     _, values, raw, missing, _, _, ref_values, ref_raw = point
                     examples = []
-                    for kind in ("CMP", "attack", "bulk", "duel"):
+                    for kind in ("CMP", "attack", "bulk damage", "bulk", "duel"):
                         key = next((metric for metric in missing if metric[1] == kind and metric in values), None)
                         if key is not None:
                             examples.append(self.describe((target_scope, key), (ref_raw.get(key), raw.get(key)),
@@ -432,9 +448,9 @@ class PointCheck:
                                    f"{100 * weighted / total:.1f}% missed"
                                    + (", " + examples[0] if examples else ""))
                 replacement = None
-                if complete[index] and scopes and not (scan.absolute_keep or is_favorite(scan)):
+                if not incomplete[index] and scopes and not (scan.absolute_keep or is_favorite(scan)):
                     for peer, peer_levels in selected:
-                        if not complete[peer.index] or min(peer_levels, default=0) < min(levels, default=0):
+                        if incomplete[peer.index] or min(peer_levels, default=0) < min(levels, default=0):
                             continue
                         if self.covers(index, peer.index, scopes, profiles, results):
                             replacement = peer
@@ -447,7 +463,7 @@ class PointCheck:
                     transfers += 1
                 else:
                     selected.append((scan, levels))
-                    if not complete[index] and not scan.absolute_keep:
+                    if incomplete[index] and not scan.absolute_keep:
                         reason = "; ".join(issues) or "partial modeled coverage"
                 ranks = "/".join(value.removesuffix("%") or "—" for value in exported_ranks(scan).values())
                 out.append(f"{action} [{ranks}] {' '.join(grades)} | {reason}"
