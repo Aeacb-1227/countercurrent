@@ -103,3 +103,37 @@ engines. Replaying those same cases against PvPoke's published Daydream
 snapshot produced the same agreement counts. Both engines also matched
 28 of 28 winners and final HP pairs in focused 0–0 shield probes covering
 all 13 adjusted attacks plus Chilling Water on the new snapshot.
+
+## December 15 move review
+
+[Official GBL notes](https://pokemongo.com/en/news/go-battle-league-daydream-destinations)
+announce increased Psystrike energy. The [PvPoke December 13 Game Master](https://github.com/pvpoke/pvpoke/blob/e19c05632673bfa9b5f4ea6e4516fb76e1c5297e/src/data/gamemaster.min.json)
+confirms 45 → 50 energy with power unchanged at 90. The candidate SHA-256 is
+`68308dc5a862595c6b6a51ab4397201f2e1a1714a3c0609c6e50f1c60e4bf8e1`.
+Use `--season daydream-destinations` for these values. The historical default
+retains 45 energy for reproducibility.
+
+The [reviewed Mega+ inventory](../data/pvpoke/daydream-mega-review-2026-12-15.json)
+lists all 20 PvPoke `isMegaMove` definitions by owner, base power and energy.
+Each belongs in `extraChargedMoves`. Purified variants inherit the same bonus.
+The November pin already supplies 19. The overlay adds Slowbro's Chilling Water+
+and enables Clefable, whose Moonblast+ was already defined.
+
+- [Mega Finale](https://pokemongo.com/en/news/more-mega-updates-2026)
+  lists Mewtwo X (Dynamic Punch+), Mewtwo Y (Future Sight+), Chesnaught,
+  Delphox, Greninja, both Raichu forms, Skarmory, Falinks, Starmie,
+  Victreebel, Malamar and Dragonite.
+- [Staraptor](https://pokemongo.com/en/news/staraptor-super-mega-raid-day-2026),
+  [Chandelure](https://pokemongo.com/en/news/chandelure-super-mega-raid-day-2026),
+  [Sableye](https://pokemongo.com/en/news/halloween-part-2-2026),
+  [Clefable](https://pokemongo.com/en/news/clefable-super-mega-raid-day-2026)
+  and [Slowbro](https://pokemongo.com/en/news/tropical-paradise-2026)
+  have separate event announcements.
+- [Mega Squads](https://pokemongo.com/en/news/mega-squads-2026) confirms
+  Beedrill (Fell Stinger+) and Houndoom (Dark Pulse+).
+
+[November Pawniard Community Day](https://pokemongo.com/en/news/communityday-november-2026-pawniard)
+introduced Kowtow Cleave for Kingambit. [December Community Day](https://pokemongo.com/en/news/community-day-december-2026)
+offers it again. PvPoke lists it once each in Kingambit's charged and elite
+pools (Dark, 75 power, 40 energy). Both lists match the November pin.
+There is no further Kingambit addition in the December snapshot.
