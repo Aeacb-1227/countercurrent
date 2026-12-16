@@ -1,0 +1,5 @@
+source,league,cup,rating_floor,battles,window_start,window_end,section,pokemon,value,value_kind
+GBL,great,Open,0,100,2026-12-02,2026-12-03,meta,Altaria,25,count
+GBL,great,Open,0,100,2026-12-02,2026-12-03,lead,Altaria,15,count
+GBL,great,Open,0,100,2026-11-30,2026-12-03,meta,Talonflame,20,count
+GBL,great,Open,0,100,2026-12-02,2026-12-03,meta,Clodsire,101,pct
