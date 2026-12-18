@@ -75,8 +75,8 @@ def public_combat_options(catalog, species_id, cpms, ruleset):
     """Public source bounds, independent of an opposing Build/SideState.
 
     Source attacks remain hypotheses. Unknown dynamic routes return unknown.
-    Mega envelopes include the modeled +2 effective-level bonus and all source
-    Mega multipliers, never the hidden opponent's selected Mega level.
+    Super Max can add battle levels only in capped Mega formats. The Mega+
+    attack multiplier still varies with Mega Level in Master League.
     """
     species = catalog.species.get(species_id)
     if species is None:
@@ -88,17 +88,19 @@ def public_combat_options(catalog, species_id, cpms, ruleset):
         return None
     try:
         base = tuple(species['baseStats'][key] for key in ('atk', 'def', 'hp'))
-        bonus = 2 if 'supermega' in species.get('tags', ()) else 0
+        super_mega = 'supermega' in species.get('tags', ())
+        level_bonus = (ruleset['mega_supermax_battle_level_bonus']
+                       if super_mega and ruleset['mega_allowed'] else 0)
         level_floor, min_ivs = modeled_acquisition_minima(
             species, ruleset.get("eligibility_mode", "source_released"))
         bounds = _stat_bounds(base, level_floor, ruleset['cp_cap'],
-                              ruleset['maximum_level'] + bonus, tuple(cpms), min_ivs)
+                              ruleset['maximum_level'] + level_bonus, tuple(cpms), min_ivs)
         if bounds is None:
             return None
         fast = tuple(Move.from_gm(catalog.moves[mid]) for mid, *_ in options.fast)
         charged = tuple(Move.from_gm(catalog.moves[mid]) for mid, *_ in options.charged)
         return PublicCombatOptions(species_id, *bounds, fast, charged,
             shadow='shadow' in species.get('tags', ()),
-            mega_multiplier_range=(MEGA_BONUS[0], MEGA_BONUS[-1]) if bonus else (1., 1.))
+            mega_multiplier_range=(MEGA_BONUS[0], MEGA_BONUS[-1]) if super_mega else (1., 1.))
     except (KeyError, TypeError, ValueError):
         return None
