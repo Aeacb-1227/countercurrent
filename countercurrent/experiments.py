@@ -53,6 +53,7 @@ POLICIES = {
     "public_rollout_switch": Policy("counterplay", "counterplay", "throw_ready", "public_rollout", False, BATTLE_CMP_TIE, "revealed_matchup"),
     PVPOKE_STYLE_REPLY: PVPOKE_STYLE_OPPONENT,
     "public_counterplay": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "public_counterplay_forced": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, BATTLE_CMP_TIE, "counterplay"),
     "team_reserve_pressure": Policy("team_reserve", "typed_pressure", "throw_ready", "revealed_matchup", False, BATTLE_CMP_TIE, "revealed_matchup"),
     "team_reserve_bank": Policy("team_reserve", "bank_for_coverage", "throw_ready", "stay", False, BATTLE_CMP_TIE, "typed_pressure"),
     "public_threat_pressure": Policy("public_threat", "typed_pressure", "throw_ready", "revealed_matchup", False, BATTLE_CMP_TIE, "revealed_matchup"),
@@ -923,6 +924,11 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
     try:
         a = make_side(catalog, own, cpms, ruleset=ruleset)
         b = make_side(catalog, opponent, cpms, ruleset=ruleset, opponent=True)
+        own_policy, opponent_policy = POLICIES[pa], POLICIES[pb]
+        if own_replacement is not None:
+            # Explicit faint-replacement override (e.g. the lead-only team
+            # search's public back-line choice); validated by Policy.
+            own_policy = replace(own_policy, replacement=own_replacement)
         knowledge = None
         if any(POLICIES[p].charge in {'public_endgame', 'survival'} for p in (pa, pb)):
             knowledge = {}
@@ -931,18 +937,14 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 if options is not None:
                     knowledge[species_id] = options
         combat_knowledge = None
-        if any(POLICIES[p].charge == 'survival' or POLICIES[p].shield in {'public_threat', 'team_reserve', 'counterplay'} for p in (pa, pb)):
+        if any(p.charge == "survival" or p.shield in {"public_threat", "team_reserve", "counterplay"}
+               or p.replacement == "counterplay" for p in (own_policy, opponent_policy)):
             effective_rules = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
             combat_knowledge = {}
             for species_id in {build.species_id for build in (*own, *opponent)}:
                 options = public_combat_options(catalog, species_id, cpms, effective_rules)
                 if options is not None:
                     combat_knowledge[species_id] = options
-        own_policy, opponent_policy = POLICIES[pa], POLICIES[pb]
-        if own_replacement is not None:
-            # Explicit faint-replacement override (e.g. the lead-only team
-            # search's public back-line choice); validated by Policy.
-            own_policy = replace(own_policy, replacement=own_replacement)
         evaluate = run_battle
         if "whole_battle" in (own_policy.charge, opponent_policy.charge) and knowledge is None and combat_knowledge is None:
             # The battery still reports every declared cell. Reuse a trajectory

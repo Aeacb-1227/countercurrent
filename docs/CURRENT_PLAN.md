@@ -101,6 +101,14 @@ metrics. No strategic-ranking eligibility gate is changed by this plan.
    backline continuations remain unverified. Do not equate this bounded
    two-window search with expert full-tree team play.
 
+   The opt-in `public_counterplay_forced` policy continues the bounded
+   search through an opposing knockout when every living reserve was seen
+   and has supported public combat bounds. It compares our replacements
+   only with that same lineup evidence. Incomplete information uses the
+   revealed-matchup fallback, and simultaneous knockouts use blind slot
+   order. Entries consume no decision window and preserve the switch clock.
+   See the [forced replacement policy](TEAM_SEARCH.md#forced-replacement-policies).
+
    The [timed banking increment](TIMED_BANKING_2026-11-06.md) adds complete
    multi-fast wait bounds to equipped charged-energy thresholds, followed by
    separate shield/call continuation scores. It can select the next Fast Attack

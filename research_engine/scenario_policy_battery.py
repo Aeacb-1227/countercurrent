@@ -41,7 +41,7 @@ class Policy:
             "switch": {"stay", "swap_first", "catch", "sacrifice",
                        "after_charge_first", "revealed_matchup", "counterplay", "public_rollout"},
             "cmp_tie": {"a", "b", "simultaneous"},
-            "replacement": {"first", "typed_pressure", "revealed_matchup", "public_rollout"},
+            "replacement": {"first", "typed_pressure", "revealed_matchup", "public_rollout", "counterplay"},
         }
         for field, options in allowed.items():
             if getattr(self, field) not in options:
