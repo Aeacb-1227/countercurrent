@@ -661,7 +661,7 @@ class PublicCounterplayContext:
             self.view, public_opponent=candidate_snapshot, opponent_types=member.types,
             opponent_fast_type=(observed_fast[0] if len(observed_fast) == 1
                                 and len(member.fast_moves_seen) == 1 else None),
-            opponent_combat_options=option)
+            opponent_combat_options=option, opponent_shields=pos.foe_shields)
         opponent = replace(
             PublicCounterplayContext.from_view(
                 candidate_view, forced_replacements=self.forced_replacements),
@@ -671,7 +671,6 @@ class PublicCounterplayContext:
         foe_hp, foe_energy = incoming_resources or (initial.foe_hp, initial.foe_energy_upper)
         return opponent, replace(
             pos, foe_hp=foe_hp, foe_energy_upper=foe_energy,
-            foe_shields=pos.foe_shields if self.forced_replacements else initial.foe_shields,
             foe_attack_stage=initial.foe_attack_stage, foe_defense_stage=initial.foe_defense_stage)
 
     def publicly_revealed_counter_switches(self, pos, action):
