@@ -641,15 +641,17 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
                 # Preserve a specimen independently of its move choice. Every
                 # generated equipment variant passes the ordinary build/stat
                 # validation, including exact-pool and cap constraints.
-                exact_options = []
+                exact_options = {}
                 for option in options:
                     build = parse_build(catalog, {**option.json(),
                         **{k: row[k] for k in ("ivs", "level", "mega_level") if k in row}})
-                    if "candidate_builds" in request and build != option:
+                    if ("candidate_builds" in request and build != option) or build in exact_options:
                         continue
                     modeled_member(catalog, build, cpms, ruleset=ruleset)
-                    exact_options.append(build)
-                options = exact_options
+                    # An override can turn distinct source profiles into the
+                    # same build. Count and sample that build only once.
+                    exact_options[build] = None
+                options = list(exact_options)
         if not options:
             raise ValueError("Anchor has no modeled source loadout: " + sid)
         index = len(anchor_choices)
