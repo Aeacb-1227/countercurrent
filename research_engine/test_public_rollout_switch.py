@@ -153,6 +153,62 @@ class PublicRolloutSwitchTests(unittest.TestCase):
                                    for model in PUBLIC_ROLLOUT_OPPONENTS]
                         self.assertEqual(*records)
 
+    def test_switch_rollouts_enforce_own_commitments_for_both_opponent_models(self):
+        own = own_team()
+        # The shielded attack is cheaper, so unrestricted play keeps choosing it.
+        shielded = Move('SHIELDED', 'normal', 20, energy_cost=40)
+        opened = Move('OPEN', 'normal', 20, energy_cost=45)
+        own = replace(own, members=tuple(replace(
+            m, charged=(shielded, opened),
+            combatant=replace(m.combatant, energy=100)) for m in own.members))
+        foe = foe_team()
+        view = capture(own, foe)[0][1]
+        for after_charge, phased in product((False, True), repeat=2):
+            with self.subTest(after_charge=after_charge, phased=phased):
+                forecast = (replace(SOURCE, charge_phases=(((shielded.move_id,), (opened.move_id,)),) * 3)
+                            if phased else replace(SOURCE, charge_allowlists=((opened.move_id,),) * 3))
+                play = otb._run_public_rollout
+                records = []
+
+                def record(*args, **kwargs):
+                    result = play(*args, **kwargs)
+                    records.append((args[3], result))
+                    return result
+
+                with (patch.object(otb, 'public_opponent_completions', return_value=(foe,)),
+                      patch.object(otb, '_run_public_rollout', side_effect=record)):
+                    public_rollout_switch(own, view, SWITCHER, forecast, after_charge=after_charge)
+
+                models_seen = {model for model, _ in records}
+                self.assertEqual(models_seen, set(PUBLIC_ROLLOUT_OPPONENTS))
+                for _, result in records:
+                    charges = [event.split(':')[2] for event in result.events
+                               if event.startswith('a:charge:')]
+                    self.assertTrue(charges)
+                    if phased:
+                        self.assertEqual(charges[0], shielded.move_id)
+                        self.assertIn(opened.move_id, charges)
+                        first_open = charges.index(opened.move_id)
+                        self.assertEqual(set(charges[first_open:]), {opened.move_id})
+                    else:
+                        self.assertEqual(set(charges), {opened.move_id})
+
+    def test_live_post_charge_switch_passes_each_sides_own_commitment(self):
+        a, b = own_team(), foe_team()
+        a = replace(a, members=(replace(a.current, combatant=replace(a.current.combatant, energy=40)),
+                                *a.members[1:]))
+        static = tuple((m.charged[0].move_id,) for m in a.members)
+        phased = tuple(((m.charged[0].move_id,), (m.charged[0].move_id,)) for m in b.members)
+        with patch.object(otb, 'public_rollout_switch', return_value=None) as forecast:
+            run_battle(a, b, SWITCHER, SWITCHER, charge_allowlists_a=static,
+                       charge_phases_b=phased, max_turns=2)
+        calls = {call.args[0].current.combatant.species_id: call.args[3]
+                 for call in forecast.call_args_list if call.kwargs.get('after_charge')}
+        self.assertEqual((calls['grass'].charge_allowlists, calls['grass'].charge_phases),
+                         (static, None))
+        self.assertEqual((calls['fire'].charge_allowlists, calls['fire'].charge_phases),
+                         (None, phased))
+
     def test_choice_matches_brute_force_over_all_options_and_ties_stay(self):
         checked = switched = 0
         for lead, hp, foe_energy in product(('fire', 'water', 'grass', 'normal'), (30, 70, 120), (0, 20, 40)):
