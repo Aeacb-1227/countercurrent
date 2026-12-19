@@ -207,6 +207,21 @@ class PublicCounterplayTests(unittest.TestCase):
         self.assertEqual(projected.foe_energy_upper, 0)
         self.assertEqual(projected.foe_shields, 0)
 
+    def test_counter_switch_preserves_spent_shields_in_both_policy_modes(self):
+        v = replace(revealed_bench_view(), opponent_shields=1)
+        for forced_replacements in (False, True):
+            with self.subTest(forced_replacements=forced_replacements):
+                context = PublicCounterplayContext.from_view(
+                    v, forced_replacements=forced_replacements)
+                _, spent = context.own_charge_outcomes(
+                    context.initial(), OWN_BAIT, opponent_shields=True)[0]
+
+                _, counter, shifted = context.publicly_revealed_counter_switches(
+                    spent, ("switch", None, 1))[0]
+                self.assertEqual(shifted.foe_shields, 0)
+                self.assertEqual(counter.view.opponent_shields, 0)
+                self.assertAlmostEqual(context.utility(spent), counter.utility(shifted))
+
     def test_knockout_continues_against_revealed_reserve_even_when_switch_locked(self):
         v = revealed_bench_view(last_switch_turn=2, snapshot_turn=3, bench_energy=45)
         ctx = PublicCounterplayContext.from_view(v, forced_replacements=True)
