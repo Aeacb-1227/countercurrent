@@ -271,6 +271,49 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(rows[1]["action"], "keep")
         self.assertFalse(replace(duplicate, raw={"Stat Product (L)": "99.49%"}).exported_s_rank)
 
+    def test_name_preserves_shadow_and_purified_with_blank_or_missing_status(self):
+        for sid in ("machamp_shadow", "machamp_purified", "vulpix_alolan_shadow", "vulpix_alolan_purified"):
+            scan, = self.scans((sid, (4, 5, 6), 25))
+            for status in ("", None):
+                with self.subTest(sid=sid, status=status):
+                    raw = dict(scan.raw)
+                    if status is None:
+                        del raw["Shadow/Purified"]
+                    self.assertEqual(self.projections.identify(replace(scan, raw=raw)), sid)
+
+    def test_name_and_status_must_agree_before_storage_decisions(self):
+        scan, = self.scans(("machamp", (4, 5, 6), 25))
+        for suffix, matching, opposite in (("Shadow", "1", "Purified"), ("Purified", "2", "Shadow")):
+            named = {**scan.raw, "Name": f"Machamp ({suffix.upper()})"}
+            for status in (matching, suffix):
+                with self.subTest(suffix=suffix, status=status):
+                    entry = replace(scan, raw={**named, "Shadow/Purified": status})
+                    self.assertEqual(self.projections.identify(entry), f"machamp_{suffix.lower()}")
+            for status in (opposite, "0", "Normal"):
+                with self.subTest(suffix=suffix, status=status):
+                    entry = replace(scan, raw={**named, "Shadow/Purified": status})
+                    row, = analyze([entry], self.projections, self.empty, {})
+                    self.assertIsNone(row["species_id"])
+                    self.assertEqual((row["action"], row["league_tag"]), ("keep", "PvP Review"))
+
+    def test_normal_copy_cannot_replace_a_shadow_in_transfer_search(self):
+        scans = list(read_scans(StringIO(
+            "Index,Name,Pokemon,CP,HP,Atk IV,Def IV,Sta IV,Level Min,Level Max\n"
+            "1,Machamp,68,1032,102,4,5,6,12.5,13\n"
+            "2,Machamp (Shadow),68,952,98,4,5,6,11.5,12\n")))
+        panels = [{"name": ruleset, "ruleset_id": ruleset, "source": "Synthetic unit test",
+                   "observed_from": "2026-12-01", "observed_through": "2026-12-02",
+                   "opponents": [{"species_id": "caterpie", "ivs": [0, 0, 0], "level": 50,
+                                  "fast_move": "BUG_BITE", "charged_moves": ["STRUGGLE"]}]}
+                  for ruleset in ("ordinary_great_1500_v1", "ordinary_ultra_2500_v1")]
+        matchups = Matchups(self.projections, panels, date(2026, 12, 8), excluded_leagues=("Master League",))
+        rows = analyze(scans, self.projections, matchups, {})
+        self.assertEqual([(r["species_id"], r["action"]) for r in rows],
+                         [("machamp", "keep"), ("machamp_shadow", "keep")])
+        searches = search_groups(scans, rows, "Example")
+        self.assertFalse(any(group["action"] == "transfer" for group in searches["groups"]))
+        self.assertIsNone(searches["manual_transfer_group"])
+
     def test_dynamic_storage_uses_fixed_form_aware_duels(self):
         from unittest.mock import patch
         from countercurrent.form_duel import run_battle
