@@ -236,7 +236,6 @@ class _BattlePosition:
     charges: tuple[int, int] = (0, 0)
     knockouts: tuple = ((None, None, None), (None, None, None))
     chance_index: int = 0
-    execution: tuple = (None, None)
     histories: tuple = (None, None)
     seen: tuple = ((), ())
     delayed: tuple = (frozenset(), frozenset())
@@ -316,22 +315,6 @@ def _restore_history(state, fresh):
     history._members = list(members)
     history._events = deque(events, maxlen=history._events.maxlen)
     return history
-
-
-def _execution_state(controller):
-    if controller is None:
-        return None
-    return controller.rng.getstate(), controller.pending_charge, tuple(controller.events)
-
-
-def _restore_execution(profile, state):
-    if state is None:
-        return None
-    controller = ExecutionInputs(profile, 0)
-    rng, controller.pending_charge, events = state
-    controller.rng.setstate(rng)
-    controller.events.extend(events)
-    return controller
 
 
 @dataclass(frozen=True)
@@ -1215,17 +1198,12 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
     # turns left. Reuse resolved tails that fit within both battle caps.
     fixed_tails = {} if (
         not track_public
-        and execution_a is None and execution_b is None
         and switch_timing_model.mode == "off"
         and all(p.switch == "stay" and p.replacement == "first" for p in fixed_policies)
     ) else None
     fast_spans_allowed = fixed_tails is not None and elapsed_clock_model is None
     start = _BattlePosition(
         a, b, after_charge=_start_after_charge, elapsed_ms=0 if elapsed_clock_model is not None else None,
-        execution=(_execution_state(ExecutionInputs(execution_a, execution_seed_a))
-                   if execution_a is not None else None,
-                   _execution_state(ExecutionInputs(execution_b, execution_seed_b))
-                   if execution_b is not None else None),
         histories=(empty_history, empty_history),
     )
 
@@ -1244,8 +1222,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
         main = window is None
         events = []
         tail_path = []
-        ea = _restore_execution(execution_a, position.execution[0])
-        eb = _restore_execution(execution_b, position.execution[1])
+        # Forecasts assume both players execute their intended inputs. Keep
+        # pending commands and random draws private to the live trajectory.
+        ea = ExecutionInputs(execution_a, execution_seed_a) if main and execution_a is not None else None
+        eb = ExecutionInputs(execution_b, execution_seed_b) if main and execution_b is not None else None
         source, draws = (chance_source, chance_draws) if main else (forecast_chance, forecast_draws)
         rng = _ChanceCursor(source, draws, position.chance_index) if source is not None else None
         history_a, history_b = (_restore_history(h, fresh_battle) for h in position.histories)
@@ -1258,7 +1238,6 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 a, b, turns, elapsed_real_ms, charged_last_turn, tuple(counts),
                 tuple(tuple(row) for row in knockouts),
                 rng.index if rng is not None else 0,
-                (_execution_state(ea), _execution_state(eb)),
                 (_history_state(history_a), _history_state(history_b)),
                 (tuple(sorted(seen_by_a.items())), tuple(sorted(seen_by_b.items()))),
                 (frozenset(delayed_a), frozenset(delayed_b)),
