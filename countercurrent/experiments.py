@@ -314,11 +314,12 @@ def _public_specimen_band(species_id, base_stats, level_floor, cp_cap, max_level
 
 
 def _species_iv_band(pokemon, ruleset, cpms):
+    """Infer ordinary specimens without assigning a Best Buddy boost per slot."""
     base_stats = tuple(pokemon["baseStats"][stat] for stat in ("atk", "def", "hp"))
     level_floor, min_ivs = modeled_acquisition_minima(
         pokemon, ruleset.get("eligibility_mode", "source_released"))
     return _public_specimen_band(pokemon["speciesId"], base_stats, level_floor, ruleset["cp_cap"],
-                                 ruleset["maximum_level"], tuple(cpms), min_ivs)
+                                 ruleset["automatic_reference_maximum_level"], tuple(cpms), min_ivs)
 
 
 def _matchup_specimen_indices(opponents, their_moves, their_mega, own, own_moves, own_mega):

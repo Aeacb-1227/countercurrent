@@ -112,6 +112,26 @@ class PublicRolloutForecastTests(unittest.TestCase):
         self.assertEqual(projected, {stat_profile(rank_one)})
         self.assertEqual(len(projected), len(models))
 
+    def test_uncapped_rollout_roster_uses_unboosted_inferred_specimens(self):
+        rules = ruleset_preflight({'format_id': 'master-hypothesis', 'ruleset_id': 'ordinary_master_uncapped_v1'},
+                                  catalog=self.catalog)
+        history = PublicHistory()
+        for turn, (species_id, fast, charge) in enumerate((
+            ('altaria', 'DRAGON_BREATH', 'SKY_ATTACK'),
+            ('registeel', 'LOCK_ON', 'FOCUS_BLAST'),
+        )):
+            species = self.catalog.species[species_id]
+            history.observe_active(species_id, tuple(species['types']), (100, 100), 2, turn)
+            history.observe_fast(fast, self.catalog.moves[fast]['energyGain'], turn)
+            history.observe_charge(charge, self.catalog.moves[charge]['energy'], turn)
+        forecast = PublicRolloutInputs(public_rollout_builder(self.catalog, self.cpms, rules))
+        model, = public_opponent_completions(history.snapshot(2), 1, forecast)
+        for slot in model.remaining:
+            fighter = model.members[slot].combatant
+            expected = battle_stats(self.catalog.species[fighter.species_id],
+                                    (15, 15, 15), 50, self.cpms)
+            self.assertEqual(profile(fighter), stat_profile(expected))
+
     def test_matchup_adds_highest_ranked_specimens_across_reachable_lines(self):
         own = modeled_member(
             self.catalog, Build('lapras', 'FROST_BREATH', ('BLIZZARD',), (0, 10, 14), 22),

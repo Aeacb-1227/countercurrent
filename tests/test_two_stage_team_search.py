@@ -39,7 +39,7 @@ class TwoStageOpponentIVTests(unittest.TestCase):
     def _rank_one(self, species_id):
         pokemon = self.catalog.species[species_id]
         floor = int(2 * pokemon.get("levelFloor", 1))
-        ceiling = int(2 * self.rules["maximum_level"])
+        ceiling = int(2 * self.rules["automatic_reference_maximum_level"])
         best_legal = []
         for ivs in product(range(16), repeat=3):
             for half_level in range(ceiling, floor - 1, -1):
@@ -92,11 +92,28 @@ class TwoStageOpponentIVTests(unittest.TestCase):
                 expected = battle_stats(self.catalog.species[species_id], ivs, level, self.cpms)
                 self.assert_battle_stats(member, expected)
 
+    def test_inferred_slots_do_not_add_buddy_boosts(self):
+        inferred = [
+            dict(species_id="chansey", fast_move="POUND", charged_moves=["PSYCHIC"]),
+            dict(species_id="wobbuffet", fast_move="COUNTER", charged_moves=["MIRROR_COAT"]),
+        ]
+        for explicit_buddy in (False, True):
+            with self.subTest(explicit_buddy=explicit_buddy):
+                opponent = [*inferred, self.team[0]]
+                if explicit_buddy:
+                    opponent[0] = {**inferred[0], "ivs": [15, 15, 15], "level": 51}
+                _, foe = self._starting_sides(opponent)
+                for slot, build in enumerate(inferred):
+                    expected = battle_stats(
+                        self.catalog.species[build["species_id"]], (15, 15, 15),
+                        51 if explicit_buddy and slot == 0 else 50, self.cpms)
+                    self.assert_battle_stats(foe.members[slot], expected)
+
     def _band(self, member):
         pokemon = self.catalog.species[member.combatant.species_id]
         band = _public_specimen_band(
             pokemon["speciesId"], tuple(pokemon["baseStats"][k] for k in ("atk", "def", "hp")),
-            float(pokemon.get("levelFloor", 1)), self.rules["cp_cap"], self.rules["maximum_level"], self.cpms)
+            float(pokemon.get("levelFloor", 1)), self.rules["cp_cap"], self.rules["automatic_reference_maximum_level"], self.cpms)
         return tuple(Combatant(pokemon["speciesId"], member.combatant.types,
                                stats.attack, stats.defense, stats.hp, stats.hp) for stats in band)
 

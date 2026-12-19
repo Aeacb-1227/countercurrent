@@ -88,6 +88,56 @@ def charge_events(record, who="a"):
     return [event for event in record.events if event.startswith(who + ":charge:")]
 
 
+class PlannerExecutionTests(unittest.TestCase):
+    def test_wrong_button_cannot_be_anticipated_by_either_player(self):
+        # Both buttons become ready together. We win priority, but only
+        # KO knocks out the opposing lead before its lethal reply.
+        own = side(member("own", 12, 110, fast(1, 35), charge("WEAK", 1, 35), charge("KO", 100, 35)),
+                   tiny("a1"), tiny("a2"))
+        foe = side(member("foe", 50, 100, fast(4, 35), charge("KILL", 100, 35)), tiny("b1"), tiny("b2"))
+        profile = engine.ExecutionProfile(wrong_charge_probability=.5)
+
+        def battle(player, seed):
+            if player == "a":
+                return run_battle(own, foe, execution_a=profile, execution_seed_a=seed)
+            return run_battle(foe, own, engine.DEFAULT_OPPONENT, engine.DEFAULT_PLAYER,
+                              execution_b=profile, execution_seed_b=seed)
+
+        for player, opponent in (("a", "b"), ("b", "a")):
+            with self.subTest(player=player):
+                clean = battle(player, 0)
+                wrong = battle(player, 1)
+                self.assertEqual((clean.winner, wrong.winner), (player, opponent))
+                self.assertIn(":charge:KO:", charge_events(clean, player)[0])
+                self.assertIn(f"{player}:execution:wrong_charge:turn=1:intended=KO:actual=WEAK", wrong.events)
+                self.assertIn(":charge:WEAK:", charge_events(wrong, player)[0])
+
+    def test_opponents_future_shield_miss_cannot_change_the_opening_bait(self):
+        a = side(member("a", 15, 110, fast(1, 5), charge("BAIT", 1, 25), charge("KO", 100, 55), energy=80),
+                 tiny("a1"), tiny("a2"))
+        b = side(member("b", 50, 100, fast(8, 5)), tiny("b1"), tiny("b2"), shields=1)
+        profile = engine.ExecutionProfile(miss_shield_probability=.5)
+        shielded = run_battle(a, b, execution_b=profile, execution_seed_b=0)
+        missed = run_battle(a, b, execution_b=profile, execution_seed_b=1)
+        self.assertIn(":charge:BAIT:damage=1:shield=1:", charge_events(shielded)[0])
+        self.assertIn(":charge:BAIT:damage=1:shield=0:", charge_events(missed)[0])
+        self.assertIn("b:execution:miss_shield:turn=0", missed.events)
+        # Only after the miss can the planner see that the shield remains.
+        self.assertIn(":charge:KO:", charge_events(shielded)[1])
+        self.assertIn(":charge:BAIT:", charge_events(missed)[1])
+
+    def test_live_delay_and_missed_attempt_survive_replanning(self):
+        a = side(member("a", 28, 110, fast(1, 5, 2), charge("KO", 100, 35), energy=35),
+                 tiny("a1"), tiny("a2"))
+        b = side(member("b", 50, 100, fast(8, 5)), tiny("b1"), tiny("b2"))
+        profile = engine.ExecutionProfile(charge_delay_turns=1, miss_charge_probability=.5)
+        result = run_battle(a, b, execution_a=profile, execution_seed_a=1)
+        # Two-turn fast attacks put the first attempt at turn 2 and its retry at turn 4.
+        self.assertEqual([e for e in result.events if ":execution:" in e],
+                         ["a:execution:charge_delay:turn=0:until=1", "a:execution:miss_charge:turn=2"])
+        self.assertTrue(charge_events(result)[0].endswith(":turn=5"))
+
+
 class WholeBattleChargePlannerTests(unittest.TestCase):
     def battle(self, a, b, *, phase_observer=None):
         baseline = os.environ.get("COUNTERCURRENT_CHARGE_TEST_BASELINE")
