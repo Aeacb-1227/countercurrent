@@ -219,6 +219,32 @@ class ExperimentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'requires IVs'):
             search_candidates(self.catalog, raw)
 
+    def test_fixed_level_anchor_collapses_duplicate_source_profiles(self):
+        species = {}
+        for member in team():
+            record = copy.deepcopy(self.catalog.species[member["species_id"]])
+            record["fastMoves"] = [member["fast_move"]]
+            record["chargedMoves"] = [member["charged_moves"][0]]
+            species[member["species_id"]] = record
+        catalog = SimpleNamespace(species=species, moves=self.catalog.moves)
+        raw = {"format_id": "master-hypothesis", "ruleset_id": "ordinary_master_uncapped_v1",
+               "max_candidates": 6,
+               "anchors": [{"species_id": "quagsire", "ivs": [15, 15, 15], "level": 50, "slot": 0}]}
+
+        # Fixing Quagsire at level 50 collapses its default and Best Buddy
+        # profiles. The other two members may use zero or one buddy boost.
+        candidates, coverage = search_candidates(catalog, raw)
+        self.assertEqual(len(candidates), 6)
+        self.assertEqual(len(set(candidates)), 6)
+        self.assertEqual(coverage["modelable_ordered_team_hypotheses"], 6)
+        self.assertTrue(coverage["exhaustive_in_declared_modelable_pool"])
+        self.assertTrue(all(t[0].species_id == "quagsire" and t[0].level == 50 for t in candidates))
+
+        candidates, coverage = search_candidates(catalog, {**raw, "max_candidates": 20})
+        self.assertEqual(len(candidates), 6)
+        self.assertEqual(len(set(candidates)), 6)
+        self.assertEqual(coverage["modelable_ordered_team_hypotheses"], 6)
+
     def test_search_exhausts_small_source_pool_exactly(self):
         # Known one-fast/one-charge toy source derived from real source values:
         # exactly 3 distinct species × one loadout, giving six team orders.
