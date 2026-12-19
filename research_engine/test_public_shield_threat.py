@@ -84,6 +84,30 @@ class PublicShieldThreatTests(unittest.TestCase):
         self.assertTrue(decision.shield)
         self.assertEqual(decision.reason, "inconsistent_public_source_or_reveals")
 
+    def test_one_hp_preserves_shields_with_known_or_unknown_threat(self):
+        from public_counterplay import assess_public_counterplay_shield
+        from public_team_shield import assess_team_reserve_shield
+
+        for policy in (assess_public_shield, assess_team_reserve_shield,
+                       assess_public_counterplay_shield):
+            for source in (PUBLIC_SOURCE, None):
+                with self.subTest(policy=policy.__name__, source_known=source is not None):
+                    decision = policy(view_at_energy(60, hp=1, source=source))
+                    self.assertFalse(decision.shield)
+                    self.assertEqual(decision.reason, "shield_chip_would_faint_active")
+
+    def test_one_hp_ko_leaves_shields_for_the_reserve(self):
+        attacker = side("enemy", fast=FAST, charged=(NUKE,), shields=0)
+        attacker = attacker.replace_current(replace(attacker.current.combatant, energy=60))
+        defender = side("own", fast=DEF_FAST, charged=(CHEAP,), shields=1)
+        defender = defender.replace_current(replace(defender.current.combatant, hp=1))
+
+        result = run_battle(attacker, defender, BASE, DEFEND, max_turns=2)
+        self.assertIn("reason=shield_chip_would_faint_active", next(
+            event for event in result.events if event.startswith("a:charge:NUKE:")))
+        self.assertEqual(result.b.members[0].combatant.hp, 0)
+        self.assertEqual(result.b.shields, 1)
+
     def test_intact_disguise_absorbs_charge_without_a_shield(self):
         decision = assess_public_shield(view_at_energy(100, disguise=True))
         self.assertFalse(decision.shield)
