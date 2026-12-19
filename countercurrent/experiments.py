@@ -42,7 +42,7 @@ from research_engine.ordinary_team_battle import (
     DEFAULT_PLAYER, PVPOKE_STYLE_OPPONENT, Member, PublicRolloutMemberBuilder, SideState,
     public_rollout_stat_state, run_battle,
 )
-from research_engine.scenario_policy_battery import Policy
+from research_engine.scenario_policy_battery import PUBLIC_ROLLOUT_SWITCHES, Policy
 
 
 BATTLE_CMP_TIE = DEFAULT_PLAYER.cmp_tie
@@ -51,6 +51,7 @@ POLICIES = {
     # Opt-in voluntary switching: stay or switch by whole-battle-objective
     # rollouts against the public opponent model (public_rollout_switch).
     "public_rollout_switch": Policy("counterplay", "counterplay", "throw_ready", "public_rollout", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "public_rollout_switch_reconciled": Policy("counterplay", "counterplay", "throw_ready", "public_rollout_reconciled", False, BATTLE_CMP_TIE, "revealed_matchup"),
     PVPOKE_STYLE_REPLY: PVPOKE_STYLE_OPPONENT,
     "public_counterplay": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, BATTLE_CMP_TIE, "revealed_matchup"),
     "public_counterplay_forced": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, BATTLE_CMP_TIE, "counterplay"),
@@ -960,7 +961,8 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                        for member in members for move in (*member.charged, member.aura_wheel_dark)):
                 seed = None
         projected_member = None
-        if any("public_rollout" in (policy.switch, policy.replacement) for policy in (own_policy, opponent_policy)):
+        if any(policy.switch in PUBLIC_ROLLOUT_SWITCHES or policy.replacement == "public_rollout"
+               for policy in (own_policy, opponent_policy)):
             effective_rules = ruleset or ruleset_preflight({"format_id": "great-hypothesis"}, catalog=catalog)
             projected_member = public_rollout_builder(catalog, cpms, effective_rules)
             evaluate = run_battle

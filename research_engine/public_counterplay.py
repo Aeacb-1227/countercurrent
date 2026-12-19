@@ -130,12 +130,14 @@ class CounterplayPlan:
         }, sort_keys=True, separators=(",", ":"))
 
 
-def _damage_at_stages(attacker, defender, move, attack_stage, defense_stage, *, charge_multiplier=1.0):
+def _damage_at_stages(attacker, defender, move, attack_stage, defense_stage, *,
+                      charge_multiplier=1.0, mega_move_multiplier=None):
     if type(attacker) is not Combatant or type(attack_stage) is not int or attack_stage != attacker.attack_stage:
         attacker = replace(attacker, attack_stage=attack_stage)
     if type(defender) is not Combatant or type(defense_stage) is not int or defense_stage != defender.defense_stage:
         defender = replace(defender, defense_stage=defense_stage)
-    return ordinary_damage(attacker, defender, move, charge_multiplier=charge_multiplier)
+    return ordinary_damage(attacker, defender, move, charge_multiplier=charge_multiplier,
+                           mega_move_multiplier=mega_move_multiplier)
 
 
 @dataclass(frozen=True)
@@ -192,8 +194,8 @@ class PublicCounterplayContext:
         # apply each position's public-energy upper bound.
         charges = tuple(options.charged)
         for move in (*fast, *charges, *(m for o in view.own if o.hp > 0 for m in (o.fast, *o.charged))):
-            if move.damage_method or move.is_mega_move:
-                raise UnresolvedCounterplay("dynamic_damage_or_mega_move")
+            if move.damage_method:
+                raise UnresolvedCounterplay("dynamic_damage_method")
             if move.buff_apply_chance:
                 try:
                     _effect_vectors(move)
@@ -264,7 +266,8 @@ class PublicCounterplayContext:
         own = self.view.own[pos.active]
         damage = _damage_at_stages(
             own.combatant, self.target, move, attack, defense,
-            charge_multiplier=own.charge_multiplier if move.is_charged else 1.0)
+            charge_multiplier=own.charge_multiplier if move.is_charged else 1.0,
+            mega_move_multiplier=own.mega_move_multiplier if move.is_mega_move else None)
         self._damage[key] = damage
         return damage
 
@@ -274,7 +277,9 @@ class PublicCounterplayContext:
         cached = self._damage.get(key)
         if cached is not None:
             return cached
-        damage = _damage_at_stages(self.enemy, self.view.own[pos.active].combatant, move, attack, defense)
+        damage = _damage_at_stages(
+            self.enemy, self.view.own[pos.active].combatant, move, attack, defense,
+            mega_move_multiplier=self.options.mega_multiplier_range[1] if move.is_mega_move else None)
         self._damage[key] = damage
         return damage
 

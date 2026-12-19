@@ -43,7 +43,7 @@ else:
 if __package__:
     from .charge_planner import ChargeReplay, ShieldReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, SwitchTiming, maximize
     from .charge_reply import PVPOKE_STYLE_REPLY, ReplyMove, ReplyOffense, ReplySide, choose_reply
-    from .scenario_policy_battery import Policy
+    from .scenario_policy_battery import PUBLIC_ROLLOUT_SWITCHES, Policy
     from .public_energy import PublicMoveOptions
     from .public_endgame import analyze_public_endgame
     from .public_combat import PublicCombatOptions
@@ -58,7 +58,7 @@ if __package__:
 else:
     from charge_planner import ChargeReplay, ShieldReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, SwitchTiming, maximize
     from charge_reply import PVPOKE_STYLE_REPLY, ReplyMove, ReplyOffense, ReplySide, choose_reply
-    from scenario_policy_battery import Policy
+    from scenario_policy_battery import PUBLIC_ROLLOUT_SWITCHES, Policy
     from public_energy import PublicMoveOptions
     from public_endgame import analyze_public_endgame
     from public_combat import PublicCombatOptions
@@ -595,7 +595,7 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
         if view is None:
             raise ValueError("revealed-matchup switch requires an observable view")
         return choose_matchup_switch(view)
-    if policy.switch == "public_rollout":
+    if policy.switch in PUBLIC_ROLLOUT_SWITCHES:
         if view is None or view.public_opponent is None:
             raise ValueError("public-rollout switch requires a public battle history view")
         return public_rollout_switch(side, view, policy, forecast)
@@ -818,7 +818,7 @@ def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | Non
     fainted, or a Fast Attack remains pending. The latter is conservative
     until fast-leak/post-charge alignment is independently replay-verified.
     """
-    if (policy.switch not in {"after_charge_first", "revealed_matchup", "counterplay", "public_rollout"} or not side.switch_ready
+    if (policy.switch not in {"after_charge_first", "revealed_matchup", "counterplay", *PUBLIC_ROLLOUT_SWITCHES} or not side.switch_ready
             or side.pending_fast or side.current.combatant.hp <= 0):
         return side, None
     eligible = [i for i in side.remaining if i != side.active]
@@ -832,7 +832,7 @@ def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | Non
         if plan.action != "switch" or plan.target is None:
             return side, None
         target = plan.target
-    elif policy.switch == "public_rollout":
+    elif policy.switch in PUBLIC_ROLLOUT_SWITCHES:
         if view is None or view.public_opponent is None:
             raise ValueError("public-rollout post-charge switch requires a public battle history view")
         target = public_rollout_switch(side, view, policy, forecast, after_charge=True)
@@ -1194,7 +1194,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
     track_public = public_observer is not None or any(
         p.charge in {'catch_guard', 'public_endgame', 'survival', 'counterplay', 'belief_action'} or
         p.shield in {'public_threat', 'team_reserve', 'counterplay'} or
-        p.switch in {'public_rollout', 'counterplay'} or p.replacement in {'public_rollout', 'counterplay'}
+        p.switch in {'counterplay', *PUBLIC_ROLLOUT_SWITCHES} or p.replacement in {'public_rollout', 'counterplay'}
         for p in policies)
     empty_history = _history_state(PublicHistory(initial_switch_known_ready=fresh_battle)) if track_public else None
     chance_source = Random(chance_seed) if chance_seed is not None else None
@@ -1510,8 +1510,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             if main and state_observer is not None:
                 state_observer(a, b, turns)
             history_charges = {"catch_guard", "public_endgame", "survival", "belief_action"}
-            va = view_a() if policy_a.charge in history_charges or policy_a.switch in {"revealed_matchup", "counterplay", "public_rollout"} else None
-            vb = view_b() if policy_b.charge in history_charges or policy_b.switch in {"revealed_matchup", "counterplay", "public_rollout"} else None
+            va = view_a() if policy_a.charge in history_charges or policy_a.switch in {"revealed_matchup", "counterplay", *PUBLIC_ROLLOUT_SWITCHES} else None
+            vb = view_b() if policy_b.charge in history_charges or policy_b.switch in {"revealed_matchup", "counterplay", *PUBLIC_ROLLOUT_SWITCHES} else None
             key_a = (a.active, va.public_opponent.active_entry) if policy_a.charge in history_charges else None
             key_b = (b.active, vb.public_opponent.active_entry) if policy_b.charge in history_charges else None
             decisions_a, decisions_b = [], []
@@ -1535,6 +1535,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 tail_path.append((key, turns))
             planned_shield = [None, None]
             belief_plans = [None, None]
+            rollout_targets = {}
             if searching and turns != position.turns:
                 side, allow = (a, allowed_a) if window.player == 0 else (b, allowed_b)
                 if (ready := ready_moves(side, allow)) or shield_option(window.player):
@@ -1576,9 +1577,21 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                         if not ready_moves(side, allowed):
                             return None
                         view = view_factory()
-                return _charged_choice(side, policy, view,
-                                       allowed[side.active] if allowed is not None else None,
+                slot_allowlist = allowed[side.active] if allowed is not None else None
+                move = _charged_choice(side, policy, view, slot_allowlist,
                                        catch_delayed=key in delayed, decision_observer=decisions.append)
+                if (policy.switch == "public_rollout_reconciled" and policy.charge == "counterplay"
+                        and decisions[-1].action == "switch" and ready_moves(side, allowed)):
+                    forecast = forecast_a if player == 0 else forecast_b
+                    target = public_rollout_switch(side, view, policy, forecast)
+                    rollout_targets[player] = target
+                    if target is None:
+                        # The switch policy vetoed the proposed switch. Rank the
+                        # remaining actions before execution commits this turn.
+                        decisions.pop()
+                        move = _charged_choice(side, policy, replace(view, own_switch_ready=False),
+                                               slot_allowlist, decision_observer=decisions.append)
+                return move
 
             opening_switch = _opening_switch if turns == 0 else None
             ca = (None if opening_switch is not None else choose(a, allowed_a, 0, lambda: fixed(
@@ -1678,7 +1691,9 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             # view. The post-charge switch separately analyzes its updated view.
             ta = opening_switch
             if ta is None and ca is None and not a.pending_fast and policy_a.switch != "catch":
-                if policy_a.switch == "belief_action":
+                if 0 in rollout_targets:
+                    ta = rollout_targets[0]
+                elif policy_a.switch == "belief_action":
                     ta = belief_plans[0].chosen.switch_to if belief_plans[0] else None
                 else:
                     ta = _voluntary_target(
@@ -1686,7 +1701,9 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                         counterplay_plan=(decisions_a[-1] if decisions_a and policy_a.charge == "counterplay" else None))
             tb = None
             if cb is None and not caught_b and not b.pending_fast and policy_b.switch != "catch":
-                if policy_b.switch == "belief_action":
+                if 1 in rollout_targets:
+                    tb = rollout_targets[1]
+                elif policy_b.switch == "belief_action":
                     tb = belief_plans[1].chosen.switch_to if belief_plans[1] else None
                 else:
                     tb = _voluntary_target(
@@ -1800,8 +1817,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 # Apply it *after* charged effects, Fast Attack leak/completion
                 # and elapsed-turn cooldown, without consuming another turn.
                 # Snapshot both views before either post-charge selection resolves.
-                va = view_a() if policy_a.switch in {"revealed_matchup", "counterplay", "public_rollout"} else None
-                vb = view_b() if policy_b.switch in {"revealed_matchup", "counterplay", "public_rollout"} else None
+                va = view_a() if policy_a.switch in {"revealed_matchup", "counterplay", *PUBLIC_ROLLOUT_SWITCHES} else None
+                vb = view_b() if policy_b.switch in {"revealed_matchup", "counterplay", *PUBLIC_ROLLOUT_SWITCHES} else None
                 proposed_a, next_a = _post_charged_switch(a, policy_a, va, forecast=forecast_a)
                 proposed_b, next_b = _post_charged_switch(b, policy_b, vb, forecast=forecast_b)
                 if ea is not None and not ea.switch(next_a, turns):

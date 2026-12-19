@@ -23,6 +23,9 @@ else:
     from meta_response_model import MetaResponseModel
 
 
+PUBLIC_ROLLOUT_SWITCHES = frozenset({"public_rollout", "public_rollout_reconciled"})
+
+
 @dataclass(frozen=True)
 class Policy:
     shield: str
@@ -39,7 +42,8 @@ class Policy:
             "charge": {"whole_battle", PVPOKE_STYLE_REPLY, "cheap", "expensive", "typed_pressure", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay", "belief_action"},
             "farm": {"throw_ready", "overfarm_one"},
             "switch": {"stay", "swap_first", "catch", "sacrifice",
-                       "after_charge_first", "revealed_matchup", "counterplay", "public_rollout", "belief_action"},
+                       "after_charge_first", "revealed_matchup", "counterplay", "belief_action",
+                       *PUBLIC_ROLLOUT_SWITCHES},
             "cmp_tie": {"a", "b", "simultaneous"},
             "replacement": {"first", "typed_pressure", "revealed_matchup", "public_rollout", "counterplay"},
         }
