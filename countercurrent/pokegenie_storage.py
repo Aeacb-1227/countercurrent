@@ -35,6 +35,7 @@ GENDERED_EVOLUTION_PAIRS = {
     "lechonk": ("oinkologne", "oinkologne_female"),
 }
 SEX_NAMED_FORMS = {"meowstic", "oinkologne", "indeedee", "basculegion", "nidoran"}
+STATUS_SUFFIX = re.compile(r"\s*\(\s*(Shadow|Purified)\s*\)$", re.I)
 
 
 def scan_gender(scan):
@@ -162,14 +163,22 @@ class Projections:
         form = scan.raw.get("Form", "")
         if normalized(form) in {"normal", "default", "standard"}:
             form = ""
-        status = normalized(scan.raw.get("Shadow/Purified", ""))
+        raw_status = scan.raw.get("Shadow/Purified", "").strip()
+        status = normalized(raw_status)
         if status in {"", "normal", "no", "none", "0", "false", "na"}:
             status = ""
         status = {"1": "shadow", "2": "purified"}.get(status, status)
         if status not in {"", "shadow", "purified"}:
             return None
         name = scan.raw["Name"].replace("♂", " Male").replace("♀", " Female")
-        name = re.sub(r"\s*\((?:Shadow|Purified)\)$", "", name, flags=re.I)
+        if suffix := STATUS_SUFFIX.search(name):
+            named_status = suffix.group(1).casefold()
+            # A blank column carries no evidence, but an explicit normal
+            # value (including 0) contradicts a Shadow or Purified name.
+            if raw_status and status != named_status:
+                return None
+            status = named_status
+            name = name[:suffix.start()]
         labels = {normalized(value) for value in name_variants(name)}
         if form:
             labels = {normalized(f"{name} {form}"), normalized(f"{form} {name}")}
@@ -180,7 +189,7 @@ class Projections:
             record = self.catalog.species[sid]
             tags = record.get("tags", ())
             record_status = next((tag for tag in ("shadow", "purified") if tag in tags), "")
-            label = re.sub(r"\s*\((?:Shadow|Purified)\)$", "", record["speciesName"], flags=re.I)
+            label = STATUS_SUFFIX.sub("", record["speciesName"])
             label_key = normalized(label)
             model = re.sub(r"_(?:male|female|shadow|purified)$", "", sid)
             sex_form = model in SEX_NAMED_FORMS
