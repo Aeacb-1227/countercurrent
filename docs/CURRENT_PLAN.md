@@ -35,7 +35,7 @@ concrete correctness defects before building a recommendation on them.
 | Complete teams | Native three-member search/scoring, moves/order/policies, anchors, review, exact specimens | Better contingent plans, joint search quality and human validation |
 | Equipment facts | Exact moveset traits, persistent atlas, source refresh, combined team characteristics (#118) | Scenario-based roles and measured marginal contribution; facts are not viability scores |
 | Special forms | Cramorant, Mimikyu, Morpeko, Aegislash and Minior routes (#117) | Independent live parity; some dynamic survival forecasts correctly abstain |
-| Megas | Explicit rulesets, one per team, source extra attacks and Levels 1–4 (#116) | Independent capped scaling, timing and game parity; source declarations are not certification |
+| Megas | Explicit rulesets, one per team, source extra attacks and Levels 1–4 (#116). [Public threat estimates](MEGA_PROFILE_COVERAGE_2026-11-05.md#public-threat-estimates) use the same battle level limits as the simulator. | Independent capped scaling, timing and game parity; source declarations are not certification |
 | Historical coverage | #122 supplements Return/Frustration, purified identities, retained Incarnate attacks, one-charge Smeargle and reviewed recent Mega fields | Independent form-aware acquisition history, joint move/stat constraints, current bans and remaining conflicts |
 | Decisions | Public history, bounded banking/catch/endgame/survival policies; static/shield-phase move commitments | Adaptive full-team counterplay, inferred beliefs, action planning and measured regret |
 | Strategy knowledge | Sourced strategy library and team timing/threat diagnostics | Diagnostics do not yet drive a validated tactical planner or score bonus |

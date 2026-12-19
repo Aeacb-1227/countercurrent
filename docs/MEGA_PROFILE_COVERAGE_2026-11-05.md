@@ -20,3 +20,17 @@ Regression coverage includes every supported Mega format, a fully resolved
 fixed-three-member search with all four profiles, distinct pinned multipliers,
 cache reuse and frozen evaluation preserving the selected exact Mega level.
 These are software/source checks, not independently recorded game parity.
+
+## Public threat estimates
+
+In Mega Master, the level ceiling for opposing Attack, Defense and HP is 51,
+including the Best Buddy boost. Mega Level 4 still boosts the Mega+ attack.
+Only capped Mega rulesets grant the modeled two extra battle levels before
+the CP cap applies. See the [Master League correction](MEGA_INTEGRATION_2026-10-30.md).
+
+The Daydream regression in [test_public_combat_knowledge.py](../tests/test_public_combat_knowledge.py)
+checks the upper bounds for every released Super Mega form. In its 3v3 battle,
+four Bubbles leave Groudon at 132 HP. At 44 energy, Mega Greninja could throw
+Hydro Cannon for at most 130 damage. The former level-53 estimate gave 132,
+so the public threat policy spent a shield on turn 13. Saving that shield
+changes the simulated loss to a win.

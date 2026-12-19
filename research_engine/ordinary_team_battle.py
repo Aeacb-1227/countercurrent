@@ -647,6 +647,10 @@ class PublicRolloutInputs:
     reserve_prior: Callable | None = None
     elapsed_clock_model: ElapsedClockModel | None = None
     check_interrupt: Callable[[], None] | None = None
+    # Own slot order is preserved in the rollout. The projected opponent
+    # only has observed attacks and does not inherit private commitments.
+    charge_allowlists: tuple[tuple[str, ...], ...] | None = None
+    charge_phases: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] | None = None
 
 
 def public_rollout_stat_state(max_hp, hp_percent_range, attack_stage_range, defense_stage_range):
@@ -718,6 +722,8 @@ def _run_public_rollout(start, opponent, rollout, model, forecast, *, opening_sw
     return run_battle(start, opponent, rollout, model, max_turns=PUBLIC_ROLLOUT_TURNS,
                       chance_seed=PUBLIC_ROLLOUT_SEED, elapsed_clock_model=forecast.elapsed_clock_model,
                       check_interrupt=forecast.check_interrupt,
+                      charge_allowlists_a=forecast.charge_allowlists,
+                      charge_phases_a=forecast.charge_phases,
                       _opening_switch=opening_switch, _start_after_charge=after_charge)
 
 
@@ -1174,7 +1180,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
     if type(switch_timing_model) is not SwitchTiming:
         raise ValueError("Switch timing requires an explicit SwitchTiming")
     policies = policy_a, policy_b
-    forecast = PublicRolloutInputs(public_rollout_member, reserve_prior, elapsed_clock_model, check_interrupt)
+    forecast_a = PublicRolloutInputs(public_rollout_member, reserve_prior, elapsed_clock_model,
+                                     check_interrupt, charge_allowlists_a, charge_phases_a)
+    forecast_b = replace(forecast_a, charge_allowlists=charge_allowlists_b,
+                         charge_phases=charge_phases_b)
     fixed_policies = tuple(replace(p, charge="typed_pressure") if p.charge == "whole_battle" else p
                            for p in policies)
     initial_shields = a.shields, b.shields
@@ -1483,10 +1492,10 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
             va = view_a() if a.current.combatant.hp == 0 and policy_a.replacement != "first" else None
             vb = view_b() if b.current.combatant.hp == 0 and policy_b.replacement != "first" else None
             old_a, old_b = a.active, b.active
-            a = _forced(a, policy_a, va, forecast=forecast, after_charge=charged_last_turn,
+            a = _forced(a, policy_a, va, forecast=forecast_a, after_charge=charged_last_turn,
                         decision_observer=lambda plan: events.append(
                             f"a:forced_counterplay:turn={turns}:" + plan.event()))
-            b = _forced(b, policy_b, vb, forecast=forecast, after_charge=charged_last_turn,
+            b = _forced(b, policy_b, vb, forecast=forecast_b, after_charge=charged_last_turn,
                         decision_observer=lambda plan: events.append(
                             f"b:forced_counterplay:turn={turns}:" + plan.event()))
             if bank_target is not None and bank_target[0] != a.active:
@@ -1673,7 +1682,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                     ta = belief_plans[0].chosen.switch_to if belief_plans[0] else None
                 else:
                     ta = _voluntary_target(
-                        a, b, policy_a, policy_b, turns, va, lists_b(), forecast=forecast,
+                        a, b, policy_a, policy_b, turns, va, lists_b(), forecast=forecast_a,
                         counterplay_plan=(decisions_a[-1] if decisions_a and policy_a.charge == "counterplay" else None))
             tb = None
             if cb is None and not caught_b and not b.pending_fast and policy_b.switch != "catch":
@@ -1681,7 +1690,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                     tb = belief_plans[1].chosen.switch_to if belief_plans[1] else None
                 else:
                     tb = _voluntary_target(
-                        b, a, policy_b, policy_a, turns, vb, lists_a(), forecast=forecast,
+                        b, a, policy_b, policy_a, turns, vb, lists_a(), forecast=forecast_b,
                         counterplay_plan=(decisions_b[-1] if decisions_b and policy_b.charge == "counterplay" else None))
             if ea is not None and not ea.switch(ta, turns):
                 ta = None
@@ -1793,8 +1802,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 # Snapshot both views before either post-charge selection resolves.
                 va = view_a() if policy_a.switch in {"revealed_matchup", "counterplay", "public_rollout"} else None
                 vb = view_b() if policy_b.switch in {"revealed_matchup", "counterplay", "public_rollout"} else None
-                proposed_a, next_a = _post_charged_switch(a, policy_a, va, forecast=forecast)
-                proposed_b, next_b = _post_charged_switch(b, policy_b, vb, forecast=forecast)
+                proposed_a, next_a = _post_charged_switch(a, policy_a, va, forecast=forecast_a)
+                proposed_b, next_b = _post_charged_switch(b, policy_b, vb, forecast=forecast_b)
                 if ea is not None and not ea.switch(next_a, turns):
                     next_a = None
                 else:
