@@ -62,6 +62,12 @@ create an extra error opportunity under this explicit hypothesis; the ideal
 static-strategy nesting guarantee is not an execution-robustness guarantee.
 `execution:wrong_charge` events retain the intended and executed move IDs.
 
+The `whole_battle` planner forecasts both players executing their intended
+commands. Only the live battle applies input delays, misses and wrong buttons.
+The planner can respond to the resulting battle state on its next decision.
+Its forecasts and cache keys exclude both players' pending inputs and
+execution RNG states.
+
 The simulator's original damage, energy, shields, switch clock, action completion
 and chance-effect rules are untouched. A delay/missed command changes the action
 sequence through the same scheduler. A zero profile reproduces the complete
