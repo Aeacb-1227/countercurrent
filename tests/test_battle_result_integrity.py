@@ -13,6 +13,7 @@ from countercurrent.execution_sensitivity import evaluate_execution
 from countercurrent.experiment_cache import (ExperimentCache, dependencies,
                                            digest, validate_battle_result)
 from countercurrent.experiments import BATTLE_CMP_TIE, battle_cell, experiment_request, parse_team, team_json
+from countercurrent.validation import evaluate_frozen
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -25,10 +26,83 @@ def request():
 
 def key(catalog, own, opponent, *, pa='protect_cheap', pb='protect_cheap', allowlists=None):
     raw = {'dependencies': dependencies(catalog), 'own': team_json(own), 'opponent': team_json(opponent),
-           'pa': pa, 'pb': pb, 'seed': 0, 'tie': BATTLE_CMP_TIE, 'cap': 900, 'ruleset_id': 'ordinary_great_1500_v1'}
+           'pa': pa, 'pb': pb, 'seed': 0, 'tie': BATTLE_CMP_TIE, 'cap': 900,
+           'ruleset_id': 'ordinary_great_1500_v1', 'eligibility_mode': 'source_released'}
     if allowlists is not None:
         raw['charge_allowlists'] = allowlists
     return digest(raw)
+
+
+class BattleCacheEligibilityTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = Catalog.pinned()
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / 'cache.sqlite3'
+        self.raw = request()
+        # One strategy per team, so discovery and the other consumers can
+        # share exactly one nominal battle within each eligibility mode.
+        for member, move in zip(self.raw['team'], ('AQUA_TAIL', 'SUPER_POWER', 'SKY_ATTACK'), strict=True):
+            member['charged_moves'] = [move]
+        scenario = self.raw['scenarios'][0]
+        scenario['id'] = 'mew'
+        scenario['team'][0] = {'species_id': 'mew', 'fast_move': 'SHADOW_CLAW', 'charged_moves': ['GRASS_KNOT']}
+
+    def test_inferred_opponent_cache_matches_fresh_battles_in_either_order(self):
+        # Mew's released IV floor changes the inferred opponent and the winner.
+        fresh = {mode: experiment_request(self.catalog, dict(self.raw, eligibility_mode=mode))['results'][0]
+                 for mode in ('source_all', 'source_released')}
+        self.assertEqual(fresh['source_all']['battery_utility_bounds'], [0, 0])
+        self.assertEqual(fresh['source_released']['battery_utility_bounds'], [1, 1])
+        for first, second in (('source_all', 'source_released'), ('source_released', 'source_all')):
+            path = self.path.with_name(first + '.sqlite3')
+            with ExperimentCache(path) as cache:
+                experiment_request(self.catalog, dict(self.raw, eligibility_mode=first), cache=cache)
+            with self.subTest(first=first), ExperimentCache(path) as cache:
+                for mode in (second, first):
+                    actual = experiment_request(self.catalog, dict(self.raw, eligibility_mode=mode), cache=cache)
+                    self.assertEqual(actual['results'][0]['cells'], fresh[mode]['cells'])
+                # Omitting the mode is equivalent to explicit source_released.
+                default = experiment_request(self.catalog, self.raw, cache=cache)
+                self.assertEqual(default['results'][0]['cells'], fresh['source_released']['cells'])
+                self.assertEqual((cache.hits, cache.misses), (2, 1))
+
+    def test_cached_hypothetical_stats_cannot_bypass_released_iv_floor(self):
+        self.raw['scenarios'][0]['team'][0].update(ivs=[0, 10, 13], level=17.5)
+        with ExperimentCache(self.path) as cache:
+            research = experiment_request(self.catalog, dict(self.raw, eligibility_mode='source_all'), cache=cache)
+            released = experiment_request(self.catalog, self.raw, cache=cache)
+        self.assertEqual(research['results'][0]['cells'][0]['result']['status'], 'resolved')
+        row = released['results'][0]
+        self.assertEqual(row['cells'][0]['result']['status'], 'unsupported')
+        self.assertEqual(row['battery_utility_bounds'], [0, 1])
+
+    def test_charge_holdout_and_execution_share_only_same_mode_results(self):
+        holdout = {k: self.raw[k] for k in ('format_id', 'scenarios', 'opponent_policies', 'seeds')}
+        execution = {'profiles': [{'id': 'zero'}], 'execution_seeds': [1]}
+        with ExperimentCache(self.path) as cache:
+            for mode in ('source_all', 'source_released'):
+                raw = dict(self.raw, eligibility_mode=mode)
+                discovery = experiment_request(self.catalog, raw, cache=cache)
+                expected = experiment_request(self.catalog, raw)['results'][0]['cells'][0]['result']
+                charge = dict(holdout, schema_version=1, team=raw['team'], eligibility_mode=mode,
+                              own_policies=raw['own_policies'],
+                              restricted_charged_moves=[m['charged_moves'] for m in raw['team']])
+                compared = compare_charge_strategies(self.catalog, charge, cache=cache)
+                self.assertEqual(compared['strategy_results'][0]['cells'][0]['result'], expected)
+                training = experiment_request(self.catalog, dict(raw, scenarios=request()['scenarios']))
+                frozen = evaluate_frozen(self.catalog, training, holdout, cache=cache)
+                held = frozen['results_in_frozen_discovery_order_not_test_ranked'][0]
+                self.assertEqual(held['cells'][0]['result'], expected)
+                paired = evaluate_execution(self.catalog, discovery, execution, cache=cache)
+                row = paired['teams_in_frozen_discovery_order'][0]
+                self.assertEqual(row['ideal_cells'][0]['result'], expected)
+                self.assertEqual(row['profiles'][0]['cells'][0]['result'], expected)
+            # Per mode, one discovery miss, three nominal hits and one profile miss.
+            self.assertEqual((cache.hits, cache.misses), (6, 4))
 
 
 class BattleResultIntegrityTests(unittest.TestCase):

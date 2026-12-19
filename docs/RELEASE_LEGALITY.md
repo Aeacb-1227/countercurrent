@@ -41,9 +41,11 @@ A move is admitted when it appears in that form's `fastMoves` or
 and `source_legacy` on the result's `source_legality` record. They stay
 selectable. Current TM, Elite TM, legacy, and event access are unverified.
 
-Each tested team records `source_legality` beside its members. The team id
-still hashes the build, so the annotation does not change identity or battle
-cache keys.
+Each tested team records `source_legality` beside its members. The team ID
+still hashes the build. Battle cache keys also include the effective
+eligibility mode. Discovery, frozen holdouts, charge comparisons and
+execution sensitivity can share matching battles within a mode. Omitting
+the mode uses the same cache entries as explicit `source_released`.
 
 ## Source fields this filter leaves unused
 

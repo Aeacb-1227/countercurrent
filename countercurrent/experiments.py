@@ -917,6 +917,18 @@ def _unsupported_battle(exc):
             "events": [], "eligible_for_strategic_ranking": False}
 
 
+def battle_cache_fields(deps, own, opponent, pa, pb, seed, cap, *, ruleset, elapsed_clock_model=None):
+    """Shared identity before adding charge commitments or execution inputs."""
+    # Eligibility changes acquisition floors, inferred IVs and public forecasts
+    # even when the submitted builds and league ruleset ID are identical.
+    fields = {"dependencies": deps, "own": team_json(own), "opponent": team_json(opponent),
+              "pa": pa, "pb": pb, "seed": seed, "tie": BATTLE_CMP_TIE, "cap": cap,
+              "ruleset_id": ruleset["ruleset_id"], "eligibility_mode": ruleset["eligibility_mode"]}
+    if elapsed_clock_model is not None:
+        fields["elapsed_clock_model"] = asdict(elapsed_clock_model)
+    return fields
+
+
 def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 execution_profile=None, execution_seed=0, charge_allowlists=None,
                 charge_phases=None, ruleset=None, elapsed_clock_model=None, own_replacement=None,
@@ -1083,12 +1095,9 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                 scenarios, own_policies, opponent_policies, seeds, masks):
             check_cancelled(cancelled)
             described = describe_commitment(mask, full_mask)
-            key_data = {"dependencies": deps, "own": team_json(team), "opponent": team_json(opponent),
-                        "pa": pa, "pb": pb, "seed": seed, "tie": BATTLE_CMP_TIE, "cap": cap,
-                        'ruleset_id': ruleset['ruleset_id'],
-                        **({'elapsed_clock_model': asdict(elapsed_clock_model)}
-                           if elapsed_clock_model is not None else {}),
-                        **described["cache"]}
+            key_data = battle_cache_fields(deps, team, opponent, pa, pb, seed, cap,
+                                           ruleset=ruleset, elapsed_clock_model=elapsed_clock_model)
+            key_data.update(described["cache"])
             key = digest(key_data)
             result = cached_battle_result(cache, key, max_turns=cap)
             if result is None:
