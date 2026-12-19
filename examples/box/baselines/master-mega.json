@@ -1,0 +1,231 @@
+{
+  "format": "master-mega",
+  "season": "daydream-destinations",
+  "dependencies": {
+    "catalog_sha256": "f099dae9a29013f5d396dc7e220dbd57f2bb2fefb52bb060e5e518ff3d7979e4",
+    "cpm_sha256": "f8223912d85a8f00c008efeb7e326ea8ff7dc1159e38b0b0ca3d162c6e7f5674",
+    "engine_sha256": "03a0dbbfb40f1518ac70a8e6e54b2d97baf8d17f73fecee35b51aed7f17604ad"
+  },
+  "panel_key": "9a15a615e0cd2b3c47ba4fb27e4b2d3277e2f2c96cbf37f9df324b8953f5c26d",
+  "cup": null,
+  "excluded": [],
+  "ruleset": "mega_master_uncapped_v1",
+  "policy": "revealed_matchup_protect",
+  "reply": "public_threat_pressure",
+  "seed": 0,
+  "opponents": 41,
+  "weight": 480,
+  "box": [
+    {
+      "species_id": "palkia_origin",
+      "fast_move": "DRAGON_BREATH",
+      "charged_moves": [
+        "AQUA_TAIL",
+        "SPACIAL_REND"
+      ]
+    },
+    {
+      "species_id": "necrozma_dusk_mane",
+      "fast_move": "SHADOW_CLAW",
+      "charged_moves": [
+        "DARK_PULSE",
+        "SUNSTEEL_STRIKE"
+      ]
+    },
+    {
+      "species_id": "kyurem_white",
+      "fast_move": "DRAGON_BREATH",
+      "charged_moves": [
+        "FUSION_FLARE",
+        "ICE_BURN"
+      ]
+    },
+    {
+      "species_id": "xerneas",
+      "fast_move": "GEOMANCY",
+      "charged_moves": [
+        "CLOSE_COMBAT",
+        "MOONBLAST"
+      ]
+    },
+    {
+      "species_id": "metagross",
+      "fast_move": "SHADOW_CLAW",
+      "charged_moves": [
+        "EARTHQUAKE",
+        "METEOR_MASH"
+      ]
+    },
+    {
+      "species_id": "metagross_mega",
+      "fast_move": "SHADOW_CLAW",
+      "charged_moves": [
+        "EARTHQUAKE",
+        "METEOR_MASH"
+      ]
+    }
+  ],
+  "baseline_orders": 96,
+  "baseline": [
+    {
+      "team": [
+        {
+          "species_id": "palkia_origin",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "AQUA_TAIL",
+            "SPACIAL_REND"
+          ]
+        },
+        {
+          "species_id": "necrozma_dusk_mane",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "DARK_PULSE",
+            "SUNSTEEL_STRIKE"
+          ]
+        },
+        {
+          "species_id": "metagross_mega",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "METEOR_MASH"
+          ]
+        }
+      ],
+      "wins": 453,
+      "ties": 1,
+      "losses": 26,
+      "score": 0.9447916666666667
+    },
+    {
+      "team": [
+        {
+          "species_id": "palkia_origin",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "AQUA_TAIL",
+            "SPACIAL_REND"
+          ]
+        },
+        {
+          "species_id": "metagross_mega",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "METEOR_MASH"
+          ]
+        },
+        {
+          "species_id": "necrozma_dusk_mane",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "DARK_PULSE",
+            "SUNSTEEL_STRIKE"
+          ]
+        }
+      ],
+      "wins": 442,
+      "ties": 0,
+      "losses": 38,
+      "score": 0.9208333333333333
+    },
+    {
+      "team": [
+        {
+          "species_id": "metagross_mega",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "METEOR_MASH"
+          ]
+        },
+        {
+          "species_id": "necrozma_dusk_mane",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "DARK_PULSE",
+            "SUNSTEEL_STRIKE"
+          ]
+        },
+        {
+          "species_id": "kyurem_white",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "FUSION_FLARE",
+            "ICE_BURN"
+          ]
+        }
+      ],
+      "wins": 424,
+      "ties": 0,
+      "losses": 56,
+      "score": 0.8833333333333333
+    },
+    {
+      "team": [
+        {
+          "species_id": "metagross_mega",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "METEOR_MASH"
+          ]
+        },
+        {
+          "species_id": "kyurem_white",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "FUSION_FLARE",
+            "ICE_BURN"
+          ]
+        },
+        {
+          "species_id": "necrozma_dusk_mane",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "DARK_PULSE",
+            "SUNSTEEL_STRIKE"
+          ]
+        }
+      ],
+      "wins": 424,
+      "ties": 0,
+      "losses": 56,
+      "score": 0.8833333333333333
+    },
+    {
+      "team": [
+        {
+          "species_id": "kyurem_white",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "FUSION_FLARE",
+            "ICE_BURN"
+          ]
+        },
+        {
+          "species_id": "necrozma_dusk_mane",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "DARK_PULSE",
+            "SUNSTEEL_STRIKE"
+          ]
+        },
+        {
+          "species_id": "metagross_mega",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "METEOR_MASH"
+          ]
+        }
+      ],
+      "wins": 398,
+      "ties": 3,
+      "losses": 79,
+      "score": 0.8322916666666667
+    }
+  ]
+}

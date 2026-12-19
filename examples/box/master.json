@@ -1,0 +1,16 @@
+[
+  {"team": ["dialga_origin", "groudon", "kyogre"], "weight": 2},
+  {"team": ["dialga_origin", "ho_oh", "mewtwo"], "weight": 2},
+  {"team": ["mewtwo", "kyogre", "kyurem_black"], "weight": 2},
+  {"team": ["zacian_crowned_sword", "zekrom", "zygarde_complete"], "weight": 2},
+  {"team": ["xerneas", "zacian_crowned_sword", "mew"], "weight": 1},
+  {"team": ["chandelure", "dialga_origin", "keldeo_resolute"], "weight": 1},
+  {"team": ["chandelure", "xerneas", "zacian_crowned_sword"], "weight": 1},
+  {"team": ["chandelure", "zacian_crowned_sword", "xerneas"], "weight": 1},
+  {"team": ["keldeo_resolute", "chandelure", "necrozma_dusk_mane"], "weight": 1},
+  {"team": ["lunala", "kyogre", "dialga_origin"], "weight": 1},
+  {"team": ["mewtwo", "kyurem_black", "zacian_crowned_sword"], "weight": 1},
+  {"team": ["xerneas", "zekrom", "kyogre"], "weight": 1},
+  {"team": ["yveltal", "kyurem_black", "zacian_crowned_sword"], "weight": 1},
+  {"team": ["zacian_crowned_sword", "hydreigon", "kyurem_white"], "weight": 1}
+]

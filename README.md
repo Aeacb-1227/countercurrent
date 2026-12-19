@@ -1,5 +1,7 @@
 # Countercurrent
 
+[Rank a box or test a trade](docs/BOX.md) with `python -m countercurrent.box great`.
+
 Agents: read [docs/TODO_FOR_AGENTS.md](docs/TODO_FOR_AGENTS.md) before picking
 a task. It is the owner's current to-do list.
 
