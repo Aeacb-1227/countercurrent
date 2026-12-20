@@ -6,6 +6,8 @@
 | --- | --- | ---: | ---: | ---: | ---: |
 | GL | melmetal → azumarill → talonflame | 70.56% | 62/180 | 60/60 | 14 |
 | GL Mega | melmetal → azumarill → sableye_mega | 62.94% | 100/308 | 120/120 | 26 |
+| UL | skeledirge → mandibuzz → melmetal | 65.71% | 3/7 | 60/60 | 15 |
+| UL Mega | melmetal → feraligatr → mandibuzz | 76.32% | 16/23 | 120/120 | 16 |
 | ML | palkia_origin → necrozma_dusk_mane → metagross | 94.44% | 7/8 | 60/60 | 14 |
 | ML Mega | palkia_origin → necrozma_dusk_mane → metagross_mega | 94.48% | 252/269 | 96/96 | 41 |
 | Holiday Cup (GL) | cradily → talonflame → mimikyu | 80.56% | 10/14 | 60/60 | 16 |

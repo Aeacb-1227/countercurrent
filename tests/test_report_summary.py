@@ -60,11 +60,21 @@ assert not any(name.startswith('research_engine') for name in sys.modules)
         actual = subprocess.check_output([sys.executable, "-B", "-c", code],
                                          cwd=digest.EXAMPLES.parent).decode()
         self.assertEqual(actual, self.cli())
-        for label in ("GL", "GL Mega", "ML", "ML Mega", "Holiday Cup (GL)"):
+        for label in ("GL", "GL Mega", "UL", "UL Mega", "ML", "ML Mega", "Holiday Cup (GL)"):
             self.assertIn(f"| {label} |", actual)
         self.assertIn("Fictional battle-log example", actual)
         self.assertIn("Fictional Poké Genie scans", actual)
         self.assertTrue(actual.endswith("\n"))
+
+    def test_all_registered_formats_match_box_status(self):
+        self.assertEqual(digest.FORMATS.keys(), digest.box_query.FORMATS.keys())
+        text = self.cli()
+        for item in digest.box_query.inventory():
+            if item["mode"] == "box":
+                lineup = " → ".join(item["team"])
+                self.assertIn(f"| {lineup} | {item['score']:.2%} |", text)
+        self.battles["meta_export"] = {"format": "ultra-mega"}
+        self.assertIn("Observed opponents · UL Mega", self.render())
 
     def test_custom_cup_uses_its_identity_and_deterministic_order(self):
         cup = self.save("one.json", dict(self.baseline, cup="spring-festival"))

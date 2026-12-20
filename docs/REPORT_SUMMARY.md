@@ -7,8 +7,8 @@ python -m countercurrent.report_summary
 ```
 
 The [example digest](../examples/report-summary/digest.md) shows the result.
-The defaults read the saved Great, Great Mega, Master, Master Mega and Holiday
-Cup [Box baselines](../examples/box/baselines/), a
+The defaults read the saved Great, Ultra and Master [Box baselines](../examples/box/baselines/)
+including their Mega editions and the Great League Holiday Cup, a
 [fictional six-battle summary](../examples/report-summary/battle-summary.json)
 and [priorities from fictional scans](../examples/trade-list/trade-list.json).
 Each example section keeps its own label if you replace only one input.
@@ -46,6 +46,7 @@ python -m countercurrent.report_summary \
   `--battle-summary`. This reads the shorthand directly and loads the local
   species catalog to resolve names. It never simulates a battle.
 - **Hunts** — Pass the version 1 `trade-list.json` from the priority generator.
+  Its inventory projections cover Great and Master, including their Mega editions.
   Use its full report to check individual scans, moves, costs and form access.
 - **Display** — `--top` limits each opponent table, the list of open hunts
   and the number of power-up groups independently. It defaults to five.

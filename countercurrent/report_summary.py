@@ -12,11 +12,14 @@ import sys
 
 from . import box_query
 
-EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
-BASELINES = EXAMPLES / "box/baselines"
+EXAMPLES = box_query.EXAMPLES.parent
+BASELINES = box_query.EXAMPLES / "baselines"
 BATTLES = EXAMPLES / "report-summary/battle-summary.json"
 TRADES = EXAMPLES / "trade-list/trade-list.json"
-FORMATS = {"great": "GL", "great-mega": "GL Mega", "master": "ML", "master-mega": "ML Mega"}
+FORMATS = {
+    "great": "GL", "great-mega": "GL Mega", "ultra": "UL", "ultra-mega": "UL Mega",
+    "master": "ML", "master-mega": "ML Mega",
+}
 HUNTS = {"missing": "Find", "over_cap": "Find lower CP", "replaceable": "Improve IVs"}
 
 
@@ -43,8 +46,8 @@ def _count(value):
 def _baseline(report):
     fmt = report["format"]
     cup = report.get("cup")
-    if report.get("mode") != "box" or fmt not in FORMATS:
-        raise ValueError("Use a saved GL or ML Box baseline, including supported cups")
+    if report.get("mode") != "box" or fmt not in box_query.FORMATS:
+        raise ValueError("Use a saved Box baseline for a supported league or cup")
     label = FORMATS[fmt]
     if cup:
         name = _id(cup).replace("-", " ").replace("_", " ").title()
@@ -79,7 +82,7 @@ def _baselines(reports):
         if key in tables:
             raise ValueError("Duplicate format and cup")
         tables[key] = _baseline(report)
-    order = sorted(tables, key=lambda k: (k[0], list(FORMATS).index(k[1])))
+    order = sorted(tables, key=lambda k: (k[0], list(box_query.FORMATS).index(k[1])))
     return [
         "## Best saved Box teams", "",
         "| Format | Lead → second → third | Score | Recoveries | Orders saved/tested | Opponents |",
