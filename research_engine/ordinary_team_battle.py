@@ -420,7 +420,7 @@ def _policy_view(side: SideState, other: SideState, revealed_fast_type: str | No
 def _charged_choice(side: SideState, policy: Policy,
                     view: PolicyView | None = None,
                     allowed_moves: tuple[str, ...] | None = None, *, catch_delayed=False,
-                    decision_observer=None) -> Optional[Move]:
+                    decision_observer=None, switch_vetoed=False) -> Optional[Move]:
     charged = tuple(m for m in side.current.charged
                     if allowed_moves is None or m.move_id in allowed_moves)
     ready = sorted((m for m in charged
@@ -436,7 +436,13 @@ def _charged_choice(side: SideState, policy: Policy,
     if policy.charge == "counterplay":
         if view is None:
             raise ValueError("counterplay charge requires an observable policy view")
-        decision = analyze_public_counterplay(view, forced_replacements=policy.replacement == "counterplay")
+        if view.own_switch_ready and (switch_vetoed or policy.switch == "stay"):
+            view = replace(view, own_switch_ready=False)
+        # On a veto the standard rollout keeps farming unless a throw
+        # improves the score. The reconciled variant favors a throw on ties.
+        decision = analyze_public_counterplay(
+            view, forced_replacements=policy.replacement == "counterplay",
+            prefer_fast_on_tie=switch_vetoed and policy.switch == "public_rollout")
         if decision_observer is not None:
             decision_observer(decision)
         return decision.move if decision.action == "charge" else None
@@ -1603,7 +1609,7 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 slot_allowlist = allowed[side.active] if allowed is not None else None
                 move = _charged_choice(side, policy, view, slot_allowlist,
                                        catch_delayed=key in delayed, decision_observer=decisions.append)
-                if (policy.switch == "public_rollout_reconciled" and policy.charge == "counterplay"
+                if (policy.switch in PUBLIC_ROLLOUT_SWITCHES and policy.charge == "counterplay"
                         and decisions[-1].action == "switch" and ready_moves(side, allowed)):
                     forecast = forecast_a if player == 0 else forecast_b
                     target = public_rollout_switch(side, view, policy, forecast)
@@ -1612,8 +1618,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                         # The switch policy vetoed the proposed switch. Rank the
                         # remaining actions before execution commits this turn.
                         decisions.pop()
-                        move = _charged_choice(side, policy, replace(view, own_switch_ready=False),
-                                               slot_allowlist, decision_observer=decisions.append)
+                        move = _charged_choice(side, policy, view, slot_allowlist,
+                                               decision_observer=decisions.append, switch_vetoed=True)
                 return move
 
             opening_switch = _opening_switch if turns == 0 else None

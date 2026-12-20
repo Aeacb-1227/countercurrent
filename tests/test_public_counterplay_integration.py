@@ -9,12 +9,14 @@ from unittest.mock import patch
 
 from countercurrent.catalog import Catalog, load_reference_cpm
 from countercurrent.experiment_cache import ExperimentCache
-from countercurrent.experiments import POLICIES, experiment_request, modeled_member, parse_build
+from countercurrent.experiments import (POLICIES, experiment_request, modeled_member, parse_build,
+                                        public_rollout_builder)
 from countercurrent.public_knowledge import public_combat_options
 from countercurrent.rulesets import ruleset_preflight
 from countercurrent.validation import evaluate_frozen
 from research_engine import ordinary_team_battle
 from research_engine.battle_state_core import ordinary_damage
+from research_engine.execution_inputs import ExecutionProfile
 from research_engine.public_battle_history import PublicHistory
 from research_engine.public_counterplay import PublicCounterplayContext
 
@@ -59,10 +61,11 @@ class CounterplayExperimentTests(unittest.TestCase):
     def setUpClass(cls):
         cls.catalog = Catalog.pinned()
 
-    def member(self, rules, cpms, species, fast, *charged, **extra):
-        build = parse_build(self.catalog, dict(species_id=species, fast_move=fast,
-                                               charged_moves=list(charged), **extra))
-        return modeled_member(self.catalog, build, cpms, ruleset=rules)
+    def member(self, rules, cpms, species, fast, *charged, catalog=None, **extra):
+        catalog = self.catalog if catalog is None else catalog
+        build = parse_build(catalog, dict(species_id=species, fast_move=fast,
+                                          charged_moves=list(charged), **extra))
+        return modeled_member(catalog, build, cpms, ruleset=rules)
 
     def test_kingambit_rescores_its_ready_charge_when_rollout_vetoes_switch(self):
         cpms = load_reference_cpm()
@@ -81,27 +84,101 @@ class CounterplayExperimentTests(unittest.TestCase):
         foe = ordinary_team_battle.SideState((
             state(machamp, hp=70), state(palkia, hp=0), state(lugia, hp=0)), shields=0)
         knowledge = {"machamp": public_combat_options(self.catalog, "machamp", cpms, rules)}
-        def battle(policy):
+
+        def battle(policy, **kwargs):
             return ordinary_team_battle.run_battle(
                 own, foe, POLICIES[policy], POLICIES["protect_cheap"],
-                public_combat=knowledge, max_turns=1)
+                public_combat=knowledge, max_turns=1, **kwargs)
 
         def initial_plan(record):
             event = next(e for e in record.events if e.startswith("a:counterplay:turn=0:"))
             return json.loads(event.removeprefix("a:counterplay:turn=0:"))
 
-        # With no previously observed opponent kit, the rollout abstains.
-        legacy = battle("public_rollout_switch")
-        self.assertEqual(initial_plan(legacy)["action"], "switch")
-        self.assertFalse(any(e.startswith(("a:swap:", "a:charge:")) for e in legacy.events))
+        # No observed opponent moves. The rollout must abstain, although the
+        # two-window planner prefers a switch to a charge, and a charge to fast.
+        for policy in ("public_rollout_switch", "public_rollout_switch_reconciled"):
+            with self.subTest(policy=policy):
+                with patch.object(ordinary_team_battle, "public_rollout_switch",
+                                  wraps=ordinary_team_battle.public_rollout_switch) as rollout:
+                    vetoed = battle(policy)
+                original = ordinary_team_battle.analyze_public_counterplay(rollout.call_args_list[0].args[1])
+                self.assertEqual(original.action, "switch")
+                self.assertEqual(initial_plan(vetoed)["move_id"], "KOWTOW_CLEAVE")
+                self.assertTrue(any(e.startswith("a:charge:KOWTOW_CLEAVE:") for e in vetoed.events))
+                with patch.object(ordinary_team_battle, "public_rollout_switch", return_value=1) as switch:
+                    accepted = battle(policy)
+                    switch.assert_called_once()
+                    self.assertIn("a:swap:1", accepted.events)
+                    self.assertFalse(any(e.startswith("a:charge:") for e in accepted.events))
 
-        reconciled = battle("public_rollout_switch_reconciled")
-        self.assertEqual(initial_plan(reconciled)["action"], "charge")
-        self.assertTrue(any(e.startswith("a:charge:KOWTOW_CLEAVE:") for e in reconciled.events))
-        with patch.object(ordinary_team_battle, "public_rollout_switch", return_value=1):
-            accepted = battle("public_rollout_switch_reconciled")
-        self.assertIn("a:swap:1", accepted.events)
-        self.assertFalse(any(e.startswith("a:charge:") for e in accepted.events))
+        # An execution miss happens after committing an action. It must not
+        # create a second switch attempt or a free charged attack.
+        with patch.object(ordinary_team_battle, "public_rollout_switch", return_value=None) as switch:
+            missed = battle("public_rollout_switch", execution_a=ExecutionProfile(miss_charge_probability=1))
+            switch.assert_called_once()
+            self.assertIn("a:execution:miss_charge:turn=0", missed.events)
+            self.assertFalse(any(e.startswith(("a:swap:", "a:charge:")) for e in missed.events))
+        with patch.object(ordinary_team_battle, "public_rollout_switch", return_value=1) as switch:
+            missed = battle("public_rollout_switch", execution_a=ExecutionProfile(miss_switch_probability=1))
+            switch.assert_called_once()
+            self.assertIn("a:execution:miss_switch:turn=0", missed.events)
+            self.assertFalse(any(e.startswith(("a:swap:", "a:charge:")) for e in missed.events))
+
+    def test_kingambit_draws_solgaleos_shield_for_groudon_on_either_side(self):
+        catalog = Catalog.pinned(season="daydream-destinations")
+        cpms = load_reference_cpm()
+        rules = ruleset_preflight(dict(format_id="Mega Master", ruleset_id="mega_master_uncapped_v1"),
+                                  catalog=catalog)
+
+        def member(species, fast, *charged):
+            return self.member(rules, cpms, species, fast, *charged,
+                               catalog=catalog, level=50, ivs=[15, 15, 15])
+
+        def wounded(member, hp):
+            return replace(member, combatant=replace(member.combatant, hp=hp))
+
+        king = member("kingambit", "LOW_KICK", "FOUL_PLAY", "IRON_HEAD")
+        groudon = member("groudon", "MUD_SHOT", "FIRE_PUNCH", "PRECIPICE_BLADES")
+        sol = member("solgaleo", "FIRE_SPIN", "PSYCHIC_FANGS", "FLAMETHROWER")
+        own = ordinary_team_battle.SideState((
+            wounded(king, 50), wounded(groudon, 125), wounded(sol, 0)), shields=0)
+        foe = ordinary_team_battle.SideState((sol, wounded(king, 0), wounded(groudon, 0)), shields=1)
+        options = {"solgaleo": public_combat_options(catalog, "solgaleo", cpms, rules)}
+        project = public_rollout_builder(catalog, cpms, rules)
+        rollout = POLICIES["public_rollout_switch"]
+        opponent = POLICIES["protect_cheap"]
+
+        def play(label, policy, **kwargs):
+            sides = (own, foe, policy, opponent) if label == "a" else (foe, own, opponent, policy)
+            return ordinary_team_battle.run_battle(
+                *sides, fresh_battle=True, public_rollout_member=project,
+                public_combat=options, chance_seed=0, **kwargs)
+
+        for label in ("a", "b"):
+            with self.subTest(side=label):
+                record = play(label, rollout)
+                prefix = f"{label}:counterplay:turn=10:"
+                plan, = [json.loads(e.removeprefix(prefix)) for e in record.events if e.startswith(prefix)]
+                self.assertEqual((plan["action"], plan["move_id"]), ("charge", "FOUL_PLAY"))
+                self.assertIn(f"{label}:charge:FOUL_PLAY:damage=1:shield=1:effect=0:turn=11", record.events)
+                self.assertIn(f"{label}:forced_swap:1:turn=12", record.events)
+                self.assertTrue(any(e.startswith(f"{label}:charge:PRECIPICE_BLADES:") and ":shield=0:" in e
+                                    for e in record.events))
+                self.assertEqual((record.winner, record.turns), (label, 28))
+
+        # A policy committed to staying can never spend a decision on switching.
+        staying = play("a", ordinary_team_battle._rollout_policy(rollout))
+        self.assertFalse(any('"action":"switch"' in e for e in staying.events))
+        self.assertEqual((staying.winner, staying.turns), ("a", 28))
+
+        # The fallback can only use buttons allowed in the current shield phase.
+        restricted = (("IRON_HEAD",), ("FIRE_PUNCH",), ("PSYCHIC_FANGS",))
+        phases = tuple((row, tuple(move.move_id for move in mon.charged))
+                       for row, mon in zip(restricted, own.members))
+        for constraint in (dict(charge_allowlists_a=restricted), dict(charge_phases_a=phases)):
+            with self.subTest(commitment=list(constraint)):
+                masked = play("a", rollout, **constraint)
+                self.assertFalse(any(e.startswith("a:charge:FOUL_PLAY:") for e in masked.events))
 
     def test_sableye_super_max_night_shade_uses_projected_bonus(self):
         cpms = load_reference_cpm()

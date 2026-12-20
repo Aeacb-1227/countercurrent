@@ -690,6 +690,29 @@ class PublicCounterplayTests(unittest.TestCase):
             pos, neutral, FOE_NUKE, False, False, "own_first")
         self.assertGreater(post_debuff_hp, unchanged[0][1].hp[0])
 
+    def test_rollout_veto_breaks_only_exact_attack_ties(self):
+        # The active can afford both charged moves. All three attacks have
+        # equal worst-case utility after the rollout declines a switch.
+        v = view(active_hp=120, own_energy=60, reserve_hp=5, shields=0)
+        team = SideState(tuple(Member(m.combatant, m.fast, m.charged) for m in v.own), shields=0)
+        foe = Member(Combatant("foe0", ("normal",), 110, 115, 100, 76),
+                     FOE_FAST, (FOE_BAIT, FOE_NUKE))
+        fainted = tuple(replace(foe, combatant=replace(foe.combatant, species_id=sid, hp=0))
+                        for sid in ("foe1", "foe2"))
+        opponent = SideState((foe, *fainted), shields=0)
+        for switch, expected in (("public_rollout", ("fast", None)),
+                                 ("public_rollout_reconciled", ("charge", "OWN_BAIT"))):
+            with self.subTest(switch=switch):
+                policy = replace(COUNTERPLAY, switch=switch, replacement="revealed_matchup")
+                result = run_battle(team, opponent, policy, SIMPLE, public_combat={"foe0": PUBLIC},
+                                    max_turns=1)
+                prefix = "a:counterplay:turn=0:"
+                plan, = [json.loads(e.removeprefix(prefix)) for e in result.events if e.startswith(prefix)]
+                candidates = plan["candidate_worst_responses"]
+                self.assertEqual([c["action"] for c in candidates], ["fast", "charge", "charge"])
+                self.assertEqual(len({c["utility"] for c in candidates}), 1)
+                self.assertEqual((plan["action"], plan["move_id"]), expected)
+
     def test_switch_clock_gate_and_bench_are_real_own_resources(self):
         locked = analyze_public_counterplay(view(switch_ready=False))
         self.assertFalse(any(c.action == "switch" for c in locked.candidates))

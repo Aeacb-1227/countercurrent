@@ -869,7 +869,7 @@ class PublicCounterplayContext:
                     bool(values), row_status))
         return tuple(lines)
 
-    def analyze(self):
+    def analyze(self, *, prefer_fast_on_tie=False):
         pos = self.initial()
         replacing = pos.hp[pos.active] == 0 and self.forced_replacements
         if replacing and not self.opponent_reserves_known:
@@ -883,16 +883,17 @@ class PublicCounterplayContext:
                            action[2], worst_reason, worst)))
         if not ranked:
             raise UnresolvedCounterplay("no_legal_candidate")
-        # Tie: retain more energy, then prefer a ready action to avoid
-        # claiming a new advantage from an arbitrary candidate ordering.
         # Do not claim an opponent-proof voluntary switch when the opponent
         # might immediately counter-switch into an unrevealed teammate.
         selectable = [item for item in ranked if self.selectable(item[0])]
         if not selectable:
             selectable = ranked
+        # On exact ties prefer an attack over a switch, then the cheaper
+        # of two charges. A switch veto can favor keeping the banked energy.
+        preferred_attack = "fast" if prefer_fast_on_tie else "charge"
         chosen, _ = max(selectable, key=lambda entry: (
-            entry[1].worst_utility, entry[0][0] == "charge",
-            entry[0][0] == "fast",
+            entry[1].worst_utility, entry[0][0] == preferred_attack,
+            entry[0][0] in ("charge", "fast"),
             -(entry[0][1].energy_cost if entry[0][1] else 0),
             -(entry[0][2] or 0)))
         banking = () if replacing else self.timed_banking_lines()
@@ -919,11 +920,11 @@ class PublicCounterplayContext:
         )
 
 
-def analyze_public_counterplay(view, *, forced_replacements=False) -> CounterplayPlan:
+def analyze_public_counterplay(view, *, forced_replacements=False, prefer_fast_on_tie=False) -> CounterplayPlan:
     """Choose charge / one Fast Attack / legal swap by public two-step maximin."""
     try:
         return PublicCounterplayContext.from_view(
-            view, forced_replacements=forced_replacements).analyze()
+            view, forced_replacements=forced_replacements).analyze(prefer_fast_on_tie=prefer_fast_on_tie)
     except (UnresolvedCounterplay, SpecialMechanicRequired, ValueError) as error:
         # When unsupported source detail arises, fail to a clearly labeled
         # existing action instead of manufacturing confident best responses.
