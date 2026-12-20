@@ -108,7 +108,54 @@ in `with_addition`. Older reports without an index can answer from their
 shortlist only. Check `complete` and `saved_orders` for coverage.
 Complete means all tested orders were saved, regardless of search budget.
 
-## Holiday Cup and future specialty baselines
+## Little and specialty cups
+
+For an instant answer, use `query` with the saved name. Running the name
+without `query` starts a new screen. Both query modes read local JSON
+without network access, the battle engine or a database.
+
+| Preset | Rules | Box report | Meta report |
+| --- | --- | --- | --- |
+| [little](../examples/box/cups/little.json) | 500 CP, unevolved and can evolve | [Box](../examples/box/baselines/little.json) | [Meta](../examples/box/meta/little.json) |
+| [love](../examples/box/cups/love.json) | 1,500 CP, archived red and pink list | [Box](../examples/box/baselines/love.json) | [Meta](../examples/box/meta/love.json) |
+| [fantasy](../examples/box/cups/fantasy.json) | 1,500 CP, Steel, Dragon or Fairy | [Box](../examples/box/baselines/fantasy.json) | [Meta](../examples/box/meta/fantasy.json) |
+| [holiday](../examples/box/cups/holiday.json) | 1,500 CP, six eligible types | [Box](../examples/box/baselines/holiday.json) | [Meta](../examples/box/meta/holiday.json) |
+
+```sh
+python -m countercurrent.box query little --lead bronzor
+python -m countercurrent.box query fantasy --mode meta --rank recovery
+python -m countercurrent.box query love --core talonflame clefable
+python -m countercurrent.box status
+python -m countercurrent.box little --box ../my-box.json --output ../my-little.json
+python -m countercurrent.box query --report ../my-little.json
+```
+
+Each box uses five modeled options and tests all 60 orders. Supply a
+private roster with a `little` array for Little or a `great` array for
+the three Great League cups. The same keys identify the underlying
+format in mixed samples. Meta mode samples six backlines per lead.
+These practice panels measure performance on hypothetical opponents.
+They do not establish ownership, current eligibility or ladder usage.
+
+- **Little** preserves all 12 lines, weights and equipment from the
+  [preparation study](../examples/little-cup-preparation.json).
+  The pinned Little filter excludes Shuckle, Smeargle and Meltan.
+  The first-stage rule excludes evolved forms. Level 50 is the maximum.
+  The battles use the runner's Daydream overlay.
+- **Love** uses the 159 distinct IDs from the [February 2025 PvPoke
+  list](https://github.com/pvpoke/pvpoke/blob/471fcec252d8e3c279d32430d25ce34627c11925/src/data/gamemaster.json)
+  after normalizing Mr. Mime, Mime Jr. and two legacy XL aliases.
+  The pinned catalog lacks a color field. This conservative snapshot
+  may omit newer forms. Only explicitly listed Shadow forms enter.
+- **Fantasy** uses the pinned PvPoke Fantasy filter. A single eligible
+  type suffices. All four cups exclude Megas.
+- The [Love](../examples/box/love.json) and [Fantasy](../examples/box/fantasy.json)
+  panels each rotate 12 leads. The first four lines have weight three,
+  the next four weight two and the rest weight one. The practice kits
+  favor existing Great then Master references with explicit Love builds
+  for Alomomola, Ariados, Electrode, Magcargo and Seaking.
+
+### Holiday Cup and future specialty baselines
 
 ```sh
 python -m countercurrent.box holiday
@@ -137,7 +184,9 @@ private Great League array to check actual availability.
 To register another preset, add a CupSpec in `examples/box/cups/NAME.json`
 whose `cup_id` matches NAME. Use a unique lowercase name. Add
 `examples/box/NAME.json` for opponents and `examples/box/NAME-box.json`
-for the default league roster. Use the underlying format in mixed
+for the default league roster. An optional
+`examples/box/NAME-kits.json` array can provide preset-specific builds
+keyed by their `species_id`. Use the underlying format in mixed
 samples. The runner discovers presets by filename. Each `allow_types`
 rule requires at least one matching type. Existing species, type and
 tag bans still apply. Run both commands in the regeneration loop with
@@ -278,7 +327,7 @@ Hits and misses go to stderr. Preserve a rejected cache and choose a new
 path. Regenerate public reports after relevant changes with
 
 ```sh
-for f in great great-mega ultra ultra-mega master master-mega holiday; do
+for f in great great-mega ultra ultra-mega master master-mega little love fantasy holiday; do
   python -m countercurrent.box "$f" --mode meta --output "examples/box/meta/$f.json" || exit 1
   python -m countercurrent.box "$f" --output "examples/box/baselines/$f.json" || exit 1
 done

@@ -7,10 +7,12 @@ from pathlib import Path
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples/box'
 PRESETS = {path.stem: path for path in (EXAMPLES / 'cups').glob('*.json')}
 FORMATS = {
+    'little': 'ordinary_little_500_v1',
     'great': 'ordinary_great_1500_v1', 'great-mega': 'mega_great_1500_v1',
     'ultra': 'ordinary_ultra_2500_v1', 'ultra-mega': 'mega_ultra_2500_v1',
     'master': 'ordinary_master_uncapped_v1', 'master-mega': 'mega_master_uncapped_v1',
 }
+SCREEN_NAMES = [*FORMATS, *sorted(PRESETS.keys() - FORMATS.keys())]
 FIELDS = ('wins', 'ties', 'lead_losses', 'recovery_wins', 'opening_knockouts', 'opening_recoveries')
 
 
@@ -104,7 +106,7 @@ def main(argv):
 def inventory():
     """Inspect the public baseline directories without importing the simulator."""
     folders = {'box': 'baselines', 'meta': 'meta'}
-    registered = [*FORMATS, *sorted(PRESETS)]
+    registered = SCREEN_NAMES
     extras = {path.stem for folder in folders.values()
               for path in (EXAMPLES / folder).glob('*.json')} - set(registered)
     for name in [*registered, *sorted(extras)]:

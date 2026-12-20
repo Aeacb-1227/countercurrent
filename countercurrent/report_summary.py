@@ -17,6 +17,7 @@ BASELINES = box_query.EXAMPLES / "baselines"
 BATTLES = EXAMPLES / "report-summary/battle-summary.json"
 TRADES = EXAMPLES / "trade-list/trade-list.json"
 FORMATS = {
+    "little": "500 CP",
     "great": "GL", "great-mega": "GL Mega", "ultra": "UL", "ultra-mega": "UL Mega",
     "master": "ML", "master-mega": "ML Mega",
 }
