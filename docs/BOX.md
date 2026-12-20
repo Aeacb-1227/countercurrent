@@ -19,6 +19,81 @@ Sableye Mega and ordinary Metagross are planning assumptions. Familiarity
 and past use do not establish ownership, equipment or current readiness.
 For a ready-only audit use [ready collection](READY_COLLECTION.md).
 
+## Read a saved report in milliseconds
+
+```sh
+python -m countercurrent.box query great
+python -m countercurrent.box query master-mega --lead palkia_origin
+python -m countercurrent.box query great --core azumarill talonflame --top 3
+python -m countercurrent.box query holiday --mode meta --rank safe-swap
+python -m countercurrent.box query master --rank closer
+python -m countercurrent.box query great-mega --rank recovery --min-losses 50
+python -m countercurrent.box query --report ../result.json --core clodsire
+```
+
+The command reads one JSON file without loading the engine, opening
+SQLite or simulating battles. The default is the box report. Use
+`--mode meta` for the separate sample-only search. Reports describe the
+saved panel and engine version, even after a game update. A missing file
+is an error. No matching order gives an empty `results` array.
+
+Use exact IDs. `--lead` requires slot one. `--core` requires all supplied
+forms anywhere. Combine both filters before ranking. Best returns one
+order by default. Other rankings return up to five. Change either with
+`--top`.
+
+- Safe-swap and closer group by the second and third slots respectively.
+  Each species gets the mean team score across its matching orders, an
+  order count and its best example. These are position proxies. A battle
+  can use a different first switch or finish with a different Pokémon.
+- Recovery sorts by recovery rate, then weighted recovery wins and the
+  usual team ranking. `--min-losses` sets a minimum weighted exposure
+  (default 1). Check the denominator before favoring a perfect rate.
+
+The saved `order_index` maps three zero-based build positions in `box`
+to the weighted counts named by `index_fields`. It covers every tested
+baseline order even if the displayed shortlist was truncated. In a
+trade report this is the original box. The acquisition comparison stays
+in `with_addition`. Older reports without an index can answer from their
+shortlist only. Check `complete` and `saved_orders` for coverage.
+Complete means all tested orders were saved, regardless of search budget.
+
+## Holiday Cup and future specialty baselines
+
+```sh
+python -m countercurrent.box holiday
+python -m countercurrent.box holiday --mode meta
+python -m countercurrent.box holiday --box ../my-box.json --meta ../holiday-teams.json
+```
+
+Read the [box report](../examples/box/baselines/holiday.json) or
+[meta report](../examples/box/meta/holiday.json). The
+[Holiday preset](../examples/box/cups/holiday.json) applies the
+[Daydream Destinations rules](https://pokemongo.com/en/news/go-battle-league-daydream-destinations)
+at 1,500 CP. At least one type must be Normal, Grass, Electric, Flying,
+Ice or Ghost. The pinned GO Battle League filter and release checks
+apply, Megas are excluded and Shadows are allowed. The pinned catalog
+lacks a dedicated Holiday filter. The Great League announcement lists
+no additional species bans. Restrictions specific to 500 CP do not apply.
+
+The [16 weighted lines](../examples/box/holiday.json) are constructed
+practice opponents spanning common leads, dual types, anti-Flying
+coverage and Ghost matchups. Weights emphasize repeated stress cases.
+They are hypotheses, with no claim of measured usage.
+The [five modeled options](../examples/box/holiday-box.json) are eligible
+forms rated comfortable or better in the familiarity file. Use an exact
+private Great League array to check actual availability.
+
+To register another preset, add a CupSpec in `examples/box/cups/NAME.json`
+whose `cup_id` matches NAME. Use a unique lowercase name. Add
+`examples/box/NAME.json` for opponents and `examples/box/NAME-box.json`
+for the default league roster. Use the underlying format in mixed
+samples. The runner discovers presets by filename. Each `allow_types`
+rule requires at least one matching type. Existing species, type and
+tag bans still apply. Run both commands in the regeneration loop with
+NAME to make the reports available to query. For a one-off cup continue
+using `--cup` and `--meta` with the underlying league.
+
 ## Search the sample without ownership constraints
 
 ```sh
@@ -151,9 +226,9 @@ Hits and misses go to stderr. Preserve a rejected cache and choose a new
 path. Regenerate public reports after relevant changes with
 
 ```sh
-for f in great great-mega master master-mega; do
+for f in great great-mega master master-mega holiday; do
   python -m countercurrent.box "$f" --mode meta --output "examples/box/meta/$f.json" || exit 1
   python -m countercurrent.box "$f" --output "examples/box/baselines/$f.json" || exit 1
 done
-python -m unittest discover -s tests -p test_box.py
+python -m unittest discover -s tests -p 'test_box*.py'
 ```

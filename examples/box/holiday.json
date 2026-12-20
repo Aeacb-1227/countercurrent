@@ -1,0 +1,18 @@
+[
+  {"team":["dunsparce","talonflame","jumpluff"],"weight":4},
+  {"team":["talonflame","dunsparce","cradily"],"weight":4},
+  {"team":["corviknight","mimikyu","charjabug"],"weight":3},
+  {"team":["charjabug","jellicent","talonflame"],"weight":3},
+  {"team":["cradily","dunsparce","corviknight"],"weight":3},
+  {"team":["lapras","mandibuzz","charjabug"],"weight":3},
+  {"team":["mandibuzz","mimikyu","lapras"],"weight":2},
+  {"team":["jumpluff","vigoroth","jellicent"],"weight":2},
+  {"team":["mimikyu","cradily","talonflame"],"weight":2},
+  {"team":["jellicent","dunsparce","corviknight"],"weight":2},
+  {"team":["vigoroth","altaria","talonflame"],"weight":2},
+  {"team":["altaria","lapras","charjabug"],"weight":2},
+  {"team":["morpeko_full_belly","jumpluff","mimikyu"]},
+  {"team":["wigglytuff","mandibuzz","dunsparce"]},
+  {"team":["stunfisk","lapras","altaria"]},
+  {"team":["corsola_galarian","cradily","vigoroth"]}
+]
