@@ -1,0 +1,14 @@
+[
+  {"team": ["bronzor", "wynaut", "vulpix"], "weight": 1},
+  {"team": ["wynaut", "bronzor", "deino"], "weight": 1},
+  {"team": ["hoothoot", "bronzor", "vulpix"], "weight": 1},
+  {"team": ["bronzor", "dewpider", "pawniard"], "weight": 1},
+  {"team": ["vulpix", "seel", "cottonee"], "weight": 1},
+  {"team": ["ducklett", "vulpix", "deino"], "weight": 1},
+  {"team": ["nickit", "togepi", "bronzor"], "weight": 1},
+  {"team": ["binacle", "hoothoot", "wynaut"], "weight": 1},
+  {"team": ["ledyba", "meowth_galarian", "bronzor"], "weight": 1},
+  {"team": ["shelmet", "skorupi_shadow", "vulpix_shadow"], "weight": 1},
+  {"team": ["impidimp", "dewpider", "wynaut"], "weight": 1},
+  {"team": ["zigzagoon_galarian", "barboach", "dratini"], "weight": 1}
+]

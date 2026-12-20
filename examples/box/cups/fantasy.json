@@ -1,0 +1,18 @@
+{
+  "cup_id": "fantasy",
+  "title": "Fantasy Cup: Great League Edition",
+  "league": "great",
+  "cp_cap": 1500,
+  "max_level": 51,
+  "allow_megas": false,
+  "allow_shadows": true,
+  "eligibility": "source_released",
+  "pvpoke_cup": "fantasy",
+  "rules": [],
+  "sources": [
+    {
+      "title": "PvPoke Fantasy Cup filter in the pinned Game Master",
+      "url": "https://github.com/pvpoke/pvpoke/blob/master/src/data/gamemaster.json"
+    }
+  ]
+}

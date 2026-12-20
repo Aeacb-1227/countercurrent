@@ -1,0 +1,19 @@
+{
+  "cup_id": "little",
+  "title": "Little Cup",
+  "league": "little",
+  "cp_cap": 500,
+  "max_level": 50,
+  "allow_megas": false,
+  "allow_shadows": true,
+  "eligibility": "source_released",
+  "pvpoke_cup": "little",
+  "rules": [],
+  "sources": [
+    {
+      "title": "GO Battle League: Twilight Trails",
+      "url": "https://pokemongo.com/news/go-battle-league-twilight-trails"
+    }
+  ],
+  "little_first_stage_only": true
+}

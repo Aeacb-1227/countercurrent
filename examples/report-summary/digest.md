@@ -10,7 +10,10 @@
 | UL Mega | melmetal → feraligatr → mandibuzz | 76.32% | 16/23 | 120/120 | 16 |
 | ML | palkia_origin → necrozma_dusk_mane → metagross | 94.44% | 7/8 | 60/60 | 14 |
 | ML Mega | palkia_origin → necrozma_dusk_mane → metagross_mega | 94.48% | 252/269 | 96/96 | 41 |
+| Fantasy Cup (GL) | tinkaton → melmetal → altaria | 83.33% | 0/2 | 60/60 | 12 |
 | Holiday Cup (GL) | cradily → talonflame → mimikyu | 80.56% | 10/14 | 60/60 | 16 |
+| Little Cup (500 CP) | deino → wynaut → vulpix | 66.67% | 5/8 | 60/60 | 12 |
+| Love Cup (GL) | lickilicky → skeledirge → talonflame | 70.83% | 8/11 | 60/60 | 12 |
 
 Each score uses its own modeled panel and counts ties as half a win. Recoveries show weighted wins over adverse starts. These teams do not establish ownership.
 

@@ -1,0 +1,14 @@
+[
+  {"team": ["azumarill", "registeel", "altaria"], "weight": 3},
+  {"team": ["tinkaton", "turtonator", "azumarill"], "weight": 3},
+  {"team": ["registeel", "guzzlord", "clefable"], "weight": 3},
+  {"team": ["weezing_galarian", "empoleon", "altaria"], "weight": 3},
+  {"team": ["turtonator", "registeel", "tinkaton"], "weight": 2},
+  {"team": ["escavalier", "azumarill", "guzzlord"], "weight": 2},
+  {"team": ["empoleon", "weezing_galarian", "turtonator"], "weight": 2},
+  {"team": ["altaria", "melmetal", "clefable"], "weight": 2},
+  {"team": ["steelix", "azumarill", "escavalier"], "weight": 1},
+  {"team": ["guzzlord", "tinkaton", "empoleon"], "weight": 1},
+  {"team": ["clefable", "steelix", "melmetal"], "weight": 1},
+  {"team": ["melmetal", "altaria", "weezing_galarian"], "weight": 1}
+]

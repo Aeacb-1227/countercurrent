@@ -1,0 +1,15 @@
+[
+  {"species_id": "alomomola", "fast_move": "WATERFALL", "charged_moves": ["PSYCHIC", "HYDRO_PUMP"]},
+  {"species_id": "ariados", "fast_move": "POISON_STING", "charged_moves": ["LUNGE", "CROSS_POISON"]},
+  {"species_id": "charizard", "fast_move": "DRAGON_BREATH", "charged_moves": ["BLAST_BURN", "AIR_CUTTER"]},
+  {"species_id": "clefable", "fast_move": "FAIRY_WIND", "charged_moves": ["SWIFT", "MOONBLAST"]},
+  {"species_id": "electrode", "fast_move": "VOLT_SWITCH", "charged_moves": ["DISCHARGE", "FOUL_PLAY"]},
+  {"species_id": "lickilicky", "fast_move": "ROLLOUT", "charged_moves": ["BODY_SLAM", "SHADOW_BALL"]},
+  {"species_id": "magcargo", "fast_move": "INCINERATE", "charged_moves": ["ROCK_TOMB", "OVERHEAT"]},
+  {"species_id": "medicham", "fast_move": "PSYCHO_CUT", "charged_moves": ["ICE_PUNCH", "DYNAMIC_PUNCH"]},
+  {"species_id": "seaking", "fast_move": "POISON_JAB", "charged_moves": ["DRILL_RUN", "ICY_WIND"]},
+  {"species_id": "skeledirge", "fast_move": "INCINERATE", "charged_moves": ["TORCH_SONG", "SHADOW_BALL"]},
+  {"species_id": "slowbro", "fast_move": "CONFUSION", "charged_moves": ["SURF", "DRAIN_PUNCH"]},
+  {"species_id": "talonflame", "fast_move": "INCINERATE", "charged_moves": ["FLY", "BRAVE_BIRD"]},
+  {"species_id": "wigglytuff", "fast_move": "CHARM", "charged_moves": ["SWIFT", "ICY_WIND"]}
+]

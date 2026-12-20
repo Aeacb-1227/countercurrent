@@ -1,0 +1,14 @@
+[
+  {"team": ["talonflame", "clefable", "alomomola"], "weight": 3},
+  {"team": ["clefable", "electrode", "magcargo"], "weight": 3},
+  {"team": ["alomomola", "medicham", "talonflame"], "weight": 3},
+  {"team": ["medicham", "lickilicky", "wigglytuff"], "weight": 3},
+  {"team": ["electrode", "slowbro", "charizard"], "weight": 2},
+  {"team": ["magcargo", "wigglytuff", "ariados"], "weight": 2},
+  {"team": ["ariados", "alomomola", "talonflame"], "weight": 2},
+  {"team": ["wigglytuff", "seaking", "skeledirge"], "weight": 2},
+  {"team": ["slowbro", "magcargo", "clefable"], "weight": 1},
+  {"team": ["lickilicky", "medicham", "electrode"], "weight": 1},
+  {"team": ["skeledirge", "ariados", "slowbro"], "weight": 1},
+  {"team": ["seaking", "charizard", "lickilicky"], "weight": 1}
+]

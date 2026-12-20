@@ -10,6 +10,70 @@ Start development from [the current plan](docs/CURRENT_PLAN.md). The
 historical coverage, acquisition, evidence and validation assignment; the primary
 reasoning track prioritizes complete-team strategy and joint moveset search.
 
+## Offline quickstart
+
+From a local checkout, use Python 3.12 and Git. These commands read bundled
+files or the local inputs you name and need no account, API key, or network.
+The saved teams are modeled results for the panels in those reports.
+
+| Saved format | Top order in the bundled Box report |
+| --- | --- |
+| [Great League](examples/box/baselines/great.json) | Melmetal / Azumarill / Talonflame |
+| [Ultra League](examples/box/baselines/ultra.json) | Skeledirge / Mandibuzz / Melmetal |
+| [Master League](examples/box/baselines/master.json) | Palkia (Origin) / Necrozma (Dusk Mane) / Metagross |
+| [Holiday Cup](examples/box/baselines/holiday.json) | Cradily / Talonflame / Mimikyu |
+
+List the snapshots on disk, query ranked orders, and turn saved targets into
+a Pokémon GO search string. Add `--mode meta` to query the matching saved
+meta screen. Use `box status` for a readable list with regeneration commands.
+
+```sh
+python -m countercurrent.box status --json
+python -m countercurrent.box query great
+python -m countercurrent.box query ultra
+python -m countercurrent.box query master
+python -m countercurrent.box query holiday
+python -m countercurrent.search_strings --report examples/box/baselines/ultra.json --mode hunt
+```
+
+Run the full workflow with the bundled battle log and a fictional one-row
+Poké Genie export. Replace the fictional CSV with a private export outside the
+checkout when you want a trade and power-up list for your own collection.
+The trade list uses the saved Great and Master screens, including Mega
+Edition. The digest also shows saved Ultra and Holiday Cup teams.
+
+```sh
+scratch=$(mktemp -d)
+python -m countercurrent.battle_log data/battle_logs/2026-11-06-received.txt \
+  --format great-mega --meta-out "$scratch/observed.json" > "$scratch/battles.json"
+
+cat > "$scratch/sample.csv" <<'CSV'
+Index,Name,Pokemon,CP,HP,Atk IV,Def IV,Sta IV,Level Min,Level Max
+1,Azumarill,184,1490,195,0,15,15,45,45
+CSV
+python -m countercurrent.trade_list --input "$scratch/sample.csv" \
+  --sample --output-dir "$scratch/trades"
+python -m countercurrent.report_summary --battle-summary "$scratch/battles.json" \
+  --trade-list "$scratch/trades/trade-list.json" --output "$scratch/digest.md"
+cat "$scratch/digest.md"
+```
+
+Run `python -m countercurrent.report_summary` for the [bundled digest](examples/report-summary/digest.md)
+without creating any files. See [Box](docs/BOX.md), [battle logs](docs/BATTLE_LOG.md),
+and [trade lists](docs/TRADE_LIST.md) for input details.
+
+The automated quickstart test checks the saved Box and meta screens in all
+seven bundled formats, blocks Python socket activity, and verifies the
+files passed from battle log and trade list to digest. On Linux with
+`strace`, the second invocation also checks for network syscalls in child
+processes. The one-second check includes process startup on these inputs.
+Larger inputs and busier machines can take longer.
+
+```sh
+COUNTERCURRENT_BENCHMARK_OFFLINE=1 python -m unittest discover -s tests -p test_offline_quickstart.py
+COUNTERCURRENT_TRACE_NETWORK=1 python -m unittest discover -s tests -p test_offline_quickstart.py
+```
+
 The default simulator now includes a [reviewed historical-equipment supplement](docs/HISTORICAL_BATTLE_COVERAGE_2026-11-05.md):
 separate purified forms with Return, Shadow Frustration, retained Incarnate
 signature moves, one-charge Smeargle and the reviewed Mega Sableye/Chandelure
