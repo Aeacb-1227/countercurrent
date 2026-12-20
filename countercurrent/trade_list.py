@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import re
 
-from .box import EXAMPLES, FORMATS, SEASON
+from .box import EXAMPLES, FORMATS as BOX_FORMATS, SEASON
 from .box_query import saved_rows
 from .catalog import Catalog, battle_stats
 from .experiment_cache import digest
@@ -20,6 +20,8 @@ from .rulesets import is_mega_form
 
 FORMATS_SHORT = {"great": "GL", "great-mega": "GL Mega",
                  "master": "ML", "master-mega": "ML Mega"}
+# Inventory projections currently cover Great and Master only.
+FORMATS = {name: BOX_FORMATS[name] for name in FORMATS_SHORT}
 # A trade for a component does not confer a fusion, crown or its resources.
 COMPONENTS = {
     "kyurem_black": ("kyurem", "zekrom"),

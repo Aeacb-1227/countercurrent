@@ -3,8 +3,8 @@ import sys
 from . import box_query
 
 # Dispatch before importing the engine, its fingerprint or the cache.
-if __name__ == '__main__' and sys.argv[1:2] == ['query']:
-    raise SystemExit(box_query.main(sys.argv[2:]))
+if __name__ == '__main__' and sys.argv[1:2] and sys.argv[1] in box_query.COMMANDS:
+    raise SystemExit(box_query.COMMANDS[sys.argv[1]](sys.argv[2:]))
 
 import argparse
 import csv
@@ -27,8 +27,7 @@ from research_engine.battle_state_core import SpecialMechanicRequired
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / 'examples/box'
-FORMATS = {'great': 'ordinary_great_1500_v1', 'master': 'ordinary_master_uncapped_v1',
-           'great-mega': 'mega_great_1500_v1', 'master-mega': 'mega_master_uncapped_v1'}
+FORMATS = box_query.FORMATS
 SEASON = 'daydream-destinations'
 POLICY = 'revealed_matchup_protect'
 REPLY = 'public_threat_pressure'
@@ -40,6 +39,8 @@ def read(path):
 
 
 def reference_kits(league):
+    if league == 'ultra':
+        return {row['species_id']: row for row in read(EXAMPLES / 'ultra-kits.json')}
     if league == 'great':
         kits = read(ROOT / 'data/research/great_mega_2026_11_06_opponent_kits.json')['opponents']
         result = {sid: dict(rows[0], species_id=sid) for sid, rows in kits.items()}
@@ -311,9 +312,9 @@ def run(args, cache):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if argv[:1] == ['query']:
-        return box_query.main(argv[1:])
-    parser = argparse.ArgumentParser(description=__doc__, epilog='Read saved teams with query --help.')
+    if argv and argv[0] in box_query.COMMANDS:
+        return box_query.COMMANDS[argv[0]](argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__, epilog='List saved reports with status or read individual teams with query --help.')
     parser.add_argument('format', choices=[*FORMATS, *box_query.PRESETS])
     parser.add_argument('--mode', choices=['box', 'meta'], default='box')
     parser.add_argument('--orders-per-lead', type=int, help='Meta only, default 6, zero for exhaustive')

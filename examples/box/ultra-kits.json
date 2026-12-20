@@ -1,0 +1,22 @@
+[
+  {"species_id": "charizard_mega_y", "fast_move": "DRAGON_BREATH", "charged_moves": ["BLAST_BURN", "AIR_CUTTER"]},
+  {"species_id": "clefable", "fast_move": "FAIRY_WIND", "charged_moves": ["SWIFT", "MOONBLAST"]},
+  {"species_id": "cobalion", "fast_move": "DOUBLE_KICK", "charged_moves": ["SACRED_SWORD", "STONE_EDGE"]},
+  {"species_id": "corviknight", "fast_move": "SAND_ATTACK", "charged_moves": ["AIR_CUTTER", "IRON_HEAD"]},
+  {"species_id": "feraligatr", "fast_move": "SHADOW_CLAW", "charged_moves": ["HYDRO_CANNON", "ICE_BEAM"]},
+  {"species_id": "giratina_altered", "fast_move": "DRAGON_BREATH", "charged_moves": ["DRAGON_CLAW", "SHADOW_SNEAK"]},
+  {"species_id": "gyarados_mega", "fast_move": "DRAGON_BREATH", "charged_moves": ["AQUA_TAIL", "CRUNCH"]},
+  {"species_id": "lapras", "fast_move": "PSYWAVE", "charged_moves": ["SPARKLING_ARIA", "ICE_BEAM"]},
+  {"species_id": "mandibuzz", "fast_move": "SNARL", "charged_moves": ["DARK_PULSE", "SHADOW_BALL"]},
+  {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["DOUBLE_IRON_BASH", "DYNAMIC_PUNCH"]},
+  {"species_id": "registeel", "fast_move": "LOCK_ON", "charged_moves": ["FLASH_CANNON", "FOCUS_BLAST"]},
+  {"species_id": "skeledirge", "fast_move": "INCINERATE", "charged_moves": ["TORCH_SONG", "SHADOW_BALL"]},
+  {"species_id": "steelix_mega", "fast_move": "DRAGON_TAIL", "charged_moves": ["PSYCHIC_FANGS", "EARTHQUAKE"]},
+  {"fast_move": "MUD_SHOT", "charged_moves": ["EARTHQUAKE", "HYDRO_CANNON"], "species_id": "swampert"},
+  {"species_id": "swampert_mega", "fast_move": "MUD_SHOT", "charged_moves": ["HYDRO_CANNON", "EARTHQUAKE"]},
+  {"species_id": "talonflame", "fast_move": "INCINERATE", "charged_moves": ["FLY", "BRAVE_BIRD"]},
+  {"species_id": "tentacruel", "fast_move": "ACID", "charged_moves": ["SCALD", "PAYBACK"]},
+  {"species_id": "venusaur", "fast_move": "VINE_WHIP", "charged_moves": ["FRENZY_PLANT", "SLUDGE"]},
+  {"species_id": "venusaur_mega", "fast_move": "VINE_WHIP", "charged_moves": ["FRENZY_PLANT", "SLUDGE_BOMB"]},
+  {"species_id": "virizion", "fast_move": "DOUBLE_KICK", "charged_moves": ["LEAF_BLADE", "SACRED_SWORD"]}
+]

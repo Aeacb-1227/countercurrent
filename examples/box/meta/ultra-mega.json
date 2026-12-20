@@ -1,0 +1,1286 @@
+{
+  "format": "ultra-mega",
+  "mode": "meta",
+  "synthetic_lines": 0,
+  "orders_per_lead": 6,
+  "lead_loss_rule": "opening_knockout_or_one_shield_loss_both_cmp",
+  "season": "daydream-destinations",
+  "dependencies": {
+    "catalog_sha256": "f099dae9a29013f5d396dc7e220dbd57f2bb2fefb52bb060e5e518ff3d7979e4",
+    "cpm_sha256": "f8223912d85a8f00c008efeb7e326ea8ff7dc1159e38b0b0ca3d162c6e7f5674",
+    "engine_sha256": "09c163309ef3cbc84728e32b77d586445a289ae7f3ff20b104779b3e85b9278b"
+  },
+  "panel_key": "1e6afbf82a0717093946dd0af61188244e15450f36855796ef8786639d991c4c",
+  "cup": null,
+  "excluded": [],
+  "ruleset": "mega_ultra_2500_v1",
+  "policy": "revealed_matchup_protect",
+  "reply": "public_threat_pressure",
+  "seed": 0,
+  "opponents": 16,
+  "weight": 38,
+  "box": [
+    {
+      "species_id": "swampert_mega",
+      "fast_move": "MUD_SHOT",
+      "charged_moves": [
+        "EARTHQUAKE",
+        "HYDRO_CANNON"
+      ]
+    },
+    {
+      "species_id": "corviknight",
+      "fast_move": "SAND_ATTACK",
+      "charged_moves": [
+        "AIR_CUTTER",
+        "IRON_HEAD"
+      ]
+    },
+    {
+      "species_id": "clefable",
+      "fast_move": "FAIRY_WIND",
+      "charged_moves": [
+        "MOONBLAST",
+        "SWIFT"
+      ]
+    },
+    {
+      "species_id": "feraligatr",
+      "fast_move": "SHADOW_CLAW",
+      "charged_moves": [
+        "HYDRO_CANNON",
+        "ICE_BEAM"
+      ]
+    },
+    {
+      "species_id": "steelix_mega",
+      "fast_move": "DRAGON_TAIL",
+      "charged_moves": [
+        "EARTHQUAKE",
+        "PSYCHIC_FANGS"
+      ]
+    },
+    {
+      "species_id": "talonflame",
+      "fast_move": "INCINERATE",
+      "charged_moves": [
+        "BRAVE_BIRD",
+        "FLY"
+      ]
+    },
+    {
+      "species_id": "venusaur_mega",
+      "fast_move": "VINE_WHIP",
+      "charged_moves": [
+        "FRENZY_PLANT",
+        "SLUDGE_BOMB"
+      ]
+    },
+    {
+      "species_id": "lapras",
+      "fast_move": "PSYWAVE",
+      "charged_moves": [
+        "ICE_BEAM",
+        "SPARKLING_ARIA"
+      ]
+    },
+    {
+      "species_id": "giratina_altered",
+      "fast_move": "DRAGON_BREATH",
+      "charged_moves": [
+        "DRAGON_CLAW",
+        "SHADOW_SNEAK"
+      ]
+    },
+    {
+      "species_id": "virizion",
+      "fast_move": "DOUBLE_KICK",
+      "charged_moves": [
+        "LEAF_BLADE",
+        "SACRED_SWORD"
+      ]
+    },
+    {
+      "species_id": "mandibuzz",
+      "fast_move": "SNARL",
+      "charged_moves": [
+        "DARK_PULSE",
+        "SHADOW_BALL"
+      ]
+    },
+    {
+      "species_id": "gyarados_mega",
+      "fast_move": "DRAGON_BREATH",
+      "charged_moves": [
+        "AQUA_TAIL",
+        "CRUNCH"
+      ]
+    },
+    {
+      "species_id": "cobalion",
+      "fast_move": "DOUBLE_KICK",
+      "charged_moves": [
+        "SACRED_SWORD",
+        "STONE_EDGE"
+      ]
+    },
+    {
+      "species_id": "tentacruel",
+      "fast_move": "ACID",
+      "charged_moves": [
+        "PAYBACK",
+        "SCALD"
+      ]
+    },
+    {
+      "species_id": "charizard_mega_y",
+      "fast_move": "DRAGON_BREATH",
+      "charged_moves": [
+        "AIR_CUTTER",
+        "BLAST_BURN"
+      ]
+    },
+    {
+      "species_id": "registeel",
+      "fast_move": "LOCK_ON",
+      "charged_moves": [
+        "FLASH_CANNON",
+        "FOCUS_BLAST"
+      ]
+    },
+    {
+      "species_id": "swampert",
+      "fast_move": "MUD_SHOT",
+      "charged_moves": [
+        "EARTHQUAKE",
+        "HYDRO_CANNON"
+      ]
+    },
+    {
+      "species_id": "skeledirge",
+      "fast_move": "INCINERATE",
+      "charged_moves": [
+        "SHADOW_BALL",
+        "TORCH_SONG"
+      ]
+    },
+    {
+      "species_id": "melmetal",
+      "fast_move": "THUNDER_SHOCK",
+      "charged_moves": [
+        "DOUBLE_IRON_BASH",
+        "DYNAMIC_PUNCH"
+      ]
+    }
+  ],
+  "baseline_orders": 114,
+  "baseline": [
+    {
+      "team": [
+        {
+          "species_id": "virizion",
+          "fast_move": "DOUBLE_KICK",
+          "charged_moves": [
+            "LEAF_BLADE",
+            "SACRED_SWORD"
+          ]
+        },
+        {
+          "species_id": "mandibuzz",
+          "fast_move": "SNARL",
+          "charged_moves": [
+            "DARK_PULSE",
+            "SHADOW_BALL"
+          ]
+        },
+        {
+          "species_id": "talonflame",
+          "fast_move": "INCINERATE",
+          "charged_moves": [
+            "BRAVE_BIRD",
+            "FLY"
+          ]
+        }
+      ],
+      "wins": 32,
+      "ties": 0,
+      "losses": 6,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 15,
+      "recovery_wins": 10,
+      "recovery_rate": 0.6666666666666666,
+      "score": 0.8421052631578947
+    },
+    {
+      "team": [
+        {
+          "species_id": "charizard_mega_y",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "AIR_CUTTER",
+            "BLAST_BURN"
+          ]
+        },
+        {
+          "species_id": "giratina_altered",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "DRAGON_CLAW",
+            "SHADOW_SNEAK"
+          ]
+        },
+        {
+          "species_id": "talonflame",
+          "fast_move": "INCINERATE",
+          "charged_moves": [
+            "BRAVE_BIRD",
+            "FLY"
+          ]
+        }
+      ],
+      "wins": 30,
+      "ties": 0,
+      "losses": 8,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 31,
+      "recovery_wins": 26,
+      "recovery_rate": 0.8387096774193549,
+      "score": 0.7894736842105263
+    },
+    {
+      "team": [
+        {
+          "species_id": "charizard_mega_y",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "AIR_CUTTER",
+            "BLAST_BURN"
+          ]
+        },
+        {
+          "species_id": "lapras",
+          "fast_move": "PSYWAVE",
+          "charged_moves": [
+            "ICE_BEAM",
+            "SPARKLING_ARIA"
+          ]
+        },
+        {
+          "species_id": "corviknight",
+          "fast_move": "SAND_ATTACK",
+          "charged_moves": [
+            "AIR_CUTTER",
+            "IRON_HEAD"
+          ]
+        }
+      ],
+      "wins": 28,
+      "ties": 4,
+      "losses": 6,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 31,
+      "recovery_wins": 21,
+      "recovery_rate": 0.6774193548387096,
+      "score": 0.7894736842105263
+    },
+    {
+      "team": [
+        {
+          "species_id": "tentacruel",
+          "fast_move": "ACID",
+          "charged_moves": [
+            "PAYBACK",
+            "SCALD"
+          ]
+        },
+        {
+          "species_id": "talonflame",
+          "fast_move": "INCINERATE",
+          "charged_moves": [
+            "BRAVE_BIRD",
+            "FLY"
+          ]
+        },
+        {
+          "species_id": "registeel",
+          "fast_move": "LOCK_ON",
+          "charged_moves": [
+            "FLASH_CANNON",
+            "FOCUS_BLAST"
+          ]
+        }
+      ],
+      "wins": 30,
+      "ties": 0,
+      "losses": 8,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 19,
+      "recovery_wins": 14,
+      "recovery_rate": 0.7368421052631579,
+      "score": 0.7894736842105263
+    },
+    {
+      "team": [
+        {
+          "species_id": "giratina_altered",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "DRAGON_CLAW",
+            "SHADOW_SNEAK"
+          ]
+        },
+        {
+          "species_id": "feraligatr",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "HYDRO_CANNON",
+            "ICE_BEAM"
+          ]
+        },
+        {
+          "species_id": "corviknight",
+          "fast_move": "SAND_ATTACK",
+          "charged_moves": [
+            "AIR_CUTTER",
+            "IRON_HEAD"
+          ]
+        }
+      ],
+      "wins": 30,
+      "ties": 0,
+      "losses": 8,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 5,
+      "recovery_wins": 1,
+      "recovery_rate": 0.2,
+      "score": 0.7894736842105263
+    }
+  ],
+  "index_fields": [
+    "wins",
+    "ties",
+    "lead_losses",
+    "recovery_wins",
+    "opening_knockouts",
+    "opening_recoveries"
+  ],
+  "order_index": {
+    "9,10,5": [
+      32,
+      0,
+      15,
+      10,
+      0,
+      0
+    ],
+    "14,8,5": [
+      30,
+      0,
+      31,
+      26,
+      0,
+      0
+    ],
+    "14,7,1": [
+      28,
+      4,
+      31,
+      21,
+      0,
+      0
+    ],
+    "13,5,15": [
+      30,
+      0,
+      19,
+      14,
+      0,
+      0
+    ],
+    "8,3,1": [
+      30,
+      0,
+      5,
+      1,
+      0,
+      0
+    ],
+    "5,9,8": [
+      28,
+      0,
+      8,
+      6,
+      0,
+      0
+    ],
+    "3,1,8": [
+      28,
+      0,
+      11,
+      4,
+      0,
+      0
+    ],
+    "11,17,15": [
+      26,
+      0,
+      16,
+      8,
+      0,
+      0
+    ],
+    "5,9,12": [
+      26,
+      0,
+      8,
+      7,
+      2,
+      2
+    ],
+    "3,10,12": [
+      26,
+      0,
+      11,
+      7,
+      0,
+      0
+    ],
+    "4,13,1": [
+      25,
+      0,
+      20,
+      14,
+      0,
+      0
+    ],
+    "5,18,2": [
+      25,
+      0,
+      8,
+      5,
+      2,
+      2
+    ],
+    "1,3,0": [
+      25,
+      0,
+      10,
+      5,
+      0,
+      0
+    ],
+    "0,15,13": [
+      24,
+      0,
+      27,
+      16,
+      0,
+      0
+    ],
+    "9,12,1": [
+      24,
+      0,
+      15,
+      10,
+      0,
+      0
+    ],
+    "3,17,8": [
+      24,
+      0,
+      11,
+      8,
+      0,
+      0
+    ],
+    "10,14,8": [
+      24,
+      0,
+      15,
+      8,
+      0,
+      0
+    ],
+    "12,3,5": [
+      24,
+      0,
+      17,
+      7,
+      0,
+      0
+    ],
+    "1,10,11": [
+      24,
+      0,
+      10,
+      4,
+      0,
+      0
+    ],
+    "5,0,12": [
+      24,
+      0,
+      8,
+      4,
+      0,
+      0
+    ],
+    "3,7,8": [
+      24,
+      0,
+      11,
+      3,
+      0,
+      0
+    ],
+    "9,10,16": [
+      23,
+      0,
+      15,
+      8,
+      0,
+      0
+    ],
+    "13,14,17": [
+      23,
+      0,
+      19,
+      7,
+      0,
+      0
+    ],
+    "5,3,7": [
+      23,
+      0,
+      8,
+      4,
+      0,
+      0
+    ],
+    "8,17,7": [
+      23,
+      0,
+      5,
+      0,
+      0,
+      0
+    ],
+    "13,9,4": [
+      22,
+      0,
+      19,
+      12,
+      0,
+      0
+    ],
+    "2,3,9": [
+      22,
+      0,
+      25,
+      10,
+      0,
+      0
+    ],
+    "10,13,7": [
+      22,
+      0,
+      15,
+      8,
+      0,
+      0
+    ],
+    "11,13,17": [
+      22,
+      0,
+      16,
+      8,
+      0,
+      0
+    ],
+    "3,5,0": [
+      22,
+      0,
+      11,
+      5,
+      0,
+      0
+    ],
+    "17,12,8": [
+      22,
+      0,
+      8,
+      3,
+      0,
+      0
+    ],
+    "12,9,4": [
+      21,
+      0,
+      17,
+      10,
+      0,
+      0
+    ],
+    "15,8,5": [
+      21,
+      0,
+      18,
+      8,
+      0,
+      0
+    ],
+    "13,3,16": [
+      21,
+      0,
+      19,
+      6,
+      0,
+      0
+    ],
+    "18,8,7": [
+      21,
+      0,
+      23,
+      6,
+      0,
+      0
+    ],
+    "17,9,12": [
+      21,
+      0,
+      8,
+      4,
+      0,
+      0
+    ],
+    "7,17,5": [
+      19,
+      3,
+      20,
+      9,
+      0,
+      0
+    ],
+    "0,13,18": [
+      20,
+      0,
+      27,
+      12,
+      0,
+      0
+    ],
+    "4,9,8": [
+      20,
+      0,
+      20,
+      12,
+      0,
+      0
+    ],
+    "13,6,5": [
+      20,
+      0,
+      19,
+      7,
+      0,
+      0
+    ],
+    "3,4,1": [
+      20,
+      0,
+      11,
+      2,
+      0,
+      0
+    ],
+    "8,10,9": [
+      20,
+      0,
+      5,
+      2,
+      0,
+      0
+    ],
+    "8,11,17": [
+      20,
+      0,
+      5,
+      0,
+      0,
+      0
+    ],
+    "16,1,15": [
+      19,
+      0,
+      27,
+      17,
+      0,
+      0
+    ],
+    "14,13,16": [
+      19,
+      0,
+      31,
+      16,
+      0,
+      0
+    ],
+    "0,13,3": [
+      19,
+      0,
+      27,
+      11,
+      0,
+      0
+    ],
+    "13,18,15": [
+      19,
+      0,
+      19,
+      10,
+      0,
+      0
+    ],
+    "7,5,15": [
+      19,
+      0,
+      20,
+      9,
+      0,
+      0
+    ],
+    "18,0,1": [
+      19,
+      0,
+      23,
+      9,
+      0,
+      0
+    ],
+    "1,14,16": [
+      19,
+      0,
+      10,
+      6,
+      0,
+      0
+    ],
+    "6,9,13": [
+      19,
+      0,
+      16,
+      6,
+      0,
+      0
+    ],
+    "10,8,0": [
+      19,
+      0,
+      15,
+      6,
+      0,
+      0
+    ],
+    "10,17,13": [
+      19,
+      0,
+      15,
+      3,
+      0,
+      0
+    ],
+    "7,13,12": [
+      18,
+      0,
+      20,
+      14,
+      0,
+      0
+    ],
+    "12,18,3": [
+      18,
+      0,
+      17,
+      7,
+      0,
+      0
+    ],
+    "12,9,3": [
+      18,
+      0,
+      17,
+      4,
+      0,
+      0
+    ],
+    "6,15,5": [
+      18,
+      0,
+      16,
+      2,
+      0,
+      0
+    ],
+    "6,1,17": [
+      18,
+      0,
+      16,
+      2,
+      0,
+      0
+    ],
+    "16,18,4": [
+      17,
+      0,
+      27,
+      14,
+      0,
+      0
+    ],
+    "4,3,1": [
+      17,
+      0,
+      20,
+      10,
+      0,
+      0
+    ],
+    "2,17,6": [
+      17,
+      0,
+      25,
+      6,
+      0,
+      0
+    ],
+    "11,5,16": [
+      17,
+      0,
+      16,
+      5,
+      0,
+      0
+    ],
+    "6,17,9": [
+      17,
+      0,
+      16,
+      4,
+      0,
+      0
+    ],
+    "9,8,0": [
+      17,
+      0,
+      15,
+      4,
+      0,
+      0
+    ],
+    "10,16,13": [
+      17,
+      0,
+      15,
+      4,
+      0,
+      0
+    ],
+    "8,7,16": [
+      17,
+      0,
+      5,
+      2,
+      0,
+      0
+    ],
+    "18,17,1": [
+      17,
+      0,
+      23,
+      2,
+      0,
+      0
+    ],
+    "9,14,12": [
+      16,
+      0,
+      15,
+      2,
+      0,
+      0
+    ],
+    "8,2,3": [
+      16,
+      0,
+      5,
+      0,
+      0,
+      0
+    ],
+    "2,5,15": [
+      15,
+      0,
+      25,
+      8,
+      0,
+      0
+    ],
+    "2,3,16": [
+      15,
+      0,
+      25,
+      6,
+      0,
+      0
+    ],
+    "10,18,13": [
+      15,
+      0,
+      15,
+      3,
+      0,
+      0
+    ],
+    "17,6,12": [
+      15,
+      0,
+      8,
+      3,
+      0,
+      0
+    ],
+    "1,15,0": [
+      15,
+      0,
+      10,
+      2,
+      0,
+      0
+    ],
+    "1,0,15": [
+      15,
+      0,
+      10,
+      2,
+      0,
+      0
+    ],
+    "0,12,3": [
+      14,
+      0,
+      27,
+      8,
+      0,
+      0
+    ],
+    "2,9,11": [
+      14,
+      0,
+      25,
+      7,
+      0,
+      0
+    ],
+    "16,1,6": [
+      14,
+      0,
+      27,
+      7,
+      0,
+      0
+    ],
+    "11,1,9": [
+      14,
+      0,
+      16,
+      6,
+      0,
+      0
+    ],
+    "12,7,6": [
+      14,
+      0,
+      17,
+      1,
+      0,
+      0
+    ],
+    "17,0,15": [
+      14,
+      0,
+      8,
+      0,
+      0,
+      0
+    ],
+    "11,7,18": [
+      13,
+      0,
+      16,
+      7,
+      0,
+      0
+    ],
+    "4,16,10": [
+      13,
+      0,
+      20,
+      3,
+      0,
+      0
+    ],
+    "17,5,12": [
+      13,
+      0,
+      8,
+      3,
+      0,
+      0
+    ],
+    "6,12,18": [
+      13,
+      0,
+      16,
+      1,
+      0,
+      0
+    ],
+    "7,6,2": [
+      12,
+      0,
+      20,
+      7,
+      0,
+      0
+    ],
+    "11,3,7": [
+      12,
+      0,
+      16,
+      6,
+      0,
+      0
+    ],
+    "12,4,2": [
+      12,
+      0,
+      17,
+      4,
+      0,
+      0
+    ],
+    "2,6,18": [
+      11,
+      2,
+      25,
+      3,
+      0,
+      0
+    ],
+    "4,18,15": [
+      12,
+      0,
+      20,
+      2,
+      0,
+      0
+    ],
+    "9,16,2": [
+      12,
+      0,
+      15,
+      2,
+      0,
+      0
+    ],
+    "6,9,18": [
+      12,
+      0,
+      16,
+      0,
+      0,
+      0
+    ],
+    "15,14,18": [
+      11,
+      0,
+      18,
+      4,
+      0,
+      0
+    ],
+    "1,6,12": [
+      11,
+      0,
+      10,
+      2,
+      0,
+      0
+    ],
+    "5,0,17": [
+      11,
+      0,
+      8,
+      2,
+      0,
+      0
+    ],
+    "15,9,6": [
+      11,
+      0,
+      18,
+      0,
+      0,
+      0
+    ],
+    "14,18,16": [
+      10,
+      0,
+      31,
+      10,
+      0,
+      0
+    ],
+    "7,6,9": [
+      10,
+      0,
+      20,
+      5,
+      0,
+      0
+    ],
+    "17,15,5": [
+      10,
+      0,
+      8,
+      3,
+      0,
+      0
+    ],
+    "18,12,4": [
+      10,
+      0,
+      23,
+      2,
+      0,
+      0
+    ],
+    "18,6,12": [
+      10,
+      0,
+      23,
+      2,
+      0,
+      0
+    ],
+    "18,2,12": [
+      10,
+      0,
+      23,
+      2,
+      0,
+      0
+    ],
+    "0,9,17": [
+      9,
+      0,
+      27,
+      8,
+      0,
+      0
+    ],
+    "4,12,7": [
+      9,
+      0,
+      20,
+      5,
+      0,
+      0
+    ],
+    "15,16,9": [
+      9,
+      0,
+      18,
+      0,
+      0,
+      0
+    ],
+    "15,9,7": [
+      8,
+      0,
+      18,
+      2,
+      0,
+      0
+    ],
+    "15,12,2": [
+      8,
+      0,
+      18,
+      0,
+      0,
+      0
+    ],
+    "14,12,2": [
+      7,
+      0,
+      31,
+      7,
+      0,
+      0
+    ],
+    "14,2,18": [
+      6,
+      0,
+      31,
+      6,
+      0,
+      0
+    ],
+    "7,16,15": [
+      6,
+      0,
+      20,
+      4,
+      0,
+      0
+    ],
+    "16,9,6": [
+      6,
+      0,
+      27,
+      1,
+      0,
+      0
+    ],
+    "16,6,3": [
+      6,
+      0,
+      27,
+      0,
+      0,
+      0
+    ],
+    "0,9,15": [
+      2,
+      0,
+      27,
+      2,
+      0,
+      0
+    ],
+    "16,6,7": [
+      2,
+      0,
+      27,
+      0,
+      0,
+      0
+    ]
+  }
+}

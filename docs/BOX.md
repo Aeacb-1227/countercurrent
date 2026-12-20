@@ -8,6 +8,8 @@ Use `--top 1` for a shorter report. The links open the refreshed box reports.
 | --- | --- | ---: | ---: |
 | [Great](../examples/box/baselines/great.json) | `python -m countercurrent.box great` | 60 | 14 |
 | [Great Mega](../examples/box/baselines/great-mega.json) | `python -m countercurrent.box great-mega` | 120 | 26 |
+| [Ultra](../examples/box/baselines/ultra.json) | `python -m countercurrent.box ultra` | 60 | 15 |
+| [Ultra Mega](../examples/box/baselines/ultra-mega.json) | `python -m countercurrent.box ultra-mega` | 120 | 16 |
 | [Master](../examples/box/baselines/master.json) | `python -m countercurrent.box master` | 60 | 14 |
 | [Master Mega](../examples/box/baselines/master-mega.json) | `python -m countercurrent.box master-mega` | 96 | 41 |
 
@@ -18,6 +20,54 @@ and [prior comparisons](SEASON29_MEGA_MASTER_ROSTER_RESULTS.md).
 Sableye Mega and ordinary Metagross are planning assumptions. Familiarity
 and past use do not establish ownership, equipment or current readiness.
 For a ready-only audit use [ready collection](READY_COLLECTION.md).
+
+## Find every saved league and cup
+
+```sh
+python -m countercurrent.box status
+python -m countercurrent.box summary --json
+```
+
+Both commands read the public report directories without starting the
+simulator or touching SQLite. Each row shows the format, mode, top team
+in battle order and weighted score. The next line is the command to
+regenerate that public report from the repository root. Running it
+replaces the named JSON file. The JSON view also gives paths and order
+counts. A missing or invalid report still gets a regeneration command
+when its format is registered. An unregistered custom file has no
+known regeneration command. A shortlist covers only the available rows.
+
+Status describes saved snapshots. It does not verify freshness or
+compare engine versions. Compare teams on a shared panel. A higher box
+score than meta is possible because their candidates and budgets differ.
+
+## Ultra League and Ultra League Mega Edition
+
+```sh
+python -m countercurrent.box query ultra
+python -m countercurrent.box query ultra-mega --mode meta --rank recovery
+python -m countercurrent.box ultra --box ../my-box.json --meta ../ultra-teams.json
+python -m countercurrent.box ultra-mega --add steelix_mega --top 1
+```
+
+Both formats cap battle CP at 2,500. Ordinary Ultra excludes Megas.
+Mega Edition permits at most one. The `ultra` roster applies to both
+and `ultra-mega` adds Mega Edition options. These public builds are
+planning examples. No verified Ultra inventory was available. The five
+ordinary species have positive Great League familiarity ratings.
+Swampert Mega is a hypothetical addition. Replace them with your
+private equipped builds and IVs for an owned-box comparison.
+
+The [ordinary panel](../examples/box/ultra.json) and
+[Mega panel](../examples/box/ultra-mega.json) are synthetic practice
+teams. Weights emphasize selected matchups against Water, Steel,
+Dragon and Fairy cores. They do not measure ladder frequency.
+[Ultra kits](../examples/box/ultra-kits.json) freeze 20 move choices
+from the existing Great and Master references, preferring Great on
+overlap. Ultra stats come from the pinned 2,500 CP model. Supply a
+build object for missing kits or to compare other equipment. Mixed
+input files use `ultra` or `ultra-mega` as the format. The separate
+trade-list inventory planner still covers Great and Master only.
 
 ## Read a saved report in milliseconds
 
@@ -110,6 +160,8 @@ lead gets up to six randomly sampled legal ordered backlines without
 replacement (seed 0). The saved screens cover
 [Great](../examples/box/meta/great.json),
 [Great Mega](../examples/box/meta/great-mega.json),
+[Ultra](../examples/box/meta/ultra.json),
+[Ultra Mega](../examples/box/meta/ultra-mega.json),
 [Master](../examples/box/meta/master.json) and
 [Master Mega](../examples/box/meta/master-mega.json).
 These are best tested teams. Use `--orders-per-lead 0` for all orders
@@ -226,7 +278,7 @@ Hits and misses go to stderr. Preserve a rejected cache and choose a new
 path. Regenerate public reports after relevant changes with
 
 ```sh
-for f in great great-mega master master-mega holiday; do
+for f in great great-mega ultra ultra-mega master master-mega holiday; do
   python -m countercurrent.box "$f" --mode meta --output "examples/box/meta/$f.json" || exit 1
   python -m countercurrent.box "$f" --output "examples/box/baselines/$f.json" || exit 1
 done
