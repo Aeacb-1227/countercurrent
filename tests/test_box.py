@@ -76,7 +76,7 @@ class BoxTests(unittest.TestCase):
         for fmt in box.FORMATS:
             data = box.read(box.EXAMPLES / 'baselines' / (fmt + '.json'))
             self.assertEqual(data['ruleset'], box.FORMATS[fmt])
-            self.assertEqual(data['baseline_orders'], {'master-mega': 96, 'great-mega': 120}.get(fmt, 60))
+            self.assertEqual(data['baseline_orders'], {'master-mega': 96, 'great-mega': 120, 'ultra-mega': 120}.get(fmt, 60))
             for row in data['baseline']:
                 self.assertEqual(row['wins'] + row['losses'] + row['ties'], data['weight'])
                 self.assertEqual(row['score'], (row['wins'] + row['ties']/2)/data['weight'])

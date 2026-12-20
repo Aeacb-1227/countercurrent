@@ -1,0 +1,18 @@
+[
+  {"team":["swampert_mega","corviknight","clefable"],"weight":4},
+  {"team":["feraligatr","steelix_mega","talonflame"],"weight":4},
+  {"team":["venusaur_mega","lapras","giratina_altered"],"weight":3},
+  {"team":["talonflame","virizion","swampert_mega"],"weight":3},
+  {"team":["steelix_mega","feraligatr","mandibuzz"],"weight":3},
+  {"team":["gyarados_mega","cobalion","clefable"],"weight":3},
+  {"team":["clefable","tentacruel","charizard_mega_y"],"weight":3},
+  {"team":["giratina_altered","venusaur_mega","registeel"],"weight":2},
+  {"team":["charizard_mega_y","swampert","lapras"],"weight":2},
+  {"team":["virizion","steelix_mega","skeledirge"],"weight":2},
+  {"team":["cobalion","gyarados_mega","talonflame"],"weight":2},
+  {"team":["lapras","melmetal","venusaur_mega"],"weight":2},
+  {"team":["skeledirge","clefable","swampert_mega"],"weight":2},
+  {"team":["registeel","giratina_altered","talonflame"]},
+  {"team":["tentacruel","feraligatr","virizion"]},
+  {"team":["mandibuzz","swampert","cobalion"]}
+]
