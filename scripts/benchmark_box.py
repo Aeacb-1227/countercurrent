@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import sqlite3
+from contextlib import closing
 from statistics import median
 import subprocess
 import sys
@@ -30,7 +31,7 @@ def run_box(checkout, format_id, database, report):
          "--cache", str(database), "--output", str(report)],
         cwd=checkout, capture_output=True, text=True, check=True,
     )
-    seconds, peak_rss = json.loads(run.stdout)
+    seconds, peak_rss = json.loads(run.stdout.splitlines()[-1])
     report_data = json.loads(report.read_bytes())
     # Engine changes intentionally isolate cache keys and panel identities.
     del report_data["dependencies"]["engine_sha256"]
@@ -41,7 +42,7 @@ def run_box(checkout, format_id, database, report):
 def compare_payloads(left, right):
     # Keys include the engine fingerprint. Compare original payload bytes in
     # insertion order so event traces and panel contents are both checked.
-    with sqlite3.connect(left) as a, sqlite3.connect(right) as b:
+    with closing(sqlite3.connect(left)) as a, closing(sqlite3.connect(right)) as b:
         query = "SELECT payload FROM experiments ORDER BY rowid"
         for first, second in zip(a.execute(query), b.execute(query), strict=True):
             if first != second:
