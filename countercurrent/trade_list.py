@@ -9,14 +9,14 @@ import json
 from pathlib import Path
 import re
 
-from .box import EXAMPLES, FORMATS as BOX_FORMATS, SEASON
-from .box_query import saved_rows
+from .box_query import EXAMPLES, FORMATS as BOX_FORMATS, saved_rows
 from .catalog import Catalog, battle_stats
 from .experiment_cache import digest
 from .iv_analysis import iv_options, relative_stat_product
 from .legality import modeled_acquisition_minima
 from .pokegenie_storage import Projections, private_path, read_scans, scan_gender
 from .rulesets import is_mega_form
+from .season_overlay import DAYDREAM_DESTINATIONS as SEASON
 
 FORMATS_SHORT = {"great": "GL", "great-mega": "GL Mega",
                  "master": "ML", "master-mega": "ML Mega"}
