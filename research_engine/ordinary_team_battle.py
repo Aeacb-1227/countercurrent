@@ -651,6 +651,8 @@ class PublicRolloutInputs:
     # only has observed attacks and does not inherit private commitments.
     charge_allowlists: tuple[tuple[str, ...], ...] | None = None
     charge_phases: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] | None = None
+    # The forecasting player is always side A in the nested battle.
+    cmp_tie: str | None = None
 
 
 def public_rollout_stat_state(max_hp, hp_percent_range, attack_stage_range, defense_stage_range):
@@ -719,6 +721,8 @@ def public_opponent_completions(public: PublicSnapshot, shields: int,
 
 
 def _run_public_rollout(start, opponent, rollout, model, forecast, *, opening_switch=None, after_charge=False):
+    if forecast.cmp_tie is not None:
+        rollout = replace(rollout, cmp_tie=forecast.cmp_tie)
     return run_battle(start, opponent, rollout, model, max_turns=PUBLIC_ROLLOUT_TURNS,
                       chance_seed=PUBLIC_ROLLOUT_SEED, elapsed_clock_model=forecast.elapsed_clock_model,
                       check_interrupt=forecast.check_interrupt,
@@ -1181,9 +1185,13 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
         raise ValueError("Switch timing requires an explicit SwitchTiming")
     policies = policy_a, policy_b
     forecast_a = PublicRolloutInputs(public_rollout_member, reserve_prior, elapsed_clock_model,
-                                     check_interrupt, charge_allowlists_a, charge_phases_a)
+                                     check_interrupt, charge_allowlists_a, charge_phases_a,
+                                     cmp_tie=policy_a.cmp_tie)
+    # Live CMP uses policy A's battle-wide setting. From player B's
+    # perspective both labels swap, while simultaneous remains simultaneous.
     forecast_b = replace(forecast_a, charge_allowlists=charge_allowlists_b,
-                         charge_phases=charge_phases_b)
+                         charge_phases=charge_phases_b,
+                         cmp_tie={"a": "b", "b": "a"}.get(policy_a.cmp_tie, policy_a.cmp_tie))
     fixed_policies = tuple(replace(p, charge="typed_pressure") if p.charge == "whole_battle" else p
                            for p in policies)
     initial_shields = a.shields, b.shields
