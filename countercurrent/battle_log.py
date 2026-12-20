@@ -6,11 +6,10 @@ import json
 from pathlib import Path
 import re
 
-from . import box
+from .box_query import FORMATS
+from .catalog import Catalog, load_reference_cpm
 from .cup_config import name_variants, species_name_index
-from .experiments import modeled_stats, parse_build, parse_team, team_json
-from .rulesets import require_format_forms, require_released, ruleset_preflight
-from research_engine.battle_state_core import SpecialMechanicRequired
+from .season_overlay import DAYDREAM_DESTINATIONS
 
 
 RATING = re.compile(r'-(\d+)|rating\s*:\s*(\d+)', re.IGNORECASE)
@@ -184,9 +183,14 @@ def summarize(sets, names):
 
 def export_meta(sets, names, catalog, fmt):
     """Build a Box panel weighted only by occurrences of complete legal trios."""
-    rules = ruleset_preflight(dict(format_id=fmt, ruleset_id=box.FORMATS[fmt]), catalog=catalog)
-    kits = box.reference_kits(rules['league'])
-    cpms = box.load_reference_cpm()
+    from .box import reference_kits
+    from .experiments import modeled_stats, parse_build, parse_team, team_json
+    from .rulesets import require_format_forms, require_released, ruleset_preflight
+    from research_engine.battle_state_core import SpecialMechanicRequired
+
+    rules = ruleset_preflight(dict(format_id=fmt, ruleset_id=FORMATS[fmt]), catalog=catalog)
+    kits = reference_kits(rules['league'])
+    cpms = load_reference_cpm()
     builds = {}
     build_errors = {}
     fallback = set()
@@ -248,7 +252,7 @@ def main(argv=None):
     parser.add_argument('input', type=Path)
     parser.add_argument('--team', type=slots, help='Initial three named teammates, comma-separated')
     parser.add_argument('--lead', help='Initial known lead')
-    parser.add_argument('--format', choices=box.FORMATS, help='Box format for the custom meta')
+    parser.add_argument('--format', choices=FORMATS, help='Box format for the custom meta')
     parser.add_argument('--meta-out', type=Path)
     args = parser.parse_args(argv)
     if bool(args.meta_out) != bool(args.format):
@@ -257,7 +261,7 @@ def main(argv=None):
         if args.meta_out and args.meta_out.resolve() == args.input.resolve():
             raise ValueError('Meta output must differ from the input log')
         sets = parse_log(args.input.read_text(encoding='utf-8-sig'), team=args.team, lead=args.lead)
-        catalog = box.Catalog.pinned(season=box.SEASON)
+        catalog = Catalog.pinned(season=DAYDREAM_DESTINATIONS)
         names = SpeciesNames(catalog)
         report = summarize(sets, names)
         if args.meta_out:

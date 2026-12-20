@@ -133,12 +133,12 @@ assert not any(name.startswith('research_engine') for name in sys.modules)
         self.assertNotIn("Power-up candidates", result)
 
     def test_explicit_text_input_uses_log_parser_without_export_or_simulation(self):
-        from countercurrent import battle_log
+        from countercurrent import battle_log, box
         log = self.root / "shorthand.txt"
         log.write_text("Altaria, ?, Altaria W # private note\nL: ? / Azumarill / ?\n-2345\n",
                        encoding="utf-8-sig")
         with patch.object(battle_log, "export_meta", side_effect=AssertionError), \
-                patch.object(battle_log.box, "battle_cell", side_effect=AssertionError):
+                patch.object(box, "battle_cell", side_effect=AssertionError):
             view = self.cli("--battle-log", log)
         self.assertIn("2 incomplete lineups", view)
         self.assertIn("altaria | 1 | 50.0%", view)
