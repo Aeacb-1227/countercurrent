@@ -1,0 +1,3037 @@
+{
+  "outside_master": [
+    {
+      "cp": 952,
+      "good_shadow": false,
+      "good_shiny": false,
+      "hundo": false,
+      "index": "14",
+      "ivs": [
+        4,
+        5,
+        6
+      ],
+      "levels": [
+        12.0
+      ],
+      "shadow": true,
+      "shiny": null,
+      "source": "machamp_shadow"
+    },
+    {
+      "cp": 1045,
+      "good_shadow": true,
+      "good_shiny": false,
+      "hundo": false,
+      "index": "9",
+      "ivs": [
+        15,
+        14,
+        15
+      ],
+      "levels": [
+        12.0
+      ],
+      "shadow": true,
+      "shiny": false,
+      "source": "machamp_shadow"
+    },
+    {
+      "cp": 580,
+      "good_shadow": false,
+      "good_shiny": false,
+      "hundo": false,
+      "index": "4",
+      "ivs": [
+        3,
+        15,
+        14
+      ],
+      "levels": [
+        12.0
+      ],
+      "shadow": true,
+      "shiny": false,
+      "source": "marowak_shadow"
+    }
+  ],
+  "priorities": [
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Melmetal",
+      "over_cap": [],
+      "rank": 1,
+      "species_id": "melmetal",
+      "teams": [
+        {
+          "format": "great",
+          "one_short": true,
+          "rank": 1,
+          "score": 0.9422799422799423,
+          "team": [
+            "corviknight",
+            "melmetal",
+            "mimikyu"
+          ]
+        },
+        {
+          "format": "great",
+          "one_short": true,
+          "rank": 4,
+          "score": 0.7864357864357865,
+          "team": [
+            "marowak_shadow",
+            "melmetal",
+            "corviknight"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "one_short": true,
+          "rank": 2,
+          "score": 0.7960662525879917,
+          "team": [
+            "corviknight",
+            "mimikyu",
+            "melmetal"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "one_short": false,
+          "rank": 4,
+          "score": 0.7091097308488613,
+          "team": [
+            "jellicent",
+            "swampert_mega",
+            "melmetal"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "one_short": false,
+          "rank": 5,
+          "score": 0.6821946169772257,
+          "team": [
+            "melmetal",
+            "greninja",
+            "swampert_mega"
+          ]
+        }
+      ],
+      "trade_for": [
+        "melmetal",
+        "meltan"
+      ],
+      "upgrades": [
+        {
+          "format": "great",
+          "gain_pp": 45.743146,
+          "rank": 1,
+          "score": 0.9422799422799423,
+          "team": [
+            "corviknight",
+            "melmetal",
+            "mimikyu"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "gain_pp": 31.780538,
+          "rank": 2,
+          "score": 0.7960662525879917,
+          "team": [
+            "corviknight",
+            "mimikyu",
+            "melmetal"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Zekrom",
+      "over_cap": [],
+      "rank": 2,
+      "species_id": "zekrom",
+      "teams": [
+        {
+          "format": "master",
+          "one_short": true,
+          "rank": 1,
+          "score": 0.8888888888888888,
+          "team": [
+            "ho_oh",
+            "kyogre",
+            "zekrom"
+          ]
+        },
+        {
+          "format": "master",
+          "one_short": false,
+          "rank": 2,
+          "score": 0.8888888888888888,
+          "team": [
+            "lunala",
+            "kyogre",
+            "zekrom"
+          ]
+        },
+        {
+          "format": "master-mega",
+          "one_short": true,
+          "rank": 1,
+          "score": 0.8854166666666666,
+          "team": [
+            "zekrom",
+            "lugia",
+            "kyogre_primal"
+          ]
+        }
+      ],
+      "trade_for": [
+        "zekrom"
+      ],
+      "upgrades": [
+        {
+          "format": "master",
+          "gain_pp": 44.444444,
+          "rank": 1,
+          "score": 0.8888888888888888,
+          "team": [
+            "ho_oh",
+            "kyogre",
+            "zekrom"
+          ]
+        },
+        {
+          "format": "master-mega",
+          "gain_pp": 33.333333,
+          "rank": 1,
+          "score": 0.8854166666666666,
+          "team": [
+            "zekrom",
+            "lugia",
+            "kyogre_primal"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [
+        "zacian_hero"
+      ],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [
+        "zacian_hero"
+      ],
+      "name": "Zacian (Crowned Sword)",
+      "over_cap": [],
+      "rank": 3,
+      "species_id": "zacian_crowned_sword",
+      "teams": [
+        {
+          "format": "master",
+          "one_short": true,
+          "rank": 4,
+          "score": 0.8333333333333334,
+          "team": [
+            "zacian_crowned_sword",
+            "kyogre",
+            "ho_oh"
+          ]
+        }
+      ],
+      "trade_for": [
+        "zacian_hero"
+      ],
+      "upgrades": [
+        {
+          "format": "master",
+          "gain_pp": 38.888889,
+          "rank": 4,
+          "score": 0.8333333333333334,
+          "team": [
+            "zacian_crowned_sword",
+            "kyogre",
+            "ho_oh"
+          ]
+        },
+        {
+          "format": "master-mega",
+          "gain_pp": 1.875,
+          "rank": 31,
+          "score": 0.5708333333333333,
+          "team": [
+            "kyogre_primal",
+            "zacian_crowned_sword",
+            "ho_oh"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Jellicent",
+      "over_cap": [],
+      "rank": 4,
+      "species_id": "jellicent",
+      "teams": [
+        {
+          "format": "great",
+          "one_short": true,
+          "rank": 2,
+          "score": 0.8297258297258298,
+          "team": [
+            "mimikyu",
+            "jellicent",
+            "marowak_shadow"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "one_short": true,
+          "rank": 3,
+          "score": 0.7939958592132506,
+          "team": [
+            "mimikyu",
+            "jellicent",
+            "machamp_shadow"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "one_short": false,
+          "rank": 4,
+          "score": 0.7091097308488613,
+          "team": [
+            "jellicent",
+            "swampert_mega",
+            "melmetal"
+          ]
+        }
+      ],
+      "trade_for": [
+        "jellicent"
+      ],
+      "upgrades": [
+        {
+          "format": "great",
+          "gain_pp": 34.487734,
+          "rank": 2,
+          "score": 0.8297258297258298,
+          "team": [
+            "mimikyu",
+            "jellicent",
+            "marowak_shadow"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "gain_pp": 31.573499,
+          "rank": 3,
+          "score": 0.7939958592132506,
+          "team": [
+            "mimikyu",
+            "jellicent",
+            "machamp_shadow"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Clodsire",
+      "over_cap": [],
+      "rank": 5,
+      "species_id": "clodsire",
+      "teams": [
+        {
+          "format": "great",
+          "one_short": false,
+          "rank": 3,
+          "score": 0.8152958152958153,
+          "team": [
+            "cramorant",
+            "mimikyu",
+            "clodsire"
+          ]
+        }
+      ],
+      "trade_for": [
+        "clodsire"
+      ],
+      "upgrades": [
+        {
+          "format": "great",
+          "gain_pp": 12.554113,
+          "rank": 21,
+          "score": 0.6103896103896104,
+          "team": [
+            "corviknight",
+            "mimikyu",
+            "clodsire"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "gain_pp": 3.312629,
+          "rank": 36,
+          "score": 0.5113871635610766,
+          "team": [
+            "clodsire",
+            "azumarill",
+            "mimikyu"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Cramorant",
+      "over_cap": [],
+      "rank": 6,
+      "species_id": "cramorant",
+      "teams": [
+        {
+          "format": "great",
+          "one_short": false,
+          "rank": 3,
+          "score": 0.8152958152958153,
+          "team": [
+            "cramorant",
+            "mimikyu",
+            "clodsire"
+          ]
+        },
+        {
+          "format": "great",
+          "one_short": false,
+          "rank": 5,
+          "score": 0.7734487734487735,
+          "team": [
+            "cramorant",
+            "ninetales",
+            "azumarill"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "one_short": true,
+          "rank": 1,
+          "score": 0.7971014492753623,
+          "team": [
+            "cramorant",
+            "marowak_shadow",
+            "azumarill"
+          ]
+        }
+      ],
+      "trade_for": [
+        "cramorant"
+      ],
+      "upgrades": [
+        {
+          "format": "great",
+          "gain_pp": 0,
+          "rank": 71,
+          "score": 0.3463203463203463,
+          "team": [
+            "mimikyu",
+            "cramorant",
+            "marowak_shadow"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "gain_pp": 31.884058,
+          "rank": 1,
+          "score": 0.7971014492753623,
+          "team": [
+            "cramorant",
+            "marowak_shadow",
+            "azumarill"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Keldeo (Resolute)",
+      "over_cap": [],
+      "rank": 7,
+      "species_id": "keldeo_resolute",
+      "teams": [
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 5,
+          "score": 0.79375,
+          "team": [
+            "tyranitar",
+            "keldeo_resolute",
+            "mewtwo_mega_x"
+          ]
+        }
+      ],
+      "trade_for": [],
+      "upgrades": [
+        {
+          "format": "master",
+          "gain_pp": 22.222222,
+          "rank": 15,
+          "score": 0.6666666666666666,
+          "team": [
+            "keldeo_resolute",
+            "kyogre",
+            "ho_oh"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Morpeko (Full Belly)",
+      "over_cap": [],
+      "rank": 8,
+      "species_id": "morpeko_full_belly",
+      "teams": [],
+      "trade_for": [
+        "morpeko_full_belly"
+      ],
+      "upgrades": [
+        {
+          "format": "great",
+          "gain_pp": 18.903319,
+          "rank": 16,
+          "score": 0.6738816738816739,
+          "team": [
+            "marowak_shadow",
+            "morpeko_full_belly",
+            "corviknight"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 77,
+          "score": 0.3747412008281574,
+          "team": [
+            "azumarill",
+            "morpeko_full_belly",
+            "mimikyu"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Lunala",
+      "over_cap": [],
+      "rank": 9,
+      "species_id": "lunala",
+      "teams": [
+        {
+          "format": "master",
+          "one_short": false,
+          "rank": 2,
+          "score": 0.8888888888888888,
+          "team": [
+            "lunala",
+            "kyogre",
+            "zekrom"
+          ]
+        },
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 3,
+          "score": 0.81875,
+          "team": [
+            "yveltal",
+            "metagross",
+            "lunala"
+          ]
+        }
+      ],
+      "trade_for": [
+        "lunala"
+      ],
+      "upgrades": [
+        {
+          "format": "master",
+          "gain_pp": 11.111111,
+          "rank": 38,
+          "score": 0.5555555555555556,
+          "team": [
+            "groudon",
+            "lunala",
+            "mew"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Zygarde (Complete Forme)",
+      "over_cap": [],
+      "rank": 10,
+      "species_id": "zygarde_complete",
+      "teams": [],
+      "trade_for": [],
+      "upgrades": [
+        {
+          "format": "master",
+          "gain_pp": 11.111111,
+          "rank": 40,
+          "score": 0.5555555555555556,
+          "team": [
+            "zygarde_complete",
+            "mew",
+            "ho_oh"
+          ]
+        },
+        {
+          "format": "master-mega",
+          "gain_pp": 0,
+          "rank": 66,
+          "score": 0.3875,
+          "team": [
+            "zygarde_complete",
+            "ho_oh",
+            "lugia"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "master"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Hydreigon",
+      "over_cap": [],
+      "rank": 11,
+      "species_id": "hydreigon",
+      "teams": [],
+      "trade_for": [
+        "hydreigon"
+      ],
+      "upgrades": [
+        {
+          "format": "master",
+          "gain_pp": 11.111111,
+          "rank": 42,
+          "score": 0.5555555555555556,
+          "team": [
+            "kyogre",
+            "hydreigon",
+            "mew"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Yveltal",
+      "over_cap": [],
+      "rank": 12,
+      "species_id": "yveltal",
+      "teams": [
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 2,
+          "score": 0.8520833333333333,
+          "team": [
+            "yveltal",
+            "kyogre_primal",
+            "reshiram"
+          ]
+        },
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 3,
+          "score": 0.81875,
+          "team": [
+            "yveltal",
+            "metagross",
+            "lunala"
+          ]
+        }
+      ],
+      "trade_for": [
+        "yveltal"
+      ],
+      "upgrades": [
+        {
+          "format": "master-mega",
+          "gain_pp": 10.104167,
+          "rank": 19,
+          "score": 0.653125,
+          "team": [
+            "ho_oh",
+            "kyogre_primal",
+            "yveltal"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Quagsire",
+      "over_cap": [],
+      "rank": 13,
+      "species_id": "quagsire",
+      "teams": [],
+      "trade_for": [
+        "quagsire"
+      ],
+      "upgrades": [
+        {
+          "format": "great-mega",
+          "gain_pp": 7.867495,
+          "rank": 18,
+          "score": 0.556935817805383,
+          "team": [
+            "azumarill",
+            "quagsire",
+            "greninja"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Hydreigon (Shadow)",
+      "over_cap": [],
+      "rank": 14,
+      "species_id": "hydreigon_shadow",
+      "teams": [],
+      "trade_for": [],
+      "upgrades": [
+        {
+          "format": "great",
+          "gain_pp": 0,
+          "rank": 47,
+          "score": 0.4790764790764791,
+          "team": [
+            "corviknight",
+            "mimikyu",
+            "hydreigon_shadow"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "gain_pp": 6.935818,
+          "rank": 22,
+          "score": 0.5476190476190477,
+          "team": [
+            "marowak_shadow",
+            "corviknight",
+            "hydreigon_shadow"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "replaceable",
+      "components": [],
+      "copies": [
+        {
+          "cp": 700,
+          "good_shadow": false,
+          "good_shiny": false,
+          "hundo": false,
+          "index": "2",
+          "ivs": [
+            0,
+            13,
+            15
+          ],
+          "levels": [
+            12.0
+          ],
+          "projected_cp": 1488,
+          "projected_level": 25.5,
+          "quality": "replaceable",
+          "shadow": false,
+          "shiny": false,
+          "source": "mimikyu",
+          "stat_product_pct": 98.9714
+        }
+      ],
+      "direct_remote_trade": true,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Mimikyu",
+      "over_cap": [],
+      "rank": 15,
+      "species_id": "mimikyu",
+      "teams": [
+        {
+          "format": "great",
+          "one_short": false,
+          "rank": 1,
+          "score": 0.9422799422799423,
+          "team": [
+            "corviknight",
+            "melmetal",
+            "mimikyu"
+          ]
+        },
+        {
+          "format": "great",
+          "one_short": false,
+          "rank": 2,
+          "score": 0.8297258297258298,
+          "team": [
+            "mimikyu",
+            "jellicent",
+            "marowak_shadow"
+          ]
+        },
+        {
+          "format": "great",
+          "one_short": false,
+          "rank": 3,
+          "score": 0.8152958152958153,
+          "team": [
+            "cramorant",
+            "mimikyu",
+            "clodsire"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "one_short": false,
+          "rank": 2,
+          "score": 0.7960662525879917,
+          "team": [
+            "corviknight",
+            "mimikyu",
+            "melmetal"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "one_short": false,
+          "rank": 3,
+          "score": 0.7939958592132506,
+          "team": [
+            "mimikyu",
+            "jellicent",
+            "machamp_shadow"
+          ]
+        }
+      ],
+      "trade_for": [
+        "mimikyu"
+      ],
+      "upgrades": []
+    },
+    {
+      "action": "replaceable",
+      "components": [],
+      "copies": [
+        {
+          "cp": 1097,
+          "good_shadow": false,
+          "good_shiny": false,
+          "hundo": false,
+          "index": "1",
+          "ivs": [
+            1,
+            14,
+            15
+          ],
+          "levels": [
+            17.0
+          ],
+          "projected_cp": 1484,
+          "projected_level": 23.0,
+          "quality": "replaceable",
+          "shadow": false,
+          "shiny": false,
+          "source": "corviknight",
+          "stat_product_pct": 98.3016
+        }
+      ],
+      "direct_remote_trade": true,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Corviknight",
+      "over_cap": [],
+      "rank": 16,
+      "species_id": "corviknight",
+      "teams": [
+        {
+          "format": "great",
+          "one_short": false,
+          "rank": 1,
+          "score": 0.9422799422799423,
+          "team": [
+            "corviknight",
+            "melmetal",
+            "mimikyu"
+          ]
+        },
+        {
+          "format": "great",
+          "one_short": false,
+          "rank": 4,
+          "score": 0.7864357864357865,
+          "team": [
+            "marowak_shadow",
+            "melmetal",
+            "corviknight"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "one_short": false,
+          "rank": 2,
+          "score": 0.7960662525879917,
+          "team": [
+            "corviknight",
+            "mimikyu",
+            "melmetal"
+          ]
+        }
+      ],
+      "trade_for": [
+        "corviknight"
+      ],
+      "upgrades": []
+    },
+    {
+      "action": "replaceable",
+      "components": [],
+      "copies": [
+        {
+          "cp": 580,
+          "good_shadow": false,
+          "good_shiny": false,
+          "hundo": false,
+          "index": "4",
+          "ivs": [
+            3,
+            15,
+            14
+          ],
+          "levels": [
+            12.0
+          ],
+          "projected_cp": 1498,
+          "projected_level": 32.0,
+          "quality": "replaceable",
+          "shadow": true,
+          "shiny": false,
+          "source": "marowak_shadow",
+          "stat_product_pct": 98.5938
+        }
+      ],
+      "direct_remote_trade": false,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Marowak (Shadow)",
+      "over_cap": [],
+      "rank": 17,
+      "species_id": "marowak_shadow",
+      "teams": [
+        {
+          "format": "great",
+          "one_short": false,
+          "rank": 2,
+          "score": 0.8297258297258298,
+          "team": [
+            "mimikyu",
+            "jellicent",
+            "marowak_shadow"
+          ]
+        },
+        {
+          "format": "great",
+          "one_short": false,
+          "rank": 4,
+          "score": 0.7864357864357865,
+          "team": [
+            "marowak_shadow",
+            "melmetal",
+            "corviknight"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "one_short": false,
+          "rank": 1,
+          "score": 0.7971014492753623,
+          "team": [
+            "cramorant",
+            "marowak_shadow",
+            "azumarill"
+          ]
+        }
+      ],
+      "trade_for": [],
+      "upgrades": []
+    },
+    {
+      "action": "max",
+      "components": [],
+      "copies": [
+        {
+          "cp": 2759,
+          "good_shadow": false,
+          "good_shiny": false,
+          "hundo": true,
+          "index": "5",
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "levels": [
+            25.0
+          ],
+          "matches_hundo_at": [],
+          "quality": "max",
+          "shadow": false,
+          "shiny": false,
+          "source": "ho_oh"
+        }
+      ],
+      "direct_remote_trade": true,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Ho-Oh",
+      "over_cap": [],
+      "rank": 18,
+      "species_id": "ho_oh",
+      "teams": [
+        {
+          "format": "master",
+          "one_short": false,
+          "rank": 1,
+          "score": 0.8888888888888888,
+          "team": [
+            "ho_oh",
+            "kyogre",
+            "zekrom"
+          ]
+        },
+        {
+          "format": "master",
+          "one_short": false,
+          "rank": 4,
+          "score": 0.8333333333333334,
+          "team": [
+            "zacian_crowned_sword",
+            "kyogre",
+            "ho_oh"
+          ]
+        },
+        {
+          "format": "master",
+          "one_short": false,
+          "rank": 5,
+          "score": 0.7777777777777778,
+          "team": [
+            "ho_oh",
+            "groudon",
+            "kyurem_black"
+          ]
+        }
+      ],
+      "trade_for": [],
+      "upgrades": []
+    },
+    {
+      "action": "max",
+      "components": [],
+      "copies": [
+        {
+          "cp": 2916,
+          "good_shadow": false,
+          "good_shiny": true,
+          "hundo": false,
+          "index": "6",
+          "ivs": [
+            14,
+            14,
+            14
+          ],
+          "levels": [
+            25.0
+          ],
+          "matches_hundo_at": [],
+          "quality": "max",
+          "shadow": false,
+          "shiny": true,
+          "source": "kyogre"
+        },
+        {
+          "cp": 2878,
+          "good_shadow": false,
+          "good_shiny": false,
+          "hundo": false,
+          "index": "7",
+          "ivs": [
+            12,
+            11,
+            14
+          ],
+          "levels": [
+            25.0
+          ],
+          "matches_hundo_at": [],
+          "quality": "replaceable",
+          "shadow": false,
+          "shiny": false,
+          "source": "kyogre"
+        }
+      ],
+      "direct_remote_trade": true,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Kyogre",
+      "over_cap": [],
+      "rank": 19,
+      "species_id": "kyogre",
+      "teams": [
+        {
+          "format": "master",
+          "one_short": false,
+          "rank": 1,
+          "score": 0.8888888888888888,
+          "team": [
+            "ho_oh",
+            "kyogre",
+            "zekrom"
+          ]
+        },
+        {
+          "format": "master",
+          "one_short": false,
+          "rank": 2,
+          "score": 0.8888888888888888,
+          "team": [
+            "lunala",
+            "kyogre",
+            "zekrom"
+          ]
+        },
+        {
+          "format": "master",
+          "one_short": false,
+          "rank": 4,
+          "score": 0.8333333333333334,
+          "team": [
+            "zacian_crowned_sword",
+            "kyogre",
+            "ho_oh"
+          ]
+        }
+      ],
+      "trade_for": [],
+      "upgrades": []
+    },
+    {
+      "action": "max",
+      "components": [
+        "kyogre"
+      ],
+      "copies": [
+        {
+          "cp": 2916,
+          "good_shadow": false,
+          "good_shiny": true,
+          "hundo": false,
+          "index": "6",
+          "ivs": [
+            14,
+            14,
+            14
+          ],
+          "levels": [
+            25.0
+          ],
+          "matches_hundo_at": [],
+          "quality": "max",
+          "shadow": false,
+          "shiny": true,
+          "source": "kyogre"
+        },
+        {
+          "cp": 2878,
+          "good_shadow": false,
+          "good_shiny": false,
+          "hundo": false,
+          "index": "7",
+          "ivs": [
+            12,
+            11,
+            14
+          ],
+          "levels": [
+            25.0
+          ],
+          "matches_hundo_at": [],
+          "quality": "replaceable",
+          "shadow": false,
+          "shiny": false,
+          "source": "kyogre"
+        }
+      ],
+      "direct_remote_trade": false,
+      "formats": [
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Kyogre (Primal)",
+      "over_cap": [],
+      "rank": 20,
+      "species_id": "kyogre_primal",
+      "teams": [
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 1,
+          "score": 0.8854166666666666,
+          "team": [
+            "zekrom",
+            "lugia",
+            "kyogre_primal"
+          ]
+        },
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 2,
+          "score": 0.8520833333333333,
+          "team": [
+            "yveltal",
+            "kyogre_primal",
+            "reshiram"
+          ]
+        }
+      ],
+      "trade_for": [],
+      "upgrades": []
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Reshiram",
+      "over_cap": [],
+      "rank": 21,
+      "species_id": "reshiram",
+      "teams": [
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 2,
+          "score": 0.8520833333333333,
+          "team": [
+            "yveltal",
+            "kyogre_primal",
+            "reshiram"
+          ]
+        },
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 4,
+          "score": 0.8104166666666667,
+          "team": [
+            "chandelure",
+            "reshiram",
+            "groudon_primal"
+          ]
+        }
+      ],
+      "trade_for": [
+        "reshiram"
+      ],
+      "upgrades": []
+    },
+    {
+      "action": "max",
+      "components": [],
+      "copies": [
+        {
+          "cp": 2933,
+          "good_shadow": false,
+          "good_shiny": false,
+          "hundo": false,
+          "index": "11",
+          "ivs": [
+            15,
+            15,
+            14
+          ],
+          "levels": [
+            25.0
+          ],
+          "matches_hundo_at": [
+            50,
+            51
+          ],
+          "quality": "max",
+          "shadow": false,
+          "shiny": false,
+          "source": "groudon"
+        }
+      ],
+      "direct_remote_trade": true,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Groudon",
+      "over_cap": [],
+      "rank": 22,
+      "species_id": "groudon",
+      "teams": [
+        {
+          "format": "master",
+          "one_short": false,
+          "rank": 3,
+          "score": 0.8888888888888888,
+          "team": [
+            "necrozma_dusk_mane",
+            "kyurem_white",
+            "groudon"
+          ]
+        },
+        {
+          "format": "master",
+          "one_short": false,
+          "rank": 5,
+          "score": 0.7777777777777778,
+          "team": [
+            "ho_oh",
+            "groudon",
+            "kyurem_black"
+          ]
+        }
+      ],
+      "trade_for": [],
+      "upgrades": []
+    },
+    {
+      "action": "missing",
+      "components": [
+        "swampert"
+      ],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [
+        "swampert"
+      ],
+      "name": "Swampert (Mega)",
+      "over_cap": [],
+      "rank": 23,
+      "species_id": "swampert_mega",
+      "teams": [
+        {
+          "format": "great-mega",
+          "one_short": false,
+          "rank": 4,
+          "score": 0.7091097308488613,
+          "team": [
+            "jellicent",
+            "swampert_mega",
+            "melmetal"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "one_short": false,
+          "rank": 5,
+          "score": 0.6821946169772257,
+          "team": [
+            "melmetal",
+            "greninja",
+            "swampert_mega"
+          ]
+        }
+      ],
+      "trade_for": [
+        "swampert"
+      ],
+      "upgrades": [
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 83,
+          "score": 0.35403726708074534,
+          "team": [
+            "corviknight",
+            "swampert_mega",
+            "marowak_shadow"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "replaceable",
+      "components": [],
+      "copies": [
+        {
+          "cp": 2066,
+          "good_shadow": false,
+          "good_shiny": false,
+          "hundo": false,
+          "index": "8",
+          "ivs": [
+            12,
+            13,
+            12
+          ],
+          "levels": [
+            20.0
+          ],
+          "matches_hundo_at": [],
+          "quality": "replaceable",
+          "shadow": false,
+          "shiny": false,
+          "source": "lugia"
+        }
+      ],
+      "direct_remote_trade": true,
+      "formats": [
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Lugia",
+      "over_cap": [],
+      "rank": 24,
+      "species_id": "lugia",
+      "teams": [
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 1,
+          "score": 0.8854166666666666,
+          "team": [
+            "zekrom",
+            "lugia",
+            "kyogre_primal"
+          ]
+        }
+      ],
+      "trade_for": [
+        "lugia"
+      ],
+      "upgrades": []
+    },
+    {
+      "action": "missing",
+      "components": [
+        "kyurem",
+        "reshiram"
+      ],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [
+        "kyurem",
+        "reshiram"
+      ],
+      "name": "Kyurem (White)",
+      "over_cap": [],
+      "rank": 25,
+      "species_id": "kyurem_white",
+      "teams": [
+        {
+          "format": "master",
+          "one_short": false,
+          "rank": 3,
+          "score": 0.8888888888888888,
+          "team": [
+            "necrozma_dusk_mane",
+            "kyurem_white",
+            "groudon"
+          ]
+        }
+      ],
+      "trade_for": [
+        "kyurem",
+        "reshiram"
+      ],
+      "upgrades": []
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Metagross",
+      "over_cap": [],
+      "rank": 26,
+      "species_id": "metagross",
+      "teams": [
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 3,
+          "score": 0.81875,
+          "team": [
+            "yveltal",
+            "metagross",
+            "lunala"
+          ]
+        }
+      ],
+      "trade_for": [
+        "metagross"
+      ],
+      "upgrades": [
+        {
+          "format": "master-mega",
+          "gain_pp": 0,
+          "rank": 112,
+          "score": 0.225,
+          "team": [
+            "ho_oh",
+            "lugia",
+            "metagross"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [
+        "necrozma",
+        "solgaleo"
+      ],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "master"
+      ],
+      "league": "master",
+      "missing_components": [
+        "necrozma",
+        "solgaleo"
+      ],
+      "name": "Necrozma (Dusk Mane)",
+      "over_cap": [],
+      "rank": 27,
+      "species_id": "necrozma_dusk_mane",
+      "teams": [
+        {
+          "format": "master",
+          "one_short": false,
+          "rank": 3,
+          "score": 0.8888888888888888,
+          "team": [
+            "necrozma_dusk_mane",
+            "kyurem_white",
+            "groudon"
+          ]
+        }
+      ],
+      "trade_for": [
+        "necrozma",
+        "solgaleo"
+      ],
+      "upgrades": []
+    },
+    {
+      "action": "replaceable",
+      "components": [],
+      "copies": [
+        {
+          "cp": 1045,
+          "good_shadow": true,
+          "good_shiny": false,
+          "hundo": false,
+          "index": "9",
+          "ivs": [
+            15,
+            14,
+            15
+          ],
+          "levels": [
+            12.0
+          ],
+          "projected_cp": 1480,
+          "projected_level": 17.0,
+          "quality": "replaceable",
+          "shadow": true,
+          "shiny": false,
+          "source": "machamp_shadow",
+          "stat_product_pct": 95.4388
+        },
+        {
+          "cp": 952,
+          "good_shadow": false,
+          "good_shiny": false,
+          "hundo": false,
+          "index": "14",
+          "ivs": [
+            4,
+            5,
+            6
+          ],
+          "levels": [
+            12.0
+          ],
+          "projected_cp": 1468,
+          "projected_level": 18.5,
+          "quality": "replaceable",
+          "shadow": true,
+          "shiny": null,
+          "source": "machamp_shadow",
+          "stat_product_pct": 94.1041
+        }
+      ],
+      "direct_remote_trade": false,
+      "formats": [
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Machamp (Shadow)",
+      "over_cap": [],
+      "rank": 28,
+      "species_id": "machamp_shadow",
+      "teams": [
+        {
+          "format": "great-mega",
+          "one_short": false,
+          "rank": 3,
+          "score": 0.7939958592132506,
+          "team": [
+            "mimikyu",
+            "jellicent",
+            "machamp_shadow"
+          ]
+        }
+      ],
+      "trade_for": [],
+      "upgrades": []
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Chandelure",
+      "over_cap": [],
+      "rank": 29,
+      "species_id": "chandelure",
+      "teams": [
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 4,
+          "score": 0.8104166666666667,
+          "team": [
+            "chandelure",
+            "reshiram",
+            "groudon_primal"
+          ]
+        }
+      ],
+      "trade_for": [
+        "chandelure"
+      ],
+      "upgrades": [
+        {
+          "format": "master-mega",
+          "gain_pp": 0,
+          "rank": 87,
+          "score": 0.29583333333333334,
+          "team": [
+            "groudon_primal",
+            "chandelure",
+            "kyogre"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "review",
+      "components": [
+        "groudon"
+      ],
+      "copies": [
+        {
+          "cp": 2933,
+          "good_shadow": false,
+          "good_shiny": false,
+          "hundo": false,
+          "index": "11",
+          "ivs": [
+            15,
+            15,
+            14
+          ],
+          "levels": [
+            25.0
+          ],
+          "matches_hundo_at": [
+            51
+          ],
+          "quality": "review",
+          "shadow": false,
+          "shiny": false,
+          "source": "groudon"
+        }
+      ],
+      "direct_remote_trade": false,
+      "formats": [
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Groudon (Primal)",
+      "over_cap": [],
+      "rank": 30,
+      "species_id": "groudon_primal",
+      "teams": [
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 4,
+          "score": 0.8104166666666667,
+          "team": [
+            "chandelure",
+            "reshiram",
+            "groudon_primal"
+          ]
+        }
+      ],
+      "trade_for": [],
+      "upgrades": []
+    },
+    {
+      "action": "missing",
+      "components": [
+        "kyurem",
+        "zekrom"
+      ],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [
+        "kyurem",
+        "zekrom"
+      ],
+      "name": "Kyurem (Black)",
+      "over_cap": [],
+      "rank": 31,
+      "species_id": "kyurem_black",
+      "teams": [
+        {
+          "format": "master",
+          "one_short": false,
+          "rank": 5,
+          "score": 0.7777777777777778,
+          "team": [
+            "ho_oh",
+            "groudon",
+            "kyurem_black"
+          ]
+        }
+      ],
+      "trade_for": [
+        "kyurem",
+        "zekrom"
+      ],
+      "upgrades": []
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Ninetales",
+      "over_cap": [],
+      "rank": 32,
+      "species_id": "ninetales",
+      "teams": [
+        {
+          "format": "great",
+          "one_short": false,
+          "rank": 5,
+          "score": 0.7734487734487735,
+          "team": [
+            "cramorant",
+            "ninetales",
+            "azumarill"
+          ]
+        }
+      ],
+      "trade_for": [
+        "ninetales"
+      ],
+      "upgrades": [
+        {
+          "format": "great",
+          "gain_pp": 0,
+          "rank": 73,
+          "score": 0.32323232323232326,
+          "team": [
+            "azumarill",
+            "ninetales",
+            "mimikyu"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 89,
+          "score": 0.32091097308488614,
+          "team": [
+            "ninetales",
+            "corviknight",
+            "marowak_shadow"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [
+        "mewtwo"
+      ],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [
+        "mewtwo"
+      ],
+      "name": "Mewtwo (Mega X)",
+      "over_cap": [],
+      "rank": 33,
+      "species_id": "mewtwo_mega_x",
+      "teams": [
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 5,
+          "score": 0.79375,
+          "team": [
+            "tyranitar",
+            "keldeo_resolute",
+            "mewtwo_mega_x"
+          ]
+        }
+      ],
+      "trade_for": [
+        "mewtwo"
+      ],
+      "upgrades": []
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Tyranitar",
+      "over_cap": [],
+      "rank": 34,
+      "species_id": "tyranitar",
+      "teams": [
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 5,
+          "score": 0.79375,
+          "team": [
+            "tyranitar",
+            "keldeo_resolute",
+            "mewtwo_mega_x"
+          ]
+        }
+      ],
+      "trade_for": [
+        "tyranitar"
+      ],
+      "upgrades": []
+    },
+    {
+      "action": "replaceable",
+      "components": [],
+      "copies": [
+        {
+          "cp": 1365,
+          "good_shadow": false,
+          "good_shiny": false,
+          "hundo": true,
+          "index": "12",
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "levels": [
+            18.0
+          ],
+          "projected_cp": 1479,
+          "projected_level": 19.5,
+          "quality": "replaceable",
+          "shadow": false,
+          "shiny": false,
+          "source": "greninja",
+          "stat_product_pct": 95.2361
+        }
+      ],
+      "direct_remote_trade": true,
+      "formats": [
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Greninja",
+      "over_cap": [],
+      "rank": 35,
+      "species_id": "greninja",
+      "teams": [
+        {
+          "format": "great-mega",
+          "one_short": false,
+          "rank": 5,
+          "score": 0.6821946169772257,
+          "team": [
+            "melmetal",
+            "greninja",
+            "swampert_mega"
+          ]
+        }
+      ],
+      "trade_for": [
+        "greninja"
+      ],
+      "upgrades": []
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Altaria",
+      "over_cap": [],
+      "rank": 36,
+      "species_id": "altaria",
+      "teams": [],
+      "trade_for": [
+        "altaria"
+      ],
+      "upgrades": [
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 54,
+          "score": 0.458592132505176,
+          "team": [
+            "altaria",
+            "mimikyu",
+            "greninja"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Clefable",
+      "over_cap": [],
+      "rank": 37,
+      "species_id": "clefable",
+      "teams": [],
+      "trade_for": [
+        "clefable"
+      ],
+      "upgrades": [
+        {
+          "format": "great",
+          "gain_pp": 0,
+          "rank": 79,
+          "score": 0.25685425685425683,
+          "team": [
+            "clefable",
+            "azumarill",
+            "corviknight"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 49,
+          "score": 0.4772256728778468,
+          "team": [
+            "marowak_shadow",
+            "corviknight",
+            "clefable"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Dialga (Origin)",
+      "over_cap": [],
+      "rank": 38,
+      "species_id": "dialga_origin",
+      "teams": [],
+      "trade_for": [
+        "dialga_origin"
+      ],
+      "upgrades": [
+        {
+          "format": "master-mega",
+          "gain_pp": 0,
+          "rank": 100,
+          "score": 0.26458333333333334,
+          "team": [
+            "kyogre_primal",
+            "dialga_origin",
+            "lugia"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Dunsparce",
+      "over_cap": [],
+      "rank": 39,
+      "species_id": "dunsparce",
+      "teams": [],
+      "trade_for": [
+        "dunsparce"
+      ],
+      "upgrades": [
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 76,
+          "score": 0.37991718426501037,
+          "team": [
+            "machamp_shadow",
+            "azumarill",
+            "dunsparce"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Marowak",
+      "over_cap": [],
+      "rank": 40,
+      "species_id": "marowak",
+      "teams": [],
+      "trade_for": [
+        "marowak"
+      ],
+      "upgrades": []
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Tinkaton",
+      "over_cap": [],
+      "rank": 41,
+      "species_id": "tinkaton",
+      "teams": [],
+      "trade_for": [
+        "tinkaton"
+      ],
+      "upgrades": [
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 63,
+          "score": 0.43478260869565216,
+          "team": [
+            "greninja",
+            "tinkaton",
+            "mimikyu"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Xerneas",
+      "over_cap": [],
+      "rank": 42,
+      "species_id": "xerneas",
+      "teams": [],
+      "trade_for": [
+        "xerneas"
+      ],
+      "upgrades": [
+        {
+          "format": "master-mega",
+          "gain_pp": 0,
+          "rank": 42,
+          "score": 0.4791666666666667,
+          "team": [
+            "kyogre_primal",
+            "xerneas",
+            "lugia"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [
+        "clefable"
+      ],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [
+        "clefable"
+      ],
+      "name": "Clefable (Mega)",
+      "over_cap": [],
+      "rank": 43,
+      "species_id": "clefable_mega",
+      "teams": [],
+      "trade_for": [
+        "clefable"
+      ],
+      "upgrades": []
+    },
+    {
+      "action": "missing",
+      "components": [
+        "dragonite"
+      ],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [
+        "dragonite"
+      ],
+      "name": "Dragonite (Mega)",
+      "over_cap": [],
+      "rank": 44,
+      "species_id": "dragonite_mega",
+      "teams": [],
+      "trade_for": [
+        "dragonite"
+      ],
+      "upgrades": [
+        {
+          "format": "master-mega",
+          "gain_pp": 0,
+          "rank": 113,
+          "score": 0.21666666666666667,
+          "team": [
+            "dragonite_mega",
+            "lugia",
+            "ho_oh"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [
+        "gyarados"
+      ],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [
+        "gyarados"
+      ],
+      "name": "Gyarados (Mega)",
+      "over_cap": [],
+      "rank": 45,
+      "species_id": "gyarados_mega",
+      "teams": [],
+      "trade_for": [
+        "gyarados"
+      ],
+      "upgrades": []
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "master"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Mewtwo",
+      "over_cap": [],
+      "rank": 46,
+      "species_id": "mewtwo",
+      "teams": [],
+      "trade_for": [
+        "mewtwo"
+      ],
+      "upgrades": []
+    },
+    {
+      "action": "missing",
+      "components": [
+        "mewtwo"
+      ],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [
+        "mewtwo"
+      ],
+      "name": "Mewtwo (Mega Y)",
+      "over_cap": [],
+      "rank": 47,
+      "species_id": "mewtwo_mega_y",
+      "teams": [],
+      "trade_for": [
+        "mewtwo"
+      ],
+      "upgrades": []
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Palkia (Origin)",
+      "over_cap": [],
+      "rank": 48,
+      "species_id": "palkia_origin",
+      "teams": [],
+      "trade_for": [
+        "palkia_origin"
+      ],
+      "upgrades": [
+        {
+          "format": "master-mega",
+          "gain_pp": 0,
+          "rank": 50,
+          "score": 0.43854166666666666,
+          "team": [
+            "lugia",
+            "groudon_primal",
+            "palkia_origin"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [
+        "sableye"
+      ],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [
+        "sableye"
+      ],
+      "name": "Sableye (Mega)",
+      "over_cap": [],
+      "rank": 49,
+      "species_id": "sableye_mega",
+      "teams": [],
+      "trade_for": [
+        "sableye"
+      ],
+      "upgrades": [
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 48,
+          "score": 0.4782608695652174,
+          "team": [
+            "marowak_shadow",
+            "sableye_mega",
+            "machamp_shadow"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [
+        "venusaur"
+      ],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [
+        "venusaur"
+      ],
+      "name": "Venusaur (Mega)",
+      "over_cap": [],
+      "rank": 50,
+      "species_id": "venusaur_mega",
+      "teams": [],
+      "trade_for": [
+        "venusaur"
+      ],
+      "upgrades": [
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 55,
+          "score": 0.4503105590062112,
+          "team": [
+            "venusaur_mega",
+            "azumarill",
+            "mimikyu"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "max",
+      "components": [
+        "greninja"
+      ],
+      "copies": [
+        {
+          "cp": 1365,
+          "good_shadow": false,
+          "good_shiny": false,
+          "hundo": true,
+          "index": "12",
+          "ivs": [
+            15,
+            15,
+            15
+          ],
+          "levels": [
+            18.0
+          ],
+          "matches_hundo_at": [],
+          "quality": "max",
+          "shadow": false,
+          "shiny": false,
+          "source": "greninja"
+        }
+      ],
+      "direct_remote_trade": false,
+      "formats": [
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Greninja (Mega)",
+      "over_cap": [],
+      "rank": 51,
+      "species_id": "greninja_mega",
+      "teams": [],
+      "trade_for": [],
+      "upgrades": []
+    },
+    {
+      "action": "review",
+      "components": [],
+      "copies": [
+        {
+          "cp": 1353,
+          "good_shadow": false,
+          "good_shiny": false,
+          "hundo": false,
+          "index": "10",
+          "ivs": [
+            10,
+            11,
+            14
+          ],
+          "levels": [
+            15.0
+          ],
+          "matches_hundo_at": [],
+          "quality": "replaceable",
+          "shadow": false,
+          "shiny": false,
+          "source": "mew"
+        }
+      ],
+      "direct_remote_trade": false,
+      "formats": [
+        "master"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Mew",
+      "over_cap": [],
+      "rank": 52,
+      "species_id": "mew",
+      "teams": [],
+      "trade_for": [],
+      "upgrades": []
+    },
+    {
+      "action": "covered",
+      "components": [],
+      "copies": [
+        {
+          "cp": 1200,
+          "good_shadow": false,
+          "good_shiny": false,
+          "hundo": false,
+          "index": "3",
+          "ivs": [
+            0,
+            15,
+            15
+          ],
+          "levels": [
+            30.0
+          ],
+          "projected_cp": 1499,
+          "projected_level": 45.5,
+          "quality": "covered",
+          "shadow": false,
+          "shiny": false,
+          "source": "azumarill",
+          "stat_product_pct": 100.0
+        }
+      ],
+      "direct_remote_trade": true,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Azumarill",
+      "over_cap": [],
+      "rank": 53,
+      "species_id": "azumarill",
+      "teams": [
+        {
+          "format": "great",
+          "one_short": false,
+          "rank": 5,
+          "score": 0.7734487734487735,
+          "team": [
+            "cramorant",
+            "ninetales",
+            "azumarill"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "one_short": false,
+          "rank": 1,
+          "score": 0.7971014492753623,
+          "team": [
+            "cramorant",
+            "marowak_shadow",
+            "azumarill"
+          ]
+        }
+      ],
+      "trade_for": [],
+      "upgrades": []
+    }
+  ],
+  "reports": {
+    "great": {
+      "best_available": {
+        "format": "great",
+        "rank": 46,
+        "score": 0.48484848484848486,
+        "team": [
+          "azumarill",
+          "mimikyu",
+          "corviknight"
+        ]
+      },
+      "distinct_trios": 92,
+      "forms": 16,
+      "mode": "meta",
+      "saved_orders": 96,
+      "sha256": "fb7fd150d3fc4d07604f7813cb2e8b8b8a66ebe7cdd8aa15e4a99acbe3f0cfc9",
+      "shortlist": 5
+    },
+    "great-mega": {
+      "best_available": {
+        "format": "great-mega",
+        "rank": 47,
+        "score": 0.4782608695652174,
+        "team": [
+          "machamp_shadow",
+          "mimikyu",
+          "corviknight"
+        ]
+      },
+      "distinct_trios": 135,
+      "forms": 23,
+      "mode": "meta",
+      "saved_orders": 138,
+      "sha256": "86158d9144e8d1aca12df5cfaf11f4eab44c583770e532a06029ac86829be722",
+      "shortlist": 5
+    },
+    "master": {
+      "best_available": {
+        "format": "master",
+        "rank": 62,
+        "score": 0.4444444444444444,
+        "team": [
+          "groudon",
+          "kyogre",
+          "ho_oh"
+        ]
+      },
+      "distinct_trios": 103,
+      "forms": 18,
+      "mode": "meta",
+      "saved_orders": 108,
+      "sha256": "b7d2b9797514be414b286154118423e676e8edfa72aac72b7f69855b344ef469",
+      "shortlist": 5
+    },
+    "master-mega": {
+      "best_available": {
+        "format": "master-mega",
+        "rank": 32,
+        "score": 0.5520833333333334,
+        "team": [
+          "groudon_primal",
+          "ho_oh",
+          "kyogre"
+        ]
+      },
+      "distinct_trios": 150,
+      "forms": 26,
+      "mode": "meta",
+      "saved_orders": 156,
+      "sha256": "09c22f0e39dba0a7664c87a9e25d846300c794448a198352dd8b3159211caed2",
+      "shortlist": 5
+    }
+  },
+  "review_scans": [],
+  "sample": true,
+  "scan_count": 14,
+  "schema_version": 1,
+  "shared_choices": {
+    "11": [
+      22,
+      30
+    ],
+    "12": [
+      35,
+      51
+    ],
+    "6": [
+      19,
+      20
+    ]
+  },
+  "trade_requests": [
+    {
+      "ranks": [
+        1
+      ],
+      "species_id": "melmetal"
+    },
+    {
+      "ranks": [
+        1
+      ],
+      "species_id": "meltan"
+    },
+    {
+      "ranks": [
+        2,
+        31
+      ],
+      "species_id": "zekrom"
+    },
+    {
+      "ranks": [
+        3
+      ],
+      "species_id": "zacian_hero"
+    },
+    {
+      "ranks": [
+        4
+      ],
+      "species_id": "jellicent"
+    },
+    {
+      "ranks": [
+        5
+      ],
+      "species_id": "clodsire"
+    },
+    {
+      "ranks": [
+        6
+      ],
+      "species_id": "cramorant"
+    },
+    {
+      "ranks": [
+        8
+      ],
+      "species_id": "morpeko_full_belly"
+    },
+    {
+      "ranks": [
+        9
+      ],
+      "species_id": "lunala"
+    },
+    {
+      "ranks": [
+        11
+      ],
+      "species_id": "hydreigon"
+    },
+    {
+      "ranks": [
+        12
+      ],
+      "species_id": "yveltal"
+    },
+    {
+      "ranks": [
+        13
+      ],
+      "species_id": "quagsire"
+    },
+    {
+      "ranks": [
+        15
+      ],
+      "species_id": "mimikyu"
+    },
+    {
+      "ranks": [
+        16
+      ],
+      "species_id": "corviknight"
+    },
+    {
+      "ranks": [
+        21,
+        25
+      ],
+      "species_id": "reshiram"
+    },
+    {
+      "ranks": [
+        23
+      ],
+      "species_id": "swampert"
+    },
+    {
+      "ranks": [
+        24
+      ],
+      "species_id": "lugia"
+    },
+    {
+      "ranks": [
+        25,
+        31
+      ],
+      "species_id": "kyurem"
+    },
+    {
+      "ranks": [
+        26
+      ],
+      "species_id": "metagross"
+    },
+    {
+      "ranks": [
+        27
+      ],
+      "species_id": "necrozma"
+    },
+    {
+      "ranks": [
+        27
+      ],
+      "species_id": "solgaleo"
+    },
+    {
+      "ranks": [
+        29
+      ],
+      "species_id": "chandelure"
+    },
+    {
+      "ranks": [
+        32
+      ],
+      "species_id": "ninetales"
+    },
+    {
+      "ranks": [
+        33,
+        46,
+        47
+      ],
+      "species_id": "mewtwo"
+    },
+    {
+      "ranks": [
+        34
+      ],
+      "species_id": "tyranitar"
+    },
+    {
+      "ranks": [
+        35
+      ],
+      "species_id": "greninja"
+    },
+    {
+      "ranks": [
+        36
+      ],
+      "species_id": "altaria"
+    },
+    {
+      "ranks": [
+        37,
+        43
+      ],
+      "species_id": "clefable"
+    },
+    {
+      "ranks": [
+        38
+      ],
+      "species_id": "dialga_origin"
+    },
+    {
+      "ranks": [
+        39
+      ],
+      "species_id": "dunsparce"
+    },
+    {
+      "ranks": [
+        40
+      ],
+      "species_id": "marowak"
+    },
+    {
+      "ranks": [
+        41
+      ],
+      "species_id": "tinkaton"
+    },
+    {
+      "ranks": [
+        42
+      ],
+      "species_id": "xerneas"
+    },
+    {
+      "ranks": [
+        44
+      ],
+      "species_id": "dragonite"
+    },
+    {
+      "ranks": [
+        45
+      ],
+      "species_id": "gyarados"
+    },
+    {
+      "ranks": [
+        48
+      ],
+      "species_id": "palkia_origin"
+    },
+    {
+      "ranks": [
+        49
+      ],
+      "species_id": "sableye"
+    },
+    {
+      "ranks": [
+        50
+      ],
+      "species_id": "venusaur"
+    }
+  ]
+}
