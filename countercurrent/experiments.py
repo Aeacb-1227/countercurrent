@@ -668,12 +668,12 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
     # Count *legal* team selections before deciding exhaustive vs bounded search.
     # A party has at most one boosted buddy AND at most one Mega. Both constraints
     # apply independently; an explicitly level-51 Mega uses one slot of each.
+    def profile(build):
+        return (int(build.level is not None and build.level > 50),
+                int(is_mega_form(catalog.species[build.species_id])))
+
     def profile_counts(options):
-        counts = Counter()
-        for build in options:
-            counts[(int(build.level is not None and build.level > 50),
-                    int(is_mega_form(catalog.species[build.species_id])))] += 1
-        return counts
+        return Counter(profile(build) for build in options)
 
     def combine_profiles(left, right):
         result = Counter()
@@ -721,49 +721,81 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
         method = "exhaustive_within_declared_modelable_pool"
     else:
         rng, seen = Random(seed), set()
-        by_form = defaultdict(list)
-        for options in others.values():
-            for build in options:
-                by_form[build.species_id].append(build)
+        if sampling == "balanced":
+            by_form = defaultdict(list)
+            dexes_by_profile = defaultdict(set)
+            for dex, options in others.items():
+                for build in options:
+                    cost = profile(build)
+                    by_form[build.species_id].append((build, cost))
+                    dexes_by_profile[cost].add(dex)
+            anchor_suffix = [Counter() for _ in range(len(anchor_choices) + 1)]
+            anchor_suffix[-1] = dp[missing]
+            for i in range(len(anchor_choices) - 1, -1, -1):
+                anchor_suffix[i] = combine_profiles(profile_counts(anchor_choices[i]), anchor_suffix[i + 1])
+
+            @lru_cache(maxsize=4096)
+            def can_complete(remaining, used, buddy_left, mega_left):
+                if not remaining:
+                    return True
+                available = [(buddy, mega, dexes, len(dexes) - sum(d in dexes for d in used))
+                             for (buddy, mega), dexes in dexes_by_profile.items()
+                             if buddy <= buddy_left and mega <= mega_left]
+                if remaining == 1:
+                    return any(size for _, _, _, size in available)
+                # With three slots, at most two future partners remain.
+                for buddy_a, mega_a, dexes_a, count_a in available:
+                    if not count_a:
+                        continue
+                    for buddy_b, mega_b, dexes_b, count_b in available:
+                        if (count_b and buddy_a + buddy_b <= buddy_left and mega_a + mega_b <= mega_left
+                                and (count_a > 1 or count_b > 1 or dexes_a - used != dexes_b - used)):
+                            return True
+                return False
         exposure = Counter(previous_forms)
         # Species-balanced sampling keeps rare/off-meta species eligible without
         # million-moveset Smeargle pools dominating the draw. It is not a meta prior.
         for _ in range(limit * 100):
             check_cancelled(cancelled)
-            chosen = tuple(rng.choice(v) for v in anchor_choices)
             if sampling == "balanced":
-                # Never insist on a second unseen Mega when the only
-                # remaining zero-exposure forms are Mega forms. Filter by
-                # team resource feasibility BEFORE selecting least exposed
-                # source forms, then permit previously exposed partners.
-                used = set(anchor_dex)
-                extra = []
-                mega_used = sum('mega' in catalog.species[b.species_id].get('tags', ())
-                                for b in chosen)
-                buddy_used = sum(b.level is not None and b.level > 50 for b in chosen)
-                for _ in range(missing):
+                buddy_left = mega_left = 1
+                chosen = []
+                for i, options in enumerate(anchor_choices):
+                    feasible = []
+                    for build in options:
+                        buddy, mega = profile(build)
+                        if any(buddy + tail_buddy <= buddy_left and mega + tail_mega <= mega_left
+                               for tail_buddy, tail_mega in anchor_suffix[i + 1]):
+                            feasible.append(build)
+                    build = rng.choice(feasible)
+                    chosen.append(build)
+                    buddy, mega = profile(build)
+                    buddy_left -= buddy
+                    mega_left -= mega
+
+                used = frozenset(anchor_dex)
+                for remaining in range(missing - 1, -1, -1):
                     eligible = {}
                     for sid, builds in by_form.items():
-                        if catalog.species[sid].get('dex', sid) in used:
+                        dex = catalog.species[sid].get("dex", sid)
+                        if dex in used:
                             continue
-                        legal = [b for b in builds
-                                 if mega_used + ('mega' in catalog.species[b.species_id].get('tags', ())) <= 1
-                                 and buddy_used + (b.level is not None and b.level > 50) <= 1]
+                        next_used = used | {dex}
+                        legal = [build for build, (buddy, mega) in builds
+                                 if buddy <= buddy_left and mega <= mega_left and
+                                 can_complete(remaining, next_used, buddy_left - buddy, mega_left - mega)]
                         if legal:
                             eligible[sid] = legal
-                    if not eligible:
-                        break
                     minimum = min(exposure[sid] for sid in eligible)
                     sid = rng.choice([sid for sid in eligible if exposure[sid] == minimum])
                     build = rng.choice(eligible[sid])
-                    extra.append(build)
-                    used.add(catalog.species[sid].get('dex', sid))
-                    mega_used += 'mega' in catalog.species[build.species_id].get('tags', ())
-                    buddy_used += build.level is not None and build.level > 50
-                if len(extra) != missing:
-                    continue
-                chosen += tuple(extra)
+                    chosen.append(build)
+                    used |= {catalog.species[sid].get("dex", sid)}
+                    buddy, mega = profile(build)
+                    buddy_left -= buddy
+                    mega_left -= mega
             else:
+                chosen = tuple(rng.choice(v) for v in anchor_choices)
                 dexes = rng.sample(list(others), missing)
                 chosen += tuple(rng.choice(others[k]) for k in dexes)
             ordered = list(order_teams(chosen))
