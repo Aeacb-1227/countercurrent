@@ -15,7 +15,7 @@ from countercurrent.cup_config import eligible_species, load_cup
 
 class SavedQueries(unittest.TestCase):
     def test_all_reports_cover_every_order(self):
-        for name in (*box.FORMATS, 'holiday'):
+        for name in box_query.SCREEN_NAMES:
             for folder in ('baselines', 'meta'):
                 with self.subTest(name=name, folder=folder):
                     report = box.read(box.EXAMPLES / folder / (name + '.json'))

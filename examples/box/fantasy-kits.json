@@ -1,0 +1,14 @@
+[
+  {"species_id": "altaria", "fast_move": "DRAGON_BREATH", "charged_moves": ["FLAMETHROWER", "MOONBLAST"]},
+  {"species_id": "azumarill", "fast_move": "BUBBLE", "charged_moves": ["ICE_BEAM", "PLAY_ROUGH"]},
+  {"species_id": "clefable", "fast_move": "FAIRY_WIND", "charged_moves": ["SWIFT", "MOONBLAST"]},
+  {"species_id": "empoleon", "fast_move": "METAL_SOUND", "charged_moves": ["HYDRO_CANNON", "DRILL_PECK"]},
+  {"species_id": "escavalier", "fast_move": "BUG_BITE", "charged_moves": ["DRILL_RUN", "MEGAHORN"]},
+  {"species_id": "guzzlord", "fast_move": "DRAGON_TAIL", "charged_moves": ["BRUTAL_SWING", "SLUDGE_BOMB"]},
+  {"species_id": "melmetal", "fast_move": "THUNDER_SHOCK", "charged_moves": ["DOUBLE_IRON_BASH", "DYNAMIC_PUNCH"]},
+  {"species_id": "registeel", "fast_move": "LOCK_ON", "charged_moves": ["FLASH_CANNON", "FOCUS_BLAST"]},
+  {"species_id": "steelix", "fast_move": "DRAGON_TAIL", "charged_moves": ["EARTHQUAKE", "CRUNCH"]},
+  {"species_id": "tinkaton", "fast_move": "FAIRY_WIND", "charged_moves": ["BULLDOZE", "GIGATON_HAMMER"]},
+  {"species_id": "turtonator", "fast_move": "INCINERATE", "charged_moves": ["BRUTAL_SWING", "DRAGON_CLAW"]},
+  {"species_id": "weezing_galarian", "fast_move": "FAIRY_WIND", "charged_moves": ["SLUDGE", "BRUTAL_SWING"]}
+]
