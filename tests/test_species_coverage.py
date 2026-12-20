@@ -3,6 +3,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from countercurrent.adaptive_search import optimize_request
 from countercurrent.catalog import Catalog
@@ -38,6 +39,52 @@ class SpeciesCoverageTests(unittest.TestCase):
         candidates,_=search_candidates(self.catalog,{'max_candidates':1,'sampling':'balanced'},
                                        prepared_pool=self.pool,previous_forms=FORMS[:3])
         self.assertEqual({member.species_id for member in candidates[0]},set(FORMS[3:]))
+
+    def test_balanced_skips_least_exposed_build_that_blocks_both_team_slots(self):
+        builds = [
+            dict(species_id="sableye_mega", fast_move="SHADOW_CLAW", charged_moves=["FOUL_PLAY"],
+                 ivs=[15, 15, 15], level=51),
+            dict(species_id="sableye", fast_move="SHADOW_CLAW", charged_moves=["FOUL_PLAY"]),
+            dict(species_id="gengar_mega", fast_move="SHADOW_CLAW", charged_moves=["SHADOW_BALL"]),
+            dict(species_id="altaria", fast_move="DRAGON_BREATH", charged_moves=["SKY_ATTACK"],
+                 ivs=[15, 15, 15], level=51),
+        ]
+        request = dict(format_id="master-mega-hypothesis", ruleset_id="mega_master_uncapped_v1",
+                       candidate_builds=builds, max_candidates=2, sampling="balanced",
+                       prior_forms=["sableye", "gengar_mega", "altaria"])
+        teams, coverage = search_candidates(self.catalog, request)
+        self.assertEqual(coverage["modelable_ordered_team_hypotheses"], 6)
+        self.assertEqual(len(set(teams)), 2)
+        self.assertTrue(all({b.species_id for b in team} == {"sableye", "gengar_mega", "altaria"}
+                            for team in teams))
+
+    def test_balanced_anchor_profile_leaves_room_for_required_boosted_partner(self):
+        class FirstChoice:
+            def __init__(self, seed):
+                pass
+
+            def choice(self, items):
+                return items[0]
+
+        mega = dict(species_id="gengar_mega", fast_move="SHADOW_CLAW",
+                    charged_moves=["SHADOW_BALL"], ivs=[15, 15, 15])
+        request = dict(
+            format_id="master-mega-hypothesis", ruleset_id="mega_master_uncapped_v1",
+            candidate_builds=[
+                dict(mega, level=51), dict(mega, level=50),
+                dict(species_id="altaria", fast_move="DRAGON_BREATH", charged_moves=["SKY_ATTACK"],
+                     ivs=[15, 15, 15], level=51),
+                dict(species_id="quagsire", fast_move="MUD_SHOT", charged_moves=["AQUA_TAIL"]),
+            ],
+            anchors=[dict(species_id="gengar_mega", slot=0)],
+            max_candidates=1, sampling="balanced",
+        )
+        with patch("countercurrent.experiments.Random", FirstChoice):
+            teams, coverage = search_candidates(self.catalog, request)
+        self.assertEqual(coverage["modelable_ordered_team_hypotheses"], 2)
+        self.assertEqual(len(teams), 1)
+        self.assertEqual(teams[0][0].level, 50)
+        self.assertEqual(sum(build.level == 51 for build in teams[0]), 1)
 
     def test_anchor_slot_moves_and_species_clause_are_preserved(self):
         forms=['ninetales','ninetales_alolan','quagsire','melmetal','altaria','dunsparce']
