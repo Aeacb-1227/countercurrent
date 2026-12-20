@@ -386,6 +386,37 @@ class PublicRolloutSwitchTests(unittest.TestCase):
             self.assertIsNone(public_rollout_switch(own, view, SWITCHER, PublicRolloutInputs(lambda seen: lead)))
             self.assertIn(1, {call.kwargs['_opening_switch'] for call in play.call_args_list})
 
+    def test_forecast_cmp_uses_live_battle_labels_for_each_side(self):
+        charge = Move("LETHAL", "normal", 200, energy_cost=40)
+
+        def ready(name, attack=100):
+            lead = member(name, ("normal",), "normal", hp=30, energy=40)
+            lead = replace(lead, combatant=replace(lead.combatant, attack=attack), charged=(charge,))
+            return SideState((lead, member(name + "2", ("normal",), "normal", hp=0),
+                              member(name + "3", ("normal",), "normal", hp=0)), shields=0)
+
+        for tie in ("a", "b", "simultaneous"):
+            with self.subTest(tie=tie):
+                policy_a = replace(SWITCHER, cmp_tie=tie)
+                # Live CMP uses policy A, even when policy B has another setting.
+                policy_b = replace(SWITCHER, cmp_tie="a")
+                a, b = ready("a"), ready("b")
+                live = run_battle(a, b, policy_a, policy_b, max_turns=1)
+                with patch.object(otb, "public_rollout_switch", return_value=None) as switch:
+                    run_battle(own_team(), foe_team(), policy_a, policy_b, max_turns=1)
+                self.assertEqual(live.winner, None if tie == "simultaneous" else tie)
+                calls = {call.args[0].current.combatant.species_id: call.args
+                         for call in switch.call_args_list}
+                for label, lead, side, opponent, prior in (
+                        ("a", "grass", a, b, policy_a), ("b", "fire", b, a, policy_b)):
+                    _, _, policy, forecast = calls[lead]
+                    self.assertEqual(policy, prior)
+                    result = otb._run_public_rollout(
+                        side, opponent, otb._rollout_policy(policy), BASE, forecast)
+                    expected = None if live.winner is None else "a" if live.winner == label else "b"
+                    self.assertEqual(result.winner, expected)
+                    self.assertEqual(result.reason, "faint")
+
     def test_policy_is_opt_in(self):
         self.assertEqual(Policy('protect', 'cheap', 'throw_ready', 'stay', False, 'a').switch, 'stay')
 
