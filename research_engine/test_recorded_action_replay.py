@@ -98,6 +98,19 @@ class RecordedActionsTests(unittest.TestCase):
         self.assertEqual(out.b.current.combatant.energy, 0)
 
 
+    def test_cmp_tie_annotation_requires_equal_attack_after_forced_entry(self):
+        a, b = side("a", energy=30, attack=100), side("b", energy=30, attack=100)
+        dead = replace(a.current, combatant=replace(a.current.combatant, hp=0))
+        entrant = replace(a.members[1], combatant=replace(a.members[1].combatant, attack=120, energy=30))
+        a = replace(a, members=(dead, entrant, a.members[2]))
+        charge = action("charge", move_id="CHARGE")
+        with self.assertRaisesRegex(ValueError, "equal-Attack"):
+            run_recorded_actions(a, b, (frame(0, charge, charge, forced_a_target=1,
+                                              cmp_tie_winner="b"),))
+        result = run_recorded_actions(a, b, (frame(0, charge, charge, forced_a_target=1),))
+        casts = [event.split(":")[0] for event in result.events if "recorded_charge:" in event]
+        self.assertEqual(casts, ["a", "b"])
+
     def test_action_observer_reports_only_executed_casts_after_cmp_ko(self):
         # Faster-side charge KOs the slower attacker; the latter is equipped
         # with and selected a charge but never actually performs the move.

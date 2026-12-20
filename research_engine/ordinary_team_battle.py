@@ -30,13 +30,13 @@ else:
 
 if __package__:
     from .battle_state_core import (
-        Combatant, Move, SpecialMechanicRequired, ENERGY_CAP, cmp_order, effect_probability,
+        Combatant, Move, SpecialMechanicRequired, ENERGY_CAP, MAX_STAGE, cmp_order, effect_probability,
         resolve_charged_move, resolve_simultaneous_fast_moves, ordinary_damage,
         MEGA_BONUS, _effect_vectors,
     )
 else:
     from battle_state_core import (
-        Combatant, Move, SpecialMechanicRequired, ENERGY_CAP, cmp_order, effect_probability,
+        Combatant, Move, SpecialMechanicRequired, ENERGY_CAP, MAX_STAGE, cmp_order, effect_probability,
         resolve_charged_move, resolve_simultaneous_fast_moves, ordinary_damage,
         MEGA_BONUS, _effect_vectors,
     )
@@ -980,20 +980,26 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
     return actor, defender, f"charge:{move.move_id}:damage={actual_damage}:shield={int(shield)}:effect={int(applied)}{missile_note}{disguise_note}{form_note}{public_note}"
 
 
-def _merge_cmp(side, outgoing, incoming, self_changes, incoming_changes):
+def _cmp_stage_delta(outgoing, incoming):
+    return tuple(sum(own[stat] for own, _ in outgoing) + sum(foe[stat] for _, foe in incoming)
+                 for stat in range(2))
+
+
+def _merge_cmp(side, outgoing, incoming, stage_delta):
     """Merge simultaneous damage and effects from the same pre-CMP state."""
     original = side.current.combatant
     cast = outgoing.current.combatant
     hit = incoming.current.combatant
-    atk = original.attack_stage + sum(a[0] for a, _ in self_changes) + sum(b[0] for _, b in incoming_changes)
-    defense = original.defense_stage + sum(a[1] for a, _ in self_changes) + sum(b[1] for _, b in incoming_changes)
+    atk = original.attack_stage + stage_delta[0]
+    defense = original.defense_stage + stage_delta[1]
     # A defensive form reaction takes precedence when both effects affect
     # the same form. Ordinary damage/energy and stage vectors still combine.
     form = (incoming.current if incoming.current.special_state != side.current.special_state
             else outgoing.current)
     merged = replace(form.combatant, hp=max(0, cast.hp + hit.hp - original.hp),
                      energy=cast.energy, shields=hit.shields,
-                     attack_stage=max(-4, min(4, atk)), defense_stage=max(-4, min(4, defense)))
+                     attack_stage=max(-MAX_STAGE, min(MAX_STAGE, atk)),
+                     defense_stage=max(-MAX_STAGE, min(MAX_STAGE, defense)))
     return _after_hp_change(replace(side, shields=incoming.shields).replace_member(
         replace(form, combatant=merged)))
 
@@ -1804,12 +1810,22 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                     counts[index] += 1
                     if observer:
                         observer.observe_charge(revealed.move_id, revealed.energy_cost, turns)
-                    stage_events(observer, own_history, changes)
+                    if not simultaneous:
+                        stage_events(observer, own_history, changes)
                 if simultaneous:
                     a_cast, b_hit, changes_a = simultaneous_results["a"]
                     b_cast, a_hit, changes_b = simultaneous_results["b"]
-                    a = _merge_cmp(a, a_cast, a_hit, changes_a, changes_b)
-                    b = _merge_cmp(b, b_cast, b_hit, changes_b, changes_a)
+                    delta_a = _cmp_stage_delta(changes_a, changes_b)
+                    delta_b = _cmp_stage_delta(changes_b, changes_a)
+                    a = _merge_cmp(a, a_cast, a_hit, delta_a)
+                    b = _merge_cmp(b, b_cast, b_hit, delta_b)
+                    # Both public bounds and battle stages must clamp once.
+                    # Deltas beyond the full stage span already saturate it.
+                    for history, delta in ((history_b, delta_a), (history_a, delta_b)):
+                        if history is not None and delta != (0, 0):
+                            span = 2 * MAX_STAGE
+                            attack, defense = (max(-span, min(span, value)) for value in delta)
+                            history.observe_stage_effect(attack, defense, turns)
                 execution_events()
                 phase("after_charged")
                 observe_completed_fast()
