@@ -208,8 +208,8 @@ class Catalog:
             from .season_overlay import apply_season_overlay
             raw = apply_season_overlay(raw, source_bytes, season)
         if not source_only and bundled:
-            from .battle_catalog import expand_battle_catalog
-            raw = expand_battle_catalog(raw)
+            from .battle_catalog import _expand_owned_battle_catalog
+            _expand_owned_battle_catalog(raw)
         return cls(raw)
 
     def snapshot(self) -> "Catalog":

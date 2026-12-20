@@ -125,6 +125,10 @@ class Member:
             raise SpecialMechanicRequired("dynamic attacks require dedicated state route")
 
 
+# SideState always has three slots. The bit for each slot is set while it lives.
+_LIVING_SLOTS = ((), (0,), (1,), (0, 1), (2,), (0, 2), (1, 2), (0, 1, 2))
+
+
 @dataclass(frozen=True)
 class SideState:
     members: tuple[Member, Member, Member]
@@ -164,7 +168,10 @@ class SideState:
 
     @property
     def remaining(self) -> tuple[int, ...]:
-        return tuple(i for i, m in enumerate(self.members) if m.combatant.hp > 0)
+        first, second, third = self.members
+        living = ((first.combatant.hp > 0) | ((second.combatant.hp > 0) << 1) |
+                  ((third.combatant.hp > 0) << 2))
+        return _LIVING_SLOTS[living]
 
     def replace_current(self, combatant: Combatant) -> "SideState":
         members = list(self.members)
@@ -378,8 +385,8 @@ def _policy_view(side: SideState, other: SideState, revealed_fast_type: str | No
            for m in (*side.members, other.current)):
         raise SpecialMechanicRequired("observable policy requires complete dynamic form configuration")
     def charges(member, index):
-        equipped = tuple(move for move in member.charged if charge_allowlists is None or
-                         move.move_id in charge_allowlists[index])
+        equipped = (member.charged if charge_allowlists is None else
+                    tuple(move for move in member.charged if move.move_id in charge_allowlists[index]))
         if isinstance(member.special_state, MorpekoState) and member.special_state.form == 'hangry':
             if any(move.move_id == 'AURA_WHEEL_ELECTRIC' for move in equipped) and member.aura_wheel_dark is None:
                 raise SpecialMechanicRequired('Morpeko Dark Aura Wheel move missing')
@@ -582,8 +589,10 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
                       other_policy: Policy, turns: int, view: PolicyView | None = None,
                       other_charge_allowlists: tuple[tuple[str, ...], ...] | None = None,
                       *, forecast=None, counterplay_plan=None, belief_throw_committed=False) -> Optional[int]:
+    if not side.switch_ready or policy.switch in {"stay", "after_charge_first"}:
+        return None
     options = [i for i in side.remaining if i != side.active]
-    if not options or not side.switch_ready:
+    if not options:
         return None
     if policy.switch == "counterplay":
         if view is None:

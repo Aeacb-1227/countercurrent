@@ -229,6 +229,7 @@ def run(args, cache):
     if added and added not in builds:
         builds.append(added)
     total = sum(foes.values())
+    prepared_foes = tuple((foe, weight, team_json(foe)) for foe, weight in foes.items())
     # A voluntary switch often prevents either lead from fainting in the opening.
     # Test the isolated matchup once per pair, independent of both backlines.
     def bad_matchup(lead, enemy):
@@ -251,8 +252,8 @@ def run(args, cache):
         lost = recovered = opening_losses = opening_wins = 0
         wins = ties = 0
         own = team_json(team)
-        for foe, weight in foes.items():
-            key = digest(['battle', context, own, team_json(foe)])
+        for foe, weight, foe_json in prepared_foes:
+            key = digest(['battle', context, own, foe_json])
             cell = cached_battle_result(cache, key, max_turns=CAP)
             if cell is None:
                 cell = battle_cell(catalog, team, foe, POLICY, REPLY, 0, BATTLE_CMP_TIE,
