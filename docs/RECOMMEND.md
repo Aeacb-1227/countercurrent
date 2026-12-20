@@ -10,7 +10,7 @@ python -m countercurrent.recommend --input /path/to/pokegenie.csv --cup holiday 
 python -m countercurrent.recommend --interactive
 ```
 
-The league flags are `great`, `ultra`, `master` and their `-mega` variants.
+The league flags are `little`, `great`, `ultra`, and `master`, with `-mega` variants for Great, Ultra, and Master. The Little League flag uses the bundled Little Cup preset.
 `--cup` accepts a bundled cup ID or a Countercurrent CupSpec JSON file whose
 league, CP cap and Mega rules match a supported Box format. The bundled
 historical panel is selected by league or cup. Supply `--panel` with an

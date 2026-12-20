@@ -150,6 +150,8 @@ def recovery_rank(rows, catalog):
 
 
 def recommend(input_path, fmt, *, cup=None, baseline=None, panel=None, log=None, limit=5):
+    if cup is None and fmt in box_query.PRESETS:
+        cup = _load_cup(fmt)
     catalog = Catalog.pinned(season=box.SEASON)
     projections = Projections(catalog)
     rules = ruleset_preflight(dict(format_id=fmt, ruleset_id=box.FORMATS[fmt]), catalog=catalog)

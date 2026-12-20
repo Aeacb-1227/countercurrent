@@ -107,6 +107,16 @@ class RecommendTests(unittest.TestCase):
             self.assertGreater(row["recovery_wins"], 0)
             self.assertTrue(all(member["scan_index"] for member in row["team"]))
 
+    def test_little_league_uses_its_bundled_cup_preset(self):
+        with patch.object(recommend, "scan_pool", return_value=([], {}, 0)) as pool:
+            with TemporaryDirectory() as temporary:
+                path = Path(temporary) / "collection.csv"
+                path.write_text(self.csv_text("azumarill"))
+                with self.assertRaisesRegex(ValueError, "no legal trio"):
+                    recommend.recommend(path, "little")
+        self.assertEqual(pool.call_args.args[3].cup_id, "little")
+        self.assertTrue(pool.call_args.args[4])
+
     def test_interactive_entry_point_and_cup_scope(self):
         output = StringIO()
         with patch("builtins.input", side_effect=["/tmp/scans.csv", "holiday", ""]), \
