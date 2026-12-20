@@ -12,7 +12,12 @@ ACCESS_PATH = Path(__file__).resolve().parents[1] / 'data/reference/historical_a
 
 
 def expand_battle_catalog(raw):
-    data = deepcopy(raw)
+    """Derive battle forms without modifying caller-owned source data."""
+    return _expand_owned_battle_catalog(deepcopy(raw))
+
+
+def _expand_owned_battle_catalog(data):
+    """Apply reviewed additions in place to a freshly loaded feed."""
     if data.get('battle_catalog'):
         return data
     review_bytes = ACCESS_PATH.read_bytes()

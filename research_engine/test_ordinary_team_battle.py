@@ -30,6 +30,17 @@ def _charge_turn_numbers(record):
 
 
 class TeamBattleTests(unittest.TestCase):
+    def test_remaining_slots_preserve_order_for_each_faint_pattern(self):
+        initial = side("remaining")
+        for mask in range(8):
+            living = tuple(i for i in range(3) if mask & (1 << i))
+            members = tuple(member if i in living else
+                            replace(member, combatant=replace(member.combatant, hp=0))
+                            for i, member in enumerate(initial.members))
+            for active in range(3):
+                with self.subTest(living=living, active=active):
+                    self.assertEqual(replace(initial, members=members, active=active).remaining, living)
+
     def test_charged_cooldown_is_the_same_for_one_and_two_turn_move_entries(self):
         # PvPoke a8c8179 Battle.js:377–379, 405–409, 548–550 fixes Charged
         # Attack timing for both fighters, regardless of move metadata.
