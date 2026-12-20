@@ -131,6 +131,30 @@
       "trade_for": [
         "melmetal",
         "meltan"
+      ],
+      "upgrades": [
+        {
+          "format": "great",
+          "gain_pp": 45.743146,
+          "rank": 1,
+          "score": 0.9422799422799423,
+          "team": [
+            "corviknight",
+            "melmetal",
+            "mimikyu"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "gain_pp": 31.780538,
+          "rank": 2,
+          "score": 0.7960662525879917,
+          "team": [
+            "corviknight",
+            "mimikyu",
+            "melmetal"
+          ]
+        }
       ]
     },
     {
@@ -185,6 +209,90 @@
       ],
       "trade_for": [
         "zekrom"
+      ],
+      "upgrades": [
+        {
+          "format": "master",
+          "gain_pp": 44.444444,
+          "rank": 1,
+          "score": 0.8888888888888888,
+          "team": [
+            "ho_oh",
+            "kyogre",
+            "zekrom"
+          ]
+        },
+        {
+          "format": "master-mega",
+          "gain_pp": 33.333333,
+          "rank": 1,
+          "score": 0.8854166666666666,
+          "team": [
+            "zekrom",
+            "lugia",
+            "kyogre_primal"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [
+        "zacian_hero"
+      ],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [
+        "zacian_hero"
+      ],
+      "name": "Zacian (Crowned Sword)",
+      "over_cap": [],
+      "rank": 3,
+      "species_id": "zacian_crowned_sword",
+      "teams": [
+        {
+          "format": "master",
+          "one_short": true,
+          "rank": 4,
+          "score": 0.8333333333333334,
+          "team": [
+            "zacian_crowned_sword",
+            "kyogre",
+            "ho_oh"
+          ]
+        }
+      ],
+      "trade_for": [
+        "zacian_hero"
+      ],
+      "upgrades": [
+        {
+          "format": "master",
+          "gain_pp": 38.888889,
+          "rank": 4,
+          "score": 0.8333333333333334,
+          "team": [
+            "zacian_crowned_sword",
+            "kyogre",
+            "ho_oh"
+          ]
+        },
+        {
+          "format": "master-mega",
+          "gain_pp": 1.875,
+          "rank": 31,
+          "score": 0.5708333333333333,
+          "team": [
+            "kyogre_primal",
+            "zacian_crowned_sword",
+            "ho_oh"
+          ]
+        }
       ]
     },
     {
@@ -200,7 +308,7 @@
       "missing_components": [],
       "name": "Jellicent",
       "over_cap": [],
-      "rank": 3,
+      "rank": 4,
       "species_id": "jellicent",
       "teams": [
         {
@@ -239,6 +347,86 @@
       ],
       "trade_for": [
         "jellicent"
+      ],
+      "upgrades": [
+        {
+          "format": "great",
+          "gain_pp": 34.487734,
+          "rank": 2,
+          "score": 0.8297258297258298,
+          "team": [
+            "mimikyu",
+            "jellicent",
+            "marowak_shadow"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "gain_pp": 31.573499,
+          "rank": 3,
+          "score": 0.7939958592132506,
+          "team": [
+            "mimikyu",
+            "jellicent",
+            "machamp_shadow"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Clodsire",
+      "over_cap": [],
+      "rank": 5,
+      "species_id": "clodsire",
+      "teams": [
+        {
+          "format": "great",
+          "one_short": false,
+          "rank": 3,
+          "score": 0.8152958152958153,
+          "team": [
+            "cramorant",
+            "mimikyu",
+            "clodsire"
+          ]
+        }
+      ],
+      "trade_for": [
+        "clodsire"
+      ],
+      "upgrades": [
+        {
+          "format": "great",
+          "gain_pp": 12.554113,
+          "rank": 21,
+          "score": 0.6103896103896104,
+          "team": [
+            "corviknight",
+            "mimikyu",
+            "clodsire"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "gain_pp": 3.312629,
+          "rank": 36,
+          "score": 0.5113871635610766,
+          "team": [
+            "clodsire",
+            "azumarill",
+            "mimikyu"
+          ]
+        }
       ]
     },
     {
@@ -254,7 +442,7 @@
       "missing_components": [],
       "name": "Cramorant",
       "over_cap": [],
-      "rank": 4,
+      "rank": 6,
       "species_id": "cramorant",
       "teams": [
         {
@@ -293,13 +481,35 @@
       ],
       "trade_for": [
         "cramorant"
+      ],
+      "upgrades": [
+        {
+          "format": "great",
+          "gain_pp": 0,
+          "rank": 71,
+          "score": 0.3463203463203463,
+          "team": [
+            "mimikyu",
+            "cramorant",
+            "marowak_shadow"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "gain_pp": 31.884058,
+          "rank": 1,
+          "score": 0.7971014492753623,
+          "team": [
+            "cramorant",
+            "marowak_shadow",
+            "azumarill"
+          ]
+        }
       ]
     },
     {
       "action": "missing",
-      "components": [
-        "zacian_hero"
-      ],
+      "components": [],
       "copies": [],
       "direct_remote_trade": false,
       "formats": [
@@ -307,28 +517,341 @@
         "master-mega"
       ],
       "league": "master",
-      "missing_components": [
-        "zacian_hero"
-      ],
-      "name": "Zacian (Crowned Sword)",
+      "missing_components": [],
+      "name": "Keldeo (Resolute)",
       "over_cap": [],
-      "rank": 5,
-      "species_id": "zacian_crowned_sword",
+      "rank": 7,
+      "species_id": "keldeo_resolute",
       "teams": [
         {
-          "format": "master",
-          "one_short": true,
-          "rank": 4,
-          "score": 0.8333333333333334,
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 5,
+          "score": 0.79375,
           "team": [
-            "zacian_crowned_sword",
+            "tyranitar",
+            "keldeo_resolute",
+            "mewtwo_mega_x"
+          ]
+        }
+      ],
+      "trade_for": [],
+      "upgrades": [
+        {
+          "format": "master",
+          "gain_pp": 22.222222,
+          "rank": 15,
+          "score": 0.6666666666666666,
+          "team": [
+            "keldeo_resolute",
             "kyogre",
             "ho_oh"
           ]
         }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Morpeko (Full Belly)",
+      "over_cap": [],
+      "rank": 8,
+      "species_id": "morpeko_full_belly",
+      "teams": [],
+      "trade_for": [
+        "morpeko_full_belly"
+      ],
+      "upgrades": [
+        {
+          "format": "great",
+          "gain_pp": 18.903319,
+          "rank": 16,
+          "score": 0.6738816738816739,
+          "team": [
+            "marowak_shadow",
+            "morpeko_full_belly",
+            "corviknight"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 77,
+          "score": 0.3747412008281574,
+          "team": [
+            "azumarill",
+            "morpeko_full_belly",
+            "mimikyu"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Lunala",
+      "over_cap": [],
+      "rank": 9,
+      "species_id": "lunala",
+      "teams": [
+        {
+          "format": "master",
+          "one_short": false,
+          "rank": 2,
+          "score": 0.8888888888888888,
+          "team": [
+            "lunala",
+            "kyogre",
+            "zekrom"
+          ]
+        },
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 3,
+          "score": 0.81875,
+          "team": [
+            "yveltal",
+            "metagross",
+            "lunala"
+          ]
+        }
       ],
       "trade_for": [
-        "zacian_hero"
+        "lunala"
+      ],
+      "upgrades": [
+        {
+          "format": "master",
+          "gain_pp": 11.111111,
+          "rank": 38,
+          "score": 0.5555555555555556,
+          "team": [
+            "groudon",
+            "lunala",
+            "mew"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Zygarde (Complete Forme)",
+      "over_cap": [],
+      "rank": 10,
+      "species_id": "zygarde_complete",
+      "teams": [],
+      "trade_for": [],
+      "upgrades": [
+        {
+          "format": "master",
+          "gain_pp": 11.111111,
+          "rank": 40,
+          "score": 0.5555555555555556,
+          "team": [
+            "zygarde_complete",
+            "mew",
+            "ho_oh"
+          ]
+        },
+        {
+          "format": "master-mega",
+          "gain_pp": 0,
+          "rank": 66,
+          "score": 0.3875,
+          "team": [
+            "zygarde_complete",
+            "ho_oh",
+            "lugia"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "master"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Hydreigon",
+      "over_cap": [],
+      "rank": 11,
+      "species_id": "hydreigon",
+      "teams": [],
+      "trade_for": [
+        "hydreigon"
+      ],
+      "upgrades": [
+        {
+          "format": "master",
+          "gain_pp": 11.111111,
+          "rank": 42,
+          "score": 0.5555555555555556,
+          "team": [
+            "kyogre",
+            "hydreigon",
+            "mew"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "master",
+        "master-mega"
+      ],
+      "league": "master",
+      "missing_components": [],
+      "name": "Yveltal",
+      "over_cap": [],
+      "rank": 12,
+      "species_id": "yveltal",
+      "teams": [
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 2,
+          "score": 0.8520833333333333,
+          "team": [
+            "yveltal",
+            "kyogre_primal",
+            "reshiram"
+          ]
+        },
+        {
+          "format": "master-mega",
+          "one_short": false,
+          "rank": 3,
+          "score": 0.81875,
+          "team": [
+            "yveltal",
+            "metagross",
+            "lunala"
+          ]
+        }
+      ],
+      "trade_for": [
+        "yveltal"
+      ],
+      "upgrades": [
+        {
+          "format": "master-mega",
+          "gain_pp": 10.104167,
+          "rank": 19,
+          "score": 0.653125,
+          "team": [
+            "ho_oh",
+            "kyogre_primal",
+            "yveltal"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": true,
+      "formats": [
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Quagsire",
+      "over_cap": [],
+      "rank": 13,
+      "species_id": "quagsire",
+      "teams": [],
+      "trade_for": [
+        "quagsire"
+      ],
+      "upgrades": [
+        {
+          "format": "great-mega",
+          "gain_pp": 7.867495,
+          "rank": 18,
+          "score": 0.556935817805383,
+          "team": [
+            "azumarill",
+            "quagsire",
+            "greninja"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "missing",
+      "components": [],
+      "copies": [],
+      "direct_remote_trade": false,
+      "formats": [
+        "great",
+        "great-mega"
+      ],
+      "league": "great",
+      "missing_components": [],
+      "name": "Hydreigon (Shadow)",
+      "over_cap": [],
+      "rank": 14,
+      "species_id": "hydreigon_shadow",
+      "teams": [],
+      "trade_for": [],
+      "upgrades": [
+        {
+          "format": "great",
+          "gain_pp": 0,
+          "rank": 47,
+          "score": 0.4790764790764791,
+          "team": [
+            "corviknight",
+            "mimikyu",
+            "hydreigon_shadow"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "gain_pp": 6.935818,
+          "rank": 22,
+          "score": 0.5476190476190477,
+          "team": [
+            "marowak_shadow",
+            "corviknight",
+            "hydreigon_shadow"
+          ]
+        }
       ]
     },
     {
@@ -367,7 +890,7 @@
       "missing_components": [],
       "name": "Mimikyu",
       "over_cap": [],
-      "rank": 6,
+      "rank": 15,
       "species_id": "mimikyu",
       "teams": [
         {
@@ -428,7 +951,8 @@
       ],
       "trade_for": [
         "mimikyu"
-      ]
+      ],
+      "upgrades": []
     },
     {
       "action": "replaceable",
@@ -466,7 +990,7 @@
       "missing_components": [],
       "name": "Corviknight",
       "over_cap": [],
-      "rank": 7,
+      "rank": 16,
       "species_id": "corviknight",
       "teams": [
         {
@@ -505,7 +1029,8 @@
       ],
       "trade_for": [
         "corviknight"
-      ]
+      ],
+      "upgrades": []
     },
     {
       "action": "replaceable",
@@ -543,7 +1068,7 @@
       "missing_components": [],
       "name": "Marowak (Shadow)",
       "over_cap": [],
-      "rank": 8,
+      "rank": 17,
       "species_id": "marowak_shadow",
       "teams": [
         {
@@ -580,50 +1105,8 @@
           ]
         }
       ],
-      "trade_for": []
-    },
-    {
-      "action": "missing",
-      "components": [],
-      "copies": [],
-      "direct_remote_trade": true,
-      "formats": [
-        "master",
-        "master-mega"
-      ],
-      "league": "master",
-      "missing_components": [],
-      "name": "Lunala",
-      "over_cap": [],
-      "rank": 9,
-      "species_id": "lunala",
-      "teams": [
-        {
-          "format": "master",
-          "one_short": false,
-          "rank": 2,
-          "score": 0.8888888888888888,
-          "team": [
-            "lunala",
-            "kyogre",
-            "zekrom"
-          ]
-        },
-        {
-          "format": "master-mega",
-          "one_short": false,
-          "rank": 3,
-          "score": 0.81875,
-          "team": [
-            "yveltal",
-            "metagross",
-            "lunala"
-          ]
-        }
-      ],
-      "trade_for": [
-        "lunala"
-      ]
+      "trade_for": [],
+      "upgrades": []
     },
     {
       "action": "max",
@@ -659,7 +1142,7 @@
       "missing_components": [],
       "name": "Ho-Oh",
       "over_cap": [],
-      "rank": 10,
+      "rank": 18,
       "species_id": "ho_oh",
       "teams": [
         {
@@ -696,7 +1179,8 @@
           ]
         }
       ],
-      "trade_for": []
+      "trade_for": [],
+      "upgrades": []
     },
     {
       "action": "max",
@@ -752,7 +1236,7 @@
       "missing_components": [],
       "name": "Kyogre",
       "over_cap": [],
-      "rank": 11,
+      "rank": 19,
       "species_id": "kyogre",
       "teams": [
         {
@@ -789,7 +1273,8 @@
           ]
         }
       ],
-      "trade_for": []
+      "trade_for": [],
+      "upgrades": []
     },
     {
       "action": "max",
@@ -846,7 +1331,7 @@
       "missing_components": [],
       "name": "Kyogre (Primal)",
       "over_cap": [],
-      "rank": 12,
+      "rank": 20,
       "species_id": "kyogre_primal",
       "teams": [
         {
@@ -872,50 +1357,8 @@
           ]
         }
       ],
-      "trade_for": []
-    },
-    {
-      "action": "missing",
-      "components": [],
-      "copies": [],
-      "direct_remote_trade": true,
-      "formats": [
-        "master",
-        "master-mega"
-      ],
-      "league": "master",
-      "missing_components": [],
-      "name": "Yveltal",
-      "over_cap": [],
-      "rank": 13,
-      "species_id": "yveltal",
-      "teams": [
-        {
-          "format": "master-mega",
-          "one_short": false,
-          "rank": 2,
-          "score": 0.8520833333333333,
-          "team": [
-            "yveltal",
-            "kyogre_primal",
-            "reshiram"
-          ]
-        },
-        {
-          "format": "master-mega",
-          "one_short": false,
-          "rank": 3,
-          "score": 0.81875,
-          "team": [
-            "yveltal",
-            "metagross",
-            "lunala"
-          ]
-        }
-      ],
-      "trade_for": [
-        "yveltal"
-      ]
+      "trade_for": [],
+      "upgrades": []
     },
     {
       "action": "missing",
@@ -929,7 +1372,7 @@
       "missing_components": [],
       "name": "Reshiram",
       "over_cap": [],
-      "rank": 14,
+      "rank": 21,
       "species_id": "reshiram",
       "teams": [
         {
@@ -957,7 +1400,8 @@
       ],
       "trade_for": [
         "reshiram"
-      ]
+      ],
+      "upgrades": []
     },
     {
       "action": "max",
@@ -996,7 +1440,7 @@
       "missing_components": [],
       "name": "Groudon",
       "over_cap": [],
-      "rank": 15,
+      "rank": 22,
       "species_id": "groudon",
       "teams": [
         {
@@ -1022,7 +1466,8 @@
           ]
         }
       ],
-      "trade_for": []
+      "trade_for": [],
+      "upgrades": []
     },
     {
       "action": "missing",
@@ -1040,7 +1485,7 @@
       ],
       "name": "Swampert (Mega)",
       "over_cap": [],
-      "rank": 16,
+      "rank": 23,
       "species_id": "swampert_mega",
       "teams": [
         {
@@ -1068,6 +1513,19 @@
       ],
       "trade_for": [
         "swampert"
+      ],
+      "upgrades": [
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 83,
+          "score": 0.35403726708074534,
+          "team": [
+            "corviknight",
+            "swampert_mega",
+            "marowak_shadow"
+          ]
+        }
       ]
     },
     {
@@ -1103,7 +1561,7 @@
       "missing_components": [],
       "name": "Lugia",
       "over_cap": [],
-      "rank": 17,
+      "rank": 24,
       "species_id": "lugia",
       "teams": [
         {
@@ -1120,39 +1578,8 @@
       ],
       "trade_for": [
         "lugia"
-      ]
-    },
-    {
-      "action": "missing",
-      "components": [],
-      "copies": [],
-      "direct_remote_trade": true,
-      "formats": [
-        "great",
-        "great-mega"
       ],
-      "league": "great",
-      "missing_components": [],
-      "name": "Clodsire",
-      "over_cap": [],
-      "rank": 18,
-      "species_id": "clodsire",
-      "teams": [
-        {
-          "format": "great",
-          "one_short": false,
-          "rank": 3,
-          "score": 0.8152958152958153,
-          "team": [
-            "cramorant",
-            "mimikyu",
-            "clodsire"
-          ]
-        }
-      ],
-      "trade_for": [
-        "clodsire"
-      ]
+      "upgrades": []
     },
     {
       "action": "missing",
@@ -1173,7 +1600,7 @@
       ],
       "name": "Kyurem (White)",
       "over_cap": [],
-      "rank": 19,
+      "rank": 25,
       "species_id": "kyurem_white",
       "teams": [
         {
@@ -1191,7 +1618,8 @@
       "trade_for": [
         "kyurem",
         "reshiram"
-      ]
+      ],
+      "upgrades": []
     },
     {
       "action": "missing",
@@ -1205,7 +1633,7 @@
       "missing_components": [],
       "name": "Metagross",
       "over_cap": [],
-      "rank": 20,
+      "rank": 26,
       "species_id": "metagross",
       "teams": [
         {
@@ -1222,6 +1650,19 @@
       ],
       "trade_for": [
         "metagross"
+      ],
+      "upgrades": [
+        {
+          "format": "master-mega",
+          "gain_pp": 0,
+          "rank": 112,
+          "score": 0.225,
+          "team": [
+            "ho_oh",
+            "lugia",
+            "metagross"
+          ]
+        }
       ]
     },
     {
@@ -1242,7 +1683,7 @@
       ],
       "name": "Necrozma (Dusk Mane)",
       "over_cap": [],
-      "rank": 21,
+      "rank": 27,
       "species_id": "necrozma_dusk_mane",
       "teams": [
         {
@@ -1260,7 +1701,8 @@
       "trade_for": [
         "necrozma",
         "solgaleo"
-      ]
+      ],
+      "upgrades": []
     },
     {
       "action": "replaceable",
@@ -1319,7 +1761,7 @@
       "missing_components": [],
       "name": "Machamp (Shadow)",
       "over_cap": [],
-      "rank": 22,
+      "rank": 28,
       "species_id": "machamp_shadow",
       "teams": [
         {
@@ -1334,7 +1776,8 @@
           ]
         }
       ],
-      "trade_for": []
+      "trade_for": [],
+      "upgrades": []
     },
     {
       "action": "missing",
@@ -1349,7 +1792,7 @@
       "missing_components": [],
       "name": "Chandelure",
       "over_cap": [],
-      "rank": 23,
+      "rank": 29,
       "species_id": "chandelure",
       "teams": [
         {
@@ -1366,6 +1809,19 @@
       ],
       "trade_for": [
         "chandelure"
+      ],
+      "upgrades": [
+        {
+          "format": "master-mega",
+          "gain_pp": 0,
+          "rank": 87,
+          "score": 0.29583333333333334,
+          "team": [
+            "groudon_primal",
+            "chandelure",
+            "kyogre"
+          ]
+        }
       ]
     },
     {
@@ -1405,7 +1861,7 @@
       "missing_components": [],
       "name": "Groudon (Primal)",
       "over_cap": [],
-      "rank": 24,
+      "rank": 30,
       "species_id": "groudon_primal",
       "teams": [
         {
@@ -1420,37 +1876,8 @@
           ]
         }
       ],
-      "trade_for": []
-    },
-    {
-      "action": "missing",
-      "components": [],
-      "copies": [],
-      "direct_remote_trade": false,
-      "formats": [
-        "master",
-        "master-mega"
-      ],
-      "league": "master",
-      "missing_components": [],
-      "name": "Keldeo (Resolute)",
-      "over_cap": [],
-      "rank": 25,
-      "species_id": "keldeo_resolute",
-      "teams": [
-        {
-          "format": "master-mega",
-          "one_short": false,
-          "rank": 5,
-          "score": 0.79375,
-          "team": [
-            "tyranitar",
-            "keldeo_resolute",
-            "mewtwo_mega_x"
-          ]
-        }
-      ],
-      "trade_for": []
+      "trade_for": [],
+      "upgrades": []
     },
     {
       "action": "missing",
@@ -1471,7 +1898,7 @@
       ],
       "name": "Kyurem (Black)",
       "over_cap": [],
-      "rank": 26,
+      "rank": 31,
       "species_id": "kyurem_black",
       "teams": [
         {
@@ -1489,7 +1916,8 @@
       "trade_for": [
         "kyurem",
         "zekrom"
-      ]
+      ],
+      "upgrades": []
     },
     {
       "action": "missing",
@@ -1504,7 +1932,7 @@
       "missing_components": [],
       "name": "Ninetales",
       "over_cap": [],
-      "rank": 27,
+      "rank": 32,
       "species_id": "ninetales",
       "teams": [
         {
@@ -1521,6 +1949,30 @@
       ],
       "trade_for": [
         "ninetales"
+      ],
+      "upgrades": [
+        {
+          "format": "great",
+          "gain_pp": 0,
+          "rank": 73,
+          "score": 0.32323232323232326,
+          "team": [
+            "azumarill",
+            "ninetales",
+            "mimikyu"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 89,
+          "score": 0.32091097308488614,
+          "team": [
+            "ninetales",
+            "corviknight",
+            "marowak_shadow"
+          ]
+        }
       ]
     },
     {
@@ -1539,7 +1991,7 @@
       ],
       "name": "Mewtwo (Mega X)",
       "over_cap": [],
-      "rank": 28,
+      "rank": 33,
       "species_id": "mewtwo_mega_x",
       "teams": [
         {
@@ -1556,7 +2008,8 @@
       ],
       "trade_for": [
         "mewtwo"
-      ]
+      ],
+      "upgrades": []
     },
     {
       "action": "missing",
@@ -1570,7 +2023,7 @@
       "missing_components": [],
       "name": "Tyranitar",
       "over_cap": [],
-      "rank": 29,
+      "rank": 34,
       "species_id": "tyranitar",
       "teams": [
         {
@@ -1587,7 +2040,8 @@
       ],
       "trade_for": [
         "tyranitar"
-      ]
+      ],
+      "upgrades": []
     },
     {
       "action": "replaceable",
@@ -1624,7 +2078,7 @@
       "missing_components": [],
       "name": "Greninja",
       "over_cap": [],
-      "rank": 30,
+      "rank": 35,
       "species_id": "greninja",
       "teams": [
         {
@@ -1641,7 +2095,8 @@
       ],
       "trade_for": [
         "greninja"
-      ]
+      ],
+      "upgrades": []
     },
     {
       "action": "missing",
@@ -1656,11 +2111,24 @@
       "missing_components": [],
       "name": "Altaria",
       "over_cap": [],
-      "rank": 31,
+      "rank": 36,
       "species_id": "altaria",
       "teams": [],
       "trade_for": [
         "altaria"
+      ],
+      "upgrades": [
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 54,
+          "score": 0.458592132505176,
+          "team": [
+            "altaria",
+            "mimikyu",
+            "greninja"
+          ]
+        }
       ]
     },
     {
@@ -1676,11 +2144,35 @@
       "missing_components": [],
       "name": "Clefable",
       "over_cap": [],
-      "rank": 32,
+      "rank": 37,
       "species_id": "clefable",
       "teams": [],
       "trade_for": [
         "clefable"
+      ],
+      "upgrades": [
+        {
+          "format": "great",
+          "gain_pp": 0,
+          "rank": 79,
+          "score": 0.25685425685425683,
+          "team": [
+            "clefable",
+            "azumarill",
+            "corviknight"
+          ]
+        },
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 49,
+          "score": 0.4772256728778468,
+          "team": [
+            "marowak_shadow",
+            "corviknight",
+            "clefable"
+          ]
+        }
       ]
     },
     {
@@ -1696,11 +2188,24 @@
       "missing_components": [],
       "name": "Dialga (Origin)",
       "over_cap": [],
-      "rank": 33,
+      "rank": 38,
       "species_id": "dialga_origin",
       "teams": [],
       "trade_for": [
         "dialga_origin"
+      ],
+      "upgrades": [
+        {
+          "format": "master-mega",
+          "gain_pp": 0,
+          "rank": 100,
+          "score": 0.26458333333333334,
+          "team": [
+            "kyogre_primal",
+            "dialga_origin",
+            "lugia"
+          ]
+        }
       ]
     },
     {
@@ -1716,30 +2221,25 @@
       "missing_components": [],
       "name": "Dunsparce",
       "over_cap": [],
-      "rank": 34,
+      "rank": 39,
       "species_id": "dunsparce",
       "teams": [],
       "trade_for": [
         "dunsparce"
-      ]
-    },
-    {
-      "action": "missing",
-      "components": [],
-      "copies": [],
-      "direct_remote_trade": false,
-      "formats": [
-        "great",
-        "great-mega"
       ],
-      "league": "great",
-      "missing_components": [],
-      "name": "Hydreigon (Shadow)",
-      "over_cap": [],
-      "rank": 35,
-      "species_id": "hydreigon_shadow",
-      "teams": [],
-      "trade_for": []
+      "upgrades": [
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 76,
+          "score": 0.37991718426501037,
+          "team": [
+            "machamp_shadow",
+            "azumarill",
+            "dunsparce"
+          ]
+        }
+      ]
     },
     {
       "action": "missing",
@@ -1754,32 +2254,13 @@
       "missing_components": [],
       "name": "Marowak",
       "over_cap": [],
-      "rank": 36,
+      "rank": 40,
       "species_id": "marowak",
       "teams": [],
       "trade_for": [
         "marowak"
-      ]
-    },
-    {
-      "action": "missing",
-      "components": [],
-      "copies": [],
-      "direct_remote_trade": true,
-      "formats": [
-        "great",
-        "great-mega"
       ],
-      "league": "great",
-      "missing_components": [],
-      "name": "Morpeko (Full Belly)",
-      "over_cap": [],
-      "rank": 37,
-      "species_id": "morpeko_full_belly",
-      "teams": [],
-      "trade_for": [
-        "morpeko_full_belly"
-      ]
+      "upgrades": []
     },
     {
       "action": "missing",
@@ -1794,11 +2275,24 @@
       "missing_components": [],
       "name": "Tinkaton",
       "over_cap": [],
-      "rank": 38,
+      "rank": 41,
       "species_id": "tinkaton",
       "teams": [],
       "trade_for": [
         "tinkaton"
+      ],
+      "upgrades": [
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 63,
+          "score": 0.43478260869565216,
+          "team": [
+            "greninja",
+            "tinkaton",
+            "mimikyu"
+          ]
+        }
       ]
     },
     {
@@ -1814,30 +2308,25 @@
       "missing_components": [],
       "name": "Xerneas",
       "over_cap": [],
-      "rank": 39,
+      "rank": 42,
       "species_id": "xerneas",
       "teams": [],
       "trade_for": [
         "xerneas"
-      ]
-    },
-    {
-      "action": "missing",
-      "components": [],
-      "copies": [],
-      "direct_remote_trade": false,
-      "formats": [
-        "master",
-        "master-mega"
       ],
-      "league": "master",
-      "missing_components": [],
-      "name": "Zygarde (Complete Forme)",
-      "over_cap": [],
-      "rank": 40,
-      "species_id": "zygarde_complete",
-      "teams": [],
-      "trade_for": []
+      "upgrades": [
+        {
+          "format": "master-mega",
+          "gain_pp": 0,
+          "rank": 42,
+          "score": 0.4791666666666667,
+          "team": [
+            "kyogre_primal",
+            "xerneas",
+            "lugia"
+          ]
+        }
+      ]
     },
     {
       "action": "missing",
@@ -1855,12 +2344,13 @@
       ],
       "name": "Clefable (Mega)",
       "over_cap": [],
-      "rank": 41,
+      "rank": 43,
       "species_id": "clefable_mega",
       "teams": [],
       "trade_for": [
         "clefable"
-      ]
+      ],
+      "upgrades": []
     },
     {
       "action": "missing",
@@ -1878,11 +2368,24 @@
       ],
       "name": "Dragonite (Mega)",
       "over_cap": [],
-      "rank": 42,
+      "rank": 44,
       "species_id": "dragonite_mega",
       "teams": [],
       "trade_for": [
         "dragonite"
+      ],
+      "upgrades": [
+        {
+          "format": "master-mega",
+          "gain_pp": 0,
+          "rank": 113,
+          "score": 0.21666666666666667,
+          "team": [
+            "dragonite_mega",
+            "lugia",
+            "ho_oh"
+          ]
+        }
       ]
     },
     {
@@ -1901,31 +2404,13 @@
       ],
       "name": "Gyarados (Mega)",
       "over_cap": [],
-      "rank": 43,
+      "rank": 45,
       "species_id": "gyarados_mega",
       "teams": [],
       "trade_for": [
         "gyarados"
-      ]
-    },
-    {
-      "action": "missing",
-      "components": [],
-      "copies": [],
-      "direct_remote_trade": true,
-      "formats": [
-        "master"
       ],
-      "league": "master",
-      "missing_components": [],
-      "name": "Hydreigon",
-      "over_cap": [],
-      "rank": 44,
-      "species_id": "hydreigon",
-      "teams": [],
-      "trade_for": [
-        "hydreigon"
-      ]
+      "upgrades": []
     },
     {
       "action": "missing",
@@ -1939,12 +2424,13 @@
       "missing_components": [],
       "name": "Mewtwo",
       "over_cap": [],
-      "rank": 45,
+      "rank": 46,
       "species_id": "mewtwo",
       "teams": [],
       "trade_for": [
         "mewtwo"
-      ]
+      ],
+      "upgrades": []
     },
     {
       "action": "missing",
@@ -1962,12 +2448,13 @@
       ],
       "name": "Mewtwo (Mega Y)",
       "over_cap": [],
-      "rank": 46,
+      "rank": 47,
       "species_id": "mewtwo_mega_y",
       "teams": [],
       "trade_for": [
         "mewtwo"
-      ]
+      ],
+      "upgrades": []
     },
     {
       "action": "missing",
@@ -1981,30 +2468,24 @@
       "missing_components": [],
       "name": "Palkia (Origin)",
       "over_cap": [],
-      "rank": 47,
+      "rank": 48,
       "species_id": "palkia_origin",
       "teams": [],
       "trade_for": [
         "palkia_origin"
-      ]
-    },
-    {
-      "action": "missing",
-      "components": [],
-      "copies": [],
-      "direct_remote_trade": true,
-      "formats": [
-        "great-mega"
       ],
-      "league": "great",
-      "missing_components": [],
-      "name": "Quagsire",
-      "over_cap": [],
-      "rank": 48,
-      "species_id": "quagsire",
-      "teams": [],
-      "trade_for": [
-        "quagsire"
+      "upgrades": [
+        {
+          "format": "master-mega",
+          "gain_pp": 0,
+          "rank": 50,
+          "score": 0.43854166666666666,
+          "team": [
+            "lugia",
+            "groudon_primal",
+            "palkia_origin"
+          ]
+        }
       ]
     },
     {
@@ -2028,6 +2509,19 @@
       "teams": [],
       "trade_for": [
         "sableye"
+      ],
+      "upgrades": [
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 48,
+          "score": 0.4782608695652174,
+          "team": [
+            "marowak_shadow",
+            "sableye_mega",
+            "machamp_shadow"
+          ]
+        }
       ]
     },
     {
@@ -2051,6 +2545,19 @@
       "teams": [],
       "trade_for": [
         "venusaur"
+      ],
+      "upgrades": [
+        {
+          "format": "great-mega",
+          "gain_pp": 0,
+          "rank": 55,
+          "score": 0.4503105590062112,
+          "team": [
+            "venusaur_mega",
+            "azumarill",
+            "mimikyu"
+          ]
+        }
       ]
     },
     {
@@ -2091,7 +2598,8 @@
       "rank": 51,
       "species_id": "greninja_mega",
       "teams": [],
-      "trade_for": []
+      "trade_for": [],
+      "upgrades": []
     },
     {
       "action": "review",
@@ -2129,7 +2637,8 @@
       "rank": 52,
       "species_id": "mew",
       "teams": [],
-      "trade_for": []
+      "trade_for": [],
+      "upgrades": []
     },
     {
       "action": "covered",
@@ -2193,37 +2702,82 @@
           ]
         }
       ],
-      "trade_for": []
+      "trade_for": [],
+      "upgrades": []
     }
   ],
   "reports": {
     "great": {
-      "distinct_trios": 5,
+      "best_available": {
+        "format": "great",
+        "rank": 46,
+        "score": 0.48484848484848486,
+        "team": [
+          "azumarill",
+          "mimikyu",
+          "corviknight"
+        ]
+      },
+      "distinct_trios": 92,
       "forms": 16,
       "mode": "meta",
-      "saved_orders": 5,
-      "sha256": "69c0609331ca3ebf1a1f81efd93802b053643a5c98b62379d08c8e89f0f7337c"
+      "saved_orders": 96,
+      "sha256": "fb7fd150d3fc4d07604f7813cb2e8b8b8a66ebe7cdd8aa15e4a99acbe3f0cfc9",
+      "shortlist": 5
     },
     "great-mega": {
-      "distinct_trios": 5,
+      "best_available": {
+        "format": "great-mega",
+        "rank": 47,
+        "score": 0.4782608695652174,
+        "team": [
+          "machamp_shadow",
+          "mimikyu",
+          "corviknight"
+        ]
+      },
+      "distinct_trios": 135,
       "forms": 23,
       "mode": "meta",
-      "saved_orders": 5,
-      "sha256": "6fa4712d0a2791ad30ac6869c8cd630bb7c0668bf3f83af0b9e52f3b418fc2cb"
+      "saved_orders": 138,
+      "sha256": "86158d9144e8d1aca12df5cfaf11f4eab44c583770e532a06029ac86829be722",
+      "shortlist": 5
     },
     "master": {
-      "distinct_trios": 5,
+      "best_available": {
+        "format": "master",
+        "rank": 62,
+        "score": 0.4444444444444444,
+        "team": [
+          "groudon",
+          "kyogre",
+          "ho_oh"
+        ]
+      },
+      "distinct_trios": 103,
       "forms": 18,
       "mode": "meta",
-      "saved_orders": 5,
-      "sha256": "d34a69669c7e16050b7a641bfa3463c270c7925640974d9ea2b988f2fe50092d"
+      "saved_orders": 108,
+      "sha256": "b7d2b9797514be414b286154118423e676e8edfa72aac72b7f69855b344ef469",
+      "shortlist": 5
     },
     "master-mega": {
-      "distinct_trios": 5,
+      "best_available": {
+        "format": "master-mega",
+        "rank": 32,
+        "score": 0.5520833333333334,
+        "team": [
+          "groudon_primal",
+          "ho_oh",
+          "kyogre"
+        ]
+      },
+      "distinct_trios": 150,
       "forms": 26,
       "mode": "meta",
-      "saved_orders": 5,
-      "sha256": "933c6e6b988c9fc564c584f044e0ee3027190b84af0ea106430e44adb437bbc5"
+      "saved_orders": 156,
+      "sha256": "09c22f0e39dba0a7664c87a9e25d846300c794448a198352dd8b3159211caed2",
+      "shortlist": 5
     }
   },
   "review_scans": [],
@@ -2232,16 +2786,16 @@
   "schema_version": 1,
   "shared_choices": {
     "11": [
-      15,
-      24
+      22,
+      30
     ],
     "12": [
-      30,
+      35,
       51
     ],
     "6": [
-      11,
-      12
+      19,
+      20
     ]
   },
   "trade_requests": [
@@ -2260,7 +2814,7 @@
     {
       "ranks": [
         2,
-        26
+        31
       ],
       "species_id": "zekrom"
     },
@@ -2268,31 +2822,31 @@
       "ranks": [
         3
       ],
-      "species_id": "jellicent"
+      "species_id": "zacian_hero"
     },
     {
       "ranks": [
         4
       ],
-      "species_id": "cramorant"
+      "species_id": "jellicent"
     },
     {
       "ranks": [
         5
       ],
-      "species_id": "zacian_hero"
+      "species_id": "clodsire"
     },
     {
       "ranks": [
         6
       ],
-      "species_id": "mimikyu"
+      "species_id": "cramorant"
     },
     {
       "ranks": [
-        7
+        8
       ],
-      "species_id": "corviknight"
+      "species_id": "morpeko_full_belly"
     },
     {
       "ranks": [
@@ -2302,170 +2856,170 @@
     },
     {
       "ranks": [
-        13
-      ],
-      "species_id": "yveltal"
-    },
-    {
-      "ranks": [
-        14,
-        19
-      ],
-      "species_id": "reshiram"
-    },
-    {
-      "ranks": [
-        16
-      ],
-      "species_id": "swampert"
-    },
-    {
-      "ranks": [
-        17
-      ],
-      "species_id": "lugia"
-    },
-    {
-      "ranks": [
-        18
-      ],
-      "species_id": "clodsire"
-    },
-    {
-      "ranks": [
-        19,
-        26
-      ],
-      "species_id": "kyurem"
-    },
-    {
-      "ranks": [
-        20
-      ],
-      "species_id": "metagross"
-    },
-    {
-      "ranks": [
-        21
-      ],
-      "species_id": "necrozma"
-    },
-    {
-      "ranks": [
-        21
-      ],
-      "species_id": "solgaleo"
-    },
-    {
-      "ranks": [
-        23
-      ],
-      "species_id": "chandelure"
-    },
-    {
-      "ranks": [
-        27
-      ],
-      "species_id": "ninetales"
-    },
-    {
-      "ranks": [
-        28,
-        45,
-        46
-      ],
-      "species_id": "mewtwo"
-    },
-    {
-      "ranks": [
-        29
-      ],
-      "species_id": "tyranitar"
-    },
-    {
-      "ranks": [
-        30
-      ],
-      "species_id": "greninja"
-    },
-    {
-      "ranks": [
-        31
-      ],
-      "species_id": "altaria"
-    },
-    {
-      "ranks": [
-        32,
-        41
-      ],
-      "species_id": "clefable"
-    },
-    {
-      "ranks": [
-        33
-      ],
-      "species_id": "dialga_origin"
-    },
-    {
-      "ranks": [
-        34
-      ],
-      "species_id": "dunsparce"
-    },
-    {
-      "ranks": [
-        36
-      ],
-      "species_id": "marowak"
-    },
-    {
-      "ranks": [
-        37
-      ],
-      "species_id": "morpeko_full_belly"
-    },
-    {
-      "ranks": [
-        38
-      ],
-      "species_id": "tinkaton"
-    },
-    {
-      "ranks": [
-        39
-      ],
-      "species_id": "xerneas"
-    },
-    {
-      "ranks": [
-        42
-      ],
-      "species_id": "dragonite"
-    },
-    {
-      "ranks": [
-        43
-      ],
-      "species_id": "gyarados"
-    },
-    {
-      "ranks": [
-        44
+        11
       ],
       "species_id": "hydreigon"
     },
     {
       "ranks": [
+        12
+      ],
+      "species_id": "yveltal"
+    },
+    {
+      "ranks": [
+        13
+      ],
+      "species_id": "quagsire"
+    },
+    {
+      "ranks": [
+        15
+      ],
+      "species_id": "mimikyu"
+    },
+    {
+      "ranks": [
+        16
+      ],
+      "species_id": "corviknight"
+    },
+    {
+      "ranks": [
+        21,
+        25
+      ],
+      "species_id": "reshiram"
+    },
+    {
+      "ranks": [
+        23
+      ],
+      "species_id": "swampert"
+    },
+    {
+      "ranks": [
+        24
+      ],
+      "species_id": "lugia"
+    },
+    {
+      "ranks": [
+        25,
+        31
+      ],
+      "species_id": "kyurem"
+    },
+    {
+      "ranks": [
+        26
+      ],
+      "species_id": "metagross"
+    },
+    {
+      "ranks": [
+        27
+      ],
+      "species_id": "necrozma"
+    },
+    {
+      "ranks": [
+        27
+      ],
+      "species_id": "solgaleo"
+    },
+    {
+      "ranks": [
+        29
+      ],
+      "species_id": "chandelure"
+    },
+    {
+      "ranks": [
+        32
+      ],
+      "species_id": "ninetales"
+    },
+    {
+      "ranks": [
+        33,
+        46,
         47
       ],
-      "species_id": "palkia_origin"
+      "species_id": "mewtwo"
+    },
+    {
+      "ranks": [
+        34
+      ],
+      "species_id": "tyranitar"
+    },
+    {
+      "ranks": [
+        35
+      ],
+      "species_id": "greninja"
+    },
+    {
+      "ranks": [
+        36
+      ],
+      "species_id": "altaria"
+    },
+    {
+      "ranks": [
+        37,
+        43
+      ],
+      "species_id": "clefable"
+    },
+    {
+      "ranks": [
+        38
+      ],
+      "species_id": "dialga_origin"
+    },
+    {
+      "ranks": [
+        39
+      ],
+      "species_id": "dunsparce"
+    },
+    {
+      "ranks": [
+        40
+      ],
+      "species_id": "marowak"
+    },
+    {
+      "ranks": [
+        41
+      ],
+      "species_id": "tinkaton"
+    },
+    {
+      "ranks": [
+        42
+      ],
+      "species_id": "xerneas"
+    },
+    {
+      "ranks": [
+        44
+      ],
+      "species_id": "dragonite"
+    },
+    {
+      "ranks": [
+        45
+      ],
+      "species_id": "gyarados"
     },
     {
       "ranks": [
         48
       ],
-      "species_id": "quagsire"
+      "species_id": "palkia_origin"
     },
     {
       "ranks": [

@@ -2,10 +2,11 @@
 
 Start with the [example priorities](../examples/trade-list/trade-list.md) or
 [full JSON](../examples/trade-list/trade-list.json). Both use **fictional scans**.
-In this example, Melmetal fills the last open slot in three saved teams.
-Zekrom fills two, including the highest-scoring saved team in each Master format.
-One shiny Kyogre can cover ordinary and Primal roles. Check that copy once
-before spending XL.
+In this example, Melmetal fills the last open slot in three shortlisted teams.
+Zekrom unlocks the highest-scoring saved team in each Master format.
+Clodsire improves the saved options in both Great formats despite missing
+both top fives. One shiny Kyogre can cover ordinary and Primal roles.
+Check that copy once before spending XL.
 
 ## Run on your own export
 
@@ -44,10 +45,11 @@ tested builds. Only the CSV provides collection evidence.
 
 ## Read the ranks
 
-1. **One form short** lists teams where two different scans can supply the
-   other slots. It allows a projected evolution or Mega, and expects at most
-   one missing component. It checks that a fusion donor is free to use.
-   Check resources, moves, special forms and availability in game.
+1. **One form short** shows the best order each addition opens when two
+   different scans can supply its partners. It allows projected evolutions
+   and Megas, expects at most one missing component and checks that a
+   fusion donor is free to use. Check resources, moves, special forms
+   and availability in game.
 2. **Remote trade requests** groups eligible targets by priority and points
    back to their ranks. **Hunt or check special access** collects targets
    without a remote request. A trade rerolls IVs. Recheck the received
@@ -61,14 +63,26 @@ tested builds. Only the CSV provides collection evidence.
    Replaceable means a better spread is worth seeking for that role.
    Nothing here recommends a transfer.
 
-The sort puts covered GL and already-maxed candidates last. For the remaining
-targets it favors more one-form gaps, more formats with a ranked finish,
-more distinct ranked teams, better first rank, then broader pool coverage.
-Remaining ties use the action order in `ACTIONS`, exact ID and league. A trio
-counts once per format, retaining its highest-ranked order even if several
-leads or kits appear. Team scores describe the historical opponent panel.
-They cannot establish current usage, ladder win rates or the individual
-gain from a trade. For a measured change on one panel, use
+The generator checks every order in the [saved index](BOX.md), falling back
+to just the displayed baseline for older reports. It compares the best score
+available from matching forms with the best score available after adding
+one missing form on **the same panel**. For example, the fictional GL box
+matches a team scoring 48.5%. Adding Melmetal opens a team scoring 94.2%,
+a difference of 45.7 percentage points. A weaker addition gives zero gain
+because the previous team remains available. Without an initial team the
+gain is unknown (`null`). The Markdown shows improvements and first teams.
+JSON also retains zero-gain alternatives.
+
+The sort puts covered GL and already-maxed candidates last. It favors more
+formats with positive gains, then the largest single-panel gain. Ties favor
+more one-form gaps on the shortlists, more formats with a shortlisted finish,
+more distinct shortlisted trios, better first rank, then broader pool coverage.
+Remaining ties use the action order in `ACTIONS`, exact ID and league.
+Each exact-form trio counts once per format, retaining its highest-ranked
+order even if several leads or kits appear. These comparisons use the
+saved team's stats and moves, even when a scanned copy needs better IVs.
+They cannot establish current usage, ladder win rates or the actual benefit
+of rerolling a particular copy. To simulate an addition on one panel, use
 [`countercurrent.box --trade`](BOX.md).
 
 ## Match scans and protect good copies
@@ -126,9 +140,11 @@ python -m unittest discover -s tests -p test_trade_list.py -v
 ```
 
 JSON schema version 1 stores the canonical SHA-256 and sample counts per
-report in `reports`. Each `priorities` row carries its action, league,
-formats, team evidence, ordered copies, over-cap indices, form components
-and trade options. The first copy is the preferred one. `trade_requests`
+report in `reports`, including `best_available` for each format.
+Each `priorities` row carries its action, league, formats, shortlisted
+`teams`, best single-addition `upgrades` and `gain_pp`, ordered copies,
+over-cap indices, form components and trade options.
+The first copy is the preferred one. `trade_requests`
 maps requested species to ranks, while `shared_choices` maps repeated first
 choices to ranks. `review_scans` and `outside_master` keep uncertainty visible.
 The reports contain no timestamps or local paths. Unchanged inputs reproduce

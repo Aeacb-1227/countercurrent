@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from countercurrent import trade_list as trade
+from countercurrent.box_query import FIELDS
 from countercurrent.catalog import battle_stats, load_reference_cpm
 from countercurrent.pokegenie_storage import read_scans
 
@@ -98,6 +99,33 @@ class TradeListTests(unittest.TestCase):
         self.assertEqual(plan["reports"]["master"]["distinct_trios"], 1)
         self.assertEqual(plan["reports"]["master"]["forms"], 3)
         self.assertEqual([t["rank"] for t in target(plan, "ho_oh")["teams"]], [1, 1])
+
+    def test_full_index_exposes_upgrade_outside_shortlist_on_same_panel(self):
+        data = reports()
+        data["master"] = screen("master", ["zekrom", "kyogre", "ho_oh", "lugia", "groudon", "mew"])
+        data["master"].update(weight=10, baseline_orders=4, index_fields=list(FIELDS),
+                              order_index={"0,1,2": [10, 0, 0, 0, 0, 0], "3,1,2": [8, 2, 0, 0, 0, 0],
+                                           "4,1,2": [6, 0, 0, 0, 0, 0], "5,1,2": [5, 0, 0, 0, 0, 0]})
+        plan = self.plan(self.row("kyogre"), self.row("ho_oh", "2"), self.row("groudon", "3"),
+                         screens=data)
+        self.assertEqual(plan["reports"]["master"]["best_available"]["score"], .6)
+        self.assertEqual(target(plan, "lugia")["teams"], [])
+        self.assertEqual(target(plan, "lugia")["upgrades"][0]["gain_pp"], 30)
+        self.assertEqual(target(plan, "mew")["upgrades"][0]["gain_pp"], 0)
+        self.assertEqual([r["species_id"] for r in plan["priorities"][:2]], ["zekrom", "lugia"])
+        self.assertIsNone(plan["reports"]["master-mega"]["best_available"])
+        self.assertIsNone(target(plan, "zekrom")["upgrades"][1]["gain_pp"])
+        self.assertIn("+30.0 pp", trade.markdown(plan))
+
+    def test_incomplete_or_contradictory_index_is_rejected(self):
+        data = reports()
+        data["master"].update(weight=10, baseline_orders=2, index_fields=list(FIELDS),
+                              order_index={"0,1,2": [9, 0, 0, 0, 0, 0]})
+        with self.assertRaisesRegex(ValueError, "index"):
+            self.plan(self.row("kyogre"), screens=data)
+        data["master"]["baseline_orders"] = 1
+        with self.assertRaisesRegex(ValueError, "disagrees"):
+            self.plan(self.row("kyogre"), screens=data)
 
     def test_two_branches_of_one_evolution_do_not_complete_two_slots(self):
         data = reports()

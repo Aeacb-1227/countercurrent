@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 
 from .box import EXAMPLES, FORMATS, SEASON
+from .box_query import saved_rows
 from .catalog import Catalog, battle_stats
 from .experiment_cache import digest
 from .iv_analysis import iv_options, relative_stat_product
@@ -79,15 +80,26 @@ def _screen(report, fmt, catalog):
         return ids
 
     pool = set(members(report.get("box")))
-    rows = report.get("baseline")
-    if not isinstance(rows, list) or not rows:
+    shortlist = report.get("baseline")
+    if not isinstance(shortlist, list) or not shortlist:
         raise ValueError(f"Missing ranked baseline for {fmt}")
+    try:
+        rows = saved_rows(report)
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError, ZeroDivisionError) as exc:
+        raise ValueError(f"Invalid {fmt} order index") from exc
+    if len(rows) < len(shortlist):
+        raise ValueError(f"Incomplete {fmt} order index")
     teams = []
     seen = set()
     previous = 1
     for rank, row in enumerate(rows, 1):
         if not isinstance(row, dict):
             raise ValueError(f"Invalid {fmt} baseline row")
+        if rank <= len(shortlist):
+            shown = shortlist[rank - 1]
+            if (not isinstance(shown, dict) or shown.get("team") != row.get("team")
+                    or shown.get("score") != row.get("score")):
+                raise ValueError(f"Order index disagrees with {fmt} baseline")
         team = members(row.get("team"))
         score = row.get("score")
         if (len(team) != 3 or len({catalog.species[s]["dex"] for s in team}) != 3
@@ -98,7 +110,7 @@ def _screen(report, fmt, catalog):
         if frozenset(team) not in seen:
             seen.add(frozenset(team))
             teams.append(dict(format=fmt, rank=rank, team=team, score=score))
-    return pool, teams
+    return pool, teams, len(rows)
 
 
 def _shiny(scan):
@@ -224,18 +236,19 @@ def _target(projections, inventory, league, sid):
     return dict(league=league, species_id=sid, name=record["speciesName"], formats=[],
                 action=action, copies=copies, over_cap=over_cap, components=list(parts),
                 missing_components=missing_parts if not copies else [],
-                direct_remote_trade=remote_tradeable(record), trade_for=trade, teams=[])
+                direct_remote_trade=remote_tradeable(record), trade_for=trade, teams=[], upgrades=[])
 
 
-def _one_short(target, partners, inventory):
-    if target["action"] not in ("missing", "over_cap") or len(target["missing_components"]) > 1:
-        return False
+def _can_supply(members, inventory, target=None):
     # A single Eevee cannot supply two evolutions. An existing fusion component
     # also cannot fill a teammate's slot after the missing component arrives.
-    slots = [{c["index"] for c in partner["copies"]} for partner in partners]
-    for sid in target["components"]:
-        if sid not in target["missing_components"]:
-            slots.append({c["index"] for c in inventory[sid]})
+    slots = [{c["index"] for c in row["copies"]} for row in members]
+    if target is not None:
+        if target["action"] not in ("missing", "over_cap") or len(target["missing_components"]) > 1:
+            return False
+        for sid in target["components"]:
+            if sid not in target["missing_components"]:
+                slots.append({c["index"] for c in inventory[sid]})
     # At most three slots. Every subset must have at least as many distinct
     # copies as slots, without enumerating the whole Cartesian product.
     return all(len(set.union(*group)) >= size for size in range(1, len(slots) + 1)
@@ -244,7 +257,9 @@ def _one_short(target, partners, inventory):
 
 def _priority(row):
     teams = row["teams"]
+    gains = [u["gain_pp"] for u in row["upgrades"] if u["gain_pp"]]
     return (row["action"] in ("covered", "maxed"),
+            -len(gains), -max(gains, default=0),
             -sum(t["one_short"] for t in teams),
             -len({t["format"] for t in teams}), -len(teams),
             min((t["rank"] for t in teams), default=0), -len(row["formats"]),
@@ -265,20 +280,34 @@ def generate(scans, reports, *, catalog=None, sample=False):
     sources = {}
     for fmt in FORMATS_SHORT:
         report = reports[fmt]
-        pool, teams = _screen(report, fmt, catalog)
+        pool, teams, orders = _screen(report, fmt, catalog)
+        shown = len(report["baseline"])
         sources[fmt] = dict(mode=report["mode"], sha256=digest(report), forms=len(pool),
-                            saved_orders=len(report["baseline"]), distinct_trios=len(teams))
+                            saved_orders=orders, shortlist=shown, distinct_trios=len(teams))
         league = fmt.split("-")[0]
         for sid in sorted(pool):
             if (league, sid) not in targets:
                 targets[league, sid] = _target(projections, inventory, league, sid)
             targets[league, sid]["formats"].append(fmt)
+        # Rows are ranked. Record the best accessible order and the first
+        # order each single missing form would open on this same panel.
+        available = None
+        upgrades = {}
         for team in teams:
             trio = [targets[league, sid] for sid in team["team"]]
+            if available is None and _can_supply(trio, inventory):
+                available = team
             for target in trio:
                 partners = [row for row in trio if row is not target]
-                one_short = _one_short(target, partners, inventory)
-                target["teams"].append(dict(team, one_short=one_short))
+                one_short = _can_supply(partners, inventory, target)
+                if one_short:
+                    upgrades.setdefault(target["species_id"], team)
+                if team["rank"] <= shown:
+                    target["teams"].append(dict(team, one_short=one_short))
+        sources[fmt]["best_available"] = available
+        for sid, team in upgrades.items():
+            gain = None if available is None else round(100 * max(0, team["score"] - available["score"]), 6)
+            targets[league, sid]["upgrades"].append(dict(team, gain_pp=gain))
 
     priorities = sorted(targets.values(), key=_priority)
     requests = defaultdict(list)
@@ -320,7 +349,9 @@ def _requests(plan):
     groups = defaultdict(list)
     for request in plan["trade_requests"]:
         first = plan["priorities"][request["ranks"][0] - 1]
-        if any(team["one_short"] for team in first["teams"]):
+        if any(u["gain_pp"] for u in first["upgrades"]):
+            label = "Improves a saved score"
+        elif any(team["one_short"] for team in first["teams"]):
             label = "One form short"
         elif first["teams"]:
             label = "Other ranked teams"
@@ -365,17 +396,33 @@ def markdown(plan):
         f'{len(plan["priorities"])} form and league targets', "",
         "Missing means absent from the usable scans in this export. Confirm moves, resources "
         "and form access before spending. No row recommends transferring a copy.", "",
-        "## One form short", "",
+        "## Best available teams by form", "",
+        "This compares saved orders using the forms the scans can supply. "
+        "The scores use the report's builds and opponents. Actual IVs and moves can change the result.", "",
+        "| Format | Orders checked | Best available order | Saved score |",
+        "| --- | ---: | --- | ---: |",
     ]
+    for fmt, label in FORMATS_SHORT.items():
+        source = plan["reports"][fmt]
+        best = source["best_available"]
+        order = " / ".join(best["team"]) if best else "No matching trio"
+        score = f'{best["score"]:.1%}' if best else "—"
+        lines.append(f'| {label} | {source["saved_orders"]} | {order} | {score} |')
+    lines += ["", "## One form short", "",
+              "Each line shows the best saved team that adding one form could unlock. "
+              "Gains are percentage points (pp) over the same panel's best available score. "
+              "Without a matching trio there is no baseline for a gain.", ""]
     gaps = []
     for row in plan["priorities"]:
-        for team in row["teams"]:
-            if team["one_short"]:
-                partners = " + ".join(s for s in team["team"] if s != row["species_id"])
-                gaps.append(f'- **{row["name"]}** with {partners} '
-                            f'({FORMATS_SHORT[team["format"]]} rank {team["rank"]}, '
-                            f'{team["score"]:.1%} saved team score)')
-    lines += gaps or ["No saved trio has exactly one form missing with two distinct partner scans."]
+        for team in row["upgrades"]:
+            if team["gain_pp"] == 0:
+                continue
+            partners = " + ".join(s for s in team["team"] if s != row["species_id"])
+            gain = f', +{team["gain_pp"]:.1f} pp' if team["gain_pp"] else ""
+            gaps.append(f'- **{row["name"]}** with {partners} '
+                        f'({FORMATS_SHORT[team["format"]]} rank {team["rank"]}, '
+                        f'{team["score"]:.1%}{gain})')
+    lines += gaps or ["No single missing form opens a better saved team or supplies a first matching trio."]
     lines += ["", "## Remote trade requests", "",
               "Numbers refer to the upgrade ranks below. "
               "Trades reroll IVs. Check the in-game tag, catch date, previous trades and restrictions.", ""]
@@ -387,14 +434,14 @@ def markdown(plan):
         lines += ["", "## Hunt or check special access", "",
                   "These targets have no eligible remote trade request. Check current availability.", *hunts]
     lines += ["", "## Ranked upgrades", "",
-              "Each team counts once per format, even with different leads. Pool-only forms "
-              "have no saved top finish. This ordering estimates roster coverage. "
+              "The shortlist count uses distinct trios from each report's displayed results. "
+              "A form outside that shortlist can still improve the best available team. "
               "A power-up candidate still needs a team worth building.", "",
-              "| # | Target | Formats | Saved teams | Action | Best scan or requirements |",
+              "| # | Target | Formats | Shortlist trios | Action | Best scan or requirements |",
               "| ---: | --- | --- | ---: | --- | --- |"]
     for row in plan["priorities"]:
         formats = ", ".join(FORMATS_SHORT[f] for f in row["formats"])
-        evidence = str(len(row["teams"])) if row["teams"] else "Pool only"
+        evidence = str(len(row["teams"]))
         detail = []
         if row["copies"]:
             detail.append(_copy_text(row["copies"][0]))
