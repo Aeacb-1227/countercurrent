@@ -11,8 +11,9 @@ from pathlib import Path
 from .catalog import Catalog, load_reference_cpm
 from .experiment_cache import (ExperimentCache, cached_battle_result, dependencies, digest, engine_fingerprint,
                                validate_battle_result)
-from .experiments import (BATTLE_CMP_TIE, _LOADED_ENGINE_SHA256, _bounds, battle_cell, check_cancelled, count, obj,
-                          parse_elapsed_clock, parse_scenarios, parse_team, policy_names, text_id)
+from .experiments import (BATTLE_CMP_TIE, _LOADED_ENGINE_SHA256, _bounds, battle_cache_fields, battle_cell,
+                          check_cancelled, count, obj, parse_elapsed_clock, parse_scenarios, parse_team,
+                          policy_names, text_id)
 from .validation import freeze_discovery
 from .rulesets import ruleset_preflight
 from .strategy_space import battle_charge_moves, mask_json, phase_json, validate_phases
@@ -90,11 +91,8 @@ def evaluate_execution(catalog, discovery, request, *, cache=None, cancelled=Non
         for (sid, opponent, weight, basis), opponent_policy, game_seed in product(
                 scenarios, opponent_policies, game_seeds):
             check_cancelled(cancelled)
-            base_key = {'dependencies': deps, 'own': frozen_row['team'],
-                        'opponent': [b.json() for b in opponent], 'pa': policy, 'pb': opponent_policy,
-                        'seed': game_seed, 'tie': BATTLE_CMP_TIE, 'cap': cap, 'ruleset_id': ruleset['ruleset_id']}
-            if clock is not None:
-                base_key['elapsed_clock_model'] = asdict(clock)
+            base_key = battle_cache_fields(deps, own, opponent, policy, opponent_policy, game_seed, cap,
+                                           ruleset=ruleset, elapsed_clock_model=clock)
             if phase_tuple is not None:
                 base_key['charge_phases'] = phase_json(phase_tuple)
             elif restricted:

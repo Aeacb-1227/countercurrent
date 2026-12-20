@@ -9,7 +9,7 @@ from pathlib import Path
 from .catalog import Catalog, load_reference_cpm
 from .experiment_cache import (ExperimentCache, cached_battle_result, dependencies, digest,
                                engine_fingerprint, validate_battle_result)
-from .experiments import (BATTLE_CMP_TIE, _LOADED_ENGINE_SHA256, _bounds, battle_cell,
+from .experiments import (BATTLE_CMP_TIE, _LOADED_ENGINE_SHA256, _bounds, battle_cache_fields, battle_cell,
                           check_cancelled, count, modeled_member, obj,
                           parse_scenarios, parse_team, policy_names, team_json)
 from .rulesets import require_released, ruleset_preflight
@@ -93,9 +93,8 @@ def compare_charge_strategies(catalog, request, *, cache=None, progress=None, ca
         for (sid, opponent, weight, basis), opponent_policy, seed in product(
                 scenarios, opposing_policies, seeds):
             check_cancelled(cancelled)
-            key = {'dependencies': deps, 'own': team_json(team), 'opponent': team_json(opponent),
-                   'pa': policy, 'pb': opponent_policy, 'seed': seed, 'tie': BATTLE_CMP_TIE, 'cap': cap,
-                   'ruleset_id': ruleset['ruleset_id'], **described['cache']}
+            key = battle_cache_fields(deps, team, opponent, policy, opponent_policy, seed, cap, ruleset=ruleset)
+            key.update(described['cache'])
             identity = digest(key)
             result = cached_battle_result(cache, identity, max_turns=cap)
             if result is None:
