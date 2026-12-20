@@ -57,7 +57,7 @@ def name_variants(name: str) -> tuple[str, ...]:
 
 
 def related_form_ids(species_id: str, all_ids) -> frozenset[str]:
-    """The named form plus its Shadow, Purified, and Mega forms.
+    """The named form plus its Shadow, Purified, Mega, and Primal forms.
 
     A regional form is not included. Banning Corsola does not ban
     Corsola (Galarian), and banning Galarian Corsola does not ban Corsola.
@@ -68,7 +68,7 @@ def related_form_ids(species_id: str, all_ids) -> frozenset[str]:
         if not sid.startswith(prefix):
             continue
         tail = sid[len(prefix):]
-        if tail in {"shadow", "purified"} or tail == "mega" or tail.startswith("mega_"):
+        if tail in {"shadow", "purified", "mega", "primal", "primal_purified"} or tail.startswith("mega_"):
             found.add(sid)
     return frozenset(found)
 
