@@ -1,10 +1,16 @@
 """Read saved team screens using only the Python standard library."""
 import argparse
 import json
+import shlex
 from pathlib import Path
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples/box'
 PRESETS = {path.stem: path for path in (EXAMPLES / 'cups').glob('*.json')}
+FORMATS = {
+    'great': 'ordinary_great_1500_v1', 'great-mega': 'mega_great_1500_v1',
+    'ultra': 'ordinary_ultra_2500_v1', 'ultra-mega': 'mega_ultra_2500_v1',
+    'master': 'ordinary_master_uncapped_v1', 'master-mega': 'mega_master_uncapped_v1',
+}
 FIELDS = ('wins', 'ties', 'lead_losses', 'recovery_wins', 'opening_knockouts', 'opening_recoveries')
 
 
@@ -93,3 +99,60 @@ def main(argv):
         print(json.dumps(result, indent=2, allow_nan=False))
     except (OSError, ValueError, TypeError, KeyError, AttributeError, IndexError, ZeroDivisionError) as exc:
         parser.error(f'Cannot query {path}: {exc}')
+
+
+def inventory():
+    """Inspect the public baseline directories without importing the simulator."""
+    folders = {'box': 'baselines', 'meta': 'meta'}
+    registered = [*FORMATS, *sorted(PRESETS)]
+    extras = {path.stem for folder in folders.values()
+              for path in (EXAMPLES / folder).glob('*.json')} - set(registered)
+    for name in [*registered, *sorted(extras)]:
+        for mode, folder in folders.items():
+            path = EXAMPLES / folder / (name + '.json')
+            if name in extras and not path.exists():
+                continue
+            relative = f'examples/box/{folder}/{path.name}'
+            command = shlex.join(['python', '-m', 'countercurrent.box', name, '--mode', mode,
+                                  '--output', relative]) if name in registered else None
+            item = dict(name=name, mode=mode, path=relative, regenerate=command)
+            try:
+                report = json.loads(path.read_text())
+                if (report['cup'] or report['format'], report['mode']) != (name, mode):
+                    raise ValueError('Report identity mismatch')
+                result = query(report)
+                best = result['results'][0]
+                team = [build['species_id'] for build in best['team']]
+                if len(team) != 3 or not all(isinstance(s, str) for s in team):
+                    raise ValueError('Expected three species IDs')
+                if not 0 <= best['score'] <= 1:
+                    raise ValueError('Expected a score between zero and one')
+                item.update(status='saved' if result['complete'] else 'shortlist',
+                            team=team, score=best['score'], orders=result['saved_orders'])
+            except FileNotFoundError:
+                item.update(status='missing')
+            except (OSError, ValueError, TypeError, KeyError, AttributeError, IndexError, ZeroDivisionError) as exc:
+                item.update(status='invalid', error=str(exc))
+            yield item
+
+
+def status(argv):
+    parser = argparse.ArgumentParser(description='List saved teams and commands to refresh public reports.')
+    parser.add_argument('--json', action='store_true', help='Emit a machine-readable array')
+    args = parser.parse_args(argv)
+    items = list(inventory())
+    if args.json:
+        print(json.dumps(items, indent=2, allow_nan=False))
+        return
+    print('FORMAT       MODE   SCORE    TOP TEAM (lead / second / third)')
+    for item in items:
+        label = f"{item['name']:<12} {item['mode']:<5}"
+        if 'team' in item:
+            note = ' (shortlist only)' if item['status'] == 'shortlist' else ''
+            print(f"{label} {item['score']:7.2%}   {' / '.join(item['team'])}{note}")
+        else:
+            print(f"{label} {item['status']} {item.get('error', '')}".rstrip())
+        print('  ' + (item['regenerate'] or 'Custom report, no registered preset'))
+
+
+COMMANDS = {'query': main, 'status': status, 'summary': status}

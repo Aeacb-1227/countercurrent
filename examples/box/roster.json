@@ -1,6 +1,8 @@
 {
   "great": ["azumarill", "clodsire", "cradily", "talonflame", "melmetal"],
   "great-mega": ["sableye_mega"],
+  "ultra": ["talonflame", "feraligatr", "skeledirge", "mandibuzz", "melmetal"],
+  "ultra-mega": ["swampert_mega"],
   "master": ["palkia_origin", "necrozma_dusk_mane", "kyurem_white", "xerneas", "metagross"],
   "master-mega": ["metagross_mega"]
 }

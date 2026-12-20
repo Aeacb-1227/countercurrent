@@ -1,0 +1,17 @@
+[
+  {"team":["feraligatr","clefable","registeel"],"weight":4},
+  {"team":["talonflame","cobalion","giratina_altered"],"weight":4},
+  {"team":["giratina_altered","registeel","swampert"],"weight":3},
+  {"team":["cobalion","feraligatr","clefable"],"weight":3},
+  {"team":["clefable","tentacruel","talonflame"],"weight":3},
+  {"team":["virizion","lapras","skeledirge"],"weight":3},
+  {"team":["swampert","mandibuzz","venusaur"],"weight":2},
+  {"team":["registeel","giratina_altered","talonflame"],"weight":2},
+  {"team":["lapras","virizion","corviknight"],"weight":2},
+  {"team":["skeledirge","feraligatr","cobalion"],"weight":2},
+  {"team":["tentacruel","mandibuzz","virizion"],"weight":2},
+  {"team":["corviknight","swampert","clefable"],"weight":2},
+  {"team":["mandibuzz","melmetal","feraligatr"]},
+  {"team":["venusaur","lapras","giratina_altered"]},
+  {"team":["melmetal","skeledirge","mandibuzz"]}
+]
