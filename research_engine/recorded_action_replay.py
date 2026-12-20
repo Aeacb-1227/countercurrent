@@ -215,15 +215,16 @@ def run_recorded_actions(
             b = replace(b, pending_fast=fast.turns)
 
         actual_casts = []
+        tied = ca is not None and cb is not None and a.current.combatant.attack == b.current.combatant.attack
+        if frame.cmp_tie_winner is not None and not tied:
+            raise ValueError("Recorded CMP tie winner requires an equal-Attack charge exchange")
+        if tied and frame.cmp_tie_winner is None:
+            raise ValueError("Unobserved CMP tie order cannot be guessed")
         if ca or cb:
-            if (ca and cb and
-                    a.current.combatant.attack == b.current.combatant.attack and
-                    frame.cmp_tie_winner is None):
-                raise ValueError("Unobserved CMP tie order cannot be guessed")
             order = (("a", "b") if ca and not cb else
                      ("b", "a") if cb and not ca else
                      cmp_order(a.current.combatant, b.current.combatant,
-                               tie_breaker=frame.cmp_tie_winner or "a"))
+                               tie_breaker=frame.cmp_tie_winner))
             for who in order:
                 if who == "a" and ca and a.current.combatant.hp and b.current.combatant.hp:
                     a, b, event = _charge(

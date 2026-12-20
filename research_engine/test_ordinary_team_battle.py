@@ -249,6 +249,25 @@ class TeamBattleTests(unittest.TestCase):
         self.assertEqual(ongoing.a.active, 1)
         self.assertIn("a:post_charge_swap:1:turn=1", ongoing.events)
 
+    def test_simultaneous_cmp_public_stages_clamp_the_combined_effect(self):
+        boost = Move("BOOST", "normal", 1, energy_cost=30, buff_apply_chance=1,
+                     buffs_self=(2, 0))
+        drop = Move("DROP", "normal", 1, energy_cost=30, buff_apply_chance=1,
+                    buffs_opponent=(-2, 0))
+        a = side("a", energy=30, charged=(boost,))
+        a = a.replace_current(replace(a.current.combatant, attack_stage=4))
+        b = side("b", energy=30, charged=(drop,))
+        observed = {}
+
+        def observe(phase, history_a, history_b):
+            if phase == "after_charged":
+                observed["a"] = history_b.members[history_b.active_seen_index]
+
+        policy = replace(STAY, cmp_tie="simultaneous")
+        result = run_battle(a, b, policy, STAY, max_turns=1, public_observer=observe)
+        self.assertEqual(result.a.current.combatant.attack_stage, 4)
+        self.assertEqual(observed["a"].attack_stage_range, (-4, 4))
+
     def test_simultaneous_charges_allow_both_post_charge_swaps(self):
         after = replace(STAY, switch="after_charge_first")
         r = run_battle(side("a", hp=500, energy=30),
