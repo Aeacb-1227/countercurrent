@@ -87,6 +87,90 @@ class StorageTests(unittest.TestCase):
         self.assertGreater(battle_stats(self.catalog.species["charizard"], scan.ivs,
                                         stats.level + .5, self.projections.cpms).cp, 1500)
 
+    def test_cp_uses_unrounded_stamina_while_battle_hp_floors(self):
+        # Level 45 Azumarill has 195.671997... stamina. Using battle HP
+        # in the CP product would give 1487 instead of the observed 1490.
+        csv_text = (
+            "\ufeff Index ,Name,Pokemon,CP,HP,Atk IV,Def IV,Sta IV,Level Min,Level Max\n"
+            "1,Azumarill,184,1490,195,0,15,15,44.5,45.5\n"
+        )
+        scan, = read_scans(StringIO(csv_text))
+        sid, levels, _, issues = self.projections.project(scan, leagues=())
+        self.assertEqual((sid, levels, issues), ("azumarill", (45,), ()))
+        stats = self.projections.best(sid, scan.ivs, "Great League", 50, 1)
+        self.assertEqual((stats.level, stats.cp, stats.hp), (45.5, 1499, 196))
+
+    def test_csv_form_spellings_and_numeric_or_named_status(self):
+        columns = ("Index", "Name", "Form", "Pokemon", "Gender", "Shadow/Purified",
+                   "CP", "HP", "Atk IV", "Def IV", "Sta IV", "Level Min", "Level Max")
+        cases = (
+            ("vulpix_alolan_shadow", "Vulpix", "Alola", "", "1"),
+            ("vulpix_alolan_purified", "Alolan Vulpix", "Alolan", "", "2"),
+            ("zigzagoon_galarian", "Galarian Zigzagoon", "Galar", "", "Normal"),
+            ("qwilfish_hisuian", "Qwilfish", "Hisui", "", "0"),
+            ("wooper_paldean", "Paldean Wooper", "", "", ""),
+            ("tauros_blaze", "Tauros", "Paldean Blaze Breed", "M", ""),
+            ("darmanitan_standard", "Darmanitan", "Standard", "", ""),
+            ("darmanitan_galarian_zen", "Darmanitan", "Galarian Zen Mode", "", ""),
+            ("charizard_mega_x", "Mega Charizard X", "Mega X", "", ""),
+            ("charizard_mega_y_purified", "Charizard", "Purified Mega Y", "", "2"),
+            ("kyogre_primal", "Primal Kyogre", "", "", "0"),
+            ("groudon_primal_purified", "Groudon", "Primal", "", "Purified"),
+            ("zacian_crowned_sword", "Zacian", "Crowned Sword", "", ""),
+            ("zamazenta_crowned_shield", "Crowned Shield Zamazenta", "", "", ""),
+            ("necrozma_dawn_wings", "Necrozma (Dawn Wings)", "Dawn Wings", "", ""),
+            ("necrozma_dusk_mane", "Necrozma", "Dusk Mane", "", ""),
+            ("dialga_origin", "Dialga (Origin Forme)", "", "", ""),
+            ("landorus_therian", "Landorus", "Therian Forme", "", ""),
+            ("giratina_altered_shadow", "Shadow Giratina (Altered Forme)", "", "", ""),
+            ("nidoran_female_shadow", "Nidoran♀ (Shadow)", "♀", "F", ""),
+            ("oinkologne_female", "Oinkologne", "", "Female", ""),
+        )
+        raw = StringIO()
+        writer = csv.writer(raw)
+        writer.writerow(columns)
+        for i, (sid, name, form, gender, status) in enumerate(cases):
+            record = self.catalog.species[sid]
+            stats = battle_stats(record, (4, 5, 6), 25, self.projections.cpms)
+            writer.writerow((i, name, form, record["dex"], gender, status,
+                             stats.cp, stats.hp, 4, 5, 6, 24.5, 25.5))
+        raw.seek(0)
+        for scan, (sid, *_) in zip(read_scans(raw), cases, strict=True):
+            with self.subTest(sid=sid):
+                actual, levels, _, _ = self.projections.project(scan, leagues=())
+                self.assertEqual((actual, levels), (sid, (25,)))
+
+    def test_ambiguous_or_conflicting_identity_is_not_guessed(self):
+        cases = (
+            ("charizard", "Mega Charizard", "", "", ""),
+            ("charizard", "Charizard (Mega X)", "Mega Y", "", ""),
+            ("charizard", "Shadow Charizard", "Purified", "", ""),
+            ("charizard", "Charizard", "Shadow", "", "0"),
+            ("wooper", "Wooper (Paldean)", "Johtonian", "", ""),
+            ("tauros", "Tauros", "Paldean", "", ""),
+            ("necrozma", "Necrozma (Dawn Wings)", "Dusk Mane", "", ""),
+            ("nidoran_female", "Nidoran♂", "", "", ""),
+            ("meowstic", "Meowstic (Female)", "", "M", ""),
+        )
+        for species, name, form, gender, status in cases:
+            with self.subTest(name=name, form=form, gender=gender, status=status):
+                scan, = self.scans((species, (1, 2, 3), 25))
+                raw = dict(scan.raw, Name=name, Form=form, Gender=gender,
+                           **{"Shadow/Purified": status})
+                self.assertIsNone(self.projections.identify(replace(scan, raw=raw)))
+
+    def test_every_exact_catalog_label_round_trips(self):
+        for sid, record in self.catalog.species.items():
+            with self.subTest(sid=sid):
+                scan, = self.scans((sid, (1, 2, 3), 25))
+                self.assertEqual(self.projections.identify(scan), sid)
+
+    def test_duplicate_csv_headers_are_rejected_after_normalization(self):
+        csv_text = ("Index,Name,Pokemon,CP,HP,Atk IV,Def IV,Sta IV,Level Min,Level Max, CP \n"
+                    "1,Azumarill,184,1490,195,0,15,15,45,45,1490\n")
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            list(read_scans(StringIO(csv_text)))
+
     def test_duplicate_protection_and_search_collision(self):
         scans = self.scans(("magikarp", (1, 2, 3), 10), ("magikarp", (1, 2, 3), 10),
                            ("magikarp", (0, 0, 0), 10), ("magikarp", (15, 15, 15), 10))
