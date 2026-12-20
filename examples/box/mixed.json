@@ -1,0 +1,8 @@
+{
+  "format": "great",
+  "usage": {"altaria": 2.5, "cramorant": 1.5, "melmetal": 1},
+  "teams": [
+    {"team": ["clodsire", "melmetal", "altaria"], "weight": 4},
+    {"team": ["melmetal", "cramorant", "clodsire"]}
+  ]
+}

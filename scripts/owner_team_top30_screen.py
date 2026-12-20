@@ -19,10 +19,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from countercurrent.catalog import Catalog, load_reference_cpm
-from countercurrent.experiments import POLICIES, modeled_member, parse_build, parse_team
+from countercurrent.experiments import parse_build, parse_team
 from countercurrent.rulesets import require_released, ruleset_preflight
-from research_engine.battle_state_core import SpecialMechanicRequired
-from research_engine.ordinary_team_battle import SideState, run_battle
+from countercurrent.lead_duel import duel, solo_side
 
 META_CSV = ROOT / "data/meta/2026-11-06-public-usage-snapshot.csv"
 DEFAULT_TEAM = [
@@ -98,33 +97,6 @@ def load_opponent_kits(catalog, path, opponents):
             raise ValueError("Repeated equivalent opponent kit for " + sid)
         result[sid] = kits
     return result
-
-
-def solo_side(member, shields: int) -> SideState:
-    """Keep only one living member in the native 3v3 state machine."""
-    fainted = replace(member, combatant=replace(member.combatant, hp=0))
-    return SideState((member, fainted, fainted), shields=shields)
-
-
-def duel(catalog, own, enemy, cpms, ruleset, shields: int) -> str:
-    """W/L/D/? for both deterministic CMP-tie branches."""
-    try:
-        a = solo_side(modeled_member(catalog, own, cpms, ruleset=ruleset), shields)
-        b = solo_side(modeled_member(catalog, enemy, cpms, ruleset=ruleset), shields)
-        outcomes = []
-        for cmp_tie in ("a", "b"):
-            record = run_battle(
-                a, b, replace(POLICIES["typed_pressure_protect"], cmp_tie=cmp_tie),
-                POLICIES["typed_pressure_protect"], chance_seed=0,
-                max_turns=900, fresh_battle=True,
-            )
-            if record.reason == "faint":
-                outcomes.append({"a": "W", "b": "L", None: "D"}[record.winner])
-            else:
-                outcomes.append("?")
-        return "".join(outcomes)
-    except SpecialMechanicRequired:
-        return "??"
 
 
 def screen(catalog, team, opponents, *, cpms=None, opponent_kits=None):
