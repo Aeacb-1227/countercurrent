@@ -1,14 +1,22 @@
 """Counterplay policy survives native 3v3 frozen request, cache and holdout."""
 from copy import deepcopy
+from dataclasses import replace
+import json
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from countercurrent.catalog import Catalog
+from countercurrent.catalog import Catalog, load_reference_cpm
 from countercurrent.experiment_cache import ExperimentCache
-from countercurrent.experiments import experiment_request
+from countercurrent.experiments import POLICIES, experiment_request, modeled_member, parse_build
+from countercurrent.public_knowledge import public_combat_options
+from countercurrent.rulesets import ruleset_preflight
 from countercurrent.validation import evaluate_frozen
+from research_engine import ordinary_team_battle
+from research_engine.battle_state_core import ordinary_damage
+from research_engine.public_battle_history import PublicHistory
+from research_engine.public_counterplay import PublicCounterplayContext
 
 
 TEAM = [
@@ -50,6 +58,84 @@ class CounterplayExperimentTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.catalog = Catalog.pinned()
+
+    def member(self, rules, cpms, species, fast, *charged, **extra):
+        build = parse_build(self.catalog, dict(species_id=species, fast_move=fast,
+                                               charged_moves=list(charged), **extra))
+        return modeled_member(self.catalog, build, cpms, ruleset=rules)
+
+    def test_kingambit_rescores_its_ready_charge_when_rollout_vetoes_switch(self):
+        cpms = load_reference_cpm()
+        rules = ruleset_preflight(dict(format_id="Master", ruleset_id="ordinary_master_uncapped_v1"),
+                                  catalog=self.catalog)
+        kingambit = self.member(rules, cpms, "kingambit", "LOW_KICK", "KOWTOW_CLEAVE", "IRON_HEAD")
+        palkia = self.member(rules, cpms, "palkia_origin", "DRAGON_BREATH", "AQUA_TAIL", "SPACIAL_REND")
+        lugia = self.member(rules, cpms, "lugia", "DRAGON_TAIL", "AEROBLAST", "SKY_ATTACK")
+        machamp = self.member(rules, cpms, "machamp", "COUNTER", "CROSS_CHOP", "ROCK_SLIDE")
+
+        def state(member, **resources):
+            return replace(member, combatant=replace(member.combatant, **resources))
+
+        own = ordinary_team_battle.SideState((
+            state(kingambit, hp=100, energy=40), state(palkia, hp=25), state(lugia, hp=25)), shields=0)
+        foe = ordinary_team_battle.SideState((
+            state(machamp, hp=70), state(palkia, hp=0), state(lugia, hp=0)), shields=0)
+        knowledge = {"machamp": public_combat_options(self.catalog, "machamp", cpms, rules)}
+        def battle(policy):
+            return ordinary_team_battle.run_battle(
+                own, foe, POLICIES[policy], POLICIES["protect_cheap"],
+                public_combat=knowledge, max_turns=1)
+
+        def initial_plan(record):
+            event = next(e for e in record.events if e.startswith("a:counterplay:turn=0:"))
+            return json.loads(event.removeprefix("a:counterplay:turn=0:"))
+
+        # With no previously observed opponent kit, the rollout abstains.
+        legacy = battle("public_rollout_switch")
+        self.assertEqual(initial_plan(legacy)["action"], "switch")
+        self.assertFalse(any(e.startswith(("a:swap:", "a:charge:")) for e in legacy.events))
+
+        reconciled = battle("public_rollout_switch_reconciled")
+        self.assertEqual(initial_plan(reconciled)["action"], "charge")
+        self.assertTrue(any(e.startswith("a:charge:KOWTOW_CLEAVE:") for e in reconciled.events))
+        with patch.object(ordinary_team_battle, "public_rollout_switch", return_value=1):
+            accepted = battle("public_rollout_switch_reconciled")
+        self.assertIn("a:swap:1", accepted.events)
+        self.assertFalse(any(e.startswith("a:charge:") for e in accepted.events))
+
+    def test_sableye_super_max_night_shade_uses_projected_bonus(self):
+        cpms = load_reference_cpm()
+        rules = ruleset_preflight(dict(format_id="Great Mega", ruleset_id="mega_great_1500_v1"),
+                                  catalog=self.catalog)
+        sableye = self.member(rules, cpms, "sableye_mega", "SHADOW_CLAW", "FOUL_PLAY",
+                              "DAZZLING_GLEAM", mega_level=4)
+        azumarill = self.member(rules, cpms, "azumarill", "BUBBLE", "ICE_BEAM", "PLAY_ROUGH")
+        move = sableye.charged[-1]
+        self.assertEqual(move.move_id, "NIGHT_SHADE_PLUS")
+
+        def side(member):
+            fainted = replace(member, combatant=replace(member.combatant, hp=0))
+            return ordinary_team_battle.SideState((member, fainted, fainted), shields=0)
+
+        def context(player, opponent):
+            combatant = opponent.combatant
+            history = PublicHistory(initial_stages_known_zero=True)
+            history.observe_active(combatant.species_id, combatant.types, (100, 100), 1, 0)
+            options = public_combat_options(self.catalog, combatant.species_id, cpms, rules)
+            view = ordinary_team_battle._policy_view(
+                side(player), side(opponent), public_opponent=history.snapshot(0),
+                public_combat={combatant.species_id: options})
+            return PublicCounterplayContext.from_view(view)
+
+        attacking = context(sableye, azumarill)
+        defending = context(azumarill, sableye)
+        for planner, attacker, defender, forecast in (
+                (attacking, sableye.combatant, attacking.target, attacking.outgoing_damage),
+                (defending, defending.enemy, azumarill.combatant, defending.incoming_damage)):
+            damage = forecast(planner.initial(), move)
+            self.assertEqual(damage, ordinary_damage(
+                attacker, defender, move, mega_move_multiplier=sableye.mega_move_multiplier))
+            self.assertGreater(damage, ordinary_damage(attacker, defender, move, mega_move_multiplier=1.0))
 
     def test_full_battery_caches_and_is_explicitly_not_calibrated(self):
         raw = request()
