@@ -33,6 +33,14 @@ class HistoricalBattleCoverageTests(unittest.TestCase):
         self.assertEqual(expand_battle_catalog(expanded),expanded)
         self.assertFalse(expanded['battle_catalog']['all_historically_obtainable_options_verified'])
 
+    def test_pinned_catalog_matches_detached_expansion_and_stays_independent(self):
+        self.assertEqual(self.catalog.raw, expand_battle_catalog(self.source.raw))
+        first = Catalog.pinned(season="daydream-destinations")
+        second = Catalog.pinned(season="daydream-destinations")
+        self.assertEqual(first.raw, second.raw)
+        first.species["sableye"]["chargedMoves"].clear()
+        self.assertTrue(second.species["sableye"]["chargedMoves"])
+
     def test_every_source_shadow_has_retained_frustration_and_separate_purified_identity(self):
         for sid,p in self.source.species.items():
             if 'shadow' not in p.get('tags',()):continue
