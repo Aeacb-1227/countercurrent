@@ -59,10 +59,12 @@ eligibility are validated. The `pinned` season option uses the base catalog.
 - Exact IV, CP, HP, and reconciled level ranges drive projections. Poké Genie's
   league-name columns can describe evolved forms and play no role in scanned
   identity. The analyzer checks known reachable forms at each relevant cap.
-- If the optional `Shadow/Purified` column is blank or missing, a trailing
-  `(Shadow)` or `(Purified)` in `Name` identifies the form. When the suffix
-  conflicts with an explicit status, including normal, the analyzer keeps
-  the scan for review. An ordinary copy cannot replace either form.
+- The scanned dex number, Name, Form, gender and Shadow/Purified status
+  are checked against the catalog. An exact Mega, Primal or other form can
+  be written in Name or in Form. Shadow and Purified can also appear as
+  prefixes or suffixes in Name or Form. Conflicting status or form labels
+  and ambiguous variants stay in review. An ordinary copy cannot replace
+  a Shadow or Purified copy.
 - Each source-declared moveset is screened over the panel with equal shields
   from zero through two and two fixed seeds. The same-form stat-product
   reference uses the same loadout and opponent. The report shows Fast Attack

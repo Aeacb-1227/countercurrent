@@ -12,7 +12,6 @@ import subprocess
 import unicodedata
 
 from .catalog import battle_stats, best_legal_level, check_ivs, load_reference_cpm
-from .cup_config import name_variants
 from .iv_analysis import iv_options, relative_stat_product
 
 LEAGUES = {"Great League": 1500, "Ultra League": 2500, "Master League": None}
@@ -35,7 +34,17 @@ GENDERED_EVOLUTION_PAIRS = {
     "lechonk": ("oinkologne", "oinkologne_female"),
 }
 SEX_NAMED_FORMS = {"meowstic", "oinkologne", "indeedee", "basculegion", "nidoran"}
-STATUS_SUFFIX = re.compile(r"\s*\(\s*(Shadow|Purified)\s*\)$", re.I)
+STATUS_PREFIX = re.compile(r"^(Shadow|Purified)\b[\s:()-]*", re.I)
+STATUS_SUFFIX = re.compile(r"(?:^|\s+|\s*\(\s*)(Shadow|Purified)\s*\)?$", re.I)
+DEFAULT_FORMS = {"normal", "default", "standard"}
+FORM_ALIASES = {
+    "alolan": {"alola"}, "galarian": {"galar"}, "hisuian": {"hisui"},
+    "paldean": {"paldea"}, "hero": {"hero of many battles"},
+    "aqua": {"aqua breed", "paldean aqua", "paldean aqua breed"},
+    "blaze": {"blaze breed", "paldean blaze", "paldean blaze breed"},
+    "combat": {"combat breed", "paldean combat", "paldean combat breed"},
+    "zen": {"zen mode"}, "galarian zen": {"galarian zen mode", "galar zen"},
+}
 
 
 def scan_gender(scan):
@@ -45,6 +54,44 @@ def scan_gender(scan):
 
 def normalized(text):
     return "".join(c for c in unicodedata.normalize("NFKD", text).casefold() if c.isalnum())
+
+
+def split_status(label):
+    """Extract explicit status affixes without treating a form as a status."""
+    statuses = set()
+    while match := STATUS_PREFIX.search(label) or STATUS_SUFFIX.search(label):
+        statuses.add(match.group(1).casefold())
+        label = (label[:match.start()] + label[match.end():]).strip()
+    return label, statuses
+
+
+def form_keys(qualifier):
+    words = re.sub(r"\s+form(?:e)?$", "", qualifier.strip().casefold())
+    aliases = {qualifier, words, *FORM_ALIASES.get(words, ())}
+    if words in DEFAULT_FORMS:
+        aliases.update(DEFAULT_FORMS)
+    return {normalized(alias) for alias in aliases}
+
+
+def catalog_identity(record):
+    """Return the base display name, exact form labels, and optional sex."""
+    label, _ = split_status(record["speciesName"])
+    base, _, tail = label.partition(" (")
+    qualifier = tail.rstrip(")").replace(") (", " ")
+    sid = re.sub(r"_(?:shadow|purified)$", "", record["speciesId"])
+    model = re.sub(r"_(?:male|female)$", "", sid)
+    sex = None
+    if model in SEX_NAMED_FORMS:
+        sex = "female" if sid.endswith("_female") else "male"
+        # Nidoran uses a non-parenthesized suffix in the catalog.
+        if model == "nidoran":
+            base, qualifier = "Nidoran", sex
+    keys = form_keys(qualifier)
+    if sex:
+        keys.add(sex)
+    if not qualifier:
+        keys.update(DEFAULT_FORMS)
+    return normalized(base), keys, sex, not qualifier
 
 
 @dataclass(frozen=True)
@@ -94,10 +141,12 @@ class Scan:
 
 def read_scans(stream):
     reader = csv.DictReader(stream, strict=True)
-    reader.fieldnames = [name.strip().lstrip("\ufeff") for name in reader.fieldnames or ()]
+    reader.fieldnames = [name.strip().lstrip("\ufeff").strip() for name in reader.fieldnames or ()]
     missing = REQUIRED - set(reader.fieldnames)
-    if missing or len(set(reader.fieldnames)) != len(reader.fieldnames):
+    if missing:
         raise ValueError(f"Invalid Poké Genie headers. Missing: {', '.join(sorted(missing))}")
+    if "" in reader.fieldnames or len(set(reader.fieldnames)) != len(reader.fieldnames):
+        raise ValueError("Invalid Poké Genie headers: blank or duplicate names")
     seen = set()
     for row in reader:
         if None in row or None in row.values():
@@ -160,9 +209,6 @@ class Projections:
                 self.megas[stem].append(sid)
 
     def identify(self, scan):
-        form = scan.raw.get("Form", "")
-        if normalized(form) in {"normal", "default", "standard"}:
-            form = ""
         raw_status = scan.raw.get("Shadow/Purified", "").strip()
         status = normalized(raw_status)
         if status in {"", "normal", "no", "none", "0", "false", "na"}:
@@ -170,39 +216,40 @@ class Projections:
         status = {"1": "shadow", "2": "purified"}.get(status, status)
         if status not in {"", "shadow", "purified"}:
             return None
-        name = scan.raw["Name"].replace("♂", " Male").replace("♀", " Female")
-        if suffix := STATUS_SUFFIX.search(name):
-            named_status = suffix.group(1).casefold()
-            # A blank column carries no evidence, but an explicit normal
-            # value (including 0) contradicts a Shadow or Purified name.
-            if raw_status and status != named_status:
-                return None
-            status = named_status
-            name = name[:suffix.start()]
-        labels = {normalized(value) for value in name_variants(name)}
-        if form:
-            labels = {normalized(f"{name} {form}"), normalized(f"{form} {name}")}
-            if normalized(name).endswith(normalized(form)):
-                labels.add(normalized(name))
+
+        name, named_status = split_status(scan.raw["Name"])
+        form, form_status = split_status(scan.raw.get("Form", ""))
+        explicit = named_status | form_status
+        if len(explicit) > 1 or (explicit and raw_status and status not in explicit):
+            return None
+        if explicit:
+            status = explicit.pop()
+
+        name_key = normalized(name.replace("♂", " Male").replace("♀", " Female"))
+        form = form.replace("♂", "Male").replace("♀", "Female")
+        form_key = normalized(re.sub(r"\s+form(?:e)?$", "", form, flags=re.I))
+        gender = scan_gender(scan)
         matches = []
-        for sid in self.by_dex[scan.dex]:
+        for sid in self.by_dex.get(scan.dex, ()):
             record = self.catalog.species[sid]
             tags = record.get("tags", ())
             record_status = next((tag for tag in ("shadow", "purified") if tag in tags), "")
-            label = STATUS_SUFFIX.sub("", record["speciesName"])
-            label_key = normalized(label)
-            model = re.sub(r"_(?:male|female|shadow|purified)$", "", sid)
-            sex_form = model in SEX_NAMED_FORMS
-            sex = ("female" if "_female" in sid else "male") if sex_form else None
-            gender = scan_gender(scan)
-            if sex_form and normalized(form) not in {"", sex}:
+            if record_status != status:
                 continue
-            if sex_form and gender and gender != sex:
+            base, keys, sex, unqualified = catalog_identity(record)
+            if sex and gender and gender != sex:
                 continue
-            sex_label = normalized(f"{model} {sex}") if sex_form else None
-            if (record_status == status and "mega" not in tags
-                    and (label_key in labels or (sex_form and
-                         (sex_label in labels or (gender and normalized(model) in labels))))):
+            if form_key and form_key not in keys and not (sex and form_key in DEFAULT_FORMS):
+                continue
+            named_forms = {qualified for key in keys - {""}
+                           for form_label in (key, key + "form", key + "forme")
+                           for qualified in (base + form_label, form_label + base)}
+            if "megax" in keys or "megay" in keys:
+                named_forms.update("mega" + base + variant[-1]
+                                   for variant in keys & {"megax", "megay"})
+            if name_key in named_forms or (name_key == base and
+                    (form_key or unqualified or (sex and (gender or base == "nidoran"))
+                     or keys & DEFAULT_FORMS)):
                 matches.append(sid)
         return matches[0] if len(matches) == 1 else None
 
