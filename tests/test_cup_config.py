@@ -48,6 +48,23 @@ class CupConfigTests(unittest.TestCase):
         self.assertIn("corsola", banned)
         self.assertNotIn("corsola_galarian", banned)
 
+    def test_named_bans_cover_primal_and_purified_primal_forms(self):
+        cup = load_cup_text({
+            "cup_id": "primal-ban-fixture", "title": "Primal ban fixture",
+            "league": "master", "cp_cap": 10000, "allow_megas": True,
+            "rules": [{"op": "ban_species", "names": ["Kyogre", "Groudon"]}],
+            "sources": [{"title": "Synthetic fixture", "url": "https://example.invalid/cup"}],
+        })
+        kept, _ = eligible_species(self.catalog, cup)
+        ids = {pokemon["speciesId"] for pokemon in kept}
+        for base in ("kyogre", "groudon"):
+            for suffix in ("", "_shadow", "_purified", "_primal", "_primal_purified"):
+                with self.subTest(form=base + suffix):
+                    self.assertFalse(base + suffix in ids, f"{base + suffix} bypassed the named ban")
+        self.assertIn("rayquaza_mega", ids)
+        self.assertIn("zacian_crowned_sword", ids)
+        self.assertIn("zamazenta_crowned_shield", ids)
+
     def test_little_cup_defaults_to_first_stage_and_can_explicitly_use_alternate_rules(self):
         payload = {"cup_id": "little", "title": "Little Cup", "league": "little", "cp_cap": 500,
                    "rules": [], "sources": [{"title": "Source", "url": "https://example.invalid/little"}]}
