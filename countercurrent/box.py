@@ -1,4 +1,11 @@
 """Rank ordered, equipped box teams on a reusable weighted battle panel."""
+import sys
+from . import box_query
+
+# Dispatch before importing the engine, its fingerprint or the cache.
+if __name__ == '__main__' and sys.argv[1:2] == ['query']:
+    raise SystemExit(box_query.main(sys.argv[2:]))
+
 import argparse
 import csv
 from fractions import Fraction
@@ -7,7 +14,6 @@ from random import Random
 from itertools import combinations, permutations
 import json
 from pathlib import Path
-import sys
 
 from .catalog import Catalog, load_reference_cpm
 from .cup_config import eligible_species, load_cup
@@ -291,6 +297,8 @@ def run(args, cache):
                   cup=cup.cup_id if cup else None, excluded=excluded, ruleset=FORMATS[fmt],
                   policy=POLICY, reply=REPLY, seed=0, opponents=len(foes), weight=total,
                   box=team_json(builds[:len(baseline_builds)]), baseline_orders=len(original), baseline=original[:args.top])
+    result['index_fields'] = list(box_query.FIELDS)
+    result['order_index'] = box_query.index_orders(result['box'], original)
     if added:
         forced = [r for r in ranked if added.json() in r['team']]
         if not forced:
@@ -301,8 +309,11 @@ def run(args, cache):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('format', choices=FORMATS)
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ['query']:
+        return box_query.main(argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__, epilog='Read saved teams with query --help.')
+    parser.add_argument('format', choices=[*FORMATS, *box_query.PRESETS])
     parser.add_argument('--mode', choices=['box', 'meta'], default='box')
     parser.add_argument('--orders-per-lead', type=int, help='Meta only, default 6, zero for exhaustive')
     parser.add_argument('--box', type=Path)
@@ -320,6 +331,19 @@ def main(argv=None):
             parser.error('--orders-per-lead requires meta mode and a nonnegative integer')
         if args.orders_per_lead is None:
             args.orders_per_lead = 6
+        if args.format in box_query.PRESETS:
+            if args.cup:
+                parser.error('A preset already supplies its cup rules')
+            name = args.format
+            args.cup = box_query.PRESETS[name]
+            cup = load_cup(args.cup)
+            if cup.cup_id != name:
+                parser.error('Preset filename must match cup_id')
+            args.format = cup.league + ('-mega' if cup.allow_megas else '')
+            if args.format not in FORMATS:
+                parser.error('Unsupported preset league')
+            args.meta = args.meta or EXAMPLES / (name + '.json')
+            args.box = args.box or EXAMPLES / (name + '-box.json')
         args.box = args.box or EXAMPLES / 'roster.json'
         if args.top < 1 or (args.cup and not args.meta):
             parser.error('Positive --top required. Cups require --meta.')
