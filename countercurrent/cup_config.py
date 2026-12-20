@@ -19,7 +19,7 @@ CUP_KEYS = frozenset({
     "usage_cups", "shield_scenarios", "team_model", "notes", "pvpoke_cup",
     "little_first_stage_only",
 })
-RULE_OPS = frozenset({"ban_types", "ban_tags", "ban_species", "allow_species_ids"})
+RULE_OPS = frozenset({"allow_types", "ban_types", "ban_tags", "ban_species", "allow_species_ids"})
 LEAGUES = frozenset({"little", "great", "ultra", "master"})
 REGIONAL_PREFIXES = ("Galarian", "Alolan", "Hisuian", "Paldean", "Shadow")
 
@@ -172,8 +172,8 @@ def load_cup(path: str | Path) -> CupSpec:
         if extra:
             raise ValueError(f"Unknown keys on cup rule {index}: " + ", ".join(sorted(extra)))
         op = rule["op"]
-        if op == "ban_types":
-            _string_tuple(rule.get("types"), "ban_types")
+        if op in ("ban_types", "allow_types"):
+            _string_tuple(rule.get("types"), op)
         elif op == "ban_tags":
             _string_tuple(rule.get("tags"), "ban_tags")
         elif op == "ban_species":
@@ -289,6 +289,7 @@ def eligible_species(catalog, cup: CupSpec) -> tuple[dict, dict]:
     """
     index = species_name_index(catalog)
     name_bans = banned_species_ids(catalog, cup.rules, index)
+    required_groups = [set(rule["types"]) for rule in cup.rules if rule["op"] == "allow_types"]
     type_bans = set()
     tag_bans = set()
     allow_ids = None
@@ -302,6 +303,9 @@ def eligible_species(catalog, cup: CupSpec) -> tuple[dict, dict]:
     # A misspelled type, tag, or id would otherwise ban or allow nothing and
     # the cup would look valid. Check every rule value against the catalog.
     from research_engine.type_chart import TYPES
+    for group in required_groups:
+        if group - set(TYPES):
+            raise ValueError("allow_types names unknown types: " + ", ".join(sorted(group - set(TYPES))))
     unknown_types = sorted(type_bans - set(TYPES))
     if unknown_types:
         raise ValueError("ban_types names unknown types: " + ", ".join(unknown_types))
@@ -334,6 +338,8 @@ def eligible_species(catalog, cup: CupSpec) -> tuple[dict, dict]:
         "outside_pvpoke_cup": 0,
         "no_moves": 0,
     }
+    if required_groups:
+        counts["outside_allowed_types"] = 0
     first_stage_only = cup.league == "little" and cup.little_first_stage_only
     if first_stage_only:
         counts["outside_little_evolution_rules"] = 0
@@ -350,6 +356,9 @@ def eligible_species(catalog, cup: CupSpec) -> tuple[dict, dict]:
             continue
         if type_bans & set(pokemon.get("types") or ()):
             counts["banned_type"] += 1
+            continue
+        if any(group.isdisjoint(pokemon.get("types", ())) for group in required_groups):
+            counts["outside_allowed_types"] += 1
             continue
         if allow_ids is not None and sid not in allow_ids:
             counts["not_on_allow_list"] += 1
