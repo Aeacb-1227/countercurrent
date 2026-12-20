@@ -80,3 +80,84 @@ class BoxTests(unittest.TestCase):
             for row in data['baseline']:
                 self.assertEqual(row['wins'] + row['losses'] + row['ties'], data['weight'])
                 self.assertEqual(row['score'], (row['wins'] + row['ties']/2)/data['weight'])
+
+    def test_opening_requires_unilateral_lead_faint(self):
+        loss = 'a:forced_swap:1:turn=23'
+        self.assertTrue(box.lost_opening(['b:charge:MOVE', loss, 'b:forced_swap:2:turn=41']))
+        self.assertFalse(box.lost_opening([loss, 'b:forced_swap:2:turn=23']))
+        for event in ('b:swap:1', 'a:post_charge_swap:2:turn=7', 'b:forced_swap:2:turn=7'):
+            self.assertFalse(box.lost_opening([event, loss]))
+        self.assertFalse(box.lost_opening([]))
+
+    def test_recovery_breaks_ties_but_never_overrides_team_score(self):
+        teams = [dict(score=.5, opening_recoveries=0, recovery_wins=0), dict(score=.5, opening_recoveries=0, recovery_wins=2),
+                 dict(score=.6, opening_recoveries=0, recovery_wins=1)]
+        self.assertEqual(sorted(teams, key=box.rank_key), [teams[2], teams[1], teams[0]])
+
+    def test_mixed_panel_in_both_modes(self):
+        self.panel.write_text((box.EXAMPLES / 'mixed.json').read_text())
+        owned = self.screen()
+        self.assertEqual(owned['synthetic_lines'], 3)
+        self.assertEqual(owned['weight'], 20)
+        self.assertEqual(owned['baseline_orders'], 6)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            box.main(['great', '--mode', 'meta', '--orders-per-lead', '0',
+                      '--cache', str(self.root / 'cache.sqlite3'), '--meta', str(self.panel)])
+        meta = json.loads(output.getvalue())
+        self.assertEqual(meta['panel_key'], owned['panel_key'])
+        self.assertEqual(meta['baseline_orders'], 24)
+        self.assertEqual({b['species_id'] for b in meta['box']},
+                         {'altaria', 'melmetal', 'clodsire', 'cramorant'})
+        with self.assertRaises(SystemExit):
+            self.screen('--mode', 'meta')
+
+    def test_invalid_mixed_panel(self):
+        for value in ({'usage': {'melmetal': 1}}, {'usage': {'altaria': -1}},
+                      {'format': 'master', 'teams': [self.row]}, {'usage': []}):
+            self.panel.write_text(json.dumps(value))
+            with self.assertRaises(SystemExit):
+                self.screen()
+
+    def test_weighted_recovery_score(self):
+        self.panel.write_text(json.dumps([self.row, dict(team=list(reversed(self.row['team'])))]))
+        real = box.battle_cell
+
+        def simulate(*args, **kwargs):
+            cell = real(*args, **kwargs)
+            cell['events'] = ['a:forced_swap:1:turn=25']
+            return cell
+
+        with patch.object(box, 'battle_cell', side_effect=simulate):
+            report = self.screen()
+        for result in report['baseline']:
+            self.assertEqual(result['lead_losses'], 3)
+            self.assertEqual(result['recovery_wins'], result['wins'])
+            self.assertEqual(result['recovery_rate'], result['wins']/3)
+
+    def test_lead_duel_requires_both_priority_branches(self):
+        root = self.root
+        for outcome, losses in [('LL', 4), ('LW', 0), ('DL', 0)]:
+            with self.subTest(outcome=outcome), patch.object(box, 'duel', return_value=outcome), \
+                    patch.object(box, 'lost_opening', return_value=False):
+                self.root = root / outcome
+                result = self.screen()
+                for row in result['baseline']:
+                    self.assertEqual(row['lead_losses'], losses)
+                    self.assertEqual(row['recovery_wins'], row['wins'] if losses else 0)
+                    self.assertEqual(row['recovery_rate'] is None, not losses)
+
+    def test_saved_modes_share_panel_and_recovery_accounting(self):
+        for fmt in box.FORMATS:
+            owned, meta = (box.read(box.EXAMPLES / folder / (fmt + '.json'))
+                           for folder in ('baselines', 'meta'))
+            self.assertEqual(owned['panel_key'], meta['panel_key'])
+            self.assertEqual((owned['mode'], meta['mode']), ('box', 'meta'))
+            self.assertEqual(meta['baseline_orders'], 6 * len(meta['box']))
+            for report in (owned, meta):
+                self.assertEqual(report['baseline'], sorted(report['baseline'], key=box.rank_key))
+                for row in report['baseline']:
+                    self.assertLessEqual(row['opening_recoveries'], row['recovery_wins'])
+                    self.assertLessEqual(row['recovery_wins'], min(row['wins'], row['lead_losses']))
+                    expected = row['recovery_wins']/row['lead_losses'] if row['lead_losses'] else None
+                    self.assertEqual(row['recovery_rate'], expected)

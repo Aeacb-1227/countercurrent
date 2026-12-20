@@ -2,7 +2,7 @@
 
 From the repository root, choose a format. Read the first entry of
 `baseline` for the highest scoring lead and two teammates in order.
-Use `--top 1` for a shorter report. The links open the saved first runs.
+Use `--top 1` for a shorter report. The links open the refreshed box reports.
 
 | Format | Command | Legal orders | Opposing orders |
 | --- | --- | ---: | ---: |
@@ -18,6 +18,63 @@ and [prior comparisons](SEASON29_MEGA_MASTER_ROSTER_RESULTS.md).
 Sableye Mega and ordinary Metagross are planning assumptions. Familiarity
 and past use do not establish ownership, equipment or current readiness.
 For a ready-only audit use [ready collection](READY_COLLECTION.md).
+
+## Search the sample without ownership constraints
+
+```sh
+python -m countercurrent.box great --mode meta
+python -m countercurrent.box master-mega --mode meta --meta ../sample.json
+python -m countercurrent.box great --mode meta --meta examples/box/mixed.json --orders-per-lead 0
+python -m countercurrent.box great --mode box --meta examples/box/mixed.json --box ../my-box.json
+```
+
+Box mode searches every legal order of the supplied builds. Meta mode
+ignores ownership and takes every distinct equipped build in the sample
+as a candidate. The report's `box` field lists that pool. Every eligible
+lead gets up to six randomly sampled legal ordered backlines without
+replacement (seed 0). The saved screens cover
+[Great](../examples/box/meta/great.json),
+[Great Mega](../examples/box/meta/great-mega.json),
+[Master](../examples/box/meta/master.json) and
+[Master Mega](../examples/box/meta/master-mega.json).
+These are best tested teams. Use `--orders-per-lead 0` for all orders
+within the sample. With n distinct species that can cost up to
+n × (n−1) × (n−2) battles per opponent. Use box mode for trades.
+
+### Mix usage and observed teams
+
+The [mixed example](../examples/box/mixed.json) is synthetic. Supply
+`format`, a `usage` object mapping exact form IDs to positive numeric
+weights, and a `teams` array of observed orders in the format below.
+Either source can stand alone. Put both on the same scale. In the example
+usage totals 5 and observed teams total 5, so each contributes half.
+The runner converts decimal weights to common integer units, giving
+20 weighted units here. Counts in reports are weighted units.
+
+Usage alone cannot identify teammates. Each usage entry leads one
+synthetic line with its declared weight. Sort by decreasing usage then
+ID, wrap around and take the first legal pair following the lead.
+Supply enough usage forms for a legal trio for each lead. The
+`synthetic_lines` count precedes merging identical orders. Use
+observations alone to avoid inferred partners. Both modes use the
+same panel, so their scores can be compared on identical inputs.
+
+### Reading recoveries
+
+The primary score counts every full battle win, including comebacks.
+A lead loss means either our lead alone fainted before any voluntary
+switch, or our lead lost an isolated one-shield duel under both
+charged-move priority tie outcomes. The latter is a matchup proxy
+that captures escapes by switching. It uses typed pressure on both
+sides with seed 0. An actual opening knockout and a bad matchup
+in the same battle count once. `opening_knockouts` and
+`opening_recoveries` isolate the actual first case.
+
+`recovery_wins` counts full wins from those adverse starts.
+`recovery_rate` divides by `lead_losses` and is null without exposure.
+For equal overall scores, more weighted recoveries rank first, followed
+by more actual opening recoveries and then candidate order. A single
+lucky escape cannot outrank a stronger overall result.
 
 ## Change the question
 
@@ -80,8 +137,7 @@ scaling remains hypothetical. No live eligibility check runs.
 Each legal order plays each distinct opponent once with seed zero,
 first replacement on our side, the policies in the report and a
 900-turn limit. Unresolved cells stop scoring. Score is weighted
-wins plus half ties divided by total weight. Equal scores keep input
-order. This fixed-policy screen estimates neither ladder win rate nor
+wins plus half ties divided by total weight. This fixed-policy screen estimates neither ladder win rate nor
 global optimality across strategies, moves or IVs.
 
 The first run builds a private SQLite panel and battle cache at
@@ -96,6 +152,7 @@ path. Regenerate public reports after relevant changes with
 
 ```sh
 for f in great great-mega master master-mega; do
+  python -m countercurrent.box "$f" --mode meta --output "examples/box/meta/$f.json" || exit 1
   python -m countercurrent.box "$f" --output "examples/box/baselines/$f.json" || exit 1
 done
 python -m unittest discover -s tests -p test_box.py

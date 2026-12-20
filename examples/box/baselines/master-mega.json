@@ -1,12 +1,16 @@
 {
   "format": "master-mega",
+  "mode": "box",
+  "synthetic_lines": 0,
+  "orders_per_lead": null,
+  "lead_loss_rule": "opening_knockout_or_one_shield_loss_both_cmp",
   "season": "daydream-destinations",
   "dependencies": {
     "catalog_sha256": "f099dae9a29013f5d396dc7e220dbd57f2bb2fefb52bb060e5e518ff3d7979e4",
     "cpm_sha256": "f8223912d85a8f00c008efeb7e326ea8ff7dc1159e38b0b0ca3d162c6e7f5674",
-    "engine_sha256": "03a0dbbfb40f1518ac70a8e6e54b2d97baf8d17f73fecee35b51aed7f17604ad"
+    "engine_sha256": "c86b1e370daf2dc156e2c9212122c263cb523b8a39ec108e5511659aaf50de8d"
   },
-  "panel_key": "9a15a615e0cd2b3c47ba4fb27e4b2d3277e2f2c96cbf37f9df324b8953f5c26d",
+  "panel_key": "afe4b8d5eed8bebfad0380913002679255f785c85dab43fc569af0750e95cded",
   "cup": null,
   "excluded": [],
   "ruleset": "mega_master_uncapped_v1",
@@ -97,6 +101,11 @@
       "wins": 453,
       "ties": 1,
       "losses": 26,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 269,
+      "recovery_wins": 252,
+      "recovery_rate": 0.9368029739776952,
       "score": 0.9447916666666667
     },
     {
@@ -129,6 +138,11 @@
       "wins": 442,
       "ties": 0,
       "losses": 38,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 269,
+      "recovery_wins": 254,
+      "recovery_rate": 0.9442379182156134,
       "score": 0.9208333333333333
     },
     {
@@ -161,6 +175,11 @@
       "wins": 424,
       "ties": 0,
       "losses": 56,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 49,
+      "recovery_wins": 44,
+      "recovery_rate": 0.8979591836734694,
       "score": 0.8833333333333333
     },
     {
@@ -193,6 +212,11 @@
       "wins": 424,
       "ties": 0,
       "losses": 56,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 49,
+      "recovery_wins": 44,
+      "recovery_rate": 0.8979591836734694,
       "score": 0.8833333333333333
     },
     {
@@ -225,6 +249,11 @@
       "wins": 398,
       "ties": 3,
       "losses": 79,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 361,
+      "recovery_wins": 324,
+      "recovery_rate": 0.8975069252077562,
       "score": 0.8322916666666667
     }
   ]

@@ -1,6 +1,9 @@
 """Rank ordered, equipped box teams on a reusable weighted battle panel."""
 import argparse
 import csv
+from fractions import Fraction
+from math import lcm
+from random import Random
 from itertools import combinations, permutations
 import json
 from pathlib import Path
@@ -12,6 +15,7 @@ from .experiment_cache import (ExperimentCache, cached_battle_result, dependenci
                                digest, validate_battle_result)
 from .experiments import (BATTLE_CMP_TIE, battle_cell, modeled_stats, parse_build,
                           parse_team, species_key, team_json)
+from .lead_duel import duel
 from .rulesets import is_mega_form, require_format_forms, require_released, ruleset_preflight
 from research_engine.battle_state_core import SpecialMechanicRequired
 
@@ -52,6 +56,77 @@ def load_sample(path):
     with path.open(newline='') as stream:
         return [dict(team=row['species_ids'].split('/'), weight=int(row['count']))
                 for row in csv.DictReader(stream)]
+
+
+def mixed_sample(sample, fmt, catalog, resolve):
+    """Turn marginal usage into labeled, deterministic lead-first stress lines."""
+    if not isinstance(sample, dict):
+        return sample, 0
+    if set(sample) - {'format', 'usage', 'teams'} or sample.get('format', fmt) != fmt:
+        raise ValueError('Expected matching format, usage and teams')
+    rows = sample.get('teams', [])
+    usage = sample.get('usage', {})
+    if not isinstance(rows, list) or not isinstance(usage, dict):
+        raise ValueError('Expected teams array and usage mapping')
+    if not usage:
+        return rows, 0
+    weights = {}
+    for sid, value in usage.items():
+        if type(value) not in (float, int) or value <= 0:
+            raise ValueError('Usage weights must be positive numbers')
+        weights[resolve(sid)] = Fraction(str(value))
+    # Preserve relative weights across both sources without rounding percentages.
+    scale = lcm(*(w.denominator for w in weights.values()))
+    combined = []
+    for row in rows:
+        if not isinstance(row, dict) or type(row.get('weight', 1)) is not int:
+            raise ValueError('Expected observed team with integer weight')
+        combined.append(dict(row, weight=row.get('weight', 1)*scale))
+    pool = sorted(weights, key=lambda b: (-weights[b], b.species_id))
+    for i, lead in enumerate(pool):
+        ring = pool[i:] + pool[:i]
+        team = next((t for t in orders(catalog, ring) if t[0] == lead), None)
+        if team is None:
+            raise ValueError(f'Usage needs legal partners for {lead.species_id}')
+        combined.append(dict(team=team_json(team), weight=int(weights[lead]*scale)))
+    return combined, len(pool)
+
+
+def lost_opening(events):
+    """Only a unilateral forced replacement before either lead switches counts."""
+    for i, event in enumerate(events):
+        if event.startswith(('a:forced_swap:', 'b:forced_swap:')):
+            turn = event.rsplit(':', 1)[-1]
+            return event.startswith('a:') and not any(
+                other.startswith('b:forced_swap:') and other.endswith(':' + turn)
+                for other in events[i+1:])
+        if event.startswith(('a:swap:', 'b:swap:', 'a:post_charge_swap:', 'b:post_charge_swap:')):
+            return False
+    return False
+
+
+def rank_key(row):
+    return (-row['score'], -row['recovery_wins'], -row['opening_recoveries'])
+
+
+def meta_orders(catalog, builds, limit):
+    """Sample legal ordered backlines independently per lead, without replacement."""
+    if not limit:
+        yield from orders(catalog, builds)
+        return
+    rng = Random(0)
+    for lead in builds:
+        partners = [b for b in builds if b != lead]
+        pairs = list(permutations(partners, 2))
+        rng.shuffle(pairs)
+        count = 0
+        for pair in pairs:
+            team = (lead, *pair)
+            if next(orders(catalog, team), None) is not None:
+                yield team
+                count += 1
+                if count == limit:
+                    break
 
 
 def panel(cache, key, rows, resolve, catalog):
@@ -117,14 +192,18 @@ def run(args, cache):
 
     deps = dependencies(catalog)
     sample = load_sample(args.meta or EXAMPLES / (fmt + '.json'))
+    rows, synthetic = mixed_sample(sample, fmt, catalog, resolve)
     context = digest([deps, fmt, read(args.cup) if cup else None])
     panel_key = digest(['panel', context, kits, sample])
-    foes = panel(cache, panel_key, sample, resolve, catalog)
-    roster = read(args.box)
-    if not isinstance(roster, dict) or league not in roster or not all(
-            k in FORMATS and isinstance(v, list) for k, v in roster.items()):
-        raise ValueError(f'Expected box with a {league} array and optional format arrays')
-    pool = roster[league] + (roster.get(fmt, []) if fmt != league else [])
+    foes = panel(cache, panel_key, rows, resolve, catalog)
+    if args.mode == 'meta':
+        pool = team_json(dict.fromkeys(b for team in foes for b in team))
+    else:
+        roster = read(args.box)
+        if not isinstance(roster, dict) or league not in roster or not all(
+                k in FORMATS and isinstance(v, list) for k, v in roster.items()):
+            raise ValueError(f'Expected box with a {league} array and optional format arrays')
+        pool = roster[league] + (roster.get(fmt, []) if fmt != league else [])
     excluded = []
     builds = []
     for item in pool:
@@ -150,9 +229,26 @@ def run(args, cache):
     if added and added not in builds:
         builds.append(added)
     total = sum(foes.values())
+    # A voluntary switch often prevents either lead from fainting in the opening.
+    # Test the isolated matchup once per pair, independent of both backlines.
+    def bad_matchup(lead, enemy):
+        key = digest(['lead-duel', context, lead.json(), enemy.json()])
+        entry = cache.get(key)
+        if entry is None:
+            entry = {'outcome': duel(catalog, lead, enemy, cpms, rules, 1)}
+            cache.put(key, entry)
+        outcome = entry.get('outcome')
+        if not isinstance(outcome, str) or len(outcome) != 2 or set(outcome) - set('WLD'):
+            raise ValueError(f'Unresolved lead duel for {lead.species_id} vs {enemy.species_id}')
+        return outcome == 'LL'
+
+    matchups = {}
     ranked = []
     original = []
-    for team in orders(catalog, builds):
+    candidates = (meta_orders(catalog, builds, args.orders_per_lead)
+                  if args.mode == 'meta' else orders(catalog, builds))
+    for team in candidates:
+        lost = recovered = opening_losses = opening_wins = 0
         wins = ties = 0
         own = team_json(team)
         for foe, weight in foes.items():
@@ -165,17 +261,33 @@ def run(args, cache):
                 cache.put(key, cell)
             if cell['utility'] is None:
                 raise ValueError('Unresolved battle: ' + cell['reason'])
+            pair = team[0], foe[0]
+            if pair not in matchups:
+                matchups[pair] = bad_matchup(*pair)
+            opening = lost_opening(cell['events'])
+            if opening:
+                opening_losses += weight
+                opening_wins += weight * (cell['utility'] == 1)
+            if opening or matchups[pair]:
+                lost += weight
+                recovered += weight * (cell['utility'] == 1)
             wins += weight * (cell['utility'] == 1)
             ties += weight * (cell['utility'] == .5)
         ranked.append(dict(team=own, wins=wins, ties=ties, losses=total-wins-ties,
+                           opening_knockouts=opening_losses, opening_recoveries=opening_wins,
+                           lead_losses=lost, recovery_wins=recovered,
+                           recovery_rate=recovered/lost if lost else None,
                            score=(wins + ties/2)/total))
         if baseline_builds.issuperset(team):
             original.append(ranked[-1])
-    original.sort(key=lambda r: -r['score'])
-    ranked.sort(key=lambda r: -r['score'])
+    original.sort(key=rank_key)
+    ranked.sort(key=rank_key)
     if not original:
         raise ValueError('No legal baseline trio')
-    result = dict(format=fmt, season=SEASON, dependencies=deps, panel_key=panel_key,
+    result = dict(format=fmt, mode=args.mode, synthetic_lines=synthetic,
+                  orders_per_lead=args.orders_per_lead if args.mode == 'meta' else None,
+                  lead_loss_rule='opening_knockout_or_one_shield_loss_both_cmp',
+                  season=SEASON, dependencies=deps, panel_key=panel_key,
                   cup=cup.cup_id if cup else None, excluded=excluded, ruleset=FORMATS[fmt],
                   policy=POLICY, reply=REPLY, seed=0, opponents=len(foes), weight=total,
                   box=team_json(builds[:len(baseline_builds)]), baseline_orders=len(original), baseline=original[:args.top])
@@ -191,7 +303,9 @@ def run(args, cache):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('format', choices=FORMATS)
-    parser.add_argument('--box', type=Path, default=EXAMPLES / 'roster.json')
+    parser.add_argument('--mode', choices=['box', 'meta'], default='box')
+    parser.add_argument('--orders-per-lead', type=int, help='Meta only, default 6, zero for exhaustive')
+    parser.add_argument('--box', type=Path)
     parser.add_argument('--meta', type=Path)
     parser.add_argument('--cup', type=Path)
     parser.add_argument('--add', '--trade', help='species ID or JSON build object')
@@ -200,6 +314,13 @@ def main(argv=None):
     parser.add_argument('--output', type=Path)
     args = parser.parse_args(argv)
     try:
+        if args.mode == 'meta' and (args.box or args.add is not None):
+            parser.error('Meta mode is independent of --box and --add')
+        if args.orders_per_lead is not None and (args.mode != 'meta' or args.orders_per_lead < 0):
+            parser.error('--orders-per-lead requires meta mode and a nonnegative integer')
+        if args.orders_per_lead is None:
+            args.orders_per_lead = 6
+        args.box = args.box or EXAMPLES / 'roster.json'
         if args.top < 1 or (args.cup and not args.meta):
             parser.error('Positive --top required. Cups require --meta.')
         if args.add and args.add.startswith('{'):
