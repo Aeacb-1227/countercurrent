@@ -1,0 +1,243 @@
+{
+  "ruleset": {
+    "format_id": "great-hypothesis",
+    "ruleset_id": "ordinary_great_1500_v1",
+    "cp_cap": 1500,
+    "eligibility_mode": "source_released"
+  },
+  "source": "Synthetic Great League performance baseline",
+  "draws": [
+    {
+      "id": "water-steel",
+      "team": [
+        {
+          "species_id": "gastrodon",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "BODY_SLAM",
+            "EARTH_POWER"
+          ]
+        },
+        {
+          "species_id": "corviknight",
+          "fast_move": "SAND_ATTACK",
+          "charged_moves": [
+            "SKY_ATTACK",
+            "IRON_HEAD"
+          ]
+        },
+        {
+          "species_id": "feraligatr_shadow",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "HYDRO_CANNON",
+            "ICE_BEAM"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fighting",
+      "team": [
+        {
+          "species_id": "primeape",
+          "fast_move": "KARATE_CHOP",
+          "charged_moves": [
+            "RAGE_FIST",
+            "CLOSE_COMBAT"
+          ]
+        },
+        {
+          "species_id": "clodsire",
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "STONE_EDGE"
+          ]
+        },
+        {
+          "species_id": "dewgong",
+          "fast_move": "ICE_SHARD",
+          "charged_moves": [
+            "ICY_WIND",
+            "DRILL_RUN"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flying-bulk",
+      "team": [
+        {
+          "species_id": "mandibuzz",
+          "fast_move": "SNARL",
+          "charged_moves": [
+            "FOUL_PLAY",
+            "AERIAL_ACE"
+          ]
+        },
+        {
+          "species_id": "quagsire",
+          "fast_move": "MUD_SHOT",
+          "charged_moves": [
+            "AQUA_TAIL",
+            "STONE_EDGE"
+          ]
+        },
+        {
+          "species_id": "sandslash_alolan",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "ICE_PUNCH",
+            "DRILL_RUN"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "safe-swap",
+      "team": [
+        {
+          "species_id": "dunsparce",
+          "fast_move": "ROLLOUT",
+          "charged_moves": [
+            "DRILL_RUN",
+            "ROCK_SLIDE"
+          ]
+        },
+        {
+          "species_id": "azumarill",
+          "fast_move": "BUBBLE",
+          "charged_moves": [
+            "ICE_BEAM",
+            "PLAY_ROUGH"
+          ]
+        },
+        {
+          "species_id": "talonflame",
+          "fast_move": "INCINERATE",
+          "charged_moves": [
+            "FLY",
+            "FLAME_CHARGE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "water-steel",
+      "team": [
+        {
+          "species_id": "gastrodon",
+          "fast_move": "MUD_SLAP",
+          "charged_moves": [
+            "BODY_SLAM",
+            "EARTH_POWER"
+          ]
+        },
+        {
+          "species_id": "corviknight",
+          "fast_move": "SAND_ATTACK",
+          "charged_moves": [
+            "SKY_ATTACK",
+            "IRON_HEAD"
+          ]
+        },
+        {
+          "species_id": "feraligatr_shadow",
+          "fast_move": "SHADOW_CLAW",
+          "charged_moves": [
+            "HYDRO_CANNON",
+            "ICE_BEAM"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ghost",
+      "team": [
+        {
+          "species_id": "corsola_galarian",
+          "fast_move": "ASTONISH",
+          "charged_moves": [
+            "NIGHT_SHADE",
+            "POWER_GEM"
+          ]
+        },
+        {
+          "species_id": "pangoro",
+          "fast_move": "KARATE_CHOP",
+          "charged_moves": [
+            "NIGHT_SLASH",
+            "CLOSE_COMBAT"
+          ]
+        },
+        {
+          "species_id": "jumpluff",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "ACROBATICS",
+            "ENERGY_BALL"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "steel-dragon",
+      "team": [
+        {
+          "species_id": "registeel",
+          "fast_move": "LOCK_ON",
+          "charged_moves": [
+            "FOCUS_BLAST",
+            "ZAP_CANNON"
+          ]
+        },
+        {
+          "species_id": "ninetales_shadow",
+          "fast_move": "FIRE_SPIN",
+          "charged_moves": [
+            "WEATHER_BALL_FIRE",
+            "SCORCHING_SANDS"
+          ]
+        },
+        {
+          "species_id": "altaria",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "SKY_ATTACK",
+            "MOONBLAST"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ghost",
+      "team": [
+        {
+          "species_id": "corsola_galarian",
+          "fast_move": "ASTONISH",
+          "charged_moves": [
+            "NIGHT_SHADE",
+            "POWER_GEM"
+          ]
+        },
+        {
+          "species_id": "pangoro",
+          "fast_move": "KARATE_CHOP",
+          "charged_moves": [
+            "NIGHT_SLASH",
+            "CLOSE_COMBAT"
+          ]
+        },
+        {
+          "species_id": "jumpluff",
+          "fast_move": "FAIRY_WIND",
+          "charged_moves": [
+            "ACROBATICS",
+            "ENERGY_BALL"
+          ]
+        }
+      ]
+    }
+  ]
+}
