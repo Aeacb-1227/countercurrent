@@ -149,6 +149,20 @@ class ServeHTTPTests(unittest.TestCase):
         self.assertEqual(second["specimen"]["level"], 25.5)
         self.assertGreater(second["specimen"]["unfloored_hp"], stats["unfloored_hp"])
 
+    def test_compare_matches_individual_checks_including_mega_warnings(self):
+        settings = dict(species_id="sableye_mega", league="great", level=50, best_buddy=True)
+        spreads = [[15, 15, 15], [0, 14, 12]]
+        status, pair = self.api("/api/iv-compare", dict(settings, spreads=spreads))
+        self.assertEqual(status, 200)
+        self.assertEqual(len(pair["reports"]), 2)
+        for ivs, report in zip(spreads, pair["reports"]):
+            code, single = self.api("/api/iv-check", dict(settings, ivs=ivs))
+            self.assertEqual(code, 200)
+            self.assertEqual("base_form_warning" in report["specimen"], ivs == spreads[0])
+            for stats in (report["specimen"], report["level_50"]["best"], report["level_51"]["best"]):
+                self.assertEqual(int(stats.pop("unfloored_hp")), stats["hp"])
+            self.assertEqual(report, single)
+
     def test_compare_master_buddy_and_moves(self):
         status, result = self.api("/api/iv-compare", dict(
             species_id="venusaur", spreads=[[15, 15, 15], [0, 0, 0]], league="master",

@@ -66,6 +66,8 @@ class BrowserTests(unittest.TestCase):
         page.click('#matchup button[value="master"]')
         page.click("#example")
         self.assertEqual(page.get_attribute('#matchup button[value="great"]', "aria-pressed"), "true")
+        page.locator("#teams [name=ivs]").first.fill("0/15/15")
+        page.locator("#teams [name=level]").first.fill("20")
         page.click("#matchup button[type=submit]")
         for index, extension, lead in [(0, ".md", "**Lead** Quagsire"), (3, ".txt", "Lead · Feraligatr")]:
             with page.expect_download() as event:
@@ -74,5 +76,9 @@ class BrowserTests(unittest.TestCase):
             self.assertTrue(download.suggested_filename.endswith(extension))
             content = download.path().read_text(encoding="utf-8")
             self.assertIn(lead, content)
+            if index == 0:
+                self.assertIn("0/15/15 · Level 20", content)
+            else:
+                self.assertNotIn("Quagsire", content)
             self.assertIn("Third", content)
             self.assertIn(" / ", content)
