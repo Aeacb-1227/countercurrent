@@ -633,6 +633,43 @@ python -m unittest discover -s tests -v
 (cd research_engine && python -m unittest discover -p 'test_*.py' -v)
 ```
 
+### Local PvP workspace
+
+```bash
+python -m countercurrent serve
+python -m countercurrent serve --port 8766
+```
+
+Open `http://127.0.0.1:8765` in your browser, or use the port printed by the
+command. The workspace runs offline with Python's standard library and bundled
+HTML, CSS and JavaScript. It binds to loopback. Stop it with Ctrl+C.
+
+- **Team recommendations** accepts a Poké Genie CSV and an optional shorthand
+  battle log. Choose a league or bundled cup with a saved baseline and opponent
+  panel. The recommender screens up to five owned forms and returns up to three
+  distinct teams with modeled losing-lead recoveries. Uploaded inputs are held
+  in temporary files while evaluating and removed when the request finishes.
+- **IV check** compares all 4,096 spreads within a league or custom CP cap. It
+  supports a specimen level, an optional L51 Best Buddy ceiling, Mega base-form
+  CP warnings, and Elite TM flags from the pinned catalog. CP uses unrounded
+  stamina. Stat product uses floored battle HP with the 10 HP minimum.
+- **3v3 matchup** simulates two lead-first teams in the selected engine league
+  ruleset. Pick exact moves and optionally supply IVs and level, or load the
+  example. The result shows the modeled winner, terminal HP and battle timeline.
+  The fixed policies and seed describe one modeled battle, and unsupported or
+  incomplete encounters remain unscored.
+
+The local API uses a session token from the page in the
+`X-Countercurrent-Token` header. `GET /api/options` returns catalog choices.
+The JSON `POST` routes are `/api/recommend` (`format`, `csv`, optional
+`battle_log`), `/api/iv-check` (`species_id`, `ivs`, optional `league` or `cap`,
+`best_buddy`, `level`, `fast_move`, `charged_moves`), and `/api/matchup`
+(`format`, `team`, `opponent`). Each matchup team has three objects with
+`species_id`, `fast_move`, and `charged_moves`, plus optional specimen `ivs`,
+`level`, or `mega_level`. Requests stay on the local server.
+
+### Research CLI
+
 Inspect explicit IVs and your level-bound options:
 
 ```bash
