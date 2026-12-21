@@ -68,3 +68,58 @@ uses the first legal catalog moveset, with fallback species listed in the
 summary. Moves and specimen stats used by Box are modeling defaults. Usage
 weights describe this log and can reflect a particular rating range and time
 window. A custom cup passed later to Box may further restrict eligibility.
+
+
+## Review logged losses
+
+```sh
+python -m countercurrent review-log ../my-season-log.txt
+python -m countercurrent review-log ../my-season-log.txt --json
+```
+
+Use a season header, then league sections. Add a team or a team change when
+needed. A new league section clears the previous team and lead. Team names
+can be supplied as exact catalog forms or unambiguous display names.
+
+```text
+Season 29 — Daydream Destinations
+=== Great League (Dec 1–8) ===
+Team: Altaria, Azumarill, Skarmory
+Lead: Altaria
+Rank 19 · Set 1
+L: Melmetal, Talonflame, Clodsire # lost alignment after the switch
+W: Jellicent, Drapion, Azumarill
+T: Umbreon, ?, Wigglytuff
+Ace 2010 · Set 2
+Team change: Skarmory -> Mandibuzz
+L: Talonflame, Dunsparce, Clodsire
+```
+
+List opposing Pokémon in lead-first order. A result may also come at the
+end, as in `Melmetal, Talonflame, Clodsire L`. You can use `Team (lead
+first):` when you know the first named teammate led. Ordinary `Team:`
+entries and team changes leave the lead unknown until you record one.
+Use `--league great` for a file without section headings. Supported sections
+include the open league formats and the bundled Box cup presets. An
+unknown cup or incomplete lineup stays in the report as a skipped loss.
+
+The reviewer starts each modeled battle at full health and energy zero
+with two shields per side. It uses reference builds or clearly identified
+catalog fallback kits. Supply `--builds ../equipped.json` with a JSON array
+of your exact [Box build objects](BOX.md) to replace your modeled builds.
+Opponent kits and stats remain assumptions. Season 29 uses the Daydream
+Destinations overlay. Other logs use the base pin.
+
+- **Hidden winnable** means the logged starting lead and the same own
+  policy win against both tested opponent policies at both fixed seeds.
+  The report gives a lead and an example switch when available.
+- **Lead to test** means a repeatable result with a possible lead when the
+  actual lead was unknown. **Conditional win** means some tested branches
+  won. **No win found** means the tested lines produced no wins.
+- **Weak opponent patterns** group observed results by format and own trio.
+  They flag opponent leads and types shared by both opposing backline
+  members with at least two losses and a loss share of at least 60%.
+
+These simulations are practice hypotheses. They do not replay any actual
+shield, energy, switch, timing, or move choices hidden by a shorthand log.
+JSON includes assumptions, each modeled build, and each simulated result.

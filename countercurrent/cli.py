@@ -158,6 +158,8 @@ def make_parser(*, digest_only=False) -> argparse.ArgumentParser:
     matchup.add_argument("--top",type=int,default=12)
     matchup.add_argument("--stats-cache",
                          help="Optional SQLite path for source IV calculations")
+    from .review_log import add_arguments
+    add_arguments(sub.add_parser("review-log", help="Review logged GBL losses with modeled battles"))
     return p
 
 
@@ -168,6 +170,9 @@ def run(args: list[str]) -> dict:
 def _run(ns) -> dict:
     if ns.command == "report-summary":
         return report_summary.load_summary(ns)
+    if ns.command == "review-log":
+        from .review_log import run as review_log
+        return review_log(ns)
     if ns.command == "iv-check":
         from .iv_check import run as run_iv_check
         return run_iv_check(ns)
@@ -338,6 +343,9 @@ def _run(ns) -> dict:
 
 def main() -> None:
     import sys
+    if sys.argv[1:2] == ["review-log"]:
+        from .review_log import main as review_log_main
+        return review_log_main(sys.argv[2:])
     parser = make_parser(digest_only=sys.argv[1:2] == ["report-summary"])
     ns = parser.parse_args(sys.argv[1:])
     if ns.command == "report-summary":
