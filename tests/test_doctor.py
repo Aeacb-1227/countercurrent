@@ -37,6 +37,37 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(checks["unfloored_hp_cp"]["details"]["battle_hp"], 131)
         self.assertGreater(checks["season_digest_offline"]["details"]["battles"], 0)
 
+    def test_failures_only_prints_only_failed_checks_and_final_status(self):
+        report = {"schema_version": 1, "ok": False, "checks": [
+            {"name": "game_master", "ok": True, "seconds": 0.1, "details": {"species": 1753}},
+            {"name": "serve_offline", "ok": False, "seconds": 0.2, "error": "Serve timed out"},
+            {"name": "season_digest_offline", "ok": False, "seconds": 0.3, "error": "Missing digest"},
+        ]}
+        failures = [
+            "FAIL serve_offline (0.200s) — Serve timed out",
+            "FAIL season_digest_offline (0.300s) — Missing digest",
+            "One or more checks failed.",
+        ]
+        with patch.object(doctor, "checkup", return_value=report):
+            with redirect_stdout(StringIO()) as output:
+                self.assertEqual(doctor.main(["--failures-only"]), 1)
+            self.assertEqual(output.getvalue().splitlines(), failures)
+            with redirect_stdout(StringIO()) as output:
+                self.assertEqual(doctor.main([]), 1)
+            self.assertEqual(output.getvalue().splitlines(), [
+                "Countercurrent doctor", "PASS game_master (0.100s) — species=1753", *failures,
+            ])
+            for args in (["--json"], ["--json", "--failures-only"]):
+                with self.subTest(args=args), redirect_stdout(StringIO()) as output:
+                    self.assertEqual(doctor.main(args), 1)
+                    self.assertEqual(output.getvalue(), json.dumps(report, indent=2) + "\n")
+
+    def test_failures_only_success_prints_only_the_final_status(self):
+        proc = subprocess.run([sys.executable, "-m", "countercurrent", "doctor", "--failures-only"],
+                              cwd=doctor.ROOT, capture_output=True, text=True, timeout=30)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertEqual(proc.stdout, "All checks passed.\n")
+
     def test_game_master_and_multiplier_tampering_fail(self):
         with TemporaryDirectory() as directory:
             corrupt = Path(directory) / "tampered.json"

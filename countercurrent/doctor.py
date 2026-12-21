@@ -233,6 +233,8 @@ def checkup(*, replay=False):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="countercurrent doctor", description=__doc__)
     parser.add_argument("--json", action="store_true", help="Print the versioned JSON report")
+    parser.add_argument("--failures-only", action="store_true",
+                        help="Print only failed checks and the final status in text mode")
     parser.add_argument("--replay-protected", action="store_true",
                         help="Also recompute both protected battle batteries (takes several minutes)")
     args = parser.parse_args(argv)
@@ -240,8 +242,11 @@ def main(argv=None):
     if args.json:
         print(json.dumps(report, indent=2, allow_nan=False))
     else:
-        print("Countercurrent doctor")
+        if not args.failures_only:
+            print("Countercurrent doctor")
         for row in report["checks"]:
+            if args.failures_only and row["ok"]:
+                continue
             status = "PASS" if row["ok"] else "FAIL"
             details = ", ".join(f"{key}={value}" for key, value in row.get("details", {}).items())
             print(f"{status} {row['name']} ({row['seconds']:.3f}s) — {row.get('error', details)}")
