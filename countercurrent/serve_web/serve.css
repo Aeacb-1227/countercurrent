@@ -36,3 +36,12 @@ article h3 { margin-top: 0; }
 .status[data-error="true"], .warning { color: #ffc4a5; }
 pre { background: #101a24; border: 1px solid var(--border); padding: .8rem; max-height: 25rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 li { margin-bottom: .35rem; }
+.shortcuts { margin-bottom: 1rem; gap: .4rem; }
+.shortcuts button, .exports a { font-size: .875rem; padding: .4rem .65rem; border-radius: 2rem; }
+.shortcuts button:hover, .exports a:hover { border-color: var(--accent); }
+.exports a { color: var(--accent); border: 1px solid var(--border); text-decoration: none; }
+.spreads, .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.spreads { margin-top: 1rem; }
+.spreads fieldset { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr)); }
+.comparison article { padding: clamp(.6rem, 2vw, 1.5rem); overflow-wrap: anywhere; }
+.comparison strong { color: var(--accent); }

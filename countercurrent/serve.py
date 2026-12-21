@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from threading import Lock
 
 from . import box, box_query
-from .catalog import Catalog, load_reference_cpm
+from .catalog import Catalog, check_ivs, cpm_for, load_reference_cpm
 from .cup_config import load_cup
 from .experiments import BATTLE_CMP_TIE, battle_cell, obj, parse_team, team_json
 from .iv_check import LEAGUE_CAPS, iv_check
@@ -26,7 +26,8 @@ STATIC = {
     "/serve.js": ("serve.js", "text/javascript"),
 }
 MAX_BODY = 8 * 1024 * 1024
-POST_ROUTES = {"/api/iv-check": "iv", "/api/recommend": "recommend", "/api/matchup": "matchup"}
+POST_ROUTES = {"/api/iv-check": "iv", "/api/iv-compare": "compare",
+               "/api/recommend": "recommend", "/api/matchup": "matchup"}
 
 
 class Workspace:
@@ -35,16 +36,21 @@ class Workspace:
         self.battle_catalog = Catalog.pinned(season=box.SEASON)
         self.cpms = load_reference_cpm()
         self.recommendation_lock = Lock()
-        self.formats = tuple(fmt for fmt in box.FORMATS
-                             if (box.EXAMPLES / "meta" / f"{fmt}.json").is_file())
+
+        def available(key):
+            return ((box.EXAMPLES / "meta" / f"{key}.json").is_file()
+                    and (box.EXAMPLES / f"{key}.json").is_file())
+
+        self.formats = tuple(fmt for fmt in box.FORMATS if available(fmt))
         self.cups = tuple(sorted(cup for cup in box_query.PRESETS if cup not in box.FORMATS
-                                 and (box.EXAMPLES / "meta" / f"{cup}.json").is_file()
-                                 and (box.EXAMPLES / f"{cup}.json").is_file()))
+                                 and available(cup)))
 
     def options(self):
         return {
             "formats": list(box.FORMATS), "iv_leagues": list(LEAGUE_CAPS),
             "recommend_formats": self.formats, "cups": self.cups,
+            "cup_titles": {key: load_cup(path).title for key, path in sorted(box_query.PRESETS.items())
+                           if key in self.formats or key in self.cups},
             "species": [
                 {"id": sid, "name": p["speciesName"], "fast": p["fastMoves"], "charged": p["chargedMoves"]}
                 for sid, p in sorted(self.catalog.species.items(), key=lambda pair: pair[1]["speciesName"])
@@ -79,6 +85,25 @@ class Workspace:
             raise ValueError("Supply move IDs for one fast move and up to two charged moves")
         return iv_check(self.catalog, data["species_id"], data["ivs"], cp_cap=cap,
                         best_buddy=buddy, level=level, fast_move=fast, charged_moves=charges)
+
+    def compare(self, data):
+        """Apply the same IV check settings to two ordered spreads."""
+        if not isinstance(data, dict) or "spreads" not in data or "ivs" in data:
+            raise ValueError("Supply spreads instead of ivs")
+        settings = data.copy()
+        spreads = settings.pop("spreads")
+        if type(spreads) is not list or len(spreads) != 2:
+            raise ValueError("Supply exactly two IV spreads")
+        for ivs in spreads:
+            check_ivs(ivs)
+        reports = [self.iv(dict(settings, ivs=ivs)) for ivs in spreads]
+        for report in reports:
+            base_hp = self.catalog.species[report["species_id"]]["baseStats"]["hp"]
+            for stats in (report["level_50"]["best"], report.get("level_51", {}).get("best"),
+                          report["specimen"]):
+                if stats:
+                    stats["unfloored_hp"] = (base_hp + stats["ivs"][2]) * cpm_for(stats["level"], self.cpms)
+        return {"reports": reports}
 
     def matchup(self, data):
         obj(data, {"format", "team", "opponent"}, {"format", "team", "opponent"})

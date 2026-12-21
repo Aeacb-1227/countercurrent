@@ -79,6 +79,24 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(report["result"]["status"], "unsupported")
         self.assertIsNone(report["result"]["utility"])
 
+    def test_comparison_uses_one_cap_and_preserves_spread_order(self):
+        settings = dict(species_id="venusaur", cap=34)
+        spreads = [[15, 15, 15], [0, 0, 0]]
+        first, second = self.workspace.compare(dict(settings, spreads=spreads))["reports"]
+        self.assertIsNone(first["level_50"]["best"])
+        self.assertIsNone(first["level_50"]["rank"])
+        self.assertEqual(second["level_50"]["rank"],
+                         self.workspace.iv(dict(settings, ivs=spreads[1]))["level_50"]["rank"])
+        self.assertLessEqual(second["level_50"]["best"]["cp"], 34)
+
+    def test_unavailable_panels_are_not_shortcuts(self):
+        exists = Path.is_file
+        with patch.object(Path, "is_file", lambda p: p.name != "holiday.json" and exists(p)):
+            options = serve.Workspace().options()
+        self.assertNotIn("holiday", options["cup_titles"])
+        self.assertNotIn("holiday", options["cups"])
+        self.assertIn("love", options["cup_titles"])
+
     def test_launcher_exposes_serve_help(self):
         proc = subprocess.run([sys.executable, "-m", "countercurrent", "serve", "--help"],
                               cwd=ROOT, capture_output=True, text=True, check=True)
@@ -117,6 +135,42 @@ class ServeHTTPTests(unittest.TestCase):
                                              "X-Countercurrent-Token": self.token})
         return status, json.loads(body)
 
+    def test_compare_uses_unfloored_hp_for_cp_at_shared_level(self):
+        status, result = self.api("/api/iv-compare", dict(
+            species_id="pidgeot", spreads=[[0, 0, 0], [15, 15, 15]], cap=1308, level=25.5))
+        self.assertEqual(status, 200)
+        first, second = result["reports"]
+        stats = first["specimen"]
+        self.assertEqual((stats["cp"], stats["hp"]), (1309, 131))
+        self.assertGreater(stats["unfloored_hp"], 131)
+        self.assertEqual(int(stats["attack"] * (stats["defense"] * stats["unfloored_hp"]) ** .5 / 10), 1309)
+        self.assertTrue(stats["exceeds_cp_cap"])
+        self.assertEqual(first["level_50"]["best"]["level"], 25)
+        self.assertEqual(second["specimen"]["level"], 25.5)
+        self.assertGreater(second["specimen"]["unfloored_hp"], stats["unfloored_hp"])
+
+    def test_compare_master_buddy_and_moves(self):
+        status, result = self.api("/api/iv-compare", dict(
+            species_id="venusaur", spreads=[[15, 15, 15], [0, 0, 0]], league="master",
+            best_buddy=True, fast_move="VINE_WHIP"))
+        self.assertEqual(status, 200)
+        first, second = result["reports"]
+        self.assertEqual(first["level_51"]["rank"], 1)
+        self.assertEqual(first["level_51"]["best"]["cp"], 3112)
+        self.assertEqual(second["level_50"]["rank"], 4096)
+        self.assertEqual(second["move_access"]["requested"][0]["move_id"], "VINE_WHIP")
+
+    def test_compare_rejects_invalid_or_ambiguous_settings(self):
+        valid = dict(species_id="pidgeot", spreads=[[1, 2, 3], [4, 5, 6]], league="great")
+        for payload in [None, {}, valid | {"ivs": [0, 0, 0]}, valid | {"cap": 1200},
+                        valid | {"unknown": True}, valid | {"league": "holiday"},
+                        *(valid | {"spreads": value} for value in
+                          (None, [], [[1, 2, 3]], [[0, 0, 0]] * 3, [[0, 0, 0], [True, 1, 1]],
+                           [[16, 0, 0], [1, 2, 3]]))]:
+            with self.subTest(payload=payload):
+                self.assertEqual(self.api("/api/iv-compare", payload)[0], 400)
+        self.assertEqual(self.call("POST", "/api/iv-compare")[0], 403)
+
     def test_page_assets_and_catalog(self):
         status, headers, html = self.call("GET", "/")
         self.assertEqual(status, 200)
@@ -131,7 +185,9 @@ class ServeHTTPTests(unittest.TestCase):
         code, _, body = self.call("GET", "/api/options", headers={"X-Countercurrent-Token": self.token})
         self.assertEqual(code, 200)
         options = json.loads(body)
-        self.assertIn("holiday", options["cups"])
+        self.assertEqual(set(options["cup_titles"]), set(options["cups"]) | {"little"})
+        self.assertIn("Holiday Cup", options["cup_titles"]["holiday"])
+        self.assertTrue({"great", "ultra", "master"} <= set(options["recommend_formats"]))
         self.assertIn("master-mega", options["formats"])
         self.assertIn("lickitung", {pokemon["id"] for pokemon in options["species"]})
         self.assertEqual(self.call("GET", "/../README.md")[0], 404)

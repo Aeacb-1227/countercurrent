@@ -96,6 +96,58 @@ function disclosure(label, text) {
   return details;
 }
 
+function shortcuts(select, cups = {}) {
+  const bar = node("div");
+  bar.className = "toolbar shortcuts";
+  bar.setAttribute("role", "group");
+  bar.setAttribute("aria-label", "Quick format selection");
+  const buttons = [];
+  for (const id of ["great", "ultra", "master", ...Object.keys(cups)]) {
+    if (![...select.options].some(option => option.value === id)) continue;
+    const button = node("button", cups[id]?.split(":")[0] || title(id));
+    button.type = "button";
+    button.value = id;
+    button.addEventListener("click", () => {
+      select.value = id;
+      select.dispatchEvent(new Event("change"));
+    });
+    buttons.push(button);
+    bar.append(button);
+  }
+  function sync() {
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.value === select.value));
+  }
+  select.addEventListener("change", sync);
+  select.form.prepend(bar);
+  sync();
+}
+
+function teamText(team, heading, markdown) {
+  const lines = team.map((member, index) => {
+    const role = ["Lead", "Second", "Third"][index];
+    const moves = [member.fast_move, ...member.charged_moves].map(title).join(" / ");
+    const parts = [title(member.species_id), moves];
+    if (member.ivs) parts.push(member.ivs.join("/"));
+    if (member.level != null) parts.push("Level " + member.level);
+    if (member.mega_level != null) parts.push("Mega level " + member.mega_level);
+    return (markdown ? "- **" + role + "** " : role + " · ") + parts.join(" · ");
+  });
+  return [(markdown ? "## " : "") + heading, "", ...lines, ""].join("\n");
+}
+
+function exportsFor(team, heading) {
+  const bar = node("div");
+  bar.className = "toolbar exports";
+  for (const [label, ext, mime] of [["Markdown", "md", "markdown"], ["Text", "txt", "plain"]]) {
+    const link = node("a", "↓ " + label);
+    link.setAttribute("aria-label", "Download " + heading + " as " + label);
+    link.download = "countercurrent-" + heading.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "." + ext;
+    link.href = "data:text/" + mime + ";charset=utf-8," + encodeURIComponent(teamText(team, heading, ext === "md"));
+    bar.append(link);
+  }
+  return bar;
+}
+
 function showRecommendations(out, report) {
   out.append(node("p",
     `${report.shortlisted_forms} shortlisted forms · ${report.tested_orders} team orders · ${report.modeled_opponents} modeled opponents`));
@@ -113,37 +165,49 @@ function showRecommendations(out, report) {
     }
     article.append(node("h3", `Team ${index + 1}`), list,
       node("p", `Panel score ${percent(row.score)} · Losing-lead recovery ${percent(row.recovery_rate)} (${row.recovery_wins}/${row.lead_losses} weighted)`));
+    article.append(exportsFor(row.team, title(report.cup || report.format) + " · Team " + (index + 1)));
     grid.append(article);
   }
   out.append(grid, node("p", report.scope), disclosure("Full recommendation report", JSON.stringify(report, null, 2)));
 }
 
-function showIV(out, report) {
-  const grid = node("div");
-  grid.className = "result-grid";
-  const rows = [["L50 ceiling", report.level_50.best, report.level_50]];
-  if (report.level_51) rows.push(["L51 ceiling", report.level_51.best, report.level_51]);
-  if (report.specimen) rows.push(["Your specimen", report.specimen]);
-  for (const [heading, stats, rank] of rows) {
-    const card = node("article");
-    card.append(node("h3", heading));
-    if (rank) card.append(node("p", rank.rank
-      ? `Rank ${rank.rank} of ${rank.feasible_spreads} eligible spreads` : "This spread cannot fit under the cap."));
-    if (stats) {
-      card.append(node("p", `Level ${stats.level} · ${stats.cp} CP · ${stats.hp} HP`),
-        node("p", `Attack ${stats.attack.toFixed(2)} · Defense ${stats.defense.toFixed(2)}`),
-        node("p", `Stat product ${stats.stat_product.toLocaleString(undefined, {maximumFractionDigits: 2})}`));
-      if (stats.base_form_cp !== undefined) card.append(node("p", `Base form: ${stats.base_form_cp} CP`));
-      if (stats.base_form_warning) {
-        const warning = node("p", stats.base_form_warning);
-        warning.className = "warning";
-        card.append(warning);
-      }
-      if (stats.exceeds_cp_cap) card.append(node("p", "Specimen exceeds the CP cap."));
+function ivCard(label, stats, rank) {
+  const card = node("article");
+  card.append(node("h3", label));
+  if (rank) card.append(node("p", rank.rank
+    ? `Rank ${rank.rank} of ${rank.feasible_spreads} eligible spreads` : "This spread cannot fit under the cap."));
+  if (stats) {
+    card.append(node("strong", stats.unfloored_hp.toFixed(4) + " unfloored HP"));
+    card.append(node("p", `Level ${stats.level} · ${stats.cp} CP · ${stats.hp} HP`),
+      node("p", `Attack ${stats.attack.toFixed(2)} · Defense ${stats.defense.toFixed(2)}`),
+      node("p", `Stat product ${stats.stat_product.toLocaleString(undefined, {maximumFractionDigits: 2})}`));
+    if (stats.base_form_cp !== undefined) card.append(node("p", `Base form: ${stats.base_form_cp} CP`));
+    if (stats.base_form_warning) {
+      const warning = node("p", stats.base_form_warning);
+      warning.className = "warning";
+      card.append(warning);
     }
-    grid.append(card);
+    if (stats.exceeds_cp_cap) card.append(node("p", "Specimen exceeds the CP cap."));
   }
-  out.append(node("h3", report.species_name), grid);
+  return card;
+}
+
+function showIV(out, {reports}) {
+  const [report] = reports;
+  const cap = report.cp_cap == null ? "Uncapped" : report.cp_cap + " CP cap";
+  out.append(node("h3", report.species_name + " · " + cap));
+  for (const [key, heading] of [["level_50", "L50 ceiling"], ["level_51", "L51 ceiling"],
+                                ["specimen", "At specimen level"]]) {
+    if (!report[key]) continue;
+    const grid = node("div");
+    grid.className = "comparison";
+    reports.forEach((row, index) => {
+      const rank = key === "specimen" ? null : row[key];
+      const label = (index ? "B · " : "A · ") + row.ivs.join("/");
+      grid.append(ivCard(label, rank ? rank.best : row.specimen, rank));
+    });
+    out.append(node("h3", heading), grid);
+  }
   const moves = report.move_access.requested;
   const elite = report.move_access.source_elite_moves;
   if (moves.length || elite.length) {
@@ -157,7 +221,7 @@ function showIV(out, report) {
     }
     out.append(label, list);
   }
-  out.append(disclosure("Full IV report", JSON.stringify(report, null, 2)));
+  out.append(disclosure("Full IV report", JSON.stringify(reports, null, 2)));
 }
 
 function showMatchup(out, report) {
@@ -177,7 +241,7 @@ function showMatchup(out, report) {
       const list = node("ol");
       members.forEach((member, index) => list.append(node("li",
         `${title(member.species_id)} · ${result.remaining_hp[side][index]} HP left`)));
-      card.append(list);
+      card.append(list, exportsFor(members, title(report.format) + " · " + label));
       grid.append(card);
     }
     out.append(grid, disclosure("Battle timeline", result.events.join("\n")));
@@ -229,8 +293,9 @@ const example = [
 async function load() {
   const data = await request("/api/options");
   const recommendFields = controls(document.querySelector("#recommend form"));
-  choices(recommendFields.format, [...data.recommend_formats, ...data.cups].map(id => [id, title(id)]));
+  choices(recommendFields.format, [...data.recommend_formats, ...data.cups].map(id => [id, data.cup_titles[id] || title(id)]));
   recommendFields.format.value = "great";
+  shortcuts(recommendFields.format, data.cup_titles);
   attach("recommend", "/api/recommend", "Screening your collection. This can take a few minutes.", async () => {
     const collection = recommendFields.csv.files[0];
     const log = recommendFields.battle_log.files[0];
@@ -248,9 +313,11 @@ async function load() {
     iv.cap.disabled = iv.league.value !== "custom";
     document.querySelector("#custom-cap").hidden = iv.cap.disabled;
   });
+  shortcuts(iv.league);
   movePicker(iv, new Map(data.species.map(p => [p.id, p])));
-  attach("iv", "/api/iv-check", "Ranking IVs…", () => ({
-    species_id: iv.species_id.value, ivs: [iv.atk, iv.def, iv.hp].map(field => field.valueAsNumber),
+  attach("iv", "/api/iv-compare", "Ranking IVs…", () => ({
+    species_id: iv.species_id.value,
+    spreads: ["", "b_"].map(prefix => ["atk", "def", "hp"].map(key => iv[prefix + key].valueAsNumber)),
     ...(iv.cap.disabled ? {league: iv.league.value} : {cap: iv.cap.valueAsNumber}),
     ...(iv.level.value ? {level: iv.level.valueAsNumber} : {}),
     best_buddy: iv.best_buddy.checked,
@@ -261,9 +328,11 @@ async function load() {
   const format = document.querySelector("#matchup [name=format]");
   choices(format, data.formats.map(id => [id, title(id)]));
   format.value = "great";
+  shortcuts(format);
   const teams = teamFields(new Map(data.matchup_species.map(p => [p.id, p])));
   document.querySelector("#example").addEventListener("click", () => {
     format.value = "great";
+    format.dispatchEvent(new Event("change"));
     for (const [side, team] of teams.entries()) {
       for (const [index, {fields, refresh}] of team.entries()) {
         const [species, fast, charge1, charge2] = example[side][index];

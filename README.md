@@ -654,10 +654,15 @@ HTML, CSS and JavaScript. It binds to loopback. Stop it with Ctrl+C.
 
 - **Team recommendations** accepts a Poké Genie CSV and an optional shorthand
   battle log. Choose a league or bundled cup with a saved baseline and opponent
-  panel. The recommender screens up to five owned forms and returns up to three
+  panel. Great, Ultra and Master shortcuts follow the dropdown in all tools.
+  Recommendation shortcuts also show every locally available cup, including
+  Little Cup. These reflect bundled data, independent of the live GBL schedule.
+  The recommender screens up to five owned forms and returns up to three
   distinct teams with modeled losing-lead recoveries. Uploaded inputs are held
   in temporary files while evaluating and removed when the request finishes.
-- **IV check** compares all 4,096 spreads within a league or custom CP cap. It
+- **IV check** ranks two IV spreads side by side against all 4,096 combinations
+  for one Pokémon and league or custom CP cap. The optional level applies to
+  both specimens. The ceiling rows use each spread’s best legal level. It
   supports a specimen level, an optional L51 Best Buddy ceiling, Mega base-form
   CP warnings, and Elite TM flags from the pinned catalog. CP uses unrounded
   stamina. Stat product uses floored battle HP with the 10 HP minimum.
@@ -667,6 +672,11 @@ HTML, CSS and JavaScript. It binds to loopback. Stop it with Ctrl+C.
   The fixed policies and seed describe one modeled battle, and unsupported or
   incomplete encounters remain unscored.
 
+Download any recommended team or either side of a resolved matchup with the
+**Markdown** or **Text** link on its card. Files include team order, moves and
+available specimen details. The browser creates them locally without uploading
+the CSV again or including scan identifiers.
+
 The local API uses a session token from the page in the
 `X-Countercurrent-Token` header. `GET /api/options` returns catalog choices.
 The JSON `POST` routes are `/api/recommend` (`format`, `csv`, optional
@@ -675,6 +685,14 @@ The JSON `POST` routes are `/api/recommend` (`format`, `csv`, optional
 (`format`, `team`, `opponent`). Each matchup team has three objects with
 `species_id`, `fast_move`, and `charged_moves`, plus optional specimen `ivs`,
 `level`, or `mega_level`. Requests stay on the local server.
+
+`POST /api/iv-compare` takes the same settings as `/api/iv-check`, replacing
+`ivs` with `"spreads": [[7,15,15],[15,15,15]]`. Its `reports` array keeps input
+order and adds `unfloored_hp` to each available stat line. The single-spread
+route keeps its CLI-compatible response.
+
+For an optional end-to-end browser check with Playwright and Chromium installed,
+run `python -m unittest discover -s tests -p serve_browser.py`.
 
 ### Research CLI
 
