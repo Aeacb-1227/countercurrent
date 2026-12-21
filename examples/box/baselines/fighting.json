@@ -1,0 +1,742 @@
+{
+  "format": "great",
+  "mode": "box",
+  "synthetic_lines": 0,
+  "orders_per_lead": null,
+  "lead_loss_rule": "opening_knockout_or_one_shield_loss_both_cmp",
+  "season": "daydream-destinations",
+  "dependencies": {
+    "catalog_sha256": "f099dae9a29013f5d396dc7e220dbd57f2bb2fefb52bb060e5e518ff3d7979e4",
+    "cpm_sha256": "f8223912d85a8f00c008efeb7e326ea8ff7dc1159e38b0b0ca3d162c6e7f5674",
+    "engine_sha256": "1660a67c9af43b70cf794a846262da68bf587073c760a6d0531f6305ed68a461"
+  },
+  "panel_key": "cad3d8a4f2df6d348bc056c2d3de10abeab939c3ee343e1abc4665fa51e2186f",
+  "cup": "fighting",
+  "excluded": [],
+  "ruleset": "ordinary_great_1500_v1",
+  "policy": "revealed_matchup_protect",
+  "reply": "public_threat_pressure",
+  "seed": 0,
+  "opponents": 9,
+  "weight": 17,
+  "box": [
+    {
+      "species_id": "primeape",
+      "fast_move": "KARATE_CHOP",
+      "charged_moves": [
+        "CROSS_CHOP",
+        "RAGE_FIST"
+      ]
+    },
+    {
+      "species_id": "poliwrath",
+      "fast_move": "COUNTER",
+      "charged_moves": [
+        "ICY_WIND",
+        "SCALD"
+      ]
+    },
+    {
+      "species_id": "hakamo_o",
+      "fast_move": "DRAGON_TAIL",
+      "charged_moves": [
+        "BRICK_BREAK",
+        "DRAGON_CLAW"
+      ]
+    },
+    {
+      "species_id": "toxicroak",
+      "fast_move": "POISON_STING",
+      "charged_moves": [
+        "MUD_BOMB",
+        "SLUDGE_BOMB"
+      ]
+    },
+    {
+      "species_id": "pangoro",
+      "fast_move": "KARATE_CHOP",
+      "charged_moves": [
+        "CLOSE_COMBAT",
+        "NIGHT_SLASH"
+      ]
+    }
+  ],
+  "baseline_orders": 60,
+  "baseline": [
+    {
+      "team": [
+        {
+          "species_id": "toxicroak",
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "MUD_BOMB",
+            "SLUDGE_BOMB"
+          ]
+        },
+        {
+          "species_id": "primeape",
+          "fast_move": "KARATE_CHOP",
+          "charged_moves": [
+            "CROSS_CHOP",
+            "RAGE_FIST"
+          ]
+        },
+        {
+          "species_id": "hakamo_o",
+          "fast_move": "DRAGON_TAIL",
+          "charged_moves": [
+            "BRICK_BREAK",
+            "DRAGON_CLAW"
+          ]
+        }
+      ],
+      "wins": 12,
+      "ties": 0,
+      "losses": 5,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 7,
+      "recovery_wins": 6,
+      "recovery_rate": 0.8571428571428571,
+      "score": 0.7058823529411765
+    },
+    {
+      "team": [
+        {
+          "species_id": "toxicroak",
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "MUD_BOMB",
+            "SLUDGE_BOMB"
+          ]
+        },
+        {
+          "species_id": "hakamo_o",
+          "fast_move": "DRAGON_TAIL",
+          "charged_moves": [
+            "BRICK_BREAK",
+            "DRAGON_CLAW"
+          ]
+        },
+        {
+          "species_id": "primeape",
+          "fast_move": "KARATE_CHOP",
+          "charged_moves": [
+            "CROSS_CHOP",
+            "RAGE_FIST"
+          ]
+        }
+      ],
+      "wins": 12,
+      "ties": 0,
+      "losses": 5,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 7,
+      "recovery_wins": 6,
+      "recovery_rate": 0.8571428571428571,
+      "score": 0.7058823529411765
+    },
+    {
+      "team": [
+        {
+          "species_id": "primeape",
+          "fast_move": "KARATE_CHOP",
+          "charged_moves": [
+            "CROSS_CHOP",
+            "RAGE_FIST"
+          ]
+        },
+        {
+          "species_id": "poliwrath",
+          "fast_move": "COUNTER",
+          "charged_moves": [
+            "ICY_WIND",
+            "SCALD"
+          ]
+        },
+        {
+          "species_id": "toxicroak",
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "MUD_BOMB",
+            "SLUDGE_BOMB"
+          ]
+        }
+      ],
+      "wins": 12,
+      "ties": 0,
+      "losses": 5,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 7,
+      "recovery_wins": 4,
+      "recovery_rate": 0.5714285714285714,
+      "score": 0.7058823529411765
+    },
+    {
+      "team": [
+        {
+          "species_id": "primeape",
+          "fast_move": "KARATE_CHOP",
+          "charged_moves": [
+            "CROSS_CHOP",
+            "RAGE_FIST"
+          ]
+        },
+        {
+          "species_id": "toxicroak",
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "MUD_BOMB",
+            "SLUDGE_BOMB"
+          ]
+        },
+        {
+          "species_id": "poliwrath",
+          "fast_move": "COUNTER",
+          "charged_moves": [
+            "ICY_WIND",
+            "SCALD"
+          ]
+        }
+      ],
+      "wins": 12,
+      "ties": 0,
+      "losses": 5,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 7,
+      "recovery_wins": 4,
+      "recovery_rate": 0.5714285714285714,
+      "score": 0.7058823529411765
+    },
+    {
+      "team": [
+        {
+          "species_id": "poliwrath",
+          "fast_move": "COUNTER",
+          "charged_moves": [
+            "ICY_WIND",
+            "SCALD"
+          ]
+        },
+        {
+          "species_id": "primeape",
+          "fast_move": "KARATE_CHOP",
+          "charged_moves": [
+            "CROSS_CHOP",
+            "RAGE_FIST"
+          ]
+        },
+        {
+          "species_id": "toxicroak",
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "MUD_BOMB",
+            "SLUDGE_BOMB"
+          ]
+        }
+      ],
+      "wins": 12,
+      "ties": 0,
+      "losses": 5,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 5,
+      "recovery_wins": 4,
+      "recovery_rate": 0.8,
+      "score": 0.7058823529411765
+    }
+  ],
+  "index_fields": [
+    "wins",
+    "ties",
+    "lead_losses",
+    "recovery_wins",
+    "opening_knockouts",
+    "opening_recoveries"
+  ],
+  "order_index": {
+    "3,0,2": [
+      12,
+      0,
+      7,
+      6,
+      0,
+      0
+    ],
+    "3,2,0": [
+      12,
+      0,
+      7,
+      6,
+      0,
+      0
+    ],
+    "0,1,3": [
+      12,
+      0,
+      7,
+      4,
+      0,
+      0
+    ],
+    "0,3,1": [
+      12,
+      0,
+      7,
+      4,
+      0,
+      0
+    ],
+    "1,0,3": [
+      12,
+      0,
+      5,
+      4,
+      0,
+      0
+    ],
+    "1,3,0": [
+      12,
+      0,
+      5,
+      4,
+      0,
+      0
+    ],
+    "3,0,1": [
+      12,
+      0,
+      7,
+      4,
+      0,
+      0
+    ],
+    "3,1,0": [
+      12,
+      0,
+      7,
+      4,
+      0,
+      0
+    ],
+    "1,2,3": [
+      12,
+      0,
+      5,
+      4,
+      0,
+      0
+    ],
+    "1,3,2": [
+      12,
+      0,
+      5,
+      4,
+      0,
+      0
+    ],
+    "3,4,0": [
+      11,
+      0,
+      7,
+      4,
+      0,
+      0
+    ],
+    "2,1,3": [
+      11,
+      0,
+      2,
+      0,
+      0,
+      0
+    ],
+    "2,3,1": [
+      11,
+      0,
+      2,
+      0,
+      0,
+      0
+    ],
+    "4,1,3": [
+      10,
+      0,
+      13,
+      8,
+      0,
+      0
+    ],
+    "4,3,1": [
+      10,
+      0,
+      13,
+      8,
+      0,
+      0
+    ],
+    "2,0,1": [
+      10,
+      0,
+      2,
+      0,
+      0,
+      0
+    ],
+    "2,1,0": [
+      10,
+      0,
+      2,
+      0,
+      0,
+      0
+    ],
+    "4,1,2": [
+      9,
+      0,
+      13,
+      7,
+      0,
+      0
+    ],
+    "4,2,1": [
+      9,
+      0,
+      13,
+      7,
+      0,
+      0
+    ],
+    "0,1,2": [
+      9,
+      0,
+      7,
+      3,
+      0,
+      0
+    ],
+    "0,2,1": [
+      9,
+      0,
+      7,
+      3,
+      0,
+      0
+    ],
+    "1,2,4": [
+      9,
+      0,
+      5,
+      1,
+      0,
+      0
+    ],
+    "1,4,2": [
+      9,
+      0,
+      5,
+      1,
+      0,
+      0
+    ],
+    "0,2,3": [
+      8,
+      0,
+      7,
+      6,
+      0,
+      0
+    ],
+    "0,3,2": [
+      8,
+      0,
+      7,
+      6,
+      0,
+      0
+    ],
+    "4,0,1": [
+      8,
+      0,
+      13,
+      4,
+      0,
+      0
+    ],
+    "4,1,0": [
+      8,
+      0,
+      13,
+      4,
+      0,
+      0
+    ],
+    "1,0,2": [
+      8,
+      0,
+      5,
+      3,
+      0,
+      0
+    ],
+    "1,2,0": [
+      8,
+      0,
+      5,
+      3,
+      0,
+      0
+    ],
+    "2,0,3": [
+      8,
+      0,
+      2,
+      0,
+      0,
+      0
+    ],
+    "2,3,0": [
+      8,
+      0,
+      2,
+      0,
+      0,
+      0
+    ],
+    "3,1,2": [
+      7,
+      0,
+      7,
+      2,
+      0,
+      0
+    ],
+    "3,2,1": [
+      7,
+      0,
+      7,
+      2,
+      0,
+      0
+    ],
+    "0,2,4": [
+      6,
+      0,
+      7,
+      4,
+      0,
+      0
+    ],
+    "0,4,2": [
+      6,
+      0,
+      7,
+      4,
+      0,
+      0
+    ],
+    "4,0,3": [
+      6,
+      0,
+      13,
+      4,
+      0,
+      0
+    ],
+    "4,3,0": [
+      6,
+      0,
+      13,
+      4,
+      0,
+      0
+    ],
+    "3,0,4": [
+      6,
+      0,
+      7,
+      1,
+      0,
+      0
+    ],
+    "3,2,4": [
+      6,
+      0,
+      7,
+      1,
+      0,
+      0
+    ],
+    "3,4,2": [
+      6,
+      0,
+      7,
+      1,
+      0,
+      0
+    ],
+    "2,0,4": [
+      6,
+      0,
+      2,
+      0,
+      0,
+      0
+    ],
+    "4,0,2": [
+      5,
+      0,
+      13,
+      3,
+      0,
+      0
+    ],
+    "4,2,0": [
+      5,
+      0,
+      13,
+      3,
+      0,
+      0
+    ],
+    "1,3,4": [
+      5,
+      0,
+      5,
+      1,
+      0,
+      0
+    ],
+    "1,4,3": [
+      5,
+      0,
+      5,
+      1,
+      0,
+      0
+    ],
+    "0,1,4": [
+      5,
+      0,
+      7,
+      0,
+      0,
+      0
+    ],
+    "0,4,1": [
+      5,
+      0,
+      7,
+      0,
+      0,
+      0
+    ],
+    "2,1,4": [
+      5,
+      0,
+      2,
+      0,
+      0,
+      0
+    ],
+    "2,4,1": [
+      5,
+      0,
+      2,
+      0,
+      0,
+      0
+    ],
+    "0,3,4": [
+      4,
+      0,
+      7,
+      0,
+      0,
+      0
+    ],
+    "0,4,3": [
+      4,
+      0,
+      7,
+      0,
+      0,
+      0
+    ],
+    "4,2,3": [
+      3,
+      0,
+      13,
+      3,
+      0,
+      0
+    ],
+    "4,3,2": [
+      3,
+      0,
+      13,
+      3,
+      0,
+      0
+    ],
+    "3,1,4": [
+      3,
+      0,
+      7,
+      1,
+      0,
+      0
+    ],
+    "3,4,1": [
+      3,
+      0,
+      7,
+      1,
+      0,
+      0
+    ],
+    "1,4,0": [
+      3,
+      0,
+      5,
+      0,
+      0,
+      0
+    ],
+    "2,4,0": [
+      3,
+      0,
+      2,
+      0,
+      0,
+      0
+    ],
+    "2,3,4": [
+      2,
+      0,
+      2,
+      0,
+      0,
+      0
+    ],
+    "2,4,3": [
+      2,
+      0,
+      2,
+      0,
+      0,
+      0
+    ],
+    "1,0,4": [
+      1,
+      0,
+      5,
+      1,
+      0,
+      0
+    ]
+  }
+}

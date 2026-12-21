@@ -1,0 +1,34 @@
+{
+  "cup_id": "fighting",
+  "title": "Fighting Cup: Great League Edition",
+  "league": "great",
+  "cp_cap": 1500,
+  "max_level": 51,
+  "allow_megas": false,
+  "allow_shadows": true,
+  "eligibility": "source_released",
+  "pvpoke_cup": "gobattleleague",
+  "rules": [
+    {
+      "op": "allow_types",
+      "types": [
+        "fighting"
+      ]
+    },
+    {
+      "op": "ban_types",
+      "types": [
+        "flying",
+        "psychic",
+        "ghost"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "GO Battle League: Daydream Destinations Update",
+      "url": "https://pokemongo.com/en/news/go-battle-league-daydream-destinations"
+    }
+  ],
+  "notes": []
+}

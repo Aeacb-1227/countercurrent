@@ -1,0 +1,82 @@
+[
+  {
+    "species_id": "dunsparce",
+    "fast_move": "ROLLOUT",
+    "charged_moves": [
+      "DRILL_RUN",
+      "ROCK_SLIDE"
+    ]
+  },
+  {
+    "species_id": "clodsire",
+    "fast_move": "POISON_STING",
+    "charged_moves": [
+      "EARTHQUAKE",
+      "STONE_EDGE"
+    ]
+  },
+  {
+    "species_id": "mandibuzz",
+    "fast_move": "SNARL",
+    "charged_moves": [
+      "AERIAL_ACE",
+      "DARK_PULSE"
+    ]
+  },
+  {
+    "species_id": "talonflame",
+    "fast_move": "INCINERATE",
+    "charged_moves": [
+      "FLY",
+      "BRAVE_BIRD"
+    ]
+  },
+  {
+    "species_id": "jumpluff",
+    "fast_move": "FAIRY_WIND",
+    "charged_moves": [
+      "ENERGY_BALL",
+      "ACROBATICS"
+    ]
+  },
+  {
+    "species_id": "gastrodon",
+    "fast_move": "MUD_SLAP",
+    "charged_moves": [
+      "BODY_SLAM",
+      "EARTH_POWER"
+    ]
+  },
+  {
+    "species_id": "drapion",
+    "fast_move": "POISON_STING",
+    "charged_moves": [
+      "AQUA_TAIL",
+      "CRUNCH"
+    ]
+  },
+  {
+    "species_id": "forretress",
+    "fast_move": "VOLT_SWITCH",
+    "charged_moves": [
+      "ROCK_TOMB",
+      "EARTHQUAKE"
+    ]
+  },
+  {
+    "species_id": "corviknight",
+    "fast_move": "SAND_ATTACK",
+    "charged_moves": [
+      "SKY_ATTACK",
+      "PAYBACK"
+    ]
+  },
+  {
+    "species_id": "diggersby",
+    "fast_move": "QUICK_ATTACK",
+    "charged_moves": [
+      "SCORCHING_SANDS",
+      "FIRE_PUNCH"
+    ]
+  }
+]

@@ -1,0 +1,65 @@
+{
+  "cup_id": "championship",
+  "title": "2027 GO Championships Series Cup: Great League Edition",
+  "league": "great",
+  "cp_cap": 1500,
+  "max_level": 51,
+  "allow_megas": true,
+  "allow_shadows": true,
+  "eligibility": "source_released",
+  "rules": [
+    {
+      "op": "allow_types",
+      "types": [
+        "electric",
+        "rock",
+        "poison",
+        "ice",
+        "dark"
+      ]
+    },
+    {
+      "op": "ban_types",
+      "types": [
+        "grass",
+        "ground",
+        "fighting",
+        "steel",
+        "fairy"
+      ]
+    },
+    {
+      "op": "ban_species",
+      "names": [
+        "Nidorina",
+        "Grimer",
+        "Alolan Grimer",
+        "Lanturn",
+        "Magcargo",
+        "Sableye",
+        "Sableye (Mega)",
+        "Pachirisu",
+        "Drapion",
+        "Crustle",
+        "Malamar",
+        "Malamar (Mega)",
+        "Dragalge",
+        "Charjabug",
+        "Minior (Core)",
+        "Minior (Meteor)",
+        "Carkol",
+        "Coalossal"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "GO Battle League: Daydream Destinations Update",
+      "url": "https://pokemongo.com/en/news/go-battle-league-daydream-destinations"
+    }
+  ],
+  "notes": [
+    "The published species-wide Grimer and Minior bans are expanded to their exact catalog forms.",
+    "Mega Sableye and Mega Malamar are explicit entries in the published list."
+  ]
+}

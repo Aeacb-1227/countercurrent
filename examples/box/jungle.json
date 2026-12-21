@@ -1,0 +1,82 @@
+[
+  {
+    "team": [
+      "dunsparce",
+      "clodsire",
+      "jumpluff"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "mandibuzz",
+      "gastrodon",
+      "talonflame"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "talonflame",
+      "jumpluff",
+      "clodsire"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "jumpluff",
+      "corviknight",
+      "drapion"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "gastrodon",
+      "forretress",
+      "corviknight"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "drapion",
+      "dunsparce",
+      "diggersby"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "forretress",
+      "diggersby",
+      "drapion"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "corviknight",
+      "mandibuzz",
+      "dunsparce"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "diggersby",
+      "clodsire",
+      "talonflame"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "clodsire",
+      "drapion",
+      "talonflame"
+    ],
+    "weight": 1
+  }
+]

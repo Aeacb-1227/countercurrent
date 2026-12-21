@@ -1,0 +1,74 @@
+[
+  {
+    "species_id": "primeape",
+    "fast_move": "KARATE_CHOP",
+    "charged_moves": [
+      "RAGE_FIST",
+      "CROSS_CHOP"
+    ]
+  },
+  {
+    "species_id": "poliwrath",
+    "fast_move": "COUNTER",
+    "charged_moves": [
+      "SCALD",
+      "ICY_WIND"
+    ]
+  },
+  {
+    "species_id": "hakamo_o",
+    "fast_move": "DRAGON_TAIL",
+    "charged_moves": [
+      "DRAGON_CLAW",
+      "BRICK_BREAK"
+    ]
+  },
+  {
+    "species_id": "toxicroak",
+    "fast_move": "POISON_STING",
+    "charged_moves": [
+      "MUD_BOMB",
+      "SLUDGE_BOMB"
+    ]
+  },
+  {
+    "species_id": "pangoro",
+    "fast_move": "KARATE_CHOP",
+    "charged_moves": [
+      "CLOSE_COMBAT",
+      "NIGHT_SLASH"
+    ]
+  },
+  {
+    "species_id": "kommo_o",
+    "fast_move": "POISON_JAB",
+    "charged_moves": [
+      "DRAGON_CLAW",
+      "CLOSE_COMBAT"
+    ]
+  },
+  {
+    "species_id": "machamp",
+    "fast_move": "KARATE_CHOP",
+    "charged_moves": [
+      "CROSS_CHOP",
+      "ROCK_SLIDE"
+    ]
+  },
+  {
+    "species_id": "sirfetchd",
+    "fast_move": "COUNTER",
+    "charged_moves": [
+      "LEAF_BLADE",
+      "BRAVE_BIRD"
+    ]
+  },
+  {
+    "species_id": "hitmontop",
+    "fast_move": "COUNTER",
+    "charged_moves": [
+      "TRIPLE_AXEL",
+      "CLOSE_COMBAT"
+    ]
+  }
+]
