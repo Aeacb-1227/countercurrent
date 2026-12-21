@@ -8,11 +8,12 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
 from unittest.mock import patch
 
-from countercurrent import serve
+from countercurrent import cli, serve, serve_panels, sync
 from countercurrent.catalog import best_legal_level
 
 
@@ -184,6 +185,90 @@ class ServeHTTPTests(unittest.TestCase):
             with self.subTest(payload=payload):
                 self.assertEqual(self.api("/api/iv-compare", payload)[0], 400)
         self.assertEqual(self.call("POST", "/api/iv-compare")[0], 403)
+
+    def get_panel(self, path):
+        code, headers, body = self.call("GET", path, headers={"X-Countercurrent-Token": self.token})
+        self.assertEqual(code, 200)
+        self.assertEqual(headers["Cache-Control"], "no-store")
+        return json.loads(body)
+
+    def test_read_only_routes_require_token_and_refuse_paths(self):
+        _, _, page = self.call("GET", "/")
+        for route in ("/api/review-log", "/api/sync-status"):
+            self.assertIn(('data-panel="' + route.split("/")[-1] + '"').encode(), page)
+            self.assertEqual(self.call("GET", route)[0], 403)
+            self.assertEqual(self.call("GET", route + "?path=/tmp",
+                                       headers={"X-Countercurrent-Token": self.token})[0], 404)
+        self.assertEqual(self.api("/api/sync-status", {})[0], 404)
+        for bad in ({"path": "private"}, {"log": []}, {"log": "{"}, {"log": ""},
+                    {"log": '{"battles": 2, "reviews": []}'}):
+            self.assertEqual(self.api("/api/review-log", bad)[0], 400)
+
+    def test_recent_battles_keep_missing_dates_and_omit_private_fields(self):
+        with TemporaryDirectory() as folder, patch.object(serve_panels, "LOGS", Path(folder)):
+            self.assertEqual(self.get_panel("/api/review-log")["recent"], [])
+            path = Path(folder) / "local.csv"
+            path.write_text("battle_id,result,date_time_local,reported_date,opp_lead,video_file_ref\n"
+                            "2,L,,2026-12-01,Melmetal,private\n"
+                            "1,W,2026-11-02,,Altaria,private\n"
+                            "3,?,,,,private\n")
+            (Path(folder) / "session.csv").write_text("league,owner_team_named_order\nGreat,private\n")
+            (Path(folder) / "link.csv").symlink_to(path)
+            before = path.read_bytes()
+            report = self.get_panel("/api/review-log")
+            self.assertEqual((report["battles"], report["skipped"]), (2, 1))
+            first, second = report["recent"]
+            self.assertEqual(first["reported"], "2026-12-01")
+            self.assertFalse(first["dates"])
+            self.assertEqual(second["opponents"][0], "Altaria")
+            self.assertNotIn("private", json.dumps(report))
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_shorthand_and_saved_reviews_without_simulation(self):
+        source = "=== Great League ===\nTeam: Altaria / Melmetal / Clodsire\n" + "W\n" * 21
+        source += "L: Altaria # private\nLead: Melmetal\nT\n"
+        with patch("countercurrent.review_log.Matchups.simulate", side_effect=AssertionError):
+            code, report = self.api("/api/review-log", {"log": source})
+            self.assertEqual(code, 200, report)
+            self.assertEqual((report["wins"], report["losses"], report["ties"]), (21, 1, 1))
+            self.assertEqual(len(report["recent"]), 20)
+            tie, loss = report["recent"][:2]
+            self.assertEqual((tie["lead"], loss["lead"]), ("Melmetal", None))
+            self.assertEqual(loss["opponents"], ["Altaria", None, None])
+            self.assertNotIn("private", json.dumps(report))
+            saved = dict(battles=2, wins=1, losses=1, ties=0, reviews=[
+                dict(opponent_team=["Melmetal", None, None], status="skipped", note="private")])
+            code, report = self.api("/api/review-log", {"log": json.dumps(saved)})
+            self.assertEqual(code, 200)
+            self.assertTrue(report["losses_only"])
+            self.assertEqual(report["recent"][0]["status"], "skipped")
+            self.assertNotIn("private", json.dumps(report))
+
+    def test_inspect_local_snapshots_without_network_or_writes(self):
+        with TemporaryDirectory() as folder, patch.object(sync, "_download", side_effect=AssertionError):
+            cache = Path(folder) / "cache"
+            with patch.object(serve_panels, "CACHE", cache):
+                self.assertEqual(self.get_panel("/api/sync-status")["snapshots"], [])
+                self.assertFalse(cache.exists())
+                result = cli.run(["sync", "--offline", "--input-dir", str(ROOT / "tests/fixtures/sync"),
+                                  "--season", "28", "--cache-dir", str(cache)])
+                self.assertTrue(result["ok"])
+                path = Path(result["sources"]["gobattlelog"]["path"])
+                (cache / ("gobattlelog-" + "a"*64 + ".json")).write_bytes(path.read_bytes())
+                (cache / ("pokeminers-" + "b"*64 + ".json")).symlink_to(path)
+                path.write_bytes(b"private")
+                before = {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in cache.iterdir()}
+                report = self.get_panel("/api/sync-status")
+                self.assertEqual(before, {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in cache.iterdir()})
+                rows = report["snapshots"]
+                self.assertEqual(len(rows), 5)
+                self.assertEqual([r["source"] for r in rows if r["status"] == "invalid"],
+                                 ["gobattlelog", "gobattlelog"])
+                party = next(r for r in rows if r["source"] == "pokeshiori")
+                self.assertEqual(party["season"], 28)
+                self.assertEqual(party["sha256"], result["sources"]["pokeshiori"]["sha256"])
+                for secret in ("private", folder, "origin_sha256", "species_ids"):
+                    self.assertNotIn(secret, json.dumps(report))
 
     def test_page_assets_and_catalog(self):
         status, headers, html = self.call("GET", "/")

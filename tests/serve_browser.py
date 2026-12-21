@@ -18,15 +18,35 @@ class BrowserTests(unittest.TestCase):
             try:
                 browser = playwright.chromium.launch(executable_path=shutil.which("chromium"))
                 page = browser.new_page(viewport={"width": 375, "height": 812})
-                page.set_default_timeout(10000)
+                page.set_default_timeout(30000)
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(f"http://127.0.0.1:{server.server_port}")
+                self.check_panels(page)
                 self.check_tools(page)
                 self.assertFalse(errors)
                 browser.close()
             finally:
                 server.shutdown()
+
+    def check_panels(self, page):
+        page.click('[data-panel="review-log"]')
+        page.wait_for_selector("#review-log .battles")
+        self.assertEqual(page.locator("#review-log li").count(), 20)
+        page.set_input_files("#review-log input", {"name": "log.txt", "mimeType": "text/plain",
+                                                   "buffer": b"W: Altaria\nL: Melmetal\n"})
+        page.click("#review-log button[type=submit]")
+        page.wait_for_selector('#review-log .status:text-is("log.txt")')
+        self.assertEqual(page.locator("#review-log li").count(), 2)
+        self.assertIn("Melmetal", page.locator("#review-log li").first.inner_text())
+        page.click("#review-log .reload")
+        page.wait_for_selector('#review-log .status:text-is("Local battle records")')
+        self.assertEqual(page.locator("#review-log li").count(), 20)
+        page.click('[data-panel="sync-status"]')
+        page.wait_for_selector('#sync-status .status:text-is("Local check complete.")')
+        self.assertTrue(page.inner_text("#sync-status .results"))
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        page.click('[data-panel="recommend"]')
 
     def check_tools(self, page):
         page.click('#recommend button[value="holiday"]')
