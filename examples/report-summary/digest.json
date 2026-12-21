@@ -1,0 +1,491 @@
+{
+  "baselines": [
+    {
+      "cup": null,
+      "format": "great",
+      "label": "GL",
+      "lead_losses": 180,
+      "losses": 204,
+      "opponents": 14,
+      "recovery_wins": 62,
+      "saved_orders": 60,
+      "score": 0.7056277056277056,
+      "team": [
+        "melmetal",
+        "azumarill",
+        "talonflame"
+      ],
+      "tested_orders": 60,
+      "ties": 0,
+      "weight": 693,
+      "wins": 489
+    },
+    {
+      "cup": null,
+      "format": "great-mega",
+      "label": "GL Mega",
+      "lead_losses": 308,
+      "losses": 358,
+      "opponents": 26,
+      "recovery_wins": 100,
+      "saved_orders": 120,
+      "score": 0.629399585921325,
+      "team": [
+        "melmetal",
+        "azumarill",
+        "sableye_mega"
+      ],
+      "tested_orders": 120,
+      "ties": 0,
+      "weight": 966,
+      "wins": 608
+    },
+    {
+      "cup": null,
+      "format": "ultra",
+      "label": "UL",
+      "lead_losses": 7,
+      "losses": 12,
+      "opponents": 15,
+      "recovery_wins": 3,
+      "saved_orders": 60,
+      "score": 0.6571428571428571,
+      "team": [
+        "skeledirge",
+        "mandibuzz",
+        "melmetal"
+      ],
+      "tested_orders": 60,
+      "ties": 0,
+      "weight": 35,
+      "wins": 23
+    },
+    {
+      "cup": null,
+      "format": "ultra-mega",
+      "label": "UL Mega",
+      "lead_losses": 23,
+      "losses": 9,
+      "opponents": 16,
+      "recovery_wins": 16,
+      "saved_orders": 120,
+      "score": 0.7631578947368421,
+      "team": [
+        "melmetal",
+        "feraligatr",
+        "mandibuzz"
+      ],
+      "tested_orders": 120,
+      "ties": 0,
+      "weight": 38,
+      "wins": 29
+    },
+    {
+      "cup": null,
+      "format": "master",
+      "label": "ML",
+      "lead_losses": 8,
+      "losses": 1,
+      "opponents": 14,
+      "recovery_wins": 7,
+      "saved_orders": 60,
+      "score": 0.9444444444444444,
+      "team": [
+        "palkia_origin",
+        "necrozma_dusk_mane",
+        "metagross"
+      ],
+      "tested_orders": 60,
+      "ties": 0,
+      "weight": 18,
+      "wins": 17
+    },
+    {
+      "cup": null,
+      "format": "master-mega",
+      "label": "ML Mega",
+      "lead_losses": 269,
+      "losses": 26,
+      "opponents": 41,
+      "recovery_wins": 252,
+      "saved_orders": 96,
+      "score": 0.9447916666666667,
+      "team": [
+        "palkia_origin",
+        "necrozma_dusk_mane",
+        "metagross_mega"
+      ],
+      "tested_orders": 96,
+      "ties": 1,
+      "weight": 480,
+      "wins": 453
+    },
+    {
+      "cup": "championship",
+      "format": "great-mega",
+      "label": "Championship Cup (GL Mega)",
+      "lead_losses": 7,
+      "losses": 1,
+      "opponents": 10,
+      "recovery_wins": 6,
+      "saved_orders": 96,
+      "score": 0.9444444444444444,
+      "team": [
+        "greninja",
+        "froslass",
+        "graveler_alolan"
+      ],
+      "tested_orders": 96,
+      "ties": 0,
+      "weight": 18,
+      "wins": 17
+    },
+    {
+      "cup": "fantasy",
+      "format": "great",
+      "label": "Fantasy Cup (GL)",
+      "lead_losses": 2,
+      "losses": 4,
+      "opponents": 12,
+      "recovery_wins": 0,
+      "saved_orders": 60,
+      "score": 0.8333333333333334,
+      "team": [
+        "tinkaton",
+        "melmetal",
+        "altaria"
+      ],
+      "tested_orders": 60,
+      "ties": 0,
+      "weight": 24,
+      "wins": 20
+    },
+    {
+      "cup": "fighting",
+      "format": "great",
+      "label": "Fighting Cup (GL)",
+      "lead_losses": 7,
+      "losses": 5,
+      "opponents": 9,
+      "recovery_wins": 6,
+      "saved_orders": 60,
+      "score": 0.7058823529411765,
+      "team": [
+        "toxicroak",
+        "primeape",
+        "hakamo_o"
+      ],
+      "tested_orders": 60,
+      "ties": 0,
+      "weight": 17,
+      "wins": 12
+    },
+    {
+      "cup": "holiday",
+      "format": "great",
+      "label": "Holiday Cup (GL)",
+      "lead_losses": 14,
+      "losses": 7,
+      "opponents": 16,
+      "recovery_wins": 10,
+      "saved_orders": 60,
+      "score": 0.8055555555555556,
+      "team": [
+        "cradily",
+        "talonflame",
+        "mimikyu"
+      ],
+      "tested_orders": 60,
+      "ties": 0,
+      "weight": 36,
+      "wins": 29
+    },
+    {
+      "cup": "jungle",
+      "format": "great",
+      "label": "Jungle Cup (GL)",
+      "lead_losses": 7,
+      "losses": 1,
+      "opponents": 10,
+      "recovery_wins": 7,
+      "saved_orders": 60,
+      "score": 0.9444444444444444,
+      "team": [
+        "talonflame",
+        "dunsparce",
+        "mandibuzz"
+      ],
+      "tested_orders": 60,
+      "ties": 0,
+      "weight": 18,
+      "wins": 17
+    },
+    {
+      "cup": "little",
+      "format": "little",
+      "label": "Little Cup (500 CP)",
+      "lead_losses": 8,
+      "losses": 4,
+      "opponents": 12,
+      "recovery_wins": 5,
+      "saved_orders": 60,
+      "score": 0.6666666666666666,
+      "team": [
+        "deino",
+        "wynaut",
+        "vulpix"
+      ],
+      "tested_orders": 60,
+      "ties": 0,
+      "weight": 12,
+      "wins": 8
+    },
+    {
+      "cup": "love",
+      "format": "great",
+      "label": "Love Cup (GL)",
+      "lead_losses": 11,
+      "losses": 7,
+      "opponents": 12,
+      "recovery_wins": 8,
+      "saved_orders": 60,
+      "score": 0.7083333333333334,
+      "team": [
+        "lickilicky",
+        "skeledirge",
+        "talonflame"
+      ],
+      "tested_orders": 60,
+      "ties": 0,
+      "weight": 24,
+      "wins": 17
+    }
+  ],
+  "schema_version": 1,
+  "season": {
+    "battles": 6,
+    "format": null,
+    "incomplete_opponent_battles": 2,
+    "losses": 2,
+    "opponent_leads": [
+      {
+        "battles": 3,
+        "losses": 1,
+        "share": 0.5,
+        "species": "altaria",
+        "ties": 0,
+        "win_rate": 0.6666666666666666,
+        "wins": 2
+      },
+      {
+        "battles": 2,
+        "losses": 0,
+        "share": 0.3333333333333333,
+        "species": "jellicent",
+        "ties": 1,
+        "win_rate": 0.5,
+        "wins": 1
+      },
+      {
+        "battles": 1,
+        "losses": 1,
+        "share": 0.16666666666666666,
+        "species": "dragonair_shadow",
+        "ties": 0,
+        "win_rate": 0.0,
+        "wins": 0
+      }
+    ],
+    "opponent_species": [
+      {
+        "battles": 4,
+        "losses": 1,
+        "share": 0.6666666666666666,
+        "species": "azumarill",
+        "ties": 1,
+        "win_rate": 0.5,
+        "wins": 2
+      },
+      {
+        "battles": 3,
+        "losses": 1,
+        "share": 0.5,
+        "species": "altaria",
+        "ties": 0,
+        "win_rate": 0.6666666666666666,
+        "wins": 2
+      },
+      {
+        "battles": 3,
+        "losses": 1,
+        "share": 0.5,
+        "species": "skarmory",
+        "ties": 0,
+        "win_rate": 0.6666666666666666,
+        "wins": 2
+      },
+      {
+        "battles": 2,
+        "losses": 0,
+        "share": 0.3333333333333333,
+        "species": "jellicent",
+        "ties": 1,
+        "win_rate": 0.5,
+        "wins": 1
+      },
+      {
+        "battles": 1,
+        "losses": 1,
+        "share": 0.16666666666666666,
+        "species": "charjabug",
+        "ties": 0,
+        "win_rate": 0.0,
+        "wins": 0
+      }
+    ],
+    "sample": true,
+    "ties": 1,
+    "unresolved_count": 0,
+    "win_rate": 0.5,
+    "wins": 3
+  },
+  "trades": {
+    "power_up_groups": [
+      [
+        "ho_oh"
+      ],
+      [
+        "kyogre",
+        "kyogre_primal"
+      ],
+      [
+        "groudon"
+      ],
+      [
+        "greninja_mega"
+      ]
+    ],
+    "priorities": [
+      {
+        "action": "missing",
+        "components": false,
+        "formats": [
+          "great",
+          "great-mega"
+        ],
+        "rank": 1,
+        "species_id": "melmetal",
+        "trade_for": [
+          "melmetal",
+          "meltan"
+        ],
+        "upgrades": [
+          {
+            "format": "great",
+            "gain_pp": 45.743146
+          },
+          {
+            "format": "great-mega",
+            "gain_pp": 31.780538
+          }
+        ]
+      },
+      {
+        "action": "missing",
+        "components": false,
+        "formats": [
+          "master",
+          "master-mega"
+        ],
+        "rank": 2,
+        "species_id": "zekrom",
+        "trade_for": [
+          "zekrom"
+        ],
+        "upgrades": [
+          {
+            "format": "master",
+            "gain_pp": 44.444444
+          },
+          {
+            "format": "master-mega",
+            "gain_pp": 33.333333
+          }
+        ]
+      },
+      {
+        "action": "missing",
+        "components": true,
+        "formats": [
+          "master",
+          "master-mega"
+        ],
+        "rank": 3,
+        "species_id": "zacian_crowned_sword",
+        "trade_for": [
+          "zacian_hero"
+        ],
+        "upgrades": [
+          {
+            "format": "master",
+            "gain_pp": 38.888889
+          },
+          {
+            "format": "master-mega",
+            "gain_pp": 1.875
+          }
+        ]
+      },
+      {
+        "action": "missing",
+        "components": false,
+        "formats": [
+          "great",
+          "great-mega"
+        ],
+        "rank": 4,
+        "species_id": "jellicent",
+        "trade_for": [
+          "jellicent"
+        ],
+        "upgrades": [
+          {
+            "format": "great",
+            "gain_pp": 34.487734
+          },
+          {
+            "format": "great-mega",
+            "gain_pp": 31.573499
+          }
+        ]
+      },
+      {
+        "action": "missing",
+        "components": false,
+        "formats": [
+          "great",
+          "great-mega"
+        ],
+        "rank": 5,
+        "species_id": "clodsire",
+        "trade_for": [
+          "clodsire"
+        ],
+        "upgrades": [
+          {
+            "format": "great",
+            "gain_pp": 12.554113
+          },
+          {
+            "format": "great-mega",
+            "gain_pp": 3.312629
+          }
+        ]
+      }
+    ],
+    "review_count": 0,
+    "sample": true,
+    "scan_count": 14,
+    "target_count": 53
+  }
+}

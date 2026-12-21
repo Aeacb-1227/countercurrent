@@ -59,7 +59,9 @@ cat "$scratch/digest.md"
 ```
 
 Run `python -m countercurrent.report_summary` for the [bundled digest](examples/report-summary/digest.md)
-without creating any files. See [Box](docs/BOX.md), [battle logs](docs/BATTLE_LOG.md),
+without creating any files. Use `python -m countercurrent.cli report-summary --json`
+for the same [digest as JSON](examples/report-summary/digest.json).
+See [digest options](docs/REPORT_SUMMARY.md), [Box](docs/BOX.md), [battle logs](docs/BATTLE_LOG.md),
 and [trade lists](docs/TRADE_LIST.md) for input details.
 
 The automated quickstart test checks the saved Box and meta screens in all

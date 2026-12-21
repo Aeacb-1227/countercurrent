@@ -6,20 +6,7 @@ from datetime import date
 import json
 from pathlib import Path
 
-from .catalog import Catalog, best_legal_level, load_reference_cpm
-from .iv_analysis import iv_options
-from .observations import lead_distribution, read_jsonl
-from .owner_log_adapter import parse_owner_log, export_observations
-from .decision_evidence import load_events, scope_events
-from .shield_model import evaluate_temporally
-from .action_evidence import read_opportunities, scope_opportunities
-from .action_model import evaluate_actions
-from .backline_evidence import backline_evidence
-from .move_cast_evidence import read_casts, select_casts
-from .move_cast_model import evaluate_casts
-from .matchup_ivs import compare_ivs
-from .candidate_universe import source_candidate_census
-from .source_cup_filters import source_cup_filter_audit
+from . import report_summary
 
 
 def _ivs(token: str) -> tuple[int, int, int]:
@@ -39,9 +26,13 @@ def _opponent_override(token, *, parse=str):
     return species.strip(), parse(value.strip())
 
 
-def make_parser() -> argparse.ArgumentParser:
+def make_parser(*, digest_only=False) -> argparse.ArgumentParser:
     p=argparse.ArgumentParser(prog="countercurrent")
     sub=p.add_subparsers(dest="command",required=True)
+    report_summary.add_arguments(sub.add_parser("report-summary", help=report_summary.__doc__))
+    # iv-check registers catalog-backed arguments. Keep the saved digest engine-free.
+    if digest_only:
+        return p
     universe=sub.add_parser("candidate-universe",
             help="Exhaustive unranked source census; not game legality or team rankings")
     universe.add_argument("--species",
@@ -171,10 +162,31 @@ def make_parser() -> argparse.ArgumentParser:
 
 
 def run(args: list[str]) -> dict:
-    ns=make_parser().parse_args(args)
-    if ns.command=="iv-check":
+    return _run(make_parser(digest_only=args[:1] == ["report-summary"]).parse_args(args))
+
+
+def _run(ns) -> dict:
+    if ns.command == "report-summary":
+        return report_summary.load_summary(ns)
+    if ns.command == "iv-check":
         from .iv_check import run as run_iv_check
         return run_iv_check(ns)
+
+    from .catalog import Catalog, best_legal_level, load_reference_cpm
+    from .iv_analysis import iv_options
+    from .observations import lead_distribution, read_jsonl
+    from .owner_log_adapter import parse_owner_log, export_observations
+    from .decision_evidence import load_events, scope_events
+    from .shield_model import evaluate_temporally
+    from .action_evidence import read_opportunities, scope_opportunities
+    from .action_model import evaluate_actions
+    from .backline_evidence import backline_evidence
+    from .move_cast_evidence import read_casts, select_casts
+    from .move_cast_model import evaluate_casts
+    from .matchup_ivs import compare_ivs
+    from .candidate_universe import source_candidate_census
+    from .source_cup_filters import source_cup_filter_audit
+
     if ns.command=="source-cup-filters":
         return source_cup_filter_audit(Catalog.pinned(),cup_name=ns.cup,
                                         cp_cap=ns.cap,species_id=ns.species,
@@ -326,8 +338,12 @@ def run(args: list[str]) -> dict:
 
 def main() -> None:
     import sys
+    parser = make_parser(digest_only=sys.argv[1:2] == ["report-summary"])
+    ns = parser.parse_args(sys.argv[1:])
+    if ns.command == "report-summary":
+        return report_summary.emit(parser, ns)
     try:
-        result=run(sys.argv[1:])
+        result = _run(ns)
     except (ValueError,KeyError,OSError) as e:
         raise SystemExit(str(e)) from e
     print(json.dumps(result,indent=2,sort_keys=True))

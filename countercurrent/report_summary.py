@@ -1,4 +1,4 @@
-"""Render saved Box, battle log and hunt reports as one offline Markdown digest."""
+"""Render saved Box, battle log and hunt reports as one offline Markdown or JSON digest."""
 from __future__ import annotations
 
 import argparse
@@ -68,10 +68,10 @@ def _baseline(report):
     if (len(set(team)) != 3 or len(team) != 3 or wins + ties + losses != weight
             or not isclose(best["score"], score) or recovered > min(adverse, wins) or adverse > weight):
         raise ValueError(f"Inconsistent {label} team or counts")
-    recovery = f"{recovered}/{adverse}" if adverse else "—"
-    lineup = " → ".join(team)
-    return (f"| {label} | {lineup} | {score:.2%} | {recovery} | "
-            f"{saved}/{total} | {_count(report['opponents'])} |")
+    return dict(format=fmt, cup=cup, label=label, team=team, score=score, wins=wins,
+                ties=ties, losses=losses, weight=weight, lead_losses=adverse,
+                recovery_wins=recovered, saved_orders=saved, tested_orders=total,
+                opponents=_count(report["opponents"]))
 
 
 def _baselines(reports):
@@ -84,11 +84,21 @@ def _baselines(reports):
             raise ValueError("Duplicate format and cup")
         tables[key] = _baseline(report)
     order = sorted(tables, key=lambda k: (k[0], list(box_query.FORMATS).index(k[1])))
+    return [tables[key] for key in order]
+
+
+def _team_table(teams):
+    rows = []
+    for team in teams:
+        recovery = (f"{team['recovery_wins']}/{team['lead_losses']}" if team["lead_losses"] else "—")
+        lineup = " → ".join(team["team"])
+        rows.append(f"| {team['label']} | {lineup} | {team['score']:.2%} | {recovery} | "
+                    f"{team['saved_orders']}/{team['tested_orders']} | {team['opponents']} |")
     return [
         "## Best saved Box teams", "",
         "| Format | Lead → second → third | Score | Recoveries | Orders saved/tested | Opponents |",
         "| --- | --- | ---: | ---: | ---: | ---: |",
-        *(tables[key] for key in order), "",
+        *rows, "",
         "Each score uses its own modeled panel and counts ties as half a win. "
         "Recoveries show weighted wins over adverse starts. These teams do not establish ownership.", "",
     ]
@@ -98,45 +108,64 @@ def _record(row):
     n, wins, losses, ties = (_count(row[k]) for k in ("battles", "wins", "losses", "ties"))
     if n != wins + losses + ties:
         raise ValueError("Battle count disagrees with wins, losses and ties")
-    rate = f"{wins/n:.1%}" if n else "—"
-    return f"{wins}–{losses}–{ties}", rate
+    return dict(battles=n, wins=wins, losses=losses, ties=ties, win_rate=wins/n if n else None)
 
 
-def _observations(report, top):
+def _season(report, top):
     if "battles" not in report:
         raise ValueError("Use battle_log summary JSON from stdout, not the --meta-out Box panel")
-    record, rate = _record(report)
-    total = report["battles"]
+    season = _record(report)
+    total = season["battles"]
     partial = _count(report["incomplete_opponent_battles"])
     unresolved = set(report["unresolved_opponent_names"])
     if partial > total:
         raise ValueError("More incomplete opponents than battles")
     export = report.get("meta_export")
-    label = f' · {FORMATS[export["format"]]}' if export else ""
+    fmt = export["format"] if export else None
+    if fmt is not None and fmt not in FORMATS:
+        raise ValueError("Unknown battle format")
+    season.update(sample=bool(report.get("sample")), format=fmt,
+                  incomplete_opponent_battles=partial, unresolved_count=len(unresolved))
+    for key in ("opponent_species", "opponent_leads"):
+        rows = []
+        for row in report[key] if total else ():
+            if row["species"] in unresolved:
+                continue
+            stats = _record(row)
+            if not 0 < stats["battles"] <= total:
+                raise ValueError(f"Invalid {key} frequency")
+            rows.append(dict(stats, species=_id(row["species"]), share=stats["battles"]/total))
+        rows.sort(key=lambda row: (-row["battles"], row["species"]))
+        season[key] = rows[:top]
+    return season
+
+
+def _wlt(row):
+    return f"{row['wins']}–{row['losses']}–{row['ties']}"
+
+
+def _observations(season):
+    label = f' · {FORMATS[season["format"]]}' if season["format"] else ""
     lines = [f"## Observed opponents{label}", ""]
-    if report.get("sample"):
+    if season["sample"]:
         lines += ["**Fictional battle-log example.**", ""]
-    if not total:
+    if not season["battles"]:
         return lines + ["No battles recorded.", ""]
     lines += [
-        f"**{total} battles** · {record} W–L–T · {rate} wins · {partial} incomplete lineups · "
-        f"{len(unresolved)} unresolved names", "",
+        f"**{season['battles']} battles** · {_wlt(season)} W–L–T · {season['win_rate']:.1%} wins · "
+        f"{season['incomplete_opponent_battles']} incomplete lineups · "
+        f"{season['unresolved_count']} unresolved names", "",
         "Shares use all logged battles. Win rates include ties in the denominator. "
         "Unresolved labels are omitted.", "",
     ]
     for key, label in (("opponent_species", "Species"), ("opponent_leads", "Lead")):
-        rows = [row for row in report[key] if row["species"] not in unresolved]
-        rows.sort(key=lambda row: (-_count(row["battles"]), row["species"]))
-        if not rows:
+        if not season[key]:
             continue
         lines += [f"| {label} | Seen | Share of battles | W–L–T against | Win rate |",
                   "| --- | ---: | ---: | ---: | ---: |"]
-        for row in rows[:top]:
-            record, rate = _record(row)
-            n = row["battles"]
-            if not 0 < n <= total:
-                raise ValueError(f"Invalid {label} frequency")
-            lines.append(f"| {_id(row['species'])} | {n} | {n/total:.1%} | {record} | {rate} |")
+        for row in season[key]:
+            lines.append(f"| {row['species']} | {row['battles']} | {row['share']:.1%} | "
+                         f"{_wlt(row)} | {row['win_rate']:.1%} |")
         lines.append("")
     return lines
 
@@ -146,26 +175,15 @@ def _gain(upgrade):
     gain = upgrade["gain_pp"]
     if gain is None:
         return f"{fmt} first team"
-    if type(gain) not in (float, int) or not isfinite(gain) or not 0 <= gain <= 100:
-        raise ValueError("Invalid saved score gain")
     return f"{fmt} +{gain:.1f} pp" if gain else f"{fmt} unchanged"
 
 
-def _hunts(report, top):
+def _trades(report, top):
     version = report.get("schema_version")
     if (type(version) is not int or version != 1 or not isinstance(report.get("priorities"), list)
             or not isinstance(report.get("sample"), bool)):
         raise ValueError("Expected trade-list.json schema version 1")
-    lines = ["## Hunt and trade priorities", ""]
-    if report["sample"]:
-        lines += ["**Fictional Poké Genie scans.**", ""]
     rows = report["priorities"]
-    lines += [
-        f"{_count(report['scan_count'])} scans · {len(rows)} targets · "
-        f"{len(report['review_scans'])} scans to review", "",
-        "Ranks and percentage-point gains come from the hunt report's own panels. "
-        "A missing scan does not prove a missing Pokémon.", "",
-    ]
     hunts = []
     investments = defaultdict(list)
     for rank, row in enumerate(rows, 1):
@@ -177,7 +195,38 @@ def _hunts(report, top):
             investments[row["copies"][0]["index"]].append(sid)
         if action not in HUNTS or len(hunts) == top:
             continue
-        requests = [_id(s) for s in row["trade_for"]]
+        upgrades = []
+        for upgrade in row["upgrades"]:
+            gain = upgrade["gain_pp"]
+            if gain is not None and (type(gain) not in (float, int) or not isfinite(gain) or not 0 <= gain <= 100):
+                raise ValueError("Invalid saved score gain")
+            if upgrade["format"] not in FORMATS:
+                raise ValueError("Unknown upgrade format")
+            upgrades.append(dict(format=upgrade["format"], gain_pp=gain))
+        if any(fmt not in FORMATS for fmt in row["formats"]):
+            raise ValueError("Unknown trade format")
+        hunts.append(dict(rank=rank, species_id=sid, action=action, formats=list(row["formats"]),
+                          trade_for=[_id(s) for s in row["trade_for"]],
+                          components=bool(row["components"]), upgrades=upgrades))
+    return dict(sample=report["sample"], scan_count=_count(report["scan_count"]),
+                target_count=len(rows), review_count=len(report["review_scans"]),
+                priorities=hunts, power_up_groups=list(investments.values())[:top])
+
+
+def _hunts(report):
+    lines = ["## Hunt and trade priorities", ""]
+    if report["sample"]:
+        lines += ["**Fictional Poké Genie scans.**", ""]
+    lines += [
+        f"{report['scan_count']} scans · {report['target_count']} targets · "
+        f"{report['review_count']} scans to review", "",
+        "Ranks and percentage-point gains come from the hunt report's own panels. "
+        "A missing scan does not prove a missing Pokémon.", "",
+    ]
+    hunts = []
+    for row in report["priorities"]:
+        rank, sid, action = row["rank"], row["species_id"], row["action"]
+        requests = row["trade_for"]
         joiner = " + " if row["components"] else " or "
         route = joiner.join(requests) or "Hunt / special access"
         formats = ", ".join(FORMATS[f] for f in row["formats"])
@@ -188,20 +237,34 @@ def _hunts(report, top):
                   "| ---: | --- | --- | --- | --- | --- |", *hunts, ""]
     else:
         lines += ["No open hunts in the saved priorities.", ""]
-    if investments:
-        choices = [" / ".join(ids) for ids in list(investments.values())[:top]]
+    if report["power_up_groups"]:
+        choices = [" / ".join(ids) for ids in report["power_up_groups"]]
         lines += ["**Power-up candidates** · " + " · ".join(choices), "",
                   "Forms grouped with / share one scan. Check competing roles before spending XL.", ""]
     return lines
 
 
-def markdown(baselines, battle_summary, trade_list, *, top=5):
-    """Render only the saved facts. Do not rescore, rerank or combine the panels."""
+def build_summary(baselines, battle_summary, trade_list, *, top=5):
+    """Project only public aggregate fields. Never copy notes or scan identities."""
     if type(top) is not int or top < 1:
         raise ValueError("--top must be positive")
-    lines = ["# Countercurrent digest", "", *_baselines(baselines),
-             *_observations(battle_summary, top), *_hunts(trade_list, top)]
+    return dict(schema_version=1, baselines=_baselines(baselines),
+                season=_season(battle_summary, top), trades=_trades(trade_list, top))
+
+
+def render_markdown(summary):
+    lines = ["# Countercurrent digest", "", *_team_table(summary["baselines"]),
+             *_observations(summary["season"]), *_hunts(summary["trades"])]
     return "\n".join(lines)
+
+
+def render_json(summary):
+    return json.dumps(summary, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n"
+
+
+def markdown(baselines, battle_summary, trade_list, *, top=5):
+    """Compatibility wrapper for existing callers."""
+    return render_markdown(build_summary(baselines, battle_summary, trade_list, top=top))
 
 
 def _from_log(path):
@@ -215,8 +278,7 @@ def _from_log(path):
     return battle_log.summarize(sets, names)
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def add_arguments(parser):
     box = parser.add_mutually_exclusive_group()
     box.add_argument("--baselines-dir", type=Path, default=BASELINES, help="Directory of Box baseline JSONs")
     box.add_argument("--baseline", type=Path, action="append", help="Use only these reports (repeatable)")
@@ -225,12 +287,23 @@ def main(argv=None):
     logs.add_argument("--battle-log", type=Path, help="Optional shorthand text log instead of saved stats")
     parser.add_argument("--trade-list", type=Path, default=TRADES, help="Saved trade-list.json")
     parser.add_argument("--top", type=int, default=5, help="Maximum rows per opponent and priority list")
-    parser.add_argument("--output", "-o", type=Path, help="Fresh Markdown file (default stdout)")
-    args = parser.parse_args(argv)
+    formats = parser.add_mutually_exclusive_group()
+    formats.add_argument("--format", choices=("markdown", "json"), default="markdown")
+    formats.add_argument("--json", action="store_const", const="json", dest="format",
+                         help="Shorthand for --format json")
+    parser.add_argument("--output", "-o", type=Path, help="Fresh output file (default stdout)")
+
+
+def load_summary(args):
+    paths = args.baseline or sorted(args.baselines_dir.glob("*.json"))
+    battles = _from_log(args.battle_log) if args.battle_log else _read(args.battle_summary)
+    return build_summary([_read(path) for path in paths], battles, _read(args.trade_list), top=args.top)
+
+
+def emit(parser, args):
     try:
-        paths = args.baseline or sorted(args.baselines_dir.glob("*.json"))
-        battles = _from_log(args.battle_log) if args.battle_log else _read(args.battle_summary)
-        report = markdown([_read(path) for path in paths], battles, _read(args.trade_list), top=args.top)
+        summary = load_summary(args)
+        report = render_json(summary) if args.format == "json" else render_markdown(summary)
         if args.output:
             with open(args.output, "x", encoding="utf-8", newline="\n",
                       opener=lambda path, flags: os.open(path, flags, 0o600)) as stream:
@@ -239,6 +312,12 @@ def main(argv=None):
             sys.stdout.write(report)
     except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, ArithmeticError) as exc:
         parser.error(f"Cannot create digest: {exc}")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_arguments(parser)
+    emit(parser, parser.parse_args(argv))
 
 
 if __name__ == "__main__":

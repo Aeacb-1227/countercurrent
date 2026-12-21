@@ -3,13 +3,18 @@
 From the repository root with Python 3.12, run
 
 ```sh
-python -m countercurrent.report_summary
+python -m countercurrent.cli report-summary
+python -m countercurrent.cli report-summary --format json
 ```
 
-The [example digest](../examples/report-summary/digest.md) shows the result.
+Both renderers use the same inputs. The [JSON example](../examples/report-summary/digest.json)
+includes all current baselines. The [original Markdown example](../examples/report-summary/digest.md)
+predates Championship, Fighting and Jungle cups. Markdown is the default. Use `--json` as shorthand for
+`--format json`. The existing `python -m countercurrent.report_summary`
+entry point accepts the same options.
 The defaults read the saved Great, Ultra and Master [Box baselines](../examples/box/baselines/)
-including their Mega editions, Little Cup, and the Great League Fantasy,
-Holiday and Love cups, a
+including their Mega editions, Little Cup, the Great League Fantasy, Fighting,
+Holiday, Jungle and Love cups, and Championship Cup (GL Mega), a
 [fictional six-battle summary](../examples/report-summary/battle-summary.json)
 and [priorities from fictional scans](../examples/trade-list/trade-list.json).
 Each example section keeps its own label if you replace only one input.
@@ -53,6 +58,41 @@ python -m countercurrent.report_summary \
   and the number of power-up groups independently. It defaults to five.
   Omit `--output` for standard output. With `--output` or `-o`, choose a
   fresh file in an existing directory. Existing files are never overwritten.
+
+## JSON and Python interfaces
+
+The JSON object has `schema_version` 1 and three sections.
+
+| Section | Contents |
+| --- | --- |
+| `baselines` | Ordered array with format, optional cup, team IDs, weighted W/L/T, score, adverse starts, recoveries and search coverage |
+| `season` | Battle totals, incomplete lineups, unresolved count, and the most frequent opponent species and leads with shares and records |
+| `trades` | Scan and target totals, saved priority ranks, acquisition options, score gains and grouped power-up candidates |
+
+The season covers exactly the supplied log or summary. Pass one season's
+data to report on it. Rates and shares are fractions. An empty season has
+a null win rate. Upgrade gains are percentage points. A null gain means
+the first available team. The `sample` flags on season and trades are
+independent. No timestamp, input path or scan ID is added.
+
+For both outputs from a single read, pass parsed JSON objects to
+`build_summary` and reuse the result.
+
+```python
+from countercurrent.report_summary import build_summary, render_json, render_markdown
+
+summary = build_summary(box_reports, battle_stats, trade_report, top=5)
+markdown_text = render_markdown(summary)
+json_text = render_json(summary)
+```
+
+Both renderers use deterministic ordering and a final newline. JSON uses
+sorted object keys and retains numeric values. Markdown rounds rates for
+display. The compatibility function `markdown(box_reports, battle_stats,
+trade_report)` still returns text.
+
+Run `python -m pytest -q tests/test_report_summary*.py` for the digest tests
+or `python -m pytest -q` for the repository suite with pytest installed.
 
 ## Interpret the numbers
 
