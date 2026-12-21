@@ -86,6 +86,18 @@ class OfflineDiffTests(unittest.TestCase):
         same = self.command("--diff", "pokeminers.json", files[1])
         self.assertFalse(json.loads(same)["changed"])
 
+    def test_discovery_checks_filename_but_explicit_diff_accepts_archived_copies(self):
+        result = cli.run(["sync", "--offline", "--source", "pokeminers", "--input-dir",
+                          str(FIXTURES), "--cache-dir", str(self.root)])
+        path = Path(result["sources"]["pokeminers"]["path"])
+        saved = sync.read_snapshot(path, "pokeminers")
+        self.assertEqual(saved["sha256"], result["sources"]["pokeminers"]["sha256"])
+        copy = self.root / "yesterday.json"
+        copy.write_bytes(path.read_bytes())
+        with self.assertRaisesRegex(ValueError, "scope mismatch"):
+            sync.read_snapshot(copy, "pokeminers")
+        self.assertFalse(json.loads(self.command("--diff", copy, path))["changed"])
+
     def test_pvpoke_cli_includes_filter_outcomes(self):
         doc = {"moves": [{"moveId": "SURF", "power": 65}],
                "pokemon": [{"speciesId": "lapras", "baseStats": {"atk": 165, "def": 174, "hp": 277},

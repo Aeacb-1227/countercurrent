@@ -142,14 +142,27 @@ def _snapshot(name, scope, data):
     return {**doc, "sha256": sha256(_encode(doc)).hexdigest()}
 
 
-def _cached(path, name, scope):
+def _filename(name, scope):
+    key = sha256(_encode([VERSION, scope])).hexdigest()
+    return f"{name}-{key}.json"
+
+
+def read_snapshot(path, name, scope=None):
+    """Check a known feed scope, or verify a discovered snapshot against its filename."""
+    require(name in SOURCES, "unknown snapshot source")
     with path.open("rb") as stream:
         raw = _read(stream, 64 << 20)
-    return _verify(raw, read_json(raw), name, scope)
+    doc = read_json(raw)
+    require(isinstance(doc, dict), "invalid snapshot")
+    if scope is None:
+        scope = doc.get("scope")
+        require(isinstance(scope, dict) and path.name == _filename(name, scope), "snapshot scope mismatch")
+    return _verify(raw, doc, name, scope)
 
 
 def _verify(raw, doc, name, scope):
-    require(isinstance(doc, dict) and "data" in doc, "missing snapshot")
+    # Explicit diff paths may be renamed archives. Only discovery binds the filename.
+    require("data" in doc, "missing snapshot")
     require(raw == _encode(_snapshot(name, scope, doc["data"])), "snapshot mismatch")
     validate(name, doc["data"], scope)
     return doc
@@ -178,8 +191,7 @@ def _sync_one(args, name, scope, url):
     # Bind a fallback to the input location without saving paths or access links.
     origin = str(local.absolute()) if local else url
     scope["origin_sha256"] = sha256(origin.encode()).hexdigest()
-    key = sha256(_encode([VERSION, scope])).hexdigest()
-    path = args.cache_dir / f"{name}-{key}.json"
+    path = args.cache_dir / _filename(name, scope)
     reason = "offline"
     if local or not args.offline:
         try:
@@ -197,7 +209,7 @@ def _sync_one(args, name, scope, url):
             pass
     if reason:
         try:
-            doc = _cached(path, name, scope)
+            doc = read_snapshot(path, name, scope)
         except INPUT_ERRORS:
             return {"status": "missing", "scope": scope, "reason": reason, "path": str(path)}
     result = {"status": "cached" if reason else "updated", "scope": scope, "path": str(path),

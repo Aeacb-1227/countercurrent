@@ -17,6 +17,8 @@
       <button type="button" data-panel="recommend" aria-pressed="true">Team recommendations</button>
       <button type="button" data-panel="iv" aria-pressed="false">IV check</button>
       <button type="button" data-panel="matchup" aria-pressed="false">3v3 matchup</button>
+      <button type="button" data-panel="review-log" aria-pressed="false">Battle review</button>
+      <button type="button" data-panel="sync-status" aria-pressed="false">Sync snapshots</button>
     </nav>
   </header>
   <p id="startup" role="status">Loading the local catalog…</p>
@@ -83,6 +85,26 @@
       <div id="teams"></div>
       <button type="submit">Simulate matchup</button>
     </form>
+    <p class="status" role="status"></p>
+    <div class="results"></div>
+  </section>
+  <section id="review-log" aria-labelledby="review-title" hidden>
+    <h2 id="review-title">Battle review</h2>
+    <p>Browse recent battle records or open a shorthand log or saved review-log JSON.
+      Files stay local. No battle simulations run here.</p>
+    <form class="toolbar">
+      <label>Local log or report <input type="file" accept=".txt,.json" required></label>
+      <button type="submit">View file</button>
+      <button type="button" class="reload">Show recent records</button>
+    </form>
+    <p class="status" role="status"></p>
+    <div class="results"></div>
+  </section>
+  <section id="sync-status" aria-labelledby="sync-title" hidden>
+    <h2 id="sync-title">Sync snapshots</h2>
+    <p>Inspect saved files in <code>build/sync</code>. Validation checks local integrity and
+      format. It makes no downloads and cannot establish whether data is current.</p>
+    <button type="button" class="reload">Recheck local files</button>
     <p class="status" role="status"></p>
     <div class="results"></div>
   </section>

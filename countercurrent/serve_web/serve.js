@@ -290,7 +290,92 @@ const example = [
    ["whimsicott", "FAIRY_WIND", "SEED_BOMB", "MOONBLAST"]],
 ];
 
+function showBattles(out, report) {
+  const kind = report.losses_only ? "reviewed losses" : "battles";
+  out.append(node("h3", report.battles + " battles · " + report.wins + " W / " +
+    report.losses + " L / " + report.ties + " T"));
+  if (report.skipped) out.append(node("p", "Unreadable files or rows skipped · " + report.skipped));
+  if (!report.recent.length) {
+    out.append(node("p", "No " + kind + " to show."));
+    return;
+  }
+  out.append(node("p", "Latest " + report.recent.length + " " + kind + " · newest first"));
+  const list = node("ol");
+  list.className = "battles";
+  for (const row of report.recent) {
+    const item = node("li");
+    const date = row.dates || (row.reported && "Reported " + row.reported);
+    const context = [date, row.league, row.cup, row.lead && "Your lead · " + row.lead,
+      row.status && title(row.status)].filter(Boolean);
+    const result = node("strong", {W: "Win", L: "Loss", T: "Tie"}[row.result]);
+    result.className = row.result;
+    const detail = node("div", row.opponents.map(name => name || "Unknown").join(" / "));
+    if (context.length) detail.append(node("small", context.join(" · ")));
+    item.append(result, detail);
+    list.append(item);
+  }
+  out.append(list);
+}
+
+function showSnapshots(out, report) {
+  if (!report.snapshots.length) {
+    out.append(node("p", report.unavailable ? "Local cache unavailable." : "No local sync snapshots found."));
+    return;
+  }
+  const grid = node("div");
+  grid.className = "result-grid";
+  for (const row of report.snapshots) {
+    const card = node("article");
+    card.append(node("h3", [title(row.source), row.league && title(row.league),
+      row.season && "Season " + row.season].filter(Boolean).join(" · ")));
+    if (row.status === "validated") {
+      card.append(node("strong", "Validated"),
+        node("p", Object.entries(row.counts).map(([key, count]) => count + " " + title(key)).join(" · ")),
+        node("p", "Modified " + new Date(row.modified).toLocaleString()), disclosure("SHA-256", row.sha256));
+    } else {
+      const warning = node("strong", "Invalid or unreadable snapshot");
+      warning.className = "warning";
+      card.append(warning);
+    }
+    grid.append(card);
+  }
+  out.append(grid);
+}
+
+function readOnlyPanel(id, render) {
+  const panel = document.getElementById(id);
+  const status = panel.querySelector(".status");
+  const out = panel.querySelector(".results");
+  const form = panel.querySelector("form");
+  const buttons = panel.querySelectorAll("button");
+  async function read(file) {
+    for (const button of buttons) button.disabled = true;
+    out.replaceChildren();
+    delete status.dataset.error;
+    status.textContent = "Reading local data…";
+    try {
+      if (file && file.size > 8 * 1024 * 1024) throw new Error("File exceeds 8 MiB.");
+      const report = await request("/api/" + id, file ? {log: await file.text()} : undefined);
+      render(out, report);
+      status.textContent = file ? file.name : form ? "Local battle records" : "Local check complete.";
+    } catch (error) {
+      status.dataset.error = "true";
+      status.textContent = error.message;
+    } finally {
+      for (const button of buttons) button.disabled = false;
+    }
+  }
+  form?.addEventListener("submit", event => {
+    event.preventDefault();
+    read(form.querySelector("input").files[0]);
+  });
+  panel.querySelector(".reload").addEventListener("click", () => read());
+  document.querySelector('[data-panel="' + id + '"]').addEventListener("click", () => read(), {once: true});
+}
+
 async function load() {
+  readOnlyPanel("review-log", showBattles);
+  readOnlyPanel("sync-status", showSnapshots);
   const data = await request("/api/options");
   const recommendFields = controls(document.querySelector("#recommend form"));
   choices(recommendFields.format, [...data.recommend_formats, ...data.cups].map(id => [id, data.cup_titles[id] || title(id)]));
