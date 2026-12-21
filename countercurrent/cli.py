@@ -55,6 +55,9 @@ def make_parser() -> argparse.ArgumentParser:
     cup_rules.add_argument("--cap",type=int,default=1500)
     cup_rules.add_argument("--species")
     cup_rules.add_argument("--summary-only",action="store_true")
+    from .iv_check import add_arguments as add_iv_check_arguments
+    add_iv_check_arguments(sub.add_parser(
+        "iv-check", help="Rank one IV spread and inspect CP and Elite TM flags"), _ivs)
     stats=sub.add_parser("stats",help="Inspect an explicit IV spread with exact CP arithmetic")
     stats.add_argument("species")
     stats.add_argument("--ivs",type=_ivs,required=True)
@@ -169,6 +172,9 @@ def make_parser() -> argparse.ArgumentParser:
 
 def run(args: list[str]) -> dict:
     ns=make_parser().parse_args(args)
+    if ns.command=="iv-check":
+        from .iv_check import run as run_iv_check
+        return run_iv_check(ns)
     if ns.command=="source-cup-filters":
         return source_cup_filter_audit(Catalog.pinned(),cup_name=ns.cup,
                                         cp_cap=ns.cap,species_id=ns.species,

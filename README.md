@@ -641,6 +641,31 @@ python -m countercurrent.cli ivs cramorant --top 5
 python -m countercurrent.cli ivs cramorant --min-ivs 10/10/10 --top 5
 ```
 
+Check an individual Pokémon's PvP IV rank, best level, exact stats, and move access:
+
+```bash
+python -m countercurrent iv-check lickitung --ivs 7/15/15 --league great --best-buddy
+python -m countercurrent iv-check sableye_mega --ivs 15/15/15 --cap 1500 --level 50 --charged-move FOUL_PLAY
+python -m countercurrent iv-check pidgeot --ivs 0/15/15 --league ultra --fast-move GUST
+```
+
+Use an exact pinned catalog species or form ID. Great League (1,500 CP) is the
+default. Choose `little` (500 CP), `ultra` (2,500 CP), `master` (uncapped), or
+supply your own `--cap`. The JSON report compares all 4,096 IV spreads for the
+same form, with each spread evaluated at its highest legal half-level up to
+L50. `--best-buddy` adds a separate ranking up to L51. Spreads that cannot fit
+under the cap at the form's minimum catalog level have no rank. Stat product
+ties are ordered by attack, defense, HP, then IVs. CP uses unrounded stamina.
+Stat product uses floored battle HP, subject to the game's 10 HP minimum.
+
+Use `--level` to inspect a specimen at its current level, even if its CP is over
+the cap. Mega and Primal results also show base-form CP at the same IVs and
+level and warn when that CP exceeds the cap. `source_elite_moves` lists
+catalog-tagged Elite TM moves by slot. Use `--fast-move` and repeat
+`--charged-move` to check a specific moveset. A `null` Elite TM flag indicates a
+special or legacy move without an explicit Elite TM tag. Move flags reflect the
+pinned catalog and do not verify current in-game obtainability.
+
 Audit the **entire unranked source candidate universe**, including source-unreleased
 species/forms and both one- and two-charge-slot sets, without consulting any
 personal collection, live usage ranks or assumed game release:
