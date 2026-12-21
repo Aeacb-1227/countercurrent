@@ -39,8 +39,8 @@ def read(path):
 
 
 def reference_kits(league):
-    if league == 'ultra':
-        return {row['species_id']: row for row in read(EXAMPLES / 'ultra-kits.json')}
+    if league in ('little', 'ultra'):
+        return {row['species_id']: row for row in read(EXAMPLES / (league + '-kits.json'))}
     if league == 'great':
         kits = read(ROOT / 'data/research/great_mega_2026_11_06_opponent_kits.json')['opponents']
         result = {sid: dict(rows[0], species_id=sid) for sid, rows in kits.items()}
@@ -179,6 +179,11 @@ def run(args, cache):
     if cup:
         if (cup.league, cup.cp_cap, cup.allow_megas) != (league, rules['cp_cap'], rules['mega_allowed']):
             raise ValueError('Cup must match league, cap and Mega setting')
+        # Resolve extra kits only from bundled presets, never from a caller's cup ID.
+        if cup.cup_id in box_query.PRESETS and args.cup == box_query.PRESETS[cup.cup_id] and cup.cup_id != league:
+            extra = EXAMPLES / (cup.cup_id + '-kits.json')
+            if extra.is_file():
+                kits.update({row['species_id']: row for row in read(extra)})
         allowed = {p['speciesId'] for p in eligible_species(catalog, cup)[0]}
 
     def resolve(item):
@@ -315,7 +320,7 @@ def main(argv=None):
     if argv and argv[0] in box_query.COMMANDS:
         return box_query.COMMANDS[argv[0]](argv[1:])
     parser = argparse.ArgumentParser(description=__doc__, epilog='List saved reports with status or read individual teams with query --help.')
-    parser.add_argument('format', choices=[*FORMATS, *box_query.PRESETS])
+    parser.add_argument('format', choices=box_query.SCREEN_NAMES)
     parser.add_argument('--mode', choices=['box', 'meta'], default='box')
     parser.add_argument('--orders-per-lead', type=int, help='Meta only, default 6, zero for exhaustive')
     parser.add_argument('--box', type=Path)

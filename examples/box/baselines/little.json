@@ -1,0 +1,736 @@
+{
+  "format": "little",
+  "mode": "box",
+  "synthetic_lines": 0,
+  "orders_per_lead": null,
+  "lead_loss_rule": "opening_knockout_or_one_shield_loss_both_cmp",
+  "season": "daydream-destinations",
+  "dependencies": {
+    "catalog_sha256": "f099dae9a29013f5d396dc7e220dbd57f2bb2fefb52bb060e5e518ff3d7979e4",
+    "cpm_sha256": "f8223912d85a8f00c008efeb7e326ea8ff7dc1159e38b0b0ca3d162c6e7f5674",
+    "engine_sha256": "a90e623b797a791637acc2a0f93f77c843746389e20bb241894eecbcdb38277c"
+  },
+  "panel_key": "ba9922e6c4d1592a86603f44e0a0a45d979a6f036e9b064180e5684e53973a85",
+  "cup": "little",
+  "excluded": [],
+  "ruleset": "ordinary_little_500_v1",
+  "policy": "revealed_matchup_protect",
+  "reply": "public_threat_pressure",
+  "seed": 0,
+  "opponents": 12,
+  "weight": 12,
+  "box": [
+    {
+      "species_id": "bronzor",
+      "fast_move": "TACKLE",
+      "charged_moves": [
+        "GYRO_BALL",
+        "PAYBACK"
+      ]
+    },
+    {
+      "species_id": "wynaut",
+      "fast_move": "COUNTER",
+      "charged_moves": [
+        "MIRROR_COAT"
+      ]
+    },
+    {
+      "species_id": "vulpix",
+      "fast_move": "EMBER",
+      "charged_moves": [
+        "BODY_SLAM",
+        "WEATHER_BALL_FIRE"
+      ]
+    },
+    {
+      "species_id": "cottonee",
+      "fast_move": "CHARM",
+      "charged_moves": [
+        "ENERGY_BALL",
+        "SEED_BOMB"
+      ]
+    },
+    {
+      "species_id": "deino",
+      "fast_move": "DRAGON_BREATH",
+      "charged_moves": [
+        "BODY_SLAM",
+        "CRUNCH"
+      ]
+    }
+  ],
+  "baseline_orders": 60,
+  "baseline": [
+    {
+      "team": [
+        {
+          "species_id": "deino",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "BODY_SLAM",
+            "CRUNCH"
+          ]
+        },
+        {
+          "species_id": "wynaut",
+          "fast_move": "COUNTER",
+          "charged_moves": [
+            "MIRROR_COAT"
+          ]
+        },
+        {
+          "species_id": "vulpix",
+          "fast_move": "EMBER",
+          "charged_moves": [
+            "BODY_SLAM",
+            "WEATHER_BALL_FIRE"
+          ]
+        }
+      ],
+      "wins": 8,
+      "ties": 0,
+      "losses": 4,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 8,
+      "recovery_wins": 5,
+      "recovery_rate": 0.625,
+      "score": 0.6666666666666666
+    },
+    {
+      "team": [
+        {
+          "species_id": "deino",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "BODY_SLAM",
+            "CRUNCH"
+          ]
+        },
+        {
+          "species_id": "vulpix",
+          "fast_move": "EMBER",
+          "charged_moves": [
+            "BODY_SLAM",
+            "WEATHER_BALL_FIRE"
+          ]
+        },
+        {
+          "species_id": "wynaut",
+          "fast_move": "COUNTER",
+          "charged_moves": [
+            "MIRROR_COAT"
+          ]
+        }
+      ],
+      "wins": 8,
+      "ties": 0,
+      "losses": 4,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 8,
+      "recovery_wins": 5,
+      "recovery_rate": 0.625,
+      "score": 0.6666666666666666
+    },
+    {
+      "team": [
+        {
+          "species_id": "bronzor",
+          "fast_move": "TACKLE",
+          "charged_moves": [
+            "GYRO_BALL",
+            "PAYBACK"
+          ]
+        },
+        {
+          "species_id": "wynaut",
+          "fast_move": "COUNTER",
+          "charged_moves": [
+            "MIRROR_COAT"
+          ]
+        },
+        {
+          "species_id": "vulpix",
+          "fast_move": "EMBER",
+          "charged_moves": [
+            "BODY_SLAM",
+            "WEATHER_BALL_FIRE"
+          ]
+        }
+      ],
+      "wins": 8,
+      "ties": 0,
+      "losses": 4,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 5,
+      "recovery_wins": 3,
+      "recovery_rate": 0.6,
+      "score": 0.6666666666666666
+    },
+    {
+      "team": [
+        {
+          "species_id": "bronzor",
+          "fast_move": "TACKLE",
+          "charged_moves": [
+            "GYRO_BALL",
+            "PAYBACK"
+          ]
+        },
+        {
+          "species_id": "vulpix",
+          "fast_move": "EMBER",
+          "charged_moves": [
+            "BODY_SLAM",
+            "WEATHER_BALL_FIRE"
+          ]
+        },
+        {
+          "species_id": "wynaut",
+          "fast_move": "COUNTER",
+          "charged_moves": [
+            "MIRROR_COAT"
+          ]
+        }
+      ],
+      "wins": 8,
+      "ties": 0,
+      "losses": 4,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 5,
+      "recovery_wins": 3,
+      "recovery_rate": 0.6,
+      "score": 0.6666666666666666
+    },
+    {
+      "team": [
+        {
+          "species_id": "vulpix",
+          "fast_move": "EMBER",
+          "charged_moves": [
+            "BODY_SLAM",
+            "WEATHER_BALL_FIRE"
+          ]
+        },
+        {
+          "species_id": "wynaut",
+          "fast_move": "COUNTER",
+          "charged_moves": [
+            "MIRROR_COAT"
+          ]
+        },
+        {
+          "species_id": "deino",
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "BODY_SLAM",
+            "CRUNCH"
+          ]
+        }
+      ],
+      "wins": 8,
+      "ties": 0,
+      "losses": 4,
+      "opening_knockouts": 0,
+      "opening_recoveries": 0,
+      "lead_losses": 6,
+      "recovery_wins": 3,
+      "recovery_rate": 0.5,
+      "score": 0.6666666666666666
+    }
+  ],
+  "index_fields": [
+    "wins",
+    "ties",
+    "lead_losses",
+    "recovery_wins",
+    "opening_knockouts",
+    "opening_recoveries"
+  ],
+  "order_index": {
+    "4,1,2": [
+      8,
+      0,
+      8,
+      5,
+      0,
+      0
+    ],
+    "4,2,1": [
+      8,
+      0,
+      8,
+      5,
+      0,
+      0
+    ],
+    "0,1,2": [
+      8,
+      0,
+      5,
+      3,
+      0,
+      0
+    ],
+    "0,2,1": [
+      8,
+      0,
+      5,
+      3,
+      0,
+      0
+    ],
+    "2,1,4": [
+      8,
+      0,
+      6,
+      3,
+      0,
+      0
+    ],
+    "2,4,1": [
+      7,
+      1,
+      6,
+      2,
+      0,
+      0
+    ],
+    "4,0,2": [
+      7,
+      0,
+      8,
+      5,
+      0,
+      0
+    ],
+    "4,2,0": [
+      7,
+      0,
+      8,
+      5,
+      0,
+      0
+    ],
+    "1,0,2": [
+      7,
+      0,
+      6,
+      4,
+      0,
+      0
+    ],
+    "1,2,0": [
+      7,
+      0,
+      6,
+      4,
+      0,
+      0
+    ],
+    "4,0,1": [
+      7,
+      0,
+      8,
+      4,
+      0,
+      0
+    ],
+    "4,1,0": [
+      7,
+      0,
+      8,
+      4,
+      0,
+      0
+    ],
+    "0,2,4": [
+      7,
+      0,
+      5,
+      3,
+      0,
+      0
+    ],
+    "0,4,2": [
+      7,
+      0,
+      5,
+      3,
+      0,
+      0
+    ],
+    "2,1,0": [
+      7,
+      0,
+      6,
+      2,
+      0,
+      0
+    ],
+    "2,0,3": [
+      7,
+      0,
+      6,
+      2,
+      0,
+      0
+    ],
+    "2,3,0": [
+      7,
+      0,
+      6,
+      2,
+      0,
+      0
+    ],
+    "0,2,3": [
+      6,
+      0,
+      5,
+      3,
+      0,
+      0
+    ],
+    "0,3,2": [
+      6,
+      0,
+      5,
+      3,
+      0,
+      0
+    ],
+    "2,0,1": [
+      6,
+      0,
+      6,
+      2,
+      0,
+      0
+    ],
+    "3,0,1": [
+      6,
+      0,
+      8,
+      2,
+      0,
+      0
+    ],
+    "3,1,0": [
+      6,
+      0,
+      8,
+      2,
+      0,
+      0
+    ],
+    "1,2,4": [
+      6,
+      0,
+      6,
+      2,
+      0,
+      0
+    ],
+    "1,4,2": [
+      6,
+      0,
+      6,
+      2,
+      0,
+      0
+    ],
+    "0,1,3": [
+      5,
+      0,
+      5,
+      2,
+      0,
+      0
+    ],
+    "0,3,1": [
+      5,
+      0,
+      5,
+      2,
+      0,
+      0
+    ],
+    "0,4,1": [
+      5,
+      0,
+      5,
+      2,
+      0,
+      0
+    ],
+    "3,0,2": [
+      5,
+      0,
+      8,
+      2,
+      0,
+      0
+    ],
+    "3,2,0": [
+      5,
+      0,
+      8,
+      2,
+      0,
+      0
+    ],
+    "2,1,3": [
+      5,
+      0,
+      6,
+      1,
+      0,
+      0
+    ],
+    "2,3,1": [
+      5,
+      0,
+      6,
+      1,
+      0,
+      0
+    ],
+    "0,1,4": [
+      4,
+      0,
+      5,
+      2,
+      0,
+      0
+    ],
+    "2,0,4": [
+      4,
+      0,
+      6,
+      1,
+      0,
+      0
+    ],
+    "2,4,0": [
+      4,
+      0,
+      6,
+      1,
+      0,
+      0
+    ],
+    "3,1,2": [
+      4,
+      0,
+      8,
+      1,
+      0,
+      0
+    ],
+    "3,2,1": [
+      4,
+      0,
+      8,
+      1,
+      0,
+      0
+    ],
+    "2,3,4": [
+      4,
+      0,
+      6,
+      0,
+      0,
+      0
+    ],
+    "2,4,3": [
+      4,
+      0,
+      6,
+      0,
+      0,
+      0
+    ],
+    "0,3,4": [
+      3,
+      0,
+      5,
+      2,
+      0,
+      0
+    ],
+    "0,4,3": [
+      3,
+      0,
+      5,
+      2,
+      0,
+      0
+    ],
+    "3,4,0": [
+      3,
+      0,
+      8,
+      2,
+      0,
+      0
+    ],
+    "3,2,4": [
+      3,
+      0,
+      8,
+      2,
+      0,
+      0
+    ],
+    "3,4,2": [
+      3,
+      0,
+      8,
+      2,
+      0,
+      0
+    ],
+    "1,0,4": [
+      3,
+      0,
+      6,
+      1,
+      0,
+      0
+    ],
+    "1,4,0": [
+      3,
+      0,
+      6,
+      1,
+      0,
+      0
+    ],
+    "1,2,3": [
+      3,
+      0,
+      6,
+      1,
+      0,
+      0
+    ],
+    "1,3,2": [
+      3,
+      0,
+      6,
+      1,
+      0,
+      0
+    ],
+    "3,1,4": [
+      3,
+      0,
+      8,
+      1,
+      0,
+      0
+    ],
+    "3,4,1": [
+      3,
+      0,
+      8,
+      1,
+      0,
+      0
+    ],
+    "4,1,3": [
+      3,
+      0,
+      8,
+      1,
+      0,
+      0
+    ],
+    "4,3,1": [
+      3,
+      0,
+      8,
+      1,
+      0,
+      0
+    ],
+    "3,0,4": [
+      2,
+      1,
+      8,
+      1,
+      0,
+      0
+    ],
+    "4,0,3": [
+      2,
+      0,
+      8,
+      1,
+      0,
+      0
+    ],
+    "4,3,0": [
+      2,
+      0,
+      8,
+      1,
+      0,
+      0
+    ],
+    "4,2,3": [
+      2,
+      0,
+      8,
+      1,
+      0,
+      0
+    ],
+    "4,3,2": [
+      2,
+      0,
+      8,
+      1,
+      0,
+      0
+    ],
+    "1,0,3": [
+      2,
+      0,
+      6,
+      0,
+      0,
+      0
+    ],
+    "1,3,0": [
+      2,
+      0,
+      6,
+      0,
+      0,
+      0
+    ],
+    "1,3,4": [
+      1,
+      0,
+      6,
+      0,
+      0,
+      0
+    ],
+    "1,4,3": [
+      1,
+      0,
+      6,
+      0,
+      0,
+      0
+    ]
+  }
+}

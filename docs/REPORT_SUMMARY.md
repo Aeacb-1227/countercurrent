@@ -8,7 +8,8 @@ python -m countercurrent.report_summary
 
 The [example digest](../examples/report-summary/digest.md) shows the result.
 The defaults read the saved Great, Ultra and Master [Box baselines](../examples/box/baselines/)
-including their Mega editions and the Great League Holiday Cup, a
+including their Mega editions, Little Cup, and the Great League Fantasy,
+Holiday and Love cups, a
 [fictional six-battle summary](../examples/report-summary/battle-summary.json)
 and [priorities from fictional scans](../examples/trade-list/trade-list.json).
 Each example section keeps its own label if you replace only one input.

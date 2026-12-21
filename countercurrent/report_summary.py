@@ -17,6 +17,7 @@ BASELINES = box_query.EXAMPLES / "baselines"
 BATTLES = EXAMPLES / "report-summary/battle-summary.json"
 TRADES = EXAMPLES / "trade-list/trade-list.json"
 FORMATS = {
+    "little": "500 CP",
     "great": "GL", "great-mega": "GL Mega", "ultra": "UL", "ultra-mega": "UL Mega",
     "master": "ML", "master-mega": "ML Mega",
 }
@@ -210,7 +211,7 @@ def _from_log(path):
         raise ValueError("Pass saved battle_log JSON with --battle-summary")
     from . import battle_log
     sets = battle_log.parse_log(source)
-    names = battle_log.SpeciesNames(battle_log.box.Catalog.pinned(season=battle_log.box.SEASON))
+    names = battle_log.SpeciesNames(battle_log.Catalog.pinned(season=battle_log.DAYDREAM_DESTINATIONS))
     return battle_log.summarize(sets, names)
 
 
