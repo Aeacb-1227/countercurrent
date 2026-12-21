@@ -7,7 +7,7 @@ if sys.argv[1:2] == ["serve"]:
 
     raise SystemExit(main(sys.argv[2:]))
 
-if sys.argv[1:2] == ["iv-check"]:
+if sys.argv[1:2] in (["iv-check"], ["review-log"]):
     from .cli import main
 else:
     from .app import main

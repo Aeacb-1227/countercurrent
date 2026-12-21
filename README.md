@@ -58,6 +58,12 @@ python -m countercurrent.report_summary --battle-summary "$scratch/battles.json"
 cat "$scratch/digest.md"
 ```
 
+Review individual losses with
+`python -m countercurrent review-log ../my-season-log.txt`. Use
+`--json` for modeled builds and scenario results. The
+[battle log guide](docs/BATTLE_LOG.md#review-logged-losses) shows the expected
+format and how to interpret the findings.
+
 Run `python -m countercurrent.report_summary` for the [bundled digest](examples/report-summary/digest.md)
 without creating any files. Use `python -m countercurrent.cli report-summary --json`
 for the same [digest as JSON](examples/report-summary/digest.json).
