@@ -45,3 +45,11 @@ li { margin-bottom: .35rem; }
 .spreads fieldset { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr)); }
 .comparison article { padding: clamp(.6rem, 2vw, 1.5rem); overflow-wrap: anywhere; }
 .comparison strong { color: var(--accent); }
+.battles { padding: 0; }
+.battles li { display: grid; grid-template-columns: 4rem 1fr; padding: .85rem; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.battles small { display: block; color: var(--subtle); margin-top: .35rem; }
+.battles .W, #sync-status strong:not(.warning) { color: var(--accent); }
+.battles .L { color: #ffc4a5; }
+#review-log label { min-width: 0; }
+#review-log .status { overflow-wrap: anywhere; }
+#sync-status article { min-width: 0; }

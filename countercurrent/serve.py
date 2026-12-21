@@ -10,7 +10,7 @@ from socketserver import TCPServer
 from tempfile import TemporaryDirectory
 from threading import Lock
 
-from . import box, box_query
+from . import box, box_query, serve_panels
 from .catalog import Catalog, check_ivs, cpm_for, load_reference_cpm
 from .cup_config import load_cup
 from .experiments import BATTLE_CMP_TIE, battle_cell, obj, parse_team, team_json
@@ -26,11 +26,14 @@ STATIC = {
     "/serve.js": ("serve.js", "text/javascript"),
 }
 MAX_BODY = 8 * 1024 * 1024
-POST_ROUTES = {"/api/iv-check": "iv", "/api/iv-compare": "compare",
+POST_ROUTES = {"/api/review-log": "review_file",
+               "/api/iv-check": "iv", "/api/iv-compare": "compare",
                "/api/recommend": "recommend", "/api/matchup": "matchup"}
 
 
 class Workspace:
+    review_file = staticmethod(serve_panels.review_file)
+
     def __init__(self):
         self.catalog = Catalog.pinned()
         self.battle_catalog = Catalog.pinned(season=box.SEASON)
@@ -203,6 +206,10 @@ def make_server(port=8765, *, workspace=None):
                 return
             if self.path == "/api/options":
                 self.reply(200, options)
+            elif self.path == "/api/review-log":
+                self.reply(200, serve_panels.recent_battles())
+            elif self.path == "/api/sync-status":
+                self.reply(200, serve_panels.snapshot_status())
             elif self.path in STATIC:
                 name, media = STATIC[self.path]
                 body = (ASSETS / name).read_bytes()
