@@ -46,9 +46,33 @@ Inside the rollouts, our later replacements use the public `typed_pressure` choo
 
 `report.json` holds every Stage A configuration's result (`stage_a_all`), the movesets considered for each member (`movesets_considered`), the planned counts (`plan`) and the effective policies. A configuration needs at least one resolved battle to enter a ranking. If every battle is unresolved or rejected, the CLI saves diagnostics and exits with an error.
 
-Draws are weighted by occurrence, and each distinct opponent contributes one scored cell per configuration. Score is W + 0.5·T. Ties on score break by W, then by configuration key. Unresolved and rejected cells are counted as neither win nor loss and are reported. Exact Attack ties resolve the PvPoke way. Any policy ID is selectable, including `public_rollout_switch_reconciled`. Choose it when testing agreement between the counterplay charge planner and the switch rollout. If counterplay proposes a switch with a charge ready and the rollout chooses to stay or lacks the public observations to score the switch, counterplay rescores the charge and Fast Attack before the turn executes. Use `public_rollout_switch` to reproduce the published protected benchmark.
+Draws are weighted by occurrence, and each distinct opponent contributes one scored cell per configuration. Score is W + 0.5·T. Ties on score break by W, then by configuration key. Unresolved and rejected cells are counted as neither win nor loss and are reported. Exact Attack ties resolve the PvPoke way.
 
 Outputs and the cell cache (`cells.jsonl`) must sit outside the repository. Cache keys include the loaded catalog and CPMs, engine fingerprint, effective rules, policies, and both source files used by an optional prior. Re-running with matching dependencies resumes completed cells. A single writer owns the journal. The reader recovers a torn final JSON record and reports corruption in earlier records.
+
+## What happens when a switch is declined?
+
+With `--own-policy public_rollout_switch`, the two-window counterplay
+planner can propose switching while a Charged Attack is ready. The
+whole-battle rollout can prefer staying or lack the observations to score
+the swap. In either case the planner compares the allowed attacks again
+with switching disabled. It spends energy only if a charge scores better
+than the Fast Attack. The alternative `public_rollout_switch_reconciled`
+prefers a charge on an exact tie. Both keep the usual charge-first tie
+rule outside this fallback.
+
+An accepted switch uses the rollout's target. The planner makes this
+decision before execution errors are sampled. A missed switch or missed
+throw gives no second attempt on that turn.
+
+In the [Kingambit regression](../tests/test_public_counterplay_integration.py),
+Kingambit has 50 HP, Groudon has 125 HP and their team has no shields.
+Solgaleo is the last opponent and has one shield. Its charged moves have
+yet to be observed. Under the standard rollout policy against
+`protect_cheap`, Kingambit now draws that shield with Foul Play on turn 11.
+Groudon enters on turn 12 and wins with Precipice Blades on turn 28.
+Previously Kingambit fainted with the energy unspent and the team lost on
+turn 30. This is a fixed simulator scenario under the Mega Master rules.
 
 ## Forced replacement policies
 
