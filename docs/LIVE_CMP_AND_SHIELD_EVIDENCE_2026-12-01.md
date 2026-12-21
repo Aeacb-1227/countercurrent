@@ -34,6 +34,41 @@ builds and chance seed. These runs hold the selected side fixed on every
 exact tie in the cell. They are ordered endpoints for comparison, with
 no claim about the frequency or independence of live tie orders.
 
+### Priority audit at `4a18f43`
+
+The earlier bug was an ignored priority request. It was already fixed on
+main. The simultaneous default remains a deliberate compatibility choice
+that can produce a different winner from the published game rule.
+
+- `e013b41` implemented simultaneous resolution. `c8ab6f2` forced it in
+  `battle_cell` even for cells labelled A-first and B-first.
+- `ec83697` counted that outcome once per experiment configuration.
+  It still overrode a caller's explicit choice.
+- `a005a5b` removed the override and added the lethal mirror regression.
+  Standard experiment batteries still request one simultaneous outcome.
+
+The [native resolver](../research_engine/ordinary_team_battle.py) and
+[shield duel](../countercurrent/shield_duel.py) compare underlying Attack
+directly. Higher Attack wins even when the explicit tie choice favors the
+other side. Only exact equality activates the tie rule. In simultaneous
+mode, A appears first in the trace, but both attacks use pre-charge state.
+In ordered mode a lethal first hit cancels the reply before energy spend.
+
+Reproduce from the repository root with
+`python -m unittest discover -s tests -p test_elapsed_clock_integration.py -k ExperimentCmpTests`.
+The level-18 Gengar mirror below produced these turn-13 Shadow Ball casts
+with the same seed and policies in all three runs.
+
+| Requested tie rule | Casts in event order |
+| --- | --- |
+| `simultaneous` | A, B |
+| `a` | A only |
+| `b` | B only |
+
+A random choice between the two ordered outcomes cannot produce the
+two-cast result in this fixture. Keep the live verification task open
+until controlled observations establish current behavior.
+
 ### Discriminating trial
 
 Use a consenting pair in a Great League Trainer Battle on the current system.
