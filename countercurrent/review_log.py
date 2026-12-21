@@ -13,6 +13,7 @@ from .battle_log import Battle, RATING, SET_HEADER, UNKNOWN, SpeciesNames, parse
 from .box_query import FORMATS, PRESETS
 from .catalog import Catalog, load_reference_cpm
 from .cup_config import eligible_species, load_cup
+from .review_log_trends import page_trends, render_pages, write_csv
 from .season_overlay import DAYDREAM_DESTINATIONS
 from research_engine.battle_state_core import SpecialMechanicRequired
 
@@ -36,12 +37,13 @@ class LoggedBattle:
     set_number: int
     set_header: str | None
     battle: Battle
+    swap: str | None = None
 
 
 def parse_review_log(source, *, initial_league=None):
     """Parse contextual sections without inferring a lead from team order."""
     league, dates = initial_league, None
-    team = lead = season = set_header = None
+    team = lead = swap = season = set_header = None
     set_number, set_has_battle = 1, False
     rows = []
     for number, raw in enumerate(source.splitlines(), 1):
@@ -53,7 +55,7 @@ def parse_review_log(source, *, initial_league=None):
             if season and heading != season and rows:
                 raise ValueError(f"Line {number}: Review one season at a time")
             season = heading
-            team = lead = set_header = None
+            team = lead = swap = set_header = None
             league, dates = initial_league, None
             set_number, set_has_battle = 1, False
             continue
@@ -62,18 +64,18 @@ def parse_review_log(source, *, initial_league=None):
             date_match = DATES.search(label)
             dates = date_match.group(1) if date_match else None
             league = label[:date_match.start()] if date_match else label
-            team = lead = set_header = None
+            team = lead = swap = set_header = None
             set_number, set_has_battle = 1, False
             continue
         if RATING.fullmatch(line):
             if set_has_battle:
                 set_number += 1
-            set_header, set_has_battle = None, False
+            set_header, set_has_battle, swap = None, False, None
             continue
         if SET_HEADER.fullmatch(line) or SET.match(line):
             if set_has_battle:
                 set_number += 1
-            set_header, set_has_battle = line, False
+            set_header, set_has_battle, swap = line, False, None
             continue
         if match := TEAM.fullmatch(line):
             lead_first, value = match.groups()
@@ -87,6 +89,12 @@ def parse_review_log(source, *, initial_league=None):
                 if len(new_team) != 3 or any(slot.casefold() in UNKNOWN for slot in new_team):
                     raise ValueError(f"Line {number}: Team requires three named members or a known X -> Y swap")
             team, lead = new_team, new_team[0] if lead_first and new_team else None
+            swap = None
+            continue
+        if line.casefold().startswith("swap:"):
+            swap = line.partition(":")[2].strip()
+            if swap.casefold() in UNKNOWN:
+                swap = None
             continue
         if line.casefold().startswith("lead:"):
             lead = line.partition(":")[2].strip()
@@ -105,7 +113,8 @@ def parse_review_log(source, *, initial_league=None):
         except ValueError as exc:
             raise ValueError(f"Line {number}: {exc}") from exc
         if parsed and parsed[0].battles:
-            rows.append(LoggedBattle(number, league, dates, set_number, set_header, parsed[0].battles[0]))
+            rows.append(LoggedBattle(number, league, dates, set_number, set_header, parsed[0].battles[0], swap))
+            swap = None
             set_has_battle = True
     return season, rows
 
@@ -268,6 +277,7 @@ def archetypes(matchups, own, foe):
 
 
 def review(season, entries, matchups):
+    entries = tuple(entries)
     totals = Counter()
     patterns = defaultdict(Counter)
     losses = []
@@ -313,7 +323,7 @@ def review(season, entries, matchups):
     return dict(season=season, battles=sum(totals.values()), wins=totals["W"],
                 losses=totals["L"], ties=totals["T"], loss_status=dict(Counter(x["status"] for x in losses)),
                 weakness_rule="At least two logged losses and a 60% loss share for the same team and format.",
-                eligible_for_strategic_ranking=False,
+                eligible_for_strategic_ranking=False, pages=page_trends(entries, names),
                 assumptions=[
                     "Full-health starts with the written opponent order, modeled builds, fixed policies and seeds.",
                     "Without an explicit own lead, results are practice leads for an unknown historical opening.",
@@ -343,7 +353,7 @@ def render(report):
                      f" {row['action']}")
     if not report["weak_archetypes"]:
         lines.append("- No repeated weakness met the sample threshold.")
-    lines.extend(["", *report["assumptions"]])
+    lines.extend(["", render_pages(report["pages"]), "", *report["assumptions"]])
     return "\n".join(lines)
 
 
@@ -351,6 +361,8 @@ def add_arguments(parser):
     parser.add_argument("log", type=Path, help="Local UTF-8 shorthand battle log")
     parser.add_argument("--league", help="Format for logs without a league section")
     parser.add_argument("--builds", type=Path, help="Optional JSON array of exact own Box build objects")
+    parser.add_argument("--markdown-out", type=Path, help="Write a page-trend Markdown summary to a new file")
+    parser.add_argument("--csv-out", type=Path, help="Write all page-trend rows to a new CSV file")
     parser.add_argument("--json", action="store_true", help="Include scenario evidence and modeled builds as JSON")
 
 
@@ -369,11 +381,26 @@ def run(args):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="countercurrent review-log", description=__doc__)
+    parser = argparse.ArgumentParser(
+        prog="countercurrent review-log", description=__doc__,
+        epilog="Use Swap: NAME immediately before a battle to record its first voluntary switch. "
+                "Page trends count W/L/T in log order and keep the final partial 100-battle page.")
     add_arguments(parser)
     args = parser.parse_args(argv)
     try:
+        targets = [path.resolve() for path in (args.markdown_out, args.csv_out) if path is not None]
+        if len(targets) != len(set(targets)):
+            raise ValueError("Markdown and CSV outputs must be distinct")
+        for target in targets:
+            if target.exists():
+                raise ValueError(f"Output already exists: {target}")
         report = run(args)
+        if args.markdown_out:
+            with args.markdown_out.open("x", encoding="utf-8") as stream:
+                stream.write(render_pages(report["pages"], markdown=True) + "\n")
+        if args.csv_out:
+            with args.csv_out.open("x", encoding="utf-8", newline="") as stream:
+                write_csv(report["pages"], stream)
     except (ValueError, OSError, KeyError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, indent=2) if args.json else render(report))
