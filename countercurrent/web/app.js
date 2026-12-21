@@ -125,7 +125,8 @@ async function poll(){
 }
 function metric(value,label){const m=el('div',undefined,'metric');m.append(el('strong',value),el('span',label));return m;}
 function rulesetLabel(rules){
-  const name=rules.ruleset_id==='mega_halloween_1500_v1'?'Mega Halloween Cup':
+  const cups={mega_halloween_1500_v1:'Mega Halloween Cup',mountain_great_1500_v1:'Mountain Cup'};
+  const name=cups[rules.ruleset_id]||
     ({great:'Great League',little:'Little Cup',ultra:'Ultra League',master:'Master League'}[rules.league]||rules.ruleset_id)+(rules.mega_allowed?' · Mega Edition':'');
   return name+' · '+(rules.cp_cap===null?'No CP limit':rules.cp_cap+' CP');
 }
@@ -223,6 +224,7 @@ $('roster-file').addEventListener('change',guarded(async()=>{const file=$('roste
 
 $('ruleset')?.addEventListener('change',()=>{
   const [family,league]=$('ruleset').value.split('_');
-  $('format').value=league==='halloween'?'mega-halloween-cup-hypothesis':
+  const cupLabels={mega_halloween_1500_v1:'mega-halloween-cup-hypothesis',mountain_great_1500_v1:'mountain-cup-hypothesis'};
+  $('format').value=cupLabels[$('ruleset').value]||
     league+(family==='mega'?'-mega':'')+'-hypothesis';
 });

@@ -18,6 +18,7 @@ RULESETS = {
     'mega_ultra_2500_v1': ('ultra', 2500),
     'mega_master_uncapped_v1': ('master', None),
     'mega_halloween_1500_v1': ('great', 1500),
+    'mountain_great_1500_v1': ('great', 1500),
 }
 MEGA_RULESETS = frozenset({
     'mega_great_1500_v1', 'mega_ultra_2500_v1',
@@ -25,7 +26,17 @@ MEGA_RULESETS = frozenset({
 })
 CUP_TYPES = {
     'mega_halloween_1500_v1': frozenset({'bug', 'poison', 'ghost', 'dark', 'fairy'}),
+    'mountain_great_1500_v1': frozenset({'ground', 'ice', 'rock', 'steel'}),
 }
+
+
+def default_format_label(identity):
+    if identity == 'mega_halloween_1500_v1':
+        return 'mega-halloween-cup-hypothesis'
+    if identity == 'mountain_great_1500_v1':
+        return 'mountain-cup-hypothesis'
+    league = RULESETS[identity][0]
+    return league + ('-mega-hypothesis' if identity in MEGA_RULESETS else '-hypothesis')
 
 
 def is_mega_form(pokemon):
@@ -72,16 +83,19 @@ def ruleset_preflight(request, *, catalog=None):
     tokens = set(re.findall(r"[a-z0-9]+", label.lower()))
     mega_allowed = identity in MEGA_RULESETS
     halloween = identity == 'mega_halloween_1500_v1'
+    mountain = identity == 'mountain_great_1500_v1'
+    compact = ''.join(re.findall(r'[a-z0-9]+', label.lower()))
     unsupported = tokens & {"willpower", "retro", "fantasy", "premier", "classic", "color", "laic"}
     if ('mega' in tokens) != mega_allowed:
         unsupported.add('mega_format_label_mismatch')
     if ('halloween' in tokens) != halloween:
         unsupported.add('halloween_format_label_mismatch')
+    if ('mountain' in tokens or compact.startswith('mountaincup')) != mountain:
+        unsupported.add('mountain_format_label_mismatch')
     if tokens & {'great', 'ultra', 'master', 'little'} - {league}:
         unsupported.add('contradictory_league')
-    if 'cup' in tokens and league != 'little' and not halloween:
+    if 'cup' in tokens and league != 'little' and identity not in CUP_TYPES:
         unsupported.add('cup')
-    compact = "".join(re.findall(r"[a-z0-9]+", label.lower()))
     if compact in {"2026golaic", "golaic", "2026laic", "laic2026"}:
         unsupported.add("laic")
     source_cups = {"".join(re.findall(r"[a-z0-9]+", cup["name"].lower()))
@@ -89,6 +103,8 @@ def ruleset_preflight(request, *, catalog=None):
                    if type(cup) is dict and type(cup.get("name")) is str and cup["name"] not in {"all", "custom", "gobattleleague"}}
     if league == 'little':
         source_cups -= {'little', 'littlecup'}
+    if mountain:
+        source_cups -= {'mountain', 'mountaincup'}
     if mega_allowed:
         # PvPoke also lists a source cup literally named 'mega'. The token
         # names the supported mechanic here, not a separate unsupported cup.

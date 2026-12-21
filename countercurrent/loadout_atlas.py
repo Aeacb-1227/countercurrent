@@ -18,7 +18,7 @@ import zlib
 from .catalog import Catalog, load_reference_cpm, charged_slot_combinations, slot_count
 from .experiment_cache import dependencies, digest
 from .experiments import check_cancelled, modeled_member, parse_build, source_pool
-from .rulesets import RULESETS, filter_pool, ruleset_preflight
+from .rulesets import RULESETS, default_format_label, filter_pool, ruleset_preflight
 from .today_log import _private_path
 from .trait_index import TRAITS, loadout_traits, species_traits
 from research_engine.battle_state_core import Move, _effect_vectors, effect_probability
@@ -43,9 +43,7 @@ def _row_payload(value):
 def _rules(catalog, identity):
     if type(identity) is not str or identity not in RULESETS:
         raise ValueError('Unknown atlas ruleset_id')
-    league = RULESETS[identity][0]
-    label = ('mega-halloween-cup-hypothesis' if identity == 'mega_halloween_1500_v1' else
-             league + ('-mega-hypothesis' if identity.startswith('mega_') else '-hypothesis'))
+    label = default_format_label(identity)
     return ruleset_preflight(dict(format_id=label, ruleset_id=identity,
                                  eligibility_mode='source_all'), catalog=catalog)
 

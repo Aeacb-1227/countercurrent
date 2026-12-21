@@ -75,6 +75,16 @@ two event corrections, with the November Game Master still serving as its base:
 The dated Mega Marowak study already applied these facts locally. Its runner
 now reads both from the catalog. The dated report records the original run.
 
+## Pyukumuku release
+
+Pyukumuku debuted during Tropical Paradise on December 1. Its seasonal release
+flag is true and it can equip the existing Soak move alongside Counter.
+Soak deals 6 damage and generates 8 energy over two turns. Mirror Coat remains
+its only Charged Attack. The November pin retains its historical release flag.
+Pyukumuku's pure Water typing excludes it from Mountain Cup.
+[Official release and move availability](https://pokemongo.com/en/news/tropical-paradise-2026) ·
+[December 6 PvPoke Game Master](https://github.com/pvpoke/pvpoke/blob/e78e2f70dc0107fc75be377686f1c97d3bdbc4b5/src/data/gamemaster.min.json)
+
 ## Original December 1 verification
 
 The Season 29 announcement checker returned exit `0` on the published

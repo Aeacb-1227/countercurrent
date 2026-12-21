@@ -49,6 +49,7 @@ test('league selection sends an explicit matching ruleset and format', () => {
     ['mega_ultra_2500_v1', 'ultra-mega-hypothesis'],
     ['mega_master_uncapped_v1', 'master-mega-hypothesis'],
     ['mega_halloween_1500_v1', 'mega-halloween-cup-hypothesis'],
+    ['mountain_great_1500_v1', 'mountain-cup-hypothesis'],
   ]) {
     h.element('ruleset').value = rules;
     h.element('ruleset').listeners.change();

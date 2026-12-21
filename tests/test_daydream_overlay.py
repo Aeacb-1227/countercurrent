@@ -89,6 +89,16 @@ class DaydreamOverlayTests(TestCase):
         self.assertTrue(member.mega_third_enabled)
         self.assertEqual(tuple(move.move_id for move in member.charged), ("SURF", "ICE_BEAM", move_id))
 
+    def test_pyukumuku_and_soak_are_available_in_daydream(self):
+        species_id = "pyukumuku"
+        self.assertIs(self.old.species[species_id]["released"], False)
+        self.assertIs(self.new.species[species_id]["released"], True)
+        self.assertEqual(self.new.species[species_id]["fastMoves"], ["COUNTER", "SOAK"])
+        rules = ruleset_preflight({"format_id": "great-hypothesis"}, catalog=self.new)
+        member = modeled_member(self.new, Build(species_id, "SOAK", ("MIRROR_COAT",)),
+                                load_reference_cpm(), ruleset=rules)
+        self.assertEqual((member.fast.power, member.fast.energy_gain, member.fast.turns), (6, 8, 2))
+
     def test_overlay_is_opt_in_and_report_metadata_identifies_it(self):
         default_hash = digest(self.old.raw)
         rules = ruleset_preflight({"format_id": "great-hypothesis"}, catalog=self.new)

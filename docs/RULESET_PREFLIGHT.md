@@ -12,6 +12,7 @@ Choose battle scope with `ruleset_id`; free-text labels cannot substitute for ru
 | `mega_ultra_2500_v1` | 2500 | Ordinary Mega forms permitted; at most one Mega per team |
 | `mega_master_uncapped_v1` | None (`null`) | Ordinary Mega forms permitted; at most one Mega per team, one boosted buddy |
 | `mega_halloween_1500_v1` | 1500 | Ordinary Mega forms permitted; at most one Mega per team; Bug, Poison, Ghost, Dark, Fairy types only |
+| `mountain_great_1500_v1` | 1500 | At least one Ground, Ice, Rock, or Steel type; no Megas or additional species bans in the December 2026 edition |
 
 Missing `cp_cap` uses the selected ruleset. A supplied contradictory cap or league label fails. Exact IV/level builds preserve their stats and may reach level 51; only one member may be above level 50. Automatic capped builds retain the pinned source reference, not an inferred owner specimen or exhaustive IV optimum. Little Cup source-family metadata is an eligibility filter, not independently verified specimen/evolution history.
 
@@ -27,3 +28,13 @@ python -m countercurrent.run_search --request examples/mega-halloween.json --out
 ```
 
 These automatic opponents are synthetic. For preparation with explicitly declared Little Cup probes, use `examples/little-cup-preparation.json`. Live availability, special-move acquisition, independent mechanics parity and human population calibration remain separate evidence gates.
+
+
+For the December 8–15 Mountain Cup rotation, use
+`--season daydream-destinations --ruleset-id mountain_great_1500_v1` with
+an anchored headless run. For saved requests, set `format_id` to
+`mountain-cup` and `ruleset_id` to `mountain_great_1500_v1`. The dashboard
+also offers Mountain Cup in its league selector. Start it with
+`python -m countercurrent --season daydream-destinations` to load the same
+seasonal moves and species data as the headless run.
+[Official season and cup rules](https://pokemongo.com/news/go-battle-league-daydream-destinations)

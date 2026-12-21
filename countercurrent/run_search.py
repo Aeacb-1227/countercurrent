@@ -247,7 +247,7 @@ def main(argv=None):
     source.add_argument("--anchor", action="append", help="Exact source form to retain; repeat for a core (moves/order free)")
     source.add_argument("--capabilities", action="store_true", help="Print supported request kinds, CP scope, policies and evidence gates without running battles")
     parser.add_argument("--format-id", help="Anchor-mode label (default great-hypothesis), not a legality check")
-    from .rulesets import RULESETS
+    from .rulesets import RULESETS, default_format_label
     parser.add_argument('--ruleset-id', choices=list(RULESETS), help='Anchor-mode explicit league or Mega/cup rules; edit saved requests directly')
     parser.add_argument("--season", choices=SEASONS, help="Apply a reviewed season data overlay")
     parser.add_argument("--output-dir", help="NEW private directory outside Git; never overwrite a saved run")
@@ -288,11 +288,7 @@ def main(argv=None):
         if args.ruleset_id:
             request['request']['experiment']['ruleset_id'] = args.ruleset_id
             if args.format_id is None:
-                request['request']['experiment']['format_id'] = (
-                    'mega-halloween-cup-hypothesis' if args.ruleset_id == 'mega_halloween_1500_v1'
-                    else args.ruleset_id.split('_')[1] + '-mega-hypothesis'
-                    if args.ruleset_id.startswith('mega_')
-                    else args.ruleset_id.split('_')[1] + '-hypothesis')
+                request['request']['experiment']['format_id'] = default_format_label(args.ruleset_id)
         roster = _read(args.roster) if args.roster else None
         catalog = Catalog.pinned(season=args.season)
         if roster is not None:
