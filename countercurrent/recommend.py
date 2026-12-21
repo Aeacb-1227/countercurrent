@@ -14,7 +14,7 @@ from research_engine.battle_state_core import SpecialMechanicRequired
 
 from . import battle_log, box, box_query
 from .catalog import Catalog, battle_stats
-from .cup_config import eligible_species
+from .cup_config import eligible_species, load_cup
 from .experiment_cache import ExperimentCache
 from .experiments import modeled_member, modeled_stats, parse_build
 from .pokegenie_storage import Projections, normalized, private_path, read_scans
@@ -151,7 +151,7 @@ def recovery_rank(rows, catalog):
 
 def recommend(input_path, fmt, *, cup=None, baseline=None, panel=None, log=None, limit=5):
     if cup is None and fmt in box_query.PRESETS:
-        cup = _load_cup(fmt)
+        cup = load_cup(box_query.PRESETS[fmt])
     catalog = Catalog.pinned(season=box.SEASON)
     projections = Projections(catalog)
     rules = ruleset_preflight(dict(format_id=fmt, ruleset_id=box.FORMATS[fmt]), catalog=catalog)

@@ -1,6 +1,6 @@
 """Tests for the standalone owned-collection recommendation workflow."""
 
-from contextlib import redirect_stdout
+from contextlib import chdir, redirect_stdout
 import csv
 from io import StringIO
 import json
@@ -112,7 +112,8 @@ class RecommendTests(unittest.TestCase):
             with TemporaryDirectory() as temporary:
                 path = Path(temporary) / "collection.csv"
                 path.write_text(self.csv_text("azumarill"))
-                with self.assertRaisesRegex(ValueError, "no legal trio"):
+                (path.parent / "little").write_text("Unrelated local file")
+                with chdir(path.parent), self.assertRaisesRegex(ValueError, "no legal trio"):
                     recommend.recommend(path, "little")
         self.assertEqual(pool.call_args.args[3].cup_id, "little")
         self.assertTrue(pool.call_args.args[4])

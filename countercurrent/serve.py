@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import secrets
+from socketserver import TCPServer
 from tempfile import TemporaryDirectory
 from threading import Lock
 
@@ -128,6 +129,14 @@ def reject_constant(value):
     raise ValueError(f"Invalid JSON constant {value}")
 
 
+class LoopbackHTTPServer(ThreadingHTTPServer):
+    def server_bind(self):
+        # HTTPServer.server_bind resolves the bound address with getfqdn.
+        # The local workspace can identify itself by its numeric address.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address
+
+
 def make_server(port=8765, *, workspace=None):
     workspace = workspace if workspace is not None else Workspace()
     token = secrets.token_urlsafe(32)
@@ -210,7 +219,7 @@ def make_server(port=8765, *, workspace=None):
             else:
                 self.reply(200, result)
 
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    return LoopbackHTTPServer(("127.0.0.1", port), Handler)
 
 
 def main(argv=None):
