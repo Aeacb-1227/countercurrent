@@ -1,0 +1,51 @@
+[
+  {
+    "templateId": "V0087_POKEMON_DEWGONG",
+    "data": {
+      "templateId": "V0087_POKEMON_DEWGONG",
+      "pokemonSettings": {
+        "pokemonId": "DEWGONG",
+        "type": "POKEMON_TYPE_WATER",
+        "type2": "POKEMON_TYPE_ICE",
+        "stats": {"baseAttack": 139, "baseDefense": 177, "baseStamina": 207},
+        "quickMoves": ["FROST_BREATH_FAST"],
+        "cinematicMoves": ["ICY_WIND"],
+        "pokedexHeightM": 1.7
+      }
+    }
+  },
+  {
+    "templateId": "COMBAT_V0218_MOVE_FROST_BREATH_FAST",
+    "data": {
+      "templateId": "COMBAT_V0218_MOVE_FROST_BREATH_FAST",
+      "combatMove": {
+        "uniqueId": "FROST_BREATH_FAST",
+        "type": "POKEMON_TYPE_ICE",
+        "power": 7,
+        "durationTurns": 1,
+        "energyDelta": 5,
+        "vfxName": "frost_breath_fast"
+      }
+    }
+  },
+  {
+    "templateId": "COMBAT_V0111_MOVE_ICY_WIND",
+    "data": {
+      "templateId": "COMBAT_V0111_MOVE_ICY_WIND",
+      "combatMove": {
+        "uniqueId": "ICY_WIND",
+        "type": "POKEMON_TYPE_ICE",
+        "power": 60,
+        "energyDelta": -45,
+        "buffs": {"targetAttackStatStageChange": -1, "buffActivationChance": 1}
+      }
+    }
+  },
+  {
+    "templateId": "V0111_MOVE_ICY_WIND",
+    "data": {
+      "templateId": "V0111_MOVE_ICY_WIND",
+      "moveSettings": {"movementId": "ICY_WIND", "power": 120}
+    }
+  }
+]

@@ -1,0 +1,4 @@
+[
+  {"speciesId": "skarmory_shadow", "shadowType": "shadow", "fastMove": "STEEL_WING", "chargedMoves": ["SKY_ATTACK", "BRAVE_BIRD"], "level": 26.5, "ivs": [0, 15, 14]},
+  {"speciesId": "azumarill", "fastMove": "BUBBLE", "chargedMoves": ["ICE_BEAM", "PLAY_ROUGH"]}
+]

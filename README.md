@@ -10,6 +10,10 @@ Start development from [the current plan](docs/CURRENT_PLAN.md). The
 historical coverage, acquisition, evidence and validation assignment; the primary
 reasoning track prioritizes complete-team strategy and joint moveset search.
 
+For an optional online refresh, [sync Game Master and PvP snapshots](docs/SYNC.md)
+with `python -m countercurrent sync`. The downloaded files stay separate
+from the reviewed simulator inputs.
+
 ## Offline quickstart
 
 From a local checkout, use Python 3.12 and Git. These commands read bundled
