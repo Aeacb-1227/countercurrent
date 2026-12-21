@@ -121,6 +121,26 @@
       "wins": 453
     },
     {
+      "cup": "championship",
+      "format": "great-mega",
+      "label": "Championship Cup (GL Mega)",
+      "lead_losses": 7,
+      "losses": 1,
+      "opponents": 10,
+      "recovery_wins": 6,
+      "saved_orders": 96,
+      "score": 0.9444444444444444,
+      "team": [
+        "greninja",
+        "froslass",
+        "graveler_alolan"
+      ],
+      "tested_orders": 96,
+      "ties": 0,
+      "weight": 18,
+      "wins": 17
+    },
+    {
       "cup": "fantasy",
       "format": "great",
       "label": "Fantasy Cup (GL)",
@@ -141,6 +161,26 @@
       "wins": 20
     },
     {
+      "cup": "fighting",
+      "format": "great",
+      "label": "Fighting Cup (GL)",
+      "lead_losses": 7,
+      "losses": 5,
+      "opponents": 9,
+      "recovery_wins": 6,
+      "saved_orders": 60,
+      "score": 0.7058823529411765,
+      "team": [
+        "toxicroak",
+        "primeape",
+        "hakamo_o"
+      ],
+      "tested_orders": 60,
+      "ties": 0,
+      "weight": 17,
+      "wins": 12
+    },
+    {
       "cup": "holiday",
       "format": "great",
       "label": "Holiday Cup (GL)",
@@ -159,6 +199,26 @@
       "ties": 0,
       "weight": 36,
       "wins": 29
+    },
+    {
+      "cup": "jungle",
+      "format": "great",
+      "label": "Jungle Cup (GL)",
+      "lead_losses": 7,
+      "losses": 1,
+      "opponents": 10,
+      "recovery_wins": 7,
+      "saved_orders": 60,
+      "score": 0.9444444444444444,
+      "team": [
+        "talonflame",
+        "dunsparce",
+        "mandibuzz"
+      ],
+      "tested_orders": 60,
+      "ties": 0,
+      "weight": 18,
+      "wins": 17
     },
     {
       "cup": "little",

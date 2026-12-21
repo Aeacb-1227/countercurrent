@@ -7,14 +7,14 @@ python -m countercurrent.cli report-summary
 python -m countercurrent.cli report-summary --format json
 ```
 
-The [Markdown digest](../examples/report-summary/digest.md) and
-[JSON digest](../examples/report-summary/digest.json) show the same saved
-results. Markdown is the default. Use `--json` as shorthand for
+Both renderers use the same inputs. The [JSON example](../examples/report-summary/digest.json)
+includes all current baselines. The [original Markdown example](../examples/report-summary/digest.md)
+predates Championship, Fighting and Jungle cups. Markdown is the default. Use `--json` as shorthand for
 `--format json`. The existing `python -m countercurrent.report_summary`
 entry point accepts the same options.
 The defaults read the saved Great, Ultra and Master [Box baselines](../examples/box/baselines/)
-including their Mega editions, Little Cup, and the Great League Fantasy,
-Holiday and Love cups, a
+including their Mega editions, Little Cup, the Great League Fantasy, Fighting,
+Holiday, Jungle and Love cups, and Championship Cup (GL Mega), a
 [fictional six-battle summary](../examples/report-summary/battle-summary.json)
 and [priorities from fictional scans](../examples/trade-list/trade-list.json).
 Each example section keeps its own label if you replace only one input.
