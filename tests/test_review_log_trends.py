@@ -83,3 +83,57 @@ class ReviewLogTrendTests(unittest.TestCase):
             self.assertNotEqual(failure.returncode, 0)
             self.assertIn("Output already exists", failure.stderr)
             self.assertEqual(markdown.read_bytes(), original)
+
+    def test_page_filter_scopes_text_json_trends_and_exports(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            log = path / "log.txt"
+            log.write_text(
+                "=== Great League ===\nTeam (lead first): Altaria, Azumarill, Skarmory\n"
+                + "W: Jolteon\n" * 98 + "L: Umbreon\nL: Umbreon\n"
+                + "Swap: Azumarill\nW: Drapion\nL: Drapion\n",
+                encoding="utf-8",
+            )
+            args = [sys.executable, "-m", "countercurrent", "review-log", str(log)]
+            full = json.loads(subprocess.check_output([*args, "--json"], cwd=ROOT, timeout=20))
+            markdown, csv_path = path / "page.md", path / "page.csv"
+            scoped = json.loads(subprocess.check_output([
+                *args, "--page", "2", "--json", "--markdown-out", str(markdown),
+                "--csv-out", str(csv_path),
+            ], cwd=ROOT, timeout=20))
+            text = subprocess.check_output([*args, "--page", "2"], cwd=ROOT, text=True, timeout=20)
+
+            self.assertEqual(full["battles"], 102)
+            self.assertEqual([p["page"] for p in full["pages"]], [1, 2])
+            self.assertEqual((scoped["battles"], scoped["wins"], scoped["losses"]), (2, 1, 1))
+            self.assertEqual(scoped["pages"], full["pages"][1:])
+            self.assertEqual(scoped["reviews"], full["reviews"][-1:])
+            self.assertEqual(scoped["loss_status"], {"skipped": 1})
+            self.assertEqual([row["label"] for row in full["weak_archetypes"]], ["umbreon"])
+            self.assertEqual(scoped["weak_archetypes"], [])
+            self.assertIn("Page 2 · battles 101–102", text)
+            self.assertIn("Line 105", text)
+            self.assertNotIn("Umbreon", text)
+            self.assertNotIn("Page 1", text)
+            self.assertIn("### Page 2 · battles 101–102", markdown.read_text())
+            self.assertNotIn("Page 1", markdown.read_text())
+            with csv_path.open(newline="", encoding="utf-8") as stream:
+                records = list(csv.DictReader(stream))
+            self.assertEqual({(row["page"], row["first_battle"], row["last_battle"])
+                              for row in records}, {("2", "101", "102")})
+            self.assertIn("drapion", {row["species"] for row in records})
+
+    def test_invalid_page_fails_without_creating_export(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            log, target = path / "log.txt", path / "page.md"
+            log.write_text("W: Umbreon\n", encoding="utf-8")
+            args = [sys.executable, "-m", "countercurrent", "review-log", str(log)]
+            for page in ("0", "-1", "2", "1.5"):
+                with self.subTest(page=page):
+                    result = subprocess.run([*args, "--page", page, "--markdown-out", str(target)],
+                                            cwd=ROOT, capture_output=True, text=True, timeout=20)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("--page", result.stderr)
+                    self.assertFalse(result.stdout)
+                    self.assertFalse(target.exists())

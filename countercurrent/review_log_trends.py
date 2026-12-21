@@ -16,7 +16,7 @@ METHOD = ("Win rates divide wins by all recorded outcomes in the row, including 
           "Role rows use only resolved, logged Pokémon and omit unknown roles.")
 
 
-def page_trends(entries, names):
+def page_trends(entries, names, *, battle_offset=0):
     """Use logged outcomes and roles, including battles skipped by simulation."""
     pages = []
     for offset in range(0, len(entries), PAGE_SIZE):
@@ -36,8 +36,9 @@ def page_trends(entries, names):
                 if species:
                     groups[field][species][battle.result] += 1
 
-        page = dict(page=len(pages) + 1, first_battle=offset + 1,
-                    last_battle=offset + len(rows), **rate(totals))
+        start = battle_offset + offset
+        page = dict(page=start // PAGE_SIZE + 1, first_battle=start + 1,
+                    last_battle=start + len(rows), **rate(totals))
         for field, _ in GROUPS:
             ranked = sorted(groups[field].items(), key=lambda item: (-item[1].total(), item[0]))
             page[field] = [dict(species=species, **rate(counts)) for species, counts in ranked]
