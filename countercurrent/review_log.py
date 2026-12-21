@@ -13,7 +13,7 @@ from .battle_log import Battle, RATING, SET_HEADER, UNKNOWN, SpeciesNames, parse
 from .box_query import FORMATS, PRESETS
 from .catalog import Catalog, load_reference_cpm
 from .cup_config import eligible_species, load_cup
-from .review_log_trends import page_trends, render_pages, write_csv
+from .review_log_trends import PAGE_SIZE, page_trends, render_pages, write_csv
 from .season_overlay import DAYDREAM_DESTINATIONS
 from research_engine.battle_state_core import SpecialMechanicRequired
 
@@ -276,7 +276,7 @@ def archetypes(matchups, own, foe):
     return tags
 
 
-def review(season, entries, matchups):
+def review(season, entries, matchups, *, battle_offset=0):
     entries = tuple(entries)
     totals = Counter()
     patterns = defaultdict(Counter)
@@ -323,7 +323,8 @@ def review(season, entries, matchups):
     return dict(season=season, battles=sum(totals.values()), wins=totals["W"],
                 losses=totals["L"], ties=totals["T"], loss_status=dict(Counter(x["status"] for x in losses)),
                 weakness_rule="At least two logged losses and a 60% loss share for the same team and format.",
-                eligible_for_strategic_ranking=False, pages=page_trends(entries, names),
+                eligible_for_strategic_ranking=False,
+                pages=page_trends(entries, names, battle_offset=battle_offset),
                 assumptions=[
                     "Full-health starts with the written opponent order, modeled builds, fixed policies and seeds.",
                     "Without an explicit own lead, results are practice leads for an unknown historical opening.",
@@ -361,8 +362,10 @@ def add_arguments(parser):
     parser.add_argument("log", type=Path, help="Local UTF-8 shorthand battle log")
     parser.add_argument("--league", help="Format for logs without a league section")
     parser.add_argument("--builds", type=Path, help="Optional JSON array of exact own Box build objects")
+    parser.add_argument("--page", type=int, metavar="N",
+                        help=f"Review only page N of the log ({PAGE_SIZE} battles per page, starting at 1)")
     parser.add_argument("--markdown-out", type=Path, help="Write a page-trend Markdown summary to a new file")
-    parser.add_argument("--csv-out", type=Path, help="Write all page-trend rows to a new CSV file")
+    parser.add_argument("--csv-out", type=Path, help="Write page-trend rows to a new CSV file")
     parser.add_argument("--json", action="store_true", help="Include scenario evidence and modeled builds as JSON")
 
 
@@ -370,12 +373,20 @@ def run(args):
     season, entries = parse_review_log(args.log.read_text(encoding="utf-8-sig"), initial_league=args.league)
     if not entries:
         raise ValueError("No W/L/T battles found in the log")
+    battle_offset = 0
+    if args.page is not None:
+        last_page = (len(entries) + PAGE_SIZE - 1) // PAGE_SIZE
+        if not 1 <= args.page <= last_page:
+            raise ValueError(f"--page must be between 1 and {last_page} for this log")
+        battle_offset = (args.page - 1) * PAGE_SIZE
+        entries = entries[battle_offset:battle_offset + PAGE_SIZE]
     use_overlay = re.search(r"\b(?:season\s+29|daydream destinations)\b", season or "", re.I)
     profile = DAYDREAM_DESTINATIONS if use_overlay else None
     overrides = json.loads(args.builds.read_text(encoding="utf-8-sig")) if args.builds else []
     if not isinstance(overrides, list):
         raise ValueError("--builds must contain an array of Box build objects")
-    report = review(season, entries, Matchups(Catalog.pinned(season=profile), overrides))
+    report = review(season, entries, Matchups(Catalog.pinned(season=profile), overrides),
+                    battle_offset=battle_offset)
     report["catalog"] = profile or "pinned"
     return report
 
