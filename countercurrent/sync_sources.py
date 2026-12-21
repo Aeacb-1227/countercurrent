@@ -7,6 +7,7 @@ import json
 import math
 import re
 
+from .sync_cups import normalize_cup
 from .sync_shiori import parties
 
 
@@ -57,7 +58,8 @@ def _rate(value):
     return type(value) in (int, float) and 0 <= value <= 1
 
 
-_LEARNSETS = ("quickMoves", "cinematicMoves", "eliteQuickMove", "eliteCinematicMove")
+_LEARNSETS = ("quickMoves", "cinematicMoves", "eliteQuickMove", "eliteCinematicMove",
+              "nonTmQuickMoves", "nonTmCinematicMoves")
 _POKEMON = {"pokemonId", "form", "type", "type2", "stats", *_LEARNSETS}
 _MOVES = {"uniqueId", "type", "power", "energyDelta", "durationTurns", "buffs"}
 _STAGES = {side + stat + "StatStageChange" for side in ("attacker", "target")
@@ -67,7 +69,7 @@ _STAGES = {side + stat + "StatStageChange" for side in ("attacker", "target")
 def game_master(templates):
     require(isinstance(templates, list), "expected Game Master template list")
     seen = set()
-    pokemon, moves = {}, {}
+    pokemon, moves, cups = {}, {}, {}
     for item in templates:
         require(isinstance(item, dict) and isinstance(item.get("data"), dict),
                 "invalid Game Master envelope")
@@ -75,19 +77,28 @@ def game_master(templates):
         require(isinstance(key, str) and key.strip() and key == record.get("templateId")
                 and key not in seen, "missing, duplicate or mismatched template ID")
         seen.add(key)
+        if "combatLeague" in record:
+            cups[key] = normalize_cup(record["combatLeague"])
         for field, target, allowed in (("pokemonSettings", pokemon, _POKEMON),
                                        ("combatMove", moves, _MOVES)):
             if field in record:
                 row = record[field]
                 require(isinstance(row, dict), "invalid battle template")
                 target[key] = {k: v for k, v in row.items() if k in allowed}
-    return {"pokemon": pokemon, "combat_moves": moves}
+    data = {"pokemon": pokemon, "combat_moves": moves}
+    if cups:
+        data["cups"] = cups
+    return data
 
 
 def _validate_master(data):
-    require(set(data) == {"pokemon", "combat_moves"} and
+    # Earlier v1 files have no combatLeague projection. Absence means unknown.
+    require(set(data) - {"cups"} == {"pokemon", "combat_moves"} and
             all(isinstance(rows, dict) and rows for rows in data.values()),
             "missing Pokémon or PvP moves")
+    for key, cup in data.get("cups", {}).items():
+        require(_id(key) and key not in data["pokemon"] and key not in data["combat_moves"]
+                and normalize_cup(cup) == cup, "invalid combat league")
     energy_by_id = {}
     for key, move in data["combat_moves"].items():
         require(_id(key) and isinstance(move, dict) and move.keys() <= _MOVES
@@ -126,7 +137,7 @@ def _validate_master(data):
                         all(_move_id(i) and i in energy_by_id for i in ids)
                         and len(ids) == len(set(ids)),
                         "missing, unknown or duplicate learnset move")
-                fast = field in ("quickMoves", "eliteQuickMove")
+                fast = field in ("quickMoves", "eliteQuickMove", "nonTmQuickMoves")
                 require(all((energy_by_id[i] >= 0) == fast for i in ids),
                         "wrong energy direction for learnset slot")
 

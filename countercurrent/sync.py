@@ -1,4 +1,4 @@
-"""Opt-in refresh of review snapshots. No simulator pins are read or written."""
+"""Refresh review snapshots or compare two local files without updating any pins."""
 from __future__ import annotations
 
 import gzip
@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 import zlib
 
-from .sync_sources import InvalidSource, normalize, read_json, require, validate
+from .sync_sources import InvalidSource, game_master, normalize, read_json, require, validate
 
 VERSION = 1
 GAME_MASTER = "https://raw.githubusercontent.com/PokeMiners/game_masters/master/latest/latest.json"
@@ -25,10 +25,19 @@ INPUT_ERRORS = (OSError, HTTPException, ValueError, EOFError, zlib.error, Recurs
 
 
 def add_arguments(sub):
-    p = sub.add_parser("sync", help="Refresh validated Game Master and PvP review snapshots")
+    p = sub.add_parser(
+        "sync", help="Refresh or compare Game Master and PvP snapshots",
+        epilog="Use --diff OLD NEW for snapshots of the same source and scope, two PokeMiners "
+               "dumps, or two PvPoke Game Masters. Changes are reported as JSON. Missing cup "
+               "rules are marked unavailable. Neither input nor the cache is written.")
+    p.add_argument("--diff", "--snapshot-diff", nargs=2, type=Path, metavar=("OLD", "NEW"),
+                   help="Compare two local sync snapshots or Game Master files. Always offline, "
+                        "read-only. Cup changes describe source filters only.")
+    p.add_argument("--cap", type=int,
+                   help="CP cap for league-specific PvPoke filters in --diff (default 1500)")
     p.add_argument("--source", choices=SOURCES, action="append",
                    help="Repeat to select feeds. Default includes PokeSHIORI only with --season.")
-    p.add_argument("--league", default="great", choices=LEAGUES,
+    p.add_argument("--league", choices=LEAGUES,
                    help="GoBattleLog and PokeSHIORI league (default great)")
     p.add_argument("--season", type=int, help="Include the public PokeSHIORI party table for this season")
     p.add_argument("--event", help="Event slug for a Dracoviz usage export instead of PvPoke's group")
@@ -53,7 +62,7 @@ def _feeds(args):
             require(url.scheme == "https" and url.hostname and url.port in (None, 443)
                     and not url.fragment and url.username is None,
                     "provide a public HTTPS tournament URL without credentials")
-    league = args.league
+    league = args.league or "great"
     for name in SOURCES:
         if name not in selected:
             continue
@@ -144,10 +153,16 @@ def read_snapshot(path, name, scope=None):
     with path.open("rb") as stream:
         raw = _read(stream, 64 << 20)
     doc = read_json(raw)
-    require(isinstance(doc, dict) and "data" in doc, "missing snapshot")
+    require(isinstance(doc, dict), "invalid snapshot")
     if scope is None:
         scope = doc.get("scope")
         require(isinstance(scope, dict) and path.name == _filename(name, scope), "snapshot scope mismatch")
+    return _verify(raw, doc, name, scope)
+
+
+def _verify(raw, doc, name, scope):
+    # Explicit diff paths may be renamed archives. Only discovery binds the filename.
+    require("data" in doc, "missing snapshot")
     require(raw == _encode(_snapshot(name, scope, doc["data"])), "snapshot mismatch")
     validate(name, doc["data"], scope)
     return doc
@@ -205,6 +220,65 @@ def _sync_one(args, name, scope, url):
     return result
 
 
+def _comparison_scope(name, scope):
+    # The same export at a different location has different provenance.
+    identity = dict(scope)
+    digest = identity.pop("origin_sha256", None)
+    require(isinstance(digest, str) and re.fullmatch("[0-9a-f]{64}", digest), "invalid origin digest")
+    if "origin" in identity:
+        require(identity.pop("origin") == "import", "invalid snapshot origin")
+    if name == "pokeminers":
+        valid = not identity
+    elif name == "tournament":
+        event = identity.get("event")
+        valid = (identity == {"provider": "pvpoke", "group": "championshipseries"} or
+                 (isinstance(event, str) and re.fullmatch("[a-z0-9][a-z0-9_-]{0,79}", event)
+                  and identity == {"provider": "dracoviz", "event": event}))
+    else:
+        valid = identity.get("league") in LEAGUES
+        if name == "pokeshiori":
+            valid = (valid and set(identity) == {"league", "season", "term"}
+                     and type(identity["season"]) is int and identity["season"] > 0
+                     and identity["term"] == "all")
+        else:
+            valid = valid and set(identity) == {"league"}
+    require(valid, "invalid snapshot scope")
+    return identity
+
+
+def _diff_input(path):
+    require(path.is_file(), "expected a local snapshot file")
+    with path.open("rb") as stream:
+        raw = _read(stream, 64 << 20)
+    doc = read_json(raw)
+    if isinstance(doc, list):
+        data = game_master(doc)
+        validate("pokeminers", data, {"origin": "import"})
+        return "pokeminers", {}, data
+    require(isinstance(doc, dict), "invalid snapshot")
+    # Never reinterpret a damaged sync envelope as an unsigned source file.
+    envelope = {"data", "scope", "sha256", "source", "schema_version"}
+    if {"pokemon", "moves"} <= doc.keys() and envelope.isdisjoint(doc):
+        return "pvpoke", {}, doc
+    name, scope = doc.get("source"), doc.get("scope")
+    require(name in SOURCES and isinstance(scope, dict), "unknown source or missing scope")
+    _verify(raw, doc, name, scope)
+    return name, _comparison_scope(name, scope), doc["data"]
+
+
 def run(args):
+    if args.diff:
+        from .sync_diff import compare
+        refresh = (args.input_dir, args.tournament_url, args.league, args.season, args.event)
+        require(all(v is None for v in refresh), "refresh options conflict with --diff")
+        try:
+            before, after = map(_diff_input, args.diff)
+            require(not args.source or args.source == [before[0]], "unexpected --source for --diff")
+            return compare(before, after, args.cap)
+        except InvalidSource:
+            raise
+        except (ValueError, RecursionError) as exc:
+            raise ValueError("invalid snapshot or unsupported rules") from exc
+    require(args.cap is None, "--cap requires --diff")
     sources = {name: _sync_one(args, name, scope, url) for name, scope, url in _feeds(args)}
     return {"ok": all(s["status"] != "missing" for s in sources.values()), "sources": sources}
