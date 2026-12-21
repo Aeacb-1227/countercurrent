@@ -1,0 +1,29 @@
+{
+  "league": "great",
+  "records": [
+    {
+      "time": 1735689600.25,
+      "set_key": "private-set-canary",
+      "idx": 1,
+      "result": "W",
+      "rating": 2471,
+      "note": "private-note-canary",
+      "team": "private_team_canary/quagsire/medicham",
+      "oppo_team": "azumarill:bubble,ice_beam,play_rough/skarmory:steel_wing,sky_attack,brave_bird/altaria:dragon_breath,sky_attack,moonblast"
+    },
+    {
+      "time": 1735689599.75,
+      "set_key": "private-set-canary",
+      "idx": 0,
+      "result": "L",
+      "oppo_team": "azumarill:bubble,ice_beam,hydro_pump/skarmory:air_slash,sky_attack,brave_bird/altaria:dragon_breath,sky_attack,moonblast"
+    },
+    {
+      "time": 1735776000,
+      "set_key": "private-set-canary",
+      "idx": 2,
+      "result": "L",
+      "oppo_team": "?/altaria:dragon_breath,sky_attack/?"
+    }
+  ]
+}

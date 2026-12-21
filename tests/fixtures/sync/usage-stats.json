@@ -1,0 +1,4 @@
+[
+  {"pokemon": "Skarmory", "count": 3, "usageRate": 0.75, "gameWinRate": 0.5, "bestPlacement": 1},
+  {"pokemon": "Azumarill", "count": 2, "usageRate": 0.5, "gameWinRate": 0.6, "bestPlacement": 2}
+]

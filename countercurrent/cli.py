@@ -33,6 +33,8 @@ def make_parser(*, digest_only=False) -> argparse.ArgumentParser:
     # iv-check registers catalog-backed arguments. Keep the saved digest engine-free.
     if digest_only:
         return p
+    from .sync import add_arguments as add_sync_arguments
+    add_sync_arguments(sub)
     universe=sub.add_parser("candidate-universe",
             help="Exhaustive unranked source census; not game legality or team rankings")
     universe.add_argument("--species",
@@ -173,6 +175,9 @@ def _run(ns) -> dict:
     if ns.command == "review-log":
         from .review_log import run as review_log
         return review_log(ns)
+    if ns.command == "sync":
+        from .sync import run as run_sync
+        return run_sync(ns)
     if ns.command == "iv-check":
         from .iv_check import run as run_iv_check
         return run_iv_check(ns)
@@ -355,6 +360,8 @@ def main() -> None:
     except (ValueError,KeyError,OSError) as e:
         raise SystemExit(str(e)) from e
     print(json.dumps(result,indent=2,sort_keys=True))
+    if ns.command == "sync" and not result["ok"]:
+        raise SystemExit(1)
 
 
 if __name__=="__main__":
