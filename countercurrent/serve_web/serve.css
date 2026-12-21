@@ -1,0 +1,38 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #111820;
+  color: #edf3f7;
+  --panel: #18232e;
+  --border: #3d5365;
+  --accent: #91efd3;
+  --subtle: #b7c8d6;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+main { max-width: 72rem; margin: auto; padding: clamp(1rem, 4vw, 3.5rem); }
+header { border-bottom: 1px solid var(--border); padding-bottom: 1.1rem; }
+.brand { color: var(--accent); font-weight: 750; margin: 0; letter-spacing: .055em; }
+h1 { font-size: clamp(2.3rem, 6vw, 4rem); margin: .2em 0 .45em; line-height: 1; }
+h2, h3 { line-height: 1.2; }
+p { color: var(--subtle); line-height: 1.55; }
+nav, .toolbar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; }
+button, input, select { font: inherit; color: inherit; border: 1px solid var(--border); border-radius: .45rem; padding: .6rem; background: #101a24; min-width: 0; }
+button { cursor: pointer; font-weight: 650; }
+button[aria-pressed="true"], button[type="submit"] { background: var(--accent); border-color: var(--accent); color: #112822; }
+button:disabled { opacity: .6; cursor: wait; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+section { margin-top: 1.5rem; }
+form, article { background: var(--panel); border: 1px solid var(--border); border-radius: .8rem; padding: clamp(1rem, 3vw, 1.5rem); }
+form > button { margin-top: 1rem; }
+.fields, #teams, .result-grid { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+label { display: grid; gap: .3rem; font-size: .9rem; color: var(--subtle); }
+.check { display: flex; align-items: center; }
+fieldset { display: grid; gap: .65rem; min-width: 0; border: 1px solid var(--border); border-radius: .55rem; margin: 0 0 .75rem; }
+legend { color: var(--accent); padding: 0 .35rem; }
+summary { cursor: pointer; color: var(--accent); margin: .7rem 0; }
+article h3 { margin-top: 0; }
+.results { margin-top: .8rem; }
+.status[data-error="true"], .warning { color: #ffc4a5; }
+pre { background: #101a24; border: 1px solid var(--border); padding: .8rem; max-height: 25rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+li { margin-bottom: .35rem; }

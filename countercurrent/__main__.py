@@ -2,6 +2,11 @@
 
 import sys
 
+if sys.argv[1:2] == ["serve"]:
+    from .serve import main
+
+    raise SystemExit(main(sys.argv[2:]))
+
 if sys.argv[1:2] == ["iv-check"]:
     from .cli import main
 else:
