@@ -120,6 +120,9 @@ without network access, the battle engine or a database.
 | [love](../examples/box/cups/love.json) | 1,500 CP, archived red and pink list | [Box](../examples/box/baselines/love.json) | [Meta](../examples/box/meta/love.json) |
 | [fantasy](../examples/box/cups/fantasy.json) | 1,500 CP, Steel, Dragon or Fairy | [Box](../examples/box/baselines/fantasy.json) | [Meta](../examples/box/meta/fantasy.json) |
 | [holiday](../examples/box/cups/holiday.json) | 1,500 CP, six eligible types | [Box](../examples/box/baselines/holiday.json) | [Meta](../examples/box/meta/holiday.json) |
+| [fighting](../examples/box/cups/fighting.json) | 1,500 CP, Fighting and three forbidden types | [Box](../examples/box/baselines/fighting.json) | [Meta](../examples/box/meta/fighting.json) |
+| [jungle](../examples/box/cups/jungle.json) | 1,500 CP, eight eligible types | [Box](../examples/box/baselines/jungle.json) | [Meta](../examples/box/meta/jungle.json) |
+| [championship](../examples/box/cups/championship.json) | 1,500 CP, Megas allowed, official type and species bans | [Box](../examples/box/baselines/championship.json) | [Meta](../examples/box/meta/championship.json) |
 
 ```sh
 python -m countercurrent.box query little --lead bronzor
@@ -130,10 +133,10 @@ python -m countercurrent.box little --box ../my-box.json --output ../my-little.j
 python -m countercurrent.box query --report ../my-little.json
 ```
 
-Each box uses five modeled options and tests all 60 orders. Supply a
-private roster with a `little` array for Little or a `great` array for
-the three Great League cups. The same keys identify the underlying
-format in mixed samples. Meta mode samples six backlines per lead.
+Box mode tests every legal order from the modeled roster. Supply a private
+roster with a `little` array for Little or a `great` array for Great League
+cups. Championship also accepts a supplemental `great-mega` array. These
+keys identify the underlying format in mixed samples. Meta mode samples six backlines per lead.
 These practice panels measure performance on hypothetical opponents.
 They do not establish ownership, current eligibility or ladder usage.
 
@@ -154,6 +157,28 @@ They do not establish ownership, current eligibility or ladder usage.
   the next four weight two and the rest weight one. The practice kits
   favor existing Great then Master references with explicit Love builds
   for Alomomola, Ariados, Electrode, Magcargo and Seaking.
+
+### Season 29 Fighting, Jungle, and Championship Cup
+
+```sh
+python -m countercurrent.box query fighting
+python -m countercurrent.box query jungle --mode meta
+python -m countercurrent.box query championship
+```
+
+The [official Daydream Destinations announcement](https://pokemongo.com/en/news/go-battle-league-daydream-destinations)
+gives the rules for these Great League cups. Fighting runs January 5–12,
+2027 and Jungle January 12–19. The schedule calls the February 9–23
+rotation the 2027 GO EUIC Cup and lists its rules under 2027 GO
+Championships Series Cup. The Championship preset includes the 16
+published species bans and their catalog variants, including Alolan
+Grimer, both Minior forms, Mega Sableye, and Mega Malamar. It allows
+at most one eligible Mega per team. A forbidden secondary type
+disqualifies a Pokémon even if its other type is allowed.
+
+The saved screens use small modeled rosters and hand-built weighted
+opponent lines with exact catalog movesets. The weights are scenario
+weights. No observed usage or player inventory was used.
 
 ### Holiday Cup and future specialty baselines
 
@@ -327,7 +352,7 @@ Hits and misses go to stderr. Preserve a rejected cache and choose a new
 path. Regenerate public reports after relevant changes with
 
 ```sh
-for f in great great-mega ultra ultra-mega master master-mega little love fantasy holiday; do
+for f in great great-mega ultra ultra-mega master master-mega little love fantasy holiday fighting jungle championship; do
   python -m countercurrent.box "$f" --mode meta --output "examples/box/meta/$f.json" || exit 1
   python -m countercurrent.box "$f" --output "examples/box/baselines/$f.json" || exit 1
 done

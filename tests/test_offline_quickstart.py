@@ -109,8 +109,13 @@ class OfflineQuickstartTest(unittest.TestCase):
                             if row['species_id'] == 'azumarill'))
         self.assertIn('These scans are fictional', (trades / 'trade-list.md').read_text())
 
-        default = self.run_cli('report_summary')
-        self.assertEqual(default, (ROOT / 'examples/report-summary/digest.md').read_text())
+        # Keep the published digest snapshot tied to its original input set.
+        # The default digest is free to discover newly bundled Cup baselines.
+        snapshot_formats = (*FORMATS, 'little', 'love', 'fantasy')
+        flags = [arg for fmt in snapshot_formats
+                 for arg in ('--baseline', f'examples/box/baselines/{fmt}.json')]
+        snapshot = self.run_cli('report_summary', *flags)
+        self.assertEqual(snapshot, (ROOT / 'examples/report-summary/digest.md').read_text())
         digest_path = self.scratch / 'digest.md'
         self.run_cli('report_summary', '--battle-summary', str(battles),
                      '--trade-list', str(trade_json), '--output', str(digest_path))

@@ -1,0 +1,74 @@
+[
+  {
+    "team": [
+      "hakamo_o",
+      "toxicroak",
+      "kommo_o"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "primeape",
+      "poliwrath",
+      "pangoro"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "kommo_o",
+      "machamp",
+      "toxicroak"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "toxicroak",
+      "primeape",
+      "hakamo_o"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "pangoro",
+      "sirfetchd",
+      "hitmontop"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "poliwrath",
+      "hakamo_o",
+      "machamp"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "machamp",
+      "hitmontop",
+      "poliwrath"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "sirfetchd",
+      "kommo_o",
+      "hakamo_o"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "hitmontop",
+      "pangoro",
+      "primeape"
+    ],
+    "weight": 1
+  }
+]

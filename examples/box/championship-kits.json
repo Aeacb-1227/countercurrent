@@ -1,0 +1,82 @@
+[
+  {
+    "species_id": "beedrill_mega",
+    "fast_move": "POISON_JAB",
+    "charged_moves": [
+      "DRILL_RUN",
+      "X_SCISSOR"
+    ]
+  },
+  {
+    "species_id": "aerodactyl_mega",
+    "fast_move": "ROCK_THROW",
+    "charged_moves": [
+      "ROCK_SLIDE",
+      "EARTH_POWER"
+    ]
+  },
+  {
+    "species_id": "froslass",
+    "fast_move": "POWDER_SNOW",
+    "charged_moves": [
+      "AVALANCHE",
+      "SHADOW_BALL"
+    ]
+  },
+  {
+    "species_id": "overqwil",
+    "fast_move": "POISON_STING",
+    "charged_moves": [
+      "AQUA_TAIL",
+      "DARK_PULSE"
+    ]
+  },
+  {
+    "species_id": "graveler_alolan",
+    "fast_move": "VOLT_SWITCH",
+    "charged_moves": [
+      "ROCK_BLAST",
+      "STONE_EDGE"
+    ]
+  },
+  {
+    "species_id": "greninja",
+    "fast_move": "WATER_SHURIKEN",
+    "charged_moves": [
+      "NIGHT_SLASH",
+      "HYDRO_CANNON"
+    ]
+  },
+  {
+    "species_id": "electrode",
+    "fast_move": "VOLT_SWITCH",
+    "charged_moves": [
+      "DISCHARGE",
+      "FOUL_PLAY"
+    ]
+  },
+  {
+    "species_id": "skuntank",
+    "fast_move": "POISON_JAB",
+    "charged_moves": [
+      "CRUNCH",
+      "TRAILBLAZE"
+    ]
+  },
+  {
+    "species_id": "glalie_mega",
+    "fast_move": "POWDER_SNOW",
+    "charged_moves": [
+      "AVALANCHE",
+      "SHADOW_BALL"
+    ]
+  },
+  {
+    "species_id": "mandibuzz",
+    "fast_move": "SNARL",
+    "charged_moves": [
+      "AERIAL_ACE",
+      "DARK_PULSE"
+    ]
+  }
+]

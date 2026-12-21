@@ -1,0 +1,82 @@
+[
+  {
+    "team": [
+      "beedrill_mega",
+      "graveler_alolan",
+      "overqwil"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "aerodactyl_mega",
+      "froslass",
+      "mandibuzz"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "froslass",
+      "graveler_alolan",
+      "skuntank"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "overqwil",
+      "greninja",
+      "beedrill_mega"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "graveler_alolan",
+      "electrode",
+      "aerodactyl_mega"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "greninja",
+      "skuntank",
+      "mandibuzz"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "electrode",
+      "glalie_mega",
+      "froslass"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "skuntank",
+      "greninja",
+      "electrode"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "glalie_mega",
+      "overqwil",
+      "greninja"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "mandibuzz",
+      "skuntank",
+      "graveler_alolan"
+    ],
+    "weight": 1
+  }
+]
