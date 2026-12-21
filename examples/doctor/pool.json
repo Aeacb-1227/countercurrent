@@ -1,0 +1,102 @@
+{
+  "ruleset": {
+    "format_id": "great-hypothesis",
+    "ruleset_id": "ordinary_great_1500_v1",
+    "cp_cap": 1500,
+    "eligibility_mode": "source_released"
+  },
+  "members": [
+    {
+      "species_id": "talonflame",
+      "ivs": [
+        4,
+        6,
+        14
+      ],
+      "movesets": [
+        {
+          "fast_move": "INCINERATE",
+          "charged_moves": [
+            "FLY",
+            "FLAME_CHARGE"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "toxapex",
+      "ivs": [
+        1,
+        9,
+        14
+      ],
+      "movesets": [
+        {
+          "fast_move": "POISON_JAB",
+          "charged_moves": [
+            "BRINE",
+            "SLUDGE_WAVE"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "clodsire",
+      "ivs": [
+        3,
+        13,
+        14
+      ],
+      "movesets": [
+        {
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "EARTHQUAKE",
+            "STONE_EDGE"
+          ]
+        },
+        {
+          "fast_move": "POISON_STING",
+          "charged_moves": [
+            "SLUDGE_BOMB",
+            "STONE_EDGE"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "altaria",
+      "ivs": [
+        0,
+        14,
+        15
+      ],
+      "movesets": [
+        {
+          "fast_move": "DRAGON_BREATH",
+          "charged_moves": [
+            "SKY_ATTACK",
+            "MOONBLAST"
+          ]
+        }
+      ]
+    },
+    {
+      "species_id": "dunsparce",
+      "ivs": [
+        0,
+        15,
+        13
+      ],
+      "movesets": [
+        {
+          "fast_move": "ROLLOUT",
+          "charged_moves": [
+            "DRILL_RUN",
+            "ROCK_SLIDE"
+          ]
+        }
+      ]
+    }
+  ]
+}

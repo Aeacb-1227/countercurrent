@@ -2,6 +2,11 @@
 
 import sys
 
+if sys.argv[1:2] == ["doctor"]:
+    from .doctor import main
+
+    raise SystemExit(main(sys.argv[2:]))
+
 if sys.argv[1:2] == ["serve"]:
     from .serve import main
 

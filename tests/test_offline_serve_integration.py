@@ -179,7 +179,6 @@ class OfflineServeIntegrationTests(unittest.TestCase):
         self.assertEqual(match["result"]["status"], "resolved")
         self.assertTrue(match["result"]["events"])
 
-    @unittest.skipUnless(find_spec("countercurrent.sync"), "Validated offline sync is pending in PR #228")
     def test_sync_local_import_leaves_pinned_serve_reports_identical(self):
         self.start_server()
         before = self.iv_check("dewgong")

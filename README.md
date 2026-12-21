@@ -14,6 +14,35 @@ For an optional online refresh, [sync Game Master and PvP snapshots](docs/SYNC.m
 with `python -m countercurrent sync`. The downloaded files stay separate
 from the reviewed simulator inputs.
 
+## Check your checkout
+
+Run the local health check from a Python 3.12 checkout.
+
+```bash
+python -m countercurrent doctor
+python -m countercurrent doctor --json
+python -m countercurrent doctor --json --replay-protected
+```
+
+The command verifies the bundled Game Master and CP multiplier checksums
+against the reviewed promotion record. It also checks the two protected scored
+report hashes, starts Serve on an ephemeral loopback port, and renders the
+bundled JSON season digest. The smoke checks block outbound Python sockets and
+child processes. They must finish within five seconds combined, including
+startup. The Pidgeot IV check verifies 1,309 CP using unrounded stamina and
+131 battle HP for stat product.
+
+The default run checks the saved protected reports. Add
+`--replay-protected` to rerun both documented battle batteries against the
+current engine in temporary directories and compare their scored report hashes.
+Replay takes longer and is outside the smoke timing budget. The inputs and
+expected reports in `examples/doctor/` come from the
+[protected performance baseline](docs/PERF_BASELINE.md).
+
+Text is the default. With `--json`, the versioned report has an overall
+`ok` flag and individual results with timings, details, or errors. The command
+exits 0 when all requested checks pass and 1 when any check fails.
+
 ## Offline quickstart
 
 From a local checkout, use Python 3.12 and Git. These commands read bundled
