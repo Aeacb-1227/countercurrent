@@ -60,6 +60,13 @@ def capabilities(catalog):
             "complete_team_equipment_stat_characteristics": True,
             "exhaustive_small_pool_search_quality_benchmark_cli": True,
             "source_typing_and_loadout_overlap_cli": True,
+            "pasted_battle_log_diagnostics": {
+                "cli": ["diagnose-battle-log", "flex-swap", "score-core", "find-cores"],
+                "http": ["/api/diagnose-log", "/api/flex-swap", "/api/score-core", "/api/find-cores"],
+                "lag_markers": ["gl", "lag", "lagged", "game lagged"],
+                "sample_honesty": "wilson_95_interval_and_too_small_hold",
+                "utility_is_ladder_win_rate": False,
+                "roster_filter_only_when_supplied": True},
             "declared_opponent_evidence_ensembles": True,
             "supported_special_entry_forms": sorted(SUPPORTED_ENTRY_FORMS),
             "special_mechanics_validation": "reviewed_source_conformance_not_independent_game_parity",

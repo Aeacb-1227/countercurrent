@@ -1,0 +1,96 @@
+from pathlib import Path
+import tempfile
+import unittest
+
+from countercurrent.cli import run
+from countercurrent.meta_resilience import (
+    find_cores, flex_swap, parse_roster_tokens, perturb_weights, score_core,
+)
+from countercurrent.pasted_battle_log import ForgivingNames
+from countercurrent.catalog import Catalog
+from countercurrent.box import SEASON
+
+
+class MetaResilienceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = Catalog.pinned(season=SEASON)
+        cls.names = ForgivingNames(cls.catalog)
+
+    def test_perturbation_increases_spiked_species_weight(self):
+        from countercurrent.experiments import parse_build, parse_team
+        from countercurrent.meta_resilience import _kit_for
+        from countercurrent.box import reference_kits
+        kits = reference_kits("great")
+        def team(*ids):
+            return parse_team(self.catalog, [_kit_for(self.catalog, sid, kits).json() for sid in ids])
+        panel = [(team("azumarill", "altaria", "skarmory"), 10),
+                 (team("lanturn", "registeel", "medicham"), 10)]
+        spiked = perturb_weights(panel, species="azumarill", spike=0.10)
+        self.assertGreater(spiked[0], 10)
+        self.assertEqual(spiked[1], 10)
+
+    def test_flex_swap_ranks_candidates_and_writes_bench_guide(self):
+        result = flex_swap(
+            core=["azumarill", "altaria"], flex="skarmory", fmt="great",
+            candidates=["skarmory", "lanturn", "registeel"],
+            catalog=self.catalog, max_panel=2, max_candidates=3)
+        self.assertEqual(result["status"], "flex_swap_recommendation")
+        self.assertFalse(result["utility_is_ladder_win_rate"])
+        self.assertGreaterEqual(len(result["candidates"]), 2)
+        self.assertIn("downside_resilient_utility", result["candidates"][0])
+        self.assertIn("worst_case_utility", result["candidates"][0])
+        self.assertTrue(result["flex_bench"])
+        self.assertIn("swap slot 3", result["flex_bench"][0]["guide"])
+        self.assertGreaterEqual(len(result["candidates"][0]["scenarios"]), 3)
+        baseline = result["candidates"][0]["baseline_utility"]
+        worst = result["candidates"][0]["worst_case_utility"]
+        self.assertLessEqual(worst, baseline + 1e-9)
+
+    def test_log_frequencies_feed_flex_swap(self):
+        log = "\n".join(["Jellicent, Drapion, Azumarill L"] * 4 + ["Altaria, Skarmory, Azumarill W"] * 2)
+        result = flex_swap(
+            core="azumarill,altaria", flex="skarmory", fmt="great", log=log,
+            candidates=["skarmory", "lanturn"], catalog=self.catalog,
+            max_panel=3, max_candidates=2)
+        self.assertEqual(result["diagnostics"]["lag"]["battles"], 0)
+        self.assertTrue(result["diagnostics"]["observed_opponent_frequencies"])
+        self.assertIn(result["panel"]["source"],
+                      {"blended_log_and_league", "pasted_log", "league_example"})
+
+    def test_roster_filters_candidates_without_treating_unlisted_as_unowned_core(self):
+        roster = parse_roster_tokens("lanturn, registeel, skarmory, azumarill, altaria",
+                                     self.catalog, self.names)
+        self.assertIn("lanturn", roster)
+        result = flex_swap(
+            core=["azumarill", "altaria"], flex="skarmory", fmt="great",
+            roster=roster, catalog=self.catalog, max_panel=2, max_candidates=4)
+        evaluated = set(result["candidate_pool"]["evaluated"])
+        self.assertTrue(evaluated <= set(roster))
+        self.assertEqual(result["candidate_pool"]["source"], "supplied_roster")
+
+    def test_score_core_and_find_cores_use_declared_pool(self):
+        scored = score_core(core=["azumarill", "altaria"], fmt="great",
+                            candidates=["skarmory", "lanturn"], catalog=self.catalog, max_panel=2)
+        self.assertEqual(scored["status"], "meta_resilient_core_score")
+        self.assertIsNotNone(scored["downside_resilient_utility"])
+        found = find_cores(pool=["azumarill", "altaria", "skarmory", "lanturn"],
+                           fmt="great", catalog=self.catalog, max_panel=2, max_pool=4)
+        self.assertEqual(found["status"], "meta_resilient_core_finder")
+        self.assertGreaterEqual(len(found["cores"]), 3)
+        self.assertEqual(len(found["cores"][0]["core"]), 2)
+
+    def test_cli_diagnose_without_flex_and_flex_swap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "log.txt"
+            path.write_text("Azumarill, Altaria, Skarmory W\nJellicent, Drapion, Azumarill L gl\n")
+            report = run(["diagnose-battle-log", "--input", str(path),
+                          "--team", "Azumarill,Altaria,Skarmory", "--no-flex"])
+            self.assertEqual(report["status"], "battle_log_diagnostics")
+            self.assertEqual(report["lag"]["losses"], 1)
+            self.assertEqual(report["recommendation"]["action"], "hold")
+            self.assertIsNone(report["flex"])
+        swapped = run(["flex-swap", "--core", "azumarill,altaria", "--flex", "skarmory",
+                       "--candidates", "skarmory,lanturn", "--format", "great"])
+        self.assertEqual(swapped["status"], "flex_swap_recommendation")
+        self.assertTrue(swapped["candidates"])

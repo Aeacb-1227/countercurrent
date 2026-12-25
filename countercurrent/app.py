@@ -348,6 +348,42 @@ class Application:
             with self.lock:
                 append_battle(self.data_dir / "battles.private.jsonl", row)
             return {"status": "saved_locally", "battle": row.as_record()}
+        if route == "/api/diagnose-log":
+            from .meta_resilience import diagnose_and_advise
+            if type(payload) is not dict or not isinstance(payload.get("log"), str):
+                raise ValueError("diagnose-log requires a pasted log string")
+            return diagnose_and_advise(
+                payload["log"], team=payload.get("team"), lead=payload.get("lead"),
+                fmt=payload.get("format") or payload.get("league") or "great",
+                roster=payload.get("roster"), candidates=payload.get("candidates"),
+                run_flex=payload.get("run_flex", True),
+                min_sample=payload.get("min_sample", 10), catalog=self.catalog)
+        if route == "/api/flex-swap":
+            from .meta_resilience import flex_swap
+            if type(payload) is not dict or not payload.get("core"):
+                raise ValueError("flex-swap requires a two-Pokémon core")
+            return flex_swap(
+                core=payload["core"], flex=payload.get("flex"),
+                fmt=payload.get("format") or "great", log=payload.get("log"),
+                roster=payload.get("roster"), candidates=payload.get("candidates"),
+                meta_mode=payload.get("meta_mode") or "blend", catalog=self.catalog)
+        if route == "/api/score-core":
+            from .meta_resilience import score_core
+            if type(payload) is not dict or not payload.get("core"):
+                raise ValueError("score-core requires a two-Pokémon core")
+            return score_core(
+                core=payload["core"], fmt=payload.get("format") or "great",
+                log=payload.get("log"), roster=payload.get("roster"),
+                candidates=payload.get("candidates"),
+                meta_mode=payload.get("meta_mode") or "blend", catalog=self.catalog)
+        if route == "/api/find-cores":
+            from .meta_resilience import find_cores
+            if type(payload) is not dict or not payload.get("pool"):
+                raise ValueError("find-cores requires a declared pool")
+            return find_cores(
+                pool=payload["pool"], fmt=payload.get("format") or "great",
+                log=payload.get("log"), roster=payload.get("roster"),
+                meta_mode=payload.get("meta_mode") or "blend", catalog=self.catalog)
         if route == "/api/log-delete":
             obj(payload, {"battle_id"}, {"battle_id"})
             bid = text_id(payload["battle_id"])
