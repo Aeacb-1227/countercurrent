@@ -162,7 +162,78 @@ def make_parser(*, digest_only=False) -> argparse.ArgumentParser:
                          help="Optional SQLite path for source IV calculations")
     from .review_log import add_arguments
     add_arguments(sub.add_parser("review-log", help="Review logged GBL losses with modeled battles"))
+    diagnose=sub.add_parser("diagnose-battle-log",
+            help="Diagnose a pasted GBL log: lag-separated rates, variance honesty, hold/reorder/flex advice")
+    diagnose.add_argument("--input", required=True, help="Plain text, CSV or JSON battle log; use - for stdin")
+    diagnose.add_argument("--team", help="Own three Pokémon, comma-separated")
+    diagnose.add_argument("--lead", help="Own lead if known")
+    diagnose.add_argument("--format", default="great")
+    diagnose.add_argument("--roster", help="Optional owned forms: comma-separated, JSON, or Poké Genie CSV path")
+    diagnose.add_argument("--candidates", help="Optional flex candidate form IDs, comma-separated")
+    diagnose.add_argument("--no-flex", action="store_true", help="Skip simulated 1-slot flex scoring")
+    diagnose.add_argument("--min-sample", type=int, default=10)
+    flex=sub.add_parser("flex-swap",
+            help="Rank 1-slot flex swaps for a 2-Pokémon core under meta-shift perturbations")
+    flex.add_argument("--core", required=True, help="Two core Pokémon, comma-separated")
+    flex.add_argument("--flex", help="Current third-slot flex")
+    flex.add_argument("--format", default="great")
+    flex.add_argument("--log", help="Optional pasted battle log to blend observed frequencies")
+    flex.add_argument("--roster", help="Optional owned forms")
+    flex.add_argument("--candidates", help="Optional candidate form IDs")
+    flex.add_argument("--meta-mode", choices=["blend", "log", "league"], default="blend")
+    core=sub.add_parser("score-core",
+            help="Score a 2-Pokémon core by worst-case / downside-resilient modeled utility")
+    core.add_argument("--core", required=True)
+    core.add_argument("--format", default="great")
+    core.add_argument("--log")
+    core.add_argument("--roster")
+    core.add_argument("--candidates")
+    core.add_argument("--meta-mode", choices=["blend", "log", "league"], default="blend")
+    finder=sub.add_parser("find-cores",
+            help="Rank 2-Pokémon cores from a declared pool by shift-resilient utility")
+    finder.add_argument("--pool", required=True, help="Candidate pool, comma-separated")
+    finder.add_argument("--format", default="great")
+    finder.add_argument("--log")
+    finder.add_argument("--roster")
+    finder.add_argument("--meta-mode", choices=["blend", "log", "league"], default="blend")
     return p
+
+
+def _read_text(path):
+    if path == "-":
+        import sys
+        return sys.stdin.read()
+    return Path(path).read_text(encoding="utf-8-sig")
+
+
+def _roster_value(value):
+    if not value:
+        return None
+    path = Path(value)
+    if path.is_file():
+        return path.read_text(encoding="utf-8-sig")
+    return value
+
+
+def _resilience_command(ns):
+    from .meta_resilience import diagnose_and_advise, find_cores, flex_swap, score_core
+    roster = _roster_value(getattr(ns, "roster", None))
+    if ns.command == "diagnose-battle-log":
+        team = [part.strip() for part in ns.team.split(",")] if ns.team else None
+        return diagnose_and_advise(
+            _read_text(ns.input), team=team, lead=ns.lead, fmt=ns.format,
+            roster=roster, candidates=ns.candidates, run_flex=not ns.no_flex,
+            min_sample=ns.min_sample)
+    log = _read_text(ns.log) if getattr(ns, "log", None) else None
+    if ns.command == "flex-swap":
+        core = [part.strip() for part in ns.core.split(",") if part.strip()]
+        return flex_swap(core=core, flex=ns.flex, fmt=ns.format, log=log, roster=roster,
+                         candidates=ns.candidates, meta_mode=ns.meta_mode)
+    if ns.command == "score-core":
+        core = [part.strip() for part in ns.core.split(",") if part.strip()]
+        return score_core(core=core, fmt=ns.format, log=log, roster=roster,
+                          candidates=ns.candidates, meta_mode=ns.meta_mode)
+    return find_cores(pool=ns.pool, fmt=ns.format, log=log, roster=roster, meta_mode=ns.meta_mode)
 
 
 def run(args: list[str]) -> dict:
@@ -251,6 +322,8 @@ def _run(ns) -> dict:
         from .battle_log_analysis import analyze_directory
         return analyze_directory(ns.log_dir, league=ns.league, cup=ns.cup,
                                  my_lead=ns.my_lead, min_sample=ns.min_sample)
+    if ns.command in {"diagnose-battle-log", "flex-swap", "score-core", "find-cores"}:
+        return _resilience_command(ns)
     if ns.command=="import-owner-log":
         rows=parse_owner_log(Path(ns.input).read_text(encoding="utf-8"),
                              format_id=ns.format_id,expected_cup=ns.cup,source=ns.source)

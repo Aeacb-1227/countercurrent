@@ -242,6 +242,24 @@ class LocalAppTests(unittest.TestCase):
                               {"turn": 5, "kind": "opponent_reveal", "opponent_seen_index": 1, "species_id": "melmetal"}]})
         self.assertEqual(result["decisions"][0]["known_opponent_by_first_sighting"], ["quagsire", None, None])
 
+    def test_diagnose_log_and_flex_swap_endpoints(self):
+        report = self.api("/api/diagnose-log", {
+            "log": "Azumarill, Altaria, Skarmory W\nJellicent, Drapion, Azumarill L gl\n",
+            "team": "Azumarill, Altaria, Skarmory", "lead": "Azumarill",
+            "format": "great", "run_flex": False})
+        self.assertEqual(report["status"], "battle_log_diagnostics")
+        self.assertEqual(report["lag"]["losses"], 1)
+        self.assertEqual(report["recommendation"]["action"], "hold")
+        self.assertEqual(self.http("/api/diagnose-log", {"log": "W"}, token=False)[0], 403)
+        html = self.http("/", token=False)[2]
+        self.assertIn(b"setcheck", html)
+        self.assertIn(b"Diagnose log", html)
+        swapped = self.app.call("/api/flex-swap", {
+            "core": ["azumarill", "altaria"], "flex": "skarmory",
+            "candidates": ["skarmory", "lanturn"], "format": "great"})
+        self.assertEqual(swapped["status"], "flex_swap_recommendation")
+        self.assertTrue(swapped["candidates"])
+
 
 class LauncherTests(unittest.TestCase):
     def test_android_launcher_finds_package_from_another_directory(self):
