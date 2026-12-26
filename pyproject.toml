@@ -2,7 +2,7 @@
 name = "countercurrent"
 version = "0.0.0"
 requires-python = ">=3.12"
-description = "Countercurrent Pokemon GO PvP research dashboard"
+description = "WinCon Pokemon GO PvP research dashboard"
 
 [tool.vercel]
 entrypoint = "countercurrent.hosted:app"

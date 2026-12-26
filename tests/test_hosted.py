@@ -67,7 +67,8 @@ class HostedDashboardTests(unittest.TestCase):
     def test_dashboard_and_assets_load_for_a_published_host(self):
         status, headers, body = call("/")
         self.assertTrue(status.startswith("200"), status)
-        self.assertIn(b"Countercurrent", body)
+        self.assertIn(b"WinCon", body)
+        self.assertNotIn(b"Countercurrent", body)
         self.assertNotIn(b"__SESSION_TOKEN__", body)
         self.assertIn(self.token.encode(), body)
         self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])

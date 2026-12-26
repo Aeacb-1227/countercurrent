@@ -1,4 +1,4 @@
-# Countercurrent
+# WinCon
 
 [Rank a box or test a trade](docs/BOX.md) with `python -m countercurrent.box great`.
 

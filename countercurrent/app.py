@@ -145,7 +145,7 @@ class Application:
                               "guided": guided, "infer_kind": infer_kind, "execution": execution})
         with self.lock:
             if self.closed:
-                raise ValueError("Countercurrent server is shutting down; start a new server before submitting")
+                raise ValueError("WinCon server is shutting down; start a new server before submitting")
             if dependencies(self.catalog) != self.loaded_dependencies:
                 raise ValueError("Engine/data changed since server startup; restart before submitting new work")
             if sum(j["status"] in ACTIVE for j in self.jobs.values()) >= 4:
@@ -284,7 +284,7 @@ class Application:
 
     def call(self, route, payload):
         if self.closed:
-            raise ValueError("Countercurrent server is shutting down")
+            raise ValueError("WinCon server is shutting down")
         if route == "/api/workspace-save":
             obj(payload, {"kind", "value", "expected_revision"}, {"kind", "value", "expected_revision"})
             with self.lock:
@@ -582,7 +582,7 @@ def open_dashboard(url):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Start the local Countercurrent dashboard")
+    parser = argparse.ArgumentParser(description="Start the local WinCon dashboard")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--data-dir", default=str(Path.home().resolve() / ".local/share/countercurrent"))
     parser.add_argument("--open-browser", action="store_true", help="Open the dashboard in this device's browser")
@@ -592,14 +592,14 @@ def main(argv=None):
     try:
         app = Application(args.data_dir)
     except (ValueError, sqlite3.Error, OSError) as exc:
-        parser.exit(1, f"Cannot open private Countercurrent storage: {exc}. Use the existing server or a separate --data-dir.\n")
+        parser.exit(1, f"Cannot open private WinCon storage: {exc}. Use the existing server or a separate --data-dir.\n")
     try:
         server = make_server(app, args.port)
     except OSError as exc:
         app.close()
         parser.exit(1, f"Cannot start dashboard: {exc}. Close the previous instance or choose --port 8766.\n")
     url = f"http://127.0.0.1:{server.server_port}"
-    print(f"Countercurrent: {url} — Ctrl+C to stop", flush=True)
+    print(f"WinCon: {url} — Ctrl+C to stop", flush=True)
     if args.open_browser:
         try:
             if not open_dashboard(url):
