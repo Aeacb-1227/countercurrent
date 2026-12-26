@@ -139,7 +139,7 @@ class JobHistory:
             self.close()
             if leased:
                 raise
-            raise ValueError('Another Countercurrent server already owns this data directory') from exc
+            raise ValueError('Another WinCon server already owns this data directory') from exc
         except BaseException:
             self.close()
             raise

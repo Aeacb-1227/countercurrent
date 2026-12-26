@@ -193,7 +193,7 @@ def make_server(port=8765, *, workspace=None):
             hosts = {f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}"}
             host, origin = self.headers.get("Host"), self.headers.get("Origin")
             if host not in hosts or (origin is not None and origin != f"http://{host}"):
-                self.reply(403, {"error": "Open Countercurrent on the local server origin"})
+                self.reply(403, {"error": "Open WinCon on the local server origin"})
                 return False
             if api and not secrets.compare_digest(self.headers.get("X-Countercurrent-Token", "").encode(),
                                                  token.encode()):
@@ -263,9 +263,9 @@ def main(argv=None):
     try:
         server = make_server(args.port)
     except OSError as exc:
-        parser.exit(1, f"Cannot start Countercurrent: {exc}\n")
+        parser.exit(1, f"Cannot start WinCon: {exc}\n")
     with server:
-        print(f"Countercurrent: http://127.0.0.1:{server.server_port} · Ctrl+C to stop", flush=True)
+        print(f"WinCon: http://127.0.0.1:{server.server_port} · Ctrl+C to stop", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

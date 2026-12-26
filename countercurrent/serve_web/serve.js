@@ -141,7 +141,7 @@ function exportsFor(team, heading) {
   for (const [label, ext, mime] of [["Markdown", "md", "markdown"], ["Text", "txt", "plain"]]) {
     const link = node("a", "↓ " + label);
     link.setAttribute("aria-label", "Download " + heading + " as " + label);
-    link.download = "countercurrent-" + heading.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "." + ext;
+    link.download = "wincon-" + heading.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "." + ext;
     link.href = "data:text/" + mime + ";charset=utf-8," + encodeURIComponent(teamText(team, heading, ext === "md"));
     bar.append(link);
   }
