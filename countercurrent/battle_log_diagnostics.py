@@ -17,6 +17,22 @@ MIN_SAMPLE = 10
 REBUILD_SAMPLE = 20
 RECENT_WINDOW = 5
 LEAD_SAMPLE = 5
+SAMPLE_STATUS_LABELS = {
+    "no_decisive_results": "No decided games",
+    "too_small": "Too few decided games",
+    "wide_interval": "Wide 95% interval",
+    "descriptive_only": "Descriptive sample only",
+}
+
+
+def display_name(catalog, species_id):
+    if not species_id:
+        return species_id
+    if catalog is not None:
+        row = catalog.species.get(species_id)
+        if row:
+            return row["speciesName"]
+    return str(species_id).replace("_", " ").title()
 
 
 def _rate_block(wins, losses, ties=0, *, minimum=MIN_SAMPLE):
@@ -42,6 +58,7 @@ def _rate_block(wins, losses, ties=0, *, minimum=MIN_SAMPLE):
         "sample_interval_95": interval,
         "interval_width": width,
         "sample_status": status,
+        "sample_status_label": SAMPLE_STATUS_LABELS[status],
         "variance_flag": status in {"too_small", "wide_interval", "no_decisive_results"},
     }
 
@@ -90,117 +107,68 @@ def _own_lead_table(battles):
     return _group_table(groups, key_name="species")
 
 
-def _recommend(overall, clean, lag_losses, own_leads, alignment, core_breakers, team, lead):
+def _recommend(overall, clean, lag_losses, own_leads, alignment, core_breakers, team, lead,
+               *, catalog=None, min_sample=MIN_SAMPLE, pattern_profile=None):
     n = clean["decisive_battles"]
-    recent = None
-    action = "hold"
     reasons = []
+    profile = pattern_profile or {}
+    attribution = (profile.get("attribution") or {}).get("losses") or {}
+    hints = ((profile.get("recommendation_feed") or {}).get("hints") or [])
 
-    if n < MIN_SAMPLE:
-        reasons.append(
-            f"Only {n} decided clean games are in this paste. A 0-5 or a 2-3 bounce "
-            "is still a tiny sample, so hold the team."
-        )
+    if n == 0:
+        reasons.append("No decided clean games were parsed from this paste.")
         return {
-            "action": "hold",
-            "headline": "Hold steady — sample is too small to rebuild",
+            "action": "learn",
+            "headline": "No battles to learn from yet",
             "reasons": reasons,
             "suggested_lead": None,
             "swap_flex": False,
         }
 
-    if lag_losses and overall["win_rate"] is not None and clean["win_rate"] is not None:
-        if clean["win_rate"] - overall["win_rate"] >= 0.08 and clean["win_rate"] >= 0.48:
-            reasons.append(
-                f"{lag_losses} lag-affected battle(s) pull the raw record down. "
-                f"Clean win rate is {clean['win_rate']:.0%} versus {overall['win_rate']:.0%} overall."
-            )
-            return {
-                "action": "hold",
-                "headline": "Hold steady — lag explains the dip",
-                "reasons": reasons,
-                "suggested_lead": None,
-                "swap_flex": False,
-            }
-
-    if clean["variance_flag"] and n < REBUILD_SAMPLE:
+    if attribution:
         reasons.append(
-            "The 95% interval is still wide. Treat the current record as noise until "
-            f"at least {REBUILD_SAMPLE} decided clean games are logged."
+            f"{attribution.get('attributed', 0)} "
+            f"{'loss has' if attribution.get('attributed', 0) == 1 else 'losses have'} an explicit note; "
+            f"{attribution.get('unattributed', 0)} "
+            f"{'loss stays' if attribution.get('unattributed', 0) == 1 else 'losses stay'} unattributed."
         )
-        return {
-            "action": "hold",
-            "headline": "Hold steady — variance, not a proven collapse",
-            "reasons": reasons,
-            "suggested_lead": None,
-            "swap_flex": False,
-        }
-
-    if team and len(team) == 3 and own_leads:
-        ranked = [row for row in own_leads if row["decisive_battles"] >= LEAD_SAMPLE]
-        if len(ranked) >= 2:
-            best = max(ranked, key=lambda row: (row["win_rate"] or 0, row["decisive_battles"]))
-            current = next((row for row in ranked if lead and row["species"] == lead), None)
-            if current is None and lead:
-                current = next((row for row in own_leads if row["species"] == lead), None)
-            if (current and best["species"] != current["species"]
-                    and (best["win_rate"] or 0) - (current["win_rate"] or 0) >= 0.15):
-                reasons.append(
-                    f"{best['species']} led {best['wins']}-{best['losses']} while "
-                    f"{current['species']} led {current['wins']}-{current['losses']}."
-                )
-                return {
-                    "action": "reorder_lead",
-                    "headline": f"Reorder lead to {best['species']}",
-                    "reasons": reasons,
-                    "suggested_lead": best["species"],
-                    "swap_flex": False,
-                }
-
-    costly = [row for row in core_breakers if row["net_losses"] >= 2 and row["losses"] >= 2]
-    if costly and n >= MIN_SAMPLE and (clean["win_rate"] or 0) < 0.5:
-        top = costly[0]
+    if lag_losses:
         reasons.append(
-            f"{top['species']} accounts for {top['losses']} losses and {top['wins']} wins "
-            f"in this paste (net {top['net_losses']})."
+            f"{lag_losses} lag-affected battle(s) stay in the raw record and out of the clean rate."
         )
-        reasons.append("Keep the core. Test a 1-slot flex swap against the observed frequencies.")
-        return {
-            "action": "swap_flex",
-            "headline": f"Keep the core; test a flex swap for {top['species']}",
-            "reasons": reasons,
-            "suggested_lead": None,
-            "swap_flex": True,
-            "target_threat": top["species"],
-        }
-
-    if n >= REBUILD_SAMPLE and (clean["win_rate"] or 0) < 0.4 and (clean["sample_interval_95"] or [0, 1])[1] < 0.55:
+    if n < min_sample:
         reasons.append(
-            f"Clean win rate {clean['win_rate']:.0%} over {n} games stays below even, "
-            "and the interval no longer looks like a one-set swing."
+            f"Only {n} decided clean games are in this paste. Patterns are recorded, "
+            "but the sample is too small to treat as a personal tendency."
         )
-        return {
-            "action": "swap_flex",
-            "headline": "Keep two members; evaluate a 1-slot flex swap",
-            "reasons": reasons,
-            "suggested_lead": None,
-            "swap_flex": True,
-        }
+        headline = "Patterns recorded — sample still too small for a personal tendency"
+    elif hints:
+        top = hints[0]
+        reasons.append(top["feed"])
+        headline = "Learned patterns ready for future team suggestions"
+    else:
+        reasons.append(
+            "No opposing archetype in this paste has both repeated losses and a clear loss share."
+        )
+        headline = "Patterns recorded for future team suggestions"
 
-    reasons.append("The clean record is compatible with ordinary set variance. Keep playing the team.")
+    reasons.append(
+        "These battles update the learned pattern profile. They do not prescribe a rebuild of the team that played them."
+    )
     if alignment.get("available") is False:
         reasons.append("Lead alignment is unknown because per-battle leads were not logged.")
     return {
-        "action": "hold",
-        "headline": "Hold steady",
+        "action": "learn",
+        "headline": headline,
         "reasons": reasons,
         "suggested_lead": None,
         "swap_flex": False,
+        "pattern_hints": hints,
     }
 
 
 def diagnose_battles(battles, *, team=None, lead=None, unresolved=None, notes=None,
-                     source_kind=None, min_sample=MIN_SAMPLE):
+                     source_kind=None, min_sample=MIN_SAMPLE, catalog=None, fmt="great"):
     wins, losses, ties, unknown = _counts(battles)
     overall = _rate_block(wins, losses, ties, minimum=min_sample)
     lag_battles = [b for b in battles if b.lag]
@@ -210,6 +178,7 @@ def diagnose_battles(battles, *, team=None, lead=None, unresolved=None, notes=No
     clean = _rate_block(cw, cl, ct, minimum=min_sample)
 
     lead_groups, species_groups = defaultdict(list), defaultdict(list)
+    clean_species_groups = defaultdict(list)
     complete_teams = Counter()
     for battle in battles:
         if battle.opponents[0]:
@@ -217,20 +186,29 @@ def diagnose_battles(battles, *, team=None, lead=None, unresolved=None, notes=No
         seen = {slot for slot in battle.opponents if slot}
         for species in seen:
             species_groups[species].append(battle)
+            if not battle.lag:
+                clean_species_groups[species].append(battle)
         if all(battle.opponents):
             complete_teams[battle.opponents] += 1
 
     opponent_leads = _group_table(lead_groups, key_name="species")
     opponent_species = _group_table(species_groups, key_name="species")
+    clean_species = _group_table(clean_species_groups, key_name="species")
     for row in opponent_species:
         row["frequency"] = row["seen"] / len(battles) if battles else None
-    core_breakers = [row for row in opponent_species if row["net_losses"] > 0]
-    own_leads = _own_lead_table(battles)
-    alignment = _lead_alignment(battles)
+    core_breakers = [row for row in clean_species if row["net_losses"] > 0]
+    own_leads = _own_lead_table(clean_battles)
+    alignment = _lead_alignment(clean_battles)
     current_team = team or next((b.team for b in reversed(battles) if b.team), None)
     current_lead = lead or next((b.lead for b in reversed(battles) if b.lead), None)
+    pattern_profile = None
+    if catalog is not None:
+        from .pattern_profile import build_pattern_profile
+        pattern_profile = build_pattern_profile(
+            battles, catalog=catalog, fmt=fmt, min_sample=min_sample)
     recommendation = _recommend(overall, clean, lag_losses, own_leads, alignment,
-                                core_breakers, current_team, current_lead)
+                                core_breakers, current_team, current_lead, catalog=catalog,
+                                min_sample=min_sample, pattern_profile=pattern_profile)
 
     recent = clean_battles[-RECENT_WINDOW:]
     rw, rl, rt, _ = _counts(recent)
@@ -247,7 +225,7 @@ def diagnose_battles(battles, *, team=None, lead=None, unresolved=None, notes=No
             "battles": len(lag_battles),
             "losses": lag_losses,
             "wins": sum(1 for b in lag_battles if b.result == "W"),
-            "note": "Lag-affected games stay in the raw record and are removed from the clean rate.",
+            "note": "Lag-affected games stay in the raw record and in opponent sightings. They are removed from the clean win rate, lead tables and core-breaker counts.",
         },
         "recent_clean_window": _rate_block(rw, rl, rt, minimum=min_sample),
         "top_opposing_leads": opponent_leads[:8],
@@ -267,16 +245,18 @@ def diagnose_battles(battles, *, team=None, lead=None, unresolved=None, notes=No
         "unresolved_names": unresolved or [],
         "notes": notes or [],
         "recommendation": recommendation,
+        "pattern_profile": pattern_profile,
         "limits": [
             "Self-reported W/L is not a calibrated ladder win rate.",
             "Unseen backlines and moves stay unknown.",
-            "A recommendation to hold is the default when the sample is small or lag-distorted.",
-            "Simulated flex swaps, when attached, are experimental model utilities, not live win probabilities.",
+            "A loss with no explicit note stays unattributed.",
+            "Learned patterns can optionally inform later team suggestions. They do not rebuild the team from this paste.",
+            "Simulated flex swaps, when attached, are an optional secondary tool, not the main verdict.",
         ],
     }
 
 
-def diagnose_log(source, *, team=None, lead=None, catalog=None, min_sample=MIN_SAMPLE):
+def diagnose_log(source, *, team=None, lead=None, catalog=None, min_sample=MIN_SAMPLE, fmt="great"):
     catalog = catalog or Catalog.pinned(season=DAYDREAM_DESTINATIONS)
     names = ForgivingNames(catalog)
     parsed = parse_pasted_log(source, team=team, lead=lead, catalog=catalog)
@@ -287,7 +267,8 @@ def diagnose_log(source, *, team=None, lead=None, catalog=None, min_sample=MIN_S
     resolved_lead = (names.resolve(parsed.lead) or parsed.lead) if parsed.lead else None
     report = diagnose_battles(
         battles, team=resolved_team, lead=resolved_lead, unresolved=unresolved,
-        notes=parsed.notes, source_kind=parsed.source_kind, min_sample=min_sample)
+        notes=parsed.notes, source_kind=parsed.source_kind, min_sample=min_sample,
+        catalog=catalog, fmt=fmt)
     report["ratings_after_set"] = parsed.ratings_after_set
     report["skipped"] = parsed.skipped
     return report

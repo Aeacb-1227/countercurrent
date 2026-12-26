@@ -338,11 +338,17 @@ def _index(value):
 
 
 def _copy_text(copy):
-    flags = [name for name in ("hundo", "shiny", "shadow") if copy[name]]
+    flags = []
+    if copy["hundo"]:
+        flags.append("4*")
+    if copy["shiny"]:
+        flags.append("shiny")
+    if copy["shadow"]:
+        flags.append("shadow")
     if "stat_product_pct" in copy:
         flags.append(f'{copy["stat_product_pct"]:.2f}% SP at {copy["projected_cp"]} CP')
     if copy.get("matches_hundo_at"):
-        flags.append("hundo stats at L" + "/".join(map(str, copy["matches_hundo_at"])))
+        flags.append("4* stats at L" + "/".join(map(str, copy["matches_hundo_at"])))
     ivs = "/".join(map(str, copy["ivs"]))
     return ", ".join([f'{_index(copy["index"])} · {copy["source"]} · {copy["cp"]} CP · {ivs}', *flags])
 
@@ -459,7 +465,7 @@ def markdown(plan):
         lines.append(f'| {row["rank"]} | {row["name"]} | {formats} | {evidence} '
                      f'| {ACTIONS[row["action"]]} | {" · ".join(detail)} |')
     lines += ["", "## Master League investment checks", "",
-              "Consider a hundo, a copy matching hundo stats at the indicated level, "
+              "Consider a 4* (15/15/15), a copy matching 4* stats at the indicated level, "
               "or a shiny or Shadow with all IVs at least 14. "
               "A scan shared by multiple targets is one copy. Reserve any Great League copy first.", ""]
     lines += _investments(plan)

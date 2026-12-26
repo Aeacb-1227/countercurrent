@@ -105,7 +105,7 @@ effect.
   99.5% of that form's best modeled stat product. This bulk heuristic can
   miss useful attack breakpoints.
 - ML flags 15/15/15, shiny or Shadow copies with **each IV at least 14**,
-  and 15/15/x copies with identical battle HP to the hundo at level 50.
+  and 15/15/x copies with identical battle HP to the 4* spread at level 50.
   It checks HP again at 51, separately for each form. Equivalence only
   at 51 requires Buddy review. Check levels at or above 50 for an active
   boost. These are spending preferences. A shiny has no battle bonus.

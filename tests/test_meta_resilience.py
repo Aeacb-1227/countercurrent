@@ -42,6 +42,9 @@ class MetaResilienceTests(unittest.TestCase):
         self.assertIn("worst_case_utility", result["candidates"][0])
         self.assertTrue(result["flex_bench"])
         self.assertIn("swap slot 3", result["flex_bench"][0]["guide"])
+        self.assertNotIn("% modeled utility", result["flex_bench"][0]["guide"])
+        self.assertIn("limits", result)
+        self.assertTrue(any("Unresolved battles stay unresolved" in line for line in result["limits"]))
         self.assertGreaterEqual(len(result["candidates"][0]["scenarios"]), 3)
         baseline = result["candidates"][0]["baseline_utility"]
         worst = result["candidates"][0]["worst_case_utility"]
@@ -83,14 +86,36 @@ class MetaResilienceTests(unittest.TestCase):
     def test_cli_diagnose_without_flex_and_flex_swap(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "log.txt"
-            path.write_text("Azumarill, Altaria, Skarmory W\nJellicent, Drapion, Azumarill L gl\n")
+            path.write_text("Azumarill, Altaria, Skarmory W\nJellicent, Drapion, Azumarill L lag\n")
             report = run(["diagnose-battle-log", "--input", str(path),
                           "--team", "Azumarill,Altaria,Skarmory", "--no-flex"])
             self.assertEqual(report["status"], "battle_log_diagnostics")
             self.assertEqual(report["lag"]["losses"], 1)
-            self.assertEqual(report["recommendation"]["action"], "hold")
+            self.assertEqual(report["recommendation"]["action"], "learn")
             self.assertIsNone(report["flex"])
         swapped = run(["flex-swap", "--core", "azumarill,altaria", "--flex", "skarmory",
                        "--candidates", "skarmory,lanturn", "--format", "great"])
         self.assertEqual(swapped["status"], "flex_swap_recommendation")
         self.assertTrue(swapped["candidates"])
+
+    def test_unresolved_battle_utility_is_not_replaced_with_one_half(self):
+        from countercurrent.meta_resilience import BattleBook
+        from countercurrent.box import CAP, reference_kits
+        from countercurrent.catalog import load_reference_cpm
+        from countercurrent.experiments import parse_team
+        from countercurrent.meta_resilience import _kit_for, _rules
+        from unittest.mock import patch
+
+        kits = reference_kits("great")
+        rules = _rules("great", self.catalog)
+        book = BattleBook(self.catalog, load_reference_cpm(), rules)
+        own = parse_team(self.catalog, [_kit_for(self.catalog, sid, kits).json()
+                                        for sid in ("azumarill", "altaria", "skarmory")])
+        opponent = parse_team(self.catalog, [_kit_for(self.catalog, sid, kits).json()
+                                             for sid in ("lanturn", "registeel", "medicham")])
+        with patch("countercurrent.meta_resilience.battle_cell", return_value={"utility": None}):
+            self.assertIsNone(book.utility(own, opponent))
+            rate, rows = book.weighted(own, [(opponent, 1)])
+        self.assertIsNone(rate)
+        self.assertTrue(rows[0]["unresolved"])
+        self.assertIsNone(rows[0]["utility"])

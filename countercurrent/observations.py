@@ -117,7 +117,7 @@ def read_jsonl(lines: Iterable[str]) -> tuple[Observation, ...]:
 
 
 def _wilson(p: float, n_eff: float, z: float = 1.96) -> tuple[float, float]:
-    if n_eff <= 0:
+    if n_eff <= 0 or p is None:
         return 0.0, 1.0
     denom = 1 + z*z / n_eff
     center = (p + z*z / (2*n_eff)) / denom

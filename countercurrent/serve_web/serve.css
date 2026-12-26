@@ -41,6 +41,13 @@ li { margin-bottom: .35rem; }
 .shortcuts button:hover, .exports a:hover { border-color: var(--accent); }
 .exports a { color: var(--accent); border: 1px solid var(--border); text-decoration: none; }
 .spreads, .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+@media (max-width: 420px) {
+  main { padding: 1rem 0.75rem 2rem; }
+  h1 { font-size: 2rem; }
+  nav button, button, input, select { min-height: 44px; }
+  .spreads, .comparison { grid-template-columns: 1fr; }
+  .battles li { grid-template-columns: 3rem 1fr; }
+}
 .spreads { margin-top: 1rem; }
 .spreads fieldset { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr)); }
 .comparison article { padding: clamp(.6rem, 2vw, 1.5rem); overflow-wrap: anywhere; }

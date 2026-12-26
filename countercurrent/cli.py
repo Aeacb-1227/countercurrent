@@ -170,6 +170,7 @@ def make_parser(*, digest_only=False) -> argparse.ArgumentParser:
     diagnose.add_argument("--format", default="great")
     diagnose.add_argument("--roster", help="Optional owned forms: comma-separated, JSON, or Poké Genie CSV path")
     diagnose.add_argument("--candidates", help="Optional flex candidate form IDs, comma-separated")
+    diagnose.add_argument("--flex", action="store_true", help="Also score the optional 1-slot flex panel")
     diagnose.add_argument("--no-flex", action="store_true", help="Skip simulated 1-slot flex scoring")
     diagnose.add_argument("--min-sample", type=int, default=10)
     flex=sub.add_parser("flex-swap",
@@ -222,7 +223,7 @@ def _resilience_command(ns):
         team = [part.strip() for part in ns.team.split(",")] if ns.team else None
         return diagnose_and_advise(
             _read_text(ns.input), team=team, lead=ns.lead, fmt=ns.format,
-            roster=roster, candidates=ns.candidates, run_flex=not ns.no_flex,
+            roster=roster, candidates=ns.candidates, run_flex=bool(ns.flex) and not ns.no_flex,
             min_sample=ns.min_sample)
     log = _read_text(ns.log) if getattr(ns, "log", None) else None
     if ns.command == "flex-swap":

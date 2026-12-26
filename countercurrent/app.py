@@ -76,7 +76,9 @@ class Application:
             "species": [{"id": sid, "name": p["speciesName"], "dex": p.get("dex"),
                          "types": p["types"], "fast": p["fastMoves"], "charged": p["chargedMoves"],
                          "mega_levels": _mega_levels(p),
-                         "elite": p.get("eliteMoves", []), "released_source_flag": p["released"]}
+                         "elite": p.get("eliteMoves", []),
+                         "legacy": p.get("legacyMoves", []),
+                         "released_source_flag": p["released"]}
                         for sid, p in sorted(self.catalog.species.items())],
             "moves": [{"id": mid, "name": m.get("name", mid), "type": m["type"],
                        "power": m["power"], "energy": m["energy"], "gain": m["energyGain"],
@@ -356,8 +358,10 @@ class Application:
                 payload["log"], team=payload.get("team"), lead=payload.get("lead"),
                 fmt=payload.get("format") or payload.get("league") or "great",
                 roster=payload.get("roster"), candidates=payload.get("candidates"),
-                run_flex=payload.get("run_flex", True),
-                min_sample=payload.get("min_sample", 10), catalog=self.catalog)
+                run_flex=payload.get("run_flex", False),
+                min_sample=payload.get("min_sample", 10), catalog=self.catalog,
+                persist_profile=payload.get("persist_profile", True),
+                data_dir=self.data_dir)
         if route == "/api/flex-swap":
             from .meta_resilience import flex_swap
             if type(payload) is not dict or not payload.get("core"):
@@ -376,6 +380,32 @@ class Application:
                 log=payload.get("log"), roster=payload.get("roster"),
                 candidates=payload.get("candidates"),
                 meta_mode=payload.get("meta_mode") or "blend", catalog=self.catalog)
+        if route == "/api/meta-update":
+            from .meta_refresh import update_meta
+            league = "great"
+            offline = False
+            if isinstance(payload, dict):
+                league = payload.get("league") or "great"
+                offline = bool(payload.get("offline"))
+            return update_meta(self.data_dir, league=league, offline=offline)
+        if route == "/api/pattern-overlay":
+            from .pattern_profile import apply_pattern_overlay, load_personal_profile
+            profile = payload.get("profile") if isinstance(payload, dict) else None
+            profile = profile or load_personal_profile(self.data_dir)
+            teams = payload.get("teams") if isinstance(payload, dict) else None
+            if not isinstance(teams, list) or not teams:
+                raise ValueError("pattern-overlay requires the tested teams")
+            return apply_pattern_overlay(
+                teams, profile, self.catalog,
+                fmt=payload.get("format") or "great")
+        if route == "/api/switch-exceptions":
+            from .switch_exceptions import switch_exceptions
+            if type(payload) is not dict or not payload.get("team"):
+                raise ValueError("switch-exceptions requires a complete team")
+            return switch_exceptions(
+                self.catalog, payload["team"], payload.get("scenarios") or [],
+                ruleset_id=payload.get("ruleset_id") or "ordinary_great_1500_v1",
+                format_id=payload.get("format_id") or "great-hypothesis")
         if route == "/api/find-cores":
             from .meta_resilience import find_cores
             if type(payload) is not dict or not payload.get("pool"):
@@ -458,6 +488,15 @@ def make_server(app, port=8765):
                     self.reply(200, app.status())
                 elif route == "/api/capabilities":
                     self.reply(200, capabilities(app.catalog))
+                elif route == "/api/meta-status":
+                    from .meta_refresh import meta_status
+                    self.reply(200, meta_status(app.data_dir))
+                elif route == "/api/pattern-profile":
+                    from .pattern_profile import load_personal_profile
+                    self.reply(200, load_personal_profile(app.data_dir) or {
+                        "status": "no_saved_pattern_profile",
+                        "scope": "personal",
+                    })
                 elif route == "/api/workspace":
                     with app.lock:
                         self.reply(200, WorkspaceStore(app.data_dir / "workspace.sqlite3").read_all())

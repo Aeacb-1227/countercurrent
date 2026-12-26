@@ -62,8 +62,9 @@ def capabilities(catalog):
             "source_typing_and_loadout_overlap_cli": True,
             "pasted_battle_log_diagnostics": {
                 "cli": ["diagnose-battle-log", "flex-swap", "score-core", "find-cores"],
-                "http": ["/api/diagnose-log", "/api/flex-swap", "/api/score-core", "/api/find-cores"],
-                "lag_markers": ["gl", "lag", "lagged", "game lagged"],
+                "http": ["/api/diagnose-log", "/api/flex-swap", "/api/score-core", "/api/find-cores",
+                         "/api/pattern-profile", "/api/pattern-overlay", "/api/switch-exceptions"],
+                "lag_markers": ["lag", "lagged", "lagging", "game lag", "game lagged", "lagged out"],
                 "sample_honesty": "wilson_95_interval_and_too_small_hold",
                 "utility_is_ladder_win_rate": False,
                 "roster_filter_only_when_supplied": True},

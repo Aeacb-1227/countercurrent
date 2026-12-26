@@ -81,11 +81,11 @@ The shortlist count uses distinct trios from each report's displayed results. A 
 | 15 | Mimikyu | GL, GL Mega | 5 | Seek better IVs before investing | scan 2 · mimikyu · 700 CP · 0/13/15, 98.97% SP at 1488 CP · Hunt or request mimikyu |
 | 16 | Corviknight | GL, GL Mega | 3 | Seek better IVs before investing | scan 1 · corviknight · 1097 CP · 1/14/15, 98.30% SP at 1484 CP · Hunt or request corviknight |
 | 17 | Marowak (Shadow) | GL, GL Mega | 3 | Seek better IVs before investing | scan 4 · marowak_shadow · 580 CP · 3/15/14, shadow, 98.59% SP at 1498 CP |
-| 18 | Ho-Oh | ML, ML Mega | 3 | Consider powering up for ML | scan 5 · ho_oh · 2759 CP · 15/15/15, hundo |
+| 18 | Ho-Oh | ML, ML Mega | 3 | Consider powering up for ML | scan 5 · ho_oh · 2759 CP · 15/15/15, 4* |
 | 19 | Kyogre | ML, ML Mega | 3 | Consider powering up for ML | scan 6 · kyogre · 2916 CP · 14/14/14, shiny |
 | 20 | Kyogre (Primal) | ML Mega | 2 | Consider powering up for ML | scan 6 · kyogre · 2916 CP · 14/14/14, shiny · Requires kyogre and form access |
 | 21 | Reshiram | ML Mega | 2 | Find a copy | Hunt or request reshiram |
-| 22 | Groudon | ML, ML Mega | 2 | Consider powering up for ML | scan 11 · groudon · 2933 CP · 15/15/14, hundo stats at L50/51 |
+| 22 | Groudon | ML, ML Mega | 2 | Consider powering up for ML | scan 11 · groudon · 2933 CP · 15/15/14, 4* stats at L50/51 |
 | 23 | Swampert (Mega) | GL Mega | 2 | Find a copy | Requires swampert and form access · Hunt or request swampert |
 | 24 | Lugia | ML Mega | 1 | Seek better IVs before investing | scan 8 · lugia · 2066 CP · 12/13/12 · Hunt or request lugia |
 | 25 | Kyurem (White) | ML, ML Mega | 1 | Find a copy | Requires kyurem + reshiram and form access · Hunt or request kyurem + reshiram |
@@ -93,12 +93,12 @@ The shortlist count uses distinct trios from each report's displayed results. A 
 | 27 | Necrozma (Dusk Mane) | ML | 1 | Find a copy | Requires necrozma + solgaleo and form access · Hunt or request necrozma + solgaleo |
 | 28 | Machamp (Shadow) | GL Mega | 1 | Seek better IVs before investing | scan 9 · machamp_shadow · 1045 CP · 15/14/15, shadow, 95.44% SP at 1480 CP |
 | 29 | Chandelure | ML, ML Mega | 1 | Find a copy | Hunt or request chandelure |
-| 30 | Groudon (Primal) | ML Mega | 1 | Check in game before investing | scan 11 · groudon · 2933 CP · 15/15/14, hundo stats at L51 · Requires groudon and form access |
+| 30 | Groudon (Primal) | ML Mega | 1 | Check in game before investing | scan 11 · groudon · 2933 CP · 15/15/14, 4* stats at L51 · Requires groudon and form access |
 | 31 | Kyurem (Black) | ML, ML Mega | 1 | Find a copy | Requires kyurem + zekrom and form access · Hunt or request kyurem + zekrom |
 | 32 | Ninetales | GL, GL Mega | 1 | Find a copy | Hunt or request ninetales |
 | 33 | Mewtwo (Mega X) | ML Mega | 1 | Find a copy | Requires mewtwo and form access · Hunt or request mewtwo |
 | 34 | Tyranitar | ML Mega | 1 | Find a copy | Hunt or request tyranitar |
-| 35 | Greninja | GL Mega | 1 | Seek better IVs before investing | scan 12 · greninja · 1365 CP · 15/15/15, hundo, 95.24% SP at 1479 CP · Hunt or request greninja |
+| 35 | Greninja | GL Mega | 1 | Seek better IVs before investing | scan 12 · greninja · 1365 CP · 15/15/15, 4*, 95.24% SP at 1479 CP · Hunt or request greninja |
 | 36 | Altaria | GL, GL Mega | 0 | Find a copy | Hunt or request altaria |
 | 37 | Clefable | GL, GL Mega | 0 | Find a copy | Hunt or request clefable |
 | 38 | Dialga (Origin) | ML, ML Mega | 0 | Find a copy | Hunt or request dialga_origin |
@@ -114,18 +114,18 @@ The shortlist count uses distinct trios from each report's displayed results. A 
 | 48 | Palkia (Origin) | ML Mega | 0 | Find a copy | Hunt or request palkia_origin |
 | 49 | Sableye (Mega) | GL Mega | 0 | Find a copy | Requires sableye and form access · Hunt or request sableye |
 | 50 | Venusaur (Mega) | GL Mega | 0 | Find a copy | Requires venusaur and form access · Hunt or request venusaur |
-| 51 | Greninja (Mega) | ML Mega | 0 | Consider powering up for ML | scan 12 · greninja · 1365 CP · 15/15/15, hundo · Requires greninja and form access |
+| 51 | Greninja (Mega) | ML Mega | 0 | Consider powering up for ML | scan 12 · greninja · 1365 CP · 15/15/15, 4* · Requires greninja and form access |
 | 52 | Mew | ML | 0 | Check in game before investing | scan 10 · mew · 1353 CP · 10/11/14 |
 | 53 | Azumarill | GL, GL Mega | 2 | Keep for GL | scan 3 · azumarill · 1200 CP · 0/15/15, 100.00% SP at 1499 CP |
 
 ## Master League investment checks
 
-Consider a hundo, a copy matching hundo stats at the indicated level, or a shiny or Shadow with all IVs at least 14. A scan shared by multiple targets is one copy. Reserve any Great League copy first.
+Consider a 4* (15/15/15), a copy matching 4* stats at the indicated level, or a shiny or Shadow with all IVs at least 14. A scan shared by multiple targets is one copy. Reserve any Great League copy first.
 
-- **Ho-Oh** — scan 5 · ho_oh · 2759 CP · 15/15/15, hundo (Consider powering up for ML)
+- **Ho-Oh** — scan 5 · ho_oh · 2759 CP · 15/15/15, 4* (Consider powering up for ML)
 - **Kyogre / Kyogre (Primal)** — scan 6 · kyogre · 2916 CP · 14/14/14, shiny (Consider powering up for ML)
-- **Groudon** — scan 11 · groudon · 2933 CP · 15/15/14, hundo stats at L50/51 (Consider powering up for ML)
-- **Greninja (Mega)** — scan 12 · greninja · 1365 CP · 15/15/15, hundo (Consider powering up for ML)
+- **Groudon** — scan 11 · groudon · 2933 CP · 15/15/14, 4* stats at L50/51 (Consider powering up for ML)
+- **Greninja (Mega)** — scan 12 · greninja · 1365 CP · 15/15/15, 4* (Consider powering up for ML)
 
 ### Replaceable for these Master roles
 
