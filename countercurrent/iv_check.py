@@ -83,7 +83,7 @@ def iv_check(catalog, species_id, ivs, *, cp_cap=1500, best_buddy=False, level=N
         if species.get("levelFloor", 1) > max_level:
             return dict(max_level=max_level, rank=None, examined_spreads=4096,
                         feasible_spreads=0, best=None)
-        # The hundo's CP at this ceiling bounds every spread in uncapped play.
+        # The 15/15/15 spread's CP at this ceiling bounds every spread in uncapped play.
         cap = cp_cap if cp_cap is not None else battle_stats(
             species, (15, 15, 15), max_level, cpms).cp
         ranks = iv_options(species, cpms, cp_cap=cap, max_level=max_level, top_n=4096)

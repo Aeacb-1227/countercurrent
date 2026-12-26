@@ -132,6 +132,22 @@ class CatalogTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "109 CP multipliers"):
                         load_reference_cpm(target)
 
+    def test_cp_uses_unrounded_stamina_while_battle_hp_is_floored(self):
+        from math import floor, sqrt
+        species = self.catalog.species["pidgeot"]
+        stats = battle_stats(species, (0, 0, 0), 25.5, self.cpms)
+        mul = self.cpms[49]
+        raw_hp = species["baseStats"]["hp"] * mul
+        attack = species["baseStats"]["atk"] * mul
+        defense = species["baseStats"]["def"] * mul
+        floored_hp_cp = max(10, floor(attack * sqrt(defense) * sqrt(stats.hp) / 10))
+        unrounded_cp = max(10, floor(attack * sqrt(defense) * sqrt(raw_hp) / 10))
+        self.assertEqual(stats.hp, max(10, floor(raw_hp)))
+        self.assertNotEqual(stats.hp, raw_hp)
+        self.assertEqual(stats.cp, unrounded_cp)
+        self.assertNotEqual(stats.cp, floored_hp_cp)
+        self.assertEqual(stats.stat_product, stats.attack * stats.defense * stats.hp)
+
     def test_ownership_is_not_in_catalog(self):
         for option in self.catalog.move_sets("altaria"):
             self.assertFalse(hasattr(option, "owned"))

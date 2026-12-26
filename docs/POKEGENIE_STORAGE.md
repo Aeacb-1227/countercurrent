@@ -96,7 +96,7 @@ eligibility are validated. The `pinned` season option uses the base catalog.
   in each relevant league. Its fights may be equivalent or better, provided
   it covers the candidate's useful results. Different leagues can use
   different retained copies.
-  Copies that need a replacement built first stay as keeps. Hundos and nundos
+  Copies that need a replacement built first stay as keeps. 4* and 0/0/0 copies
   receive a keep without a league assignment. XL figures use the standard
   power-up schedule and exclude discounts.
 - Use `--format grouped` for the complete source-verified keep or transfer

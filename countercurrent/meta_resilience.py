@@ -12,7 +12,7 @@ import json
 
 from research_engine.battle_state_core import SpecialMechanicRequired
 
-from .battle_log_diagnostics import diagnose_log, observed_distribution
+from .battle_log_diagnostics import diagnose_log, display_name, observed_distribution
 from .box import CAP, FORMATS, POLICY, REPLY, SEASON, reference_kits
 from .box_query import EXAMPLES
 from .catalog import Catalog, load_reference_cpm
@@ -64,6 +64,17 @@ def _kit_for(catalog, sid, kits):
     move_set = moves[0]
     return parse_build(catalog, dict(species_id=sid, fast_move=move_set.fast_move,
                                      charged_moves=list(move_set.charged_moves)))
+
+
+def kit_basis(catalog, sid, kits):
+    kit = kits.get(sid)
+    if kit:
+        try:
+            parse_build(catalog, kit if "species_id" in kit else dict(kit, species_id=sid))
+            return "reference_kit"
+        except (ValueError, KeyError, TypeError):
+            pass
+    return "first_source_moveset"
 
 
 def resolve_species(token, names):
@@ -198,20 +209,26 @@ class BattleBook:
             self.cache[key] = cell
         cell = self.cache[key]
         if cell.get("utility") is None:
-            return 0.5
+            return None
         return float(cell["utility"])
 
     def weighted(self, own, panel, weights=None):
         total = 0.0
         mass = 0.0
         rows = []
+        unresolved = 0
         for index, (opponent, weight) in enumerate(panel):
             w = weights[index] if weights is not None else weight
             util = self.utility(own, opponent)
+            rows.append({"opponent": [b.species_id for b in opponent], "weight": w,
+                         "utility": util, "unresolved": util is None})
+            if util is None:
+                unresolved += 1
+                continue
             total += util * w
             mass += w
-            rows.append({"opponent": [b.species_id for b in opponent], "weight": w, "utility": util})
-        return (total / mass if mass else None), rows
+        rate = (total / mass) if mass else None
+        return rate, rows
 
 
 def _species_mass(panel):
@@ -258,9 +275,38 @@ def perturbation_scenarios(panel):
     return scenarios, top_species, top_lead
 
 
-def _team_builds(catalog, names, kits, members):
-    return parse_team(catalog, [_kit_for(catalog, resolve_species(member, names), kits).json()
-                                for member in members])
+def roster_specimen_builds(roster, catalog, names):
+    """Exact own-team builds from roster specimens. Missing moves stay unused."""
+    builds = {}
+    if not isinstance(roster, dict):
+        return builds
+    for specimen in roster.get("specimens") or []:
+        sid = specimen.get("species_id")
+        if not sid or not specimen.get("fast_move") or not specimen.get("charged_moves"):
+            continue
+        raw = {
+            "species_id": resolve_species(sid, names),
+            "fast_move": specimen["fast_move"],
+            "charged_moves": list(specimen["charged_moves"]),
+        }
+        if specimen.get("ivs") is not None:
+            raw["ivs"] = list(specimen["ivs"])
+        if specimen.get("level") is not None:
+            raw["level"] = specimen["level"]
+        builds[raw["species_id"]] = parse_build(catalog, raw)
+    return builds
+
+
+def _team_builds(catalog, names, kits, members, specimen_builds=None):
+    specimen_builds = specimen_builds or {}
+    rows = []
+    for member in members:
+        sid = resolve_species(member, names)
+        if sid in specimen_builds:
+            rows.append(specimen_builds[sid].json())
+        else:
+            rows.append(_kit_for(catalog, sid, kits).json())
+    return parse_team(catalog, rows)
 
 
 def score_team_resilience(book, team, panel):
@@ -270,12 +316,16 @@ def score_team_resilience(book, team, panel):
         rate, rows = book.weighted(team, panel, scenario["weights"])
         scored.append({"id": scenario["id"], "utility": rate, "spike": scenario.get("spike", 0.0),
                        "species": scenario.get("species"), "lead": scenario.get("lead")})
+    resolved = [row["utility"] for row in scored if row["utility"] is not None]
     baseline = scored[0]["utility"]
-    worst = min(row["utility"] for row in scored if row["utility"] is not None)
+    worst = min(resolved) if resolved else None
+    downside = ((baseline + worst) / 2) if baseline is not None and worst is not None else None
     return {
         "baseline_utility": baseline,
         "worst_case_utility": worst,
-        "downside_resilient_utility": (0.5 * baseline + 0.5 * worst) if baseline is not None else None,
+        "downside_resilient_utility": downside,
+        "resolved_scenario_count": len(resolved),
+        "unresolved_scenario_count": len(scored) - len(resolved),
         "scenarios": scored,
         "top_meta_species": top_species,
         "top_meta_lead": top_lead,
@@ -346,6 +396,9 @@ def flex_swap(*, core, flex=None, fmt="great", log=None, roster=None, candidates
         raise ValueError("A core requires two distinct Pokémon")
     flex_id = resolve_species(flex, names) if flex else None
     roster_ids = parse_roster_tokens(roster, catalog, names)
+    specimen_builds = roster_specimen_builds(roster if isinstance(roster, dict) else (
+        json.loads(roster) if isinstance(roster, str) and roster.strip()[:1] == "{" else None
+    ), catalog, names)
     candidate_ids = None
     if candidates:
         if isinstance(candidates, str):
@@ -356,7 +409,8 @@ def flex_swap(*, core, flex=None, fmt="great", log=None, roster=None, candidates
     observed = None
     diagnostics = None
     if log:
-        diagnostics = diagnose_log(log, catalog=catalog)
+        team = (*core_ids, flex_id) if flex_id else None
+        diagnostics = diagnose_log(log, team=team, catalog=catalog)
         observed = observed_distribution(diagnostics)
     panel, panel_info = build_panel(catalog, names, kits, rules, cpms, fmt=fmt,
                                     observed=observed, meta_mode=meta_mode, max_panel=max_panel)
@@ -375,7 +429,7 @@ def flex_swap(*, core, flex=None, fmt="great", log=None, roster=None, candidates
     ranked = []
     for sid in pool:
         try:
-            team = _team_builds(catalog, names, kits, (*core_ids, sid))
+            team = _team_builds(catalog, names, kits, (*core_ids, sid), specimen_builds)
         except (ValueError, SpecialMechanicRequired) as exc:
             ranked.append({"species": sid, "error": str(exc)})
             continue
@@ -392,15 +446,21 @@ def flex_swap(*, core, flex=None, fmt="great", log=None, roster=None, candidates
         ranked.append({
             "species": sid,
             "team": [build.species_id for build in team],
+            "builds": [build.json() for build in team],
+            "equipment_basis": {
+                member: kit_basis(catalog, member, kits) for member in (*core_ids, sid)
+            },
+            "moves_observed": all(member in specimen_builds for member in (*core_ids, sid)),
+            "own_specimen_builds_used": sorted(sid for sid in (*core_ids, sid) if sid in specimen_builds),
             "covers_core_breakers": covers,
             "covers_count": len(covers),
             **resilience,
         })
-    usable = [row for row in ranked if "error" not in row]
+    usable = [row for row in ranked if "error" not in row and row.get("baseline_utility") is not None]
     usable.sort(key=lambda row: (
-        -(row["downside_resilient_utility"] or 0),
-        -(row["worst_case_utility"] or 0),
-        -(row["baseline_utility"] or 0),
+        -(row["downside_resilient_utility"] if row["downside_resilient_utility"] is not None else -1),
+        -(row["worst_case_utility"] if row["worst_case_utility"] is not None else -1),
+        -(row["baseline_utility"] if row["baseline_utility"] is not None else -1),
         -row["covers_count"],
         row["species"],
     ))
@@ -409,7 +469,7 @@ def flex_swap(*, core, flex=None, fmt="great", log=None, roster=None, candidates
         current = next((row for row in usable if row["species"] == flex_id), None)
         if current is None:
             try:
-                team = _team_builds(catalog, names, kits, (*core_ids, flex_id))
+                team = _team_builds(catalog, names, kits, (*core_ids, flex_id), specimen_builds)
                 current = {"species": flex_id, "team": [b.species_id for b in team],
                            **score_team_resilience(book, team, panel)}
             except (ValueError, SpecialMechanicRequired) as exc:
@@ -431,7 +491,7 @@ def flex_swap(*, core, flex=None, fmt="great", log=None, roster=None, candidates
                 # Fall back to overall resilient utility when the threat is absent from the panel.
                 score = row["downside_resilient_utility"]
             else:
-                team = _team_builds(catalog, names, kits, (*core_ids, row["species"]))
+                team = _team_builds(catalog, names, kits, (*core_ids, row["species"]), specimen_builds)
                 score, _ = book.weighted(team, threat_rows)
             if best is None or (score or 0) > (best[1] or 0):
                 best = (row, score)
@@ -446,10 +506,12 @@ def flex_swap(*, core, flex=None, fmt="great", log=None, roster=None, candidates
                 "expected_utility_delta_vs_current": delta,
                 "covers_core_breakers": best[0].get("covers_count"),
                 "guide": (
-                    f"If seeing more {threat}, swap slot 3 to {best[0]['species']}"
-                    + (f" → {delta:+.1%} modeled utility" if delta is not None else "")
-                    + f" / covers {best[0].get('covers_count', 0)} shared core-breaker"
+                    f"If seeing more {display_name(catalog, threat)}, swap slot 3 to "
+                    f"{display_name(catalog, best[0]['species'])}"
+                    + (f" ({delta:+.3f} modeled utility versus the current flex)" if delta is not None else "")
+                    + f". Covers {best[0].get('covers_count', 0)} shared core-breaker"
                     + ("" if best[0].get("covers_count") == 1 else "s")
+                    + "."
                 ),
             })
         if len(bench) >= 5:
@@ -462,7 +524,7 @@ def flex_swap(*, core, flex=None, fmt="great", log=None, roster=None, candidates
         "current_flex": flex_id,
         "current": current,
         "candidates": usable,
-        "failed_candidates": [row for row in ranked if "error" in row],
+        "failed_candidates": [row for row in ranked if "error" in row or row.get("baseline_utility") is None],
         "flex_bench": bench,
         "core_breaker_exposure": exposure,
         "panel": panel_info,
@@ -474,10 +536,12 @@ def flex_swap(*, core, flex=None, fmt="great", log=None, roster=None, candidates
         "eligible_for_strategic_ranking": False,
         "utility_is_ladder_win_rate": False,
         "limits": [
-            "Modeled utilities use reference kits unless exact builds are supplied elsewhere.",
+            "Modeled utilities use disclosed reference kits or the first source moveset unless exact builds are supplied. Those assumed moves are not observed equipment.",
+            "Unresolved battles stay unresolved. They are not filled in as 50% outcomes.",
             "Perturbations spike observed or example usage; they are not a forecast of next week's meta.",
             "Without a roster, candidates come from the declared panel, not a global species ranking.",
             "Ownership filters apply only when a roster is supplied.",
+            "Downside-resilient utility is the average of baseline and worst-case modeled utility.",
         ],
     }
 
@@ -550,9 +614,11 @@ def find_cores(*, pool, fmt="great", log=None, roster=None, meta_mode="blend", c
 
 
 def diagnose_and_advise(source, *, team=None, lead=None, fmt="great", roster=None,
-                        candidates=None, catalog=None, run_flex=True, min_sample=10):
+                        candidates=None, catalog=None, run_flex=False, min_sample=10,
+                        persist_profile=False, data_dir=None):
     catalog = catalog or Catalog.pinned(season=SEASON)
-    report = diagnose_log(source, team=team, lead=lead, catalog=catalog, min_sample=min_sample)
+    report = diagnose_log(source, team=team, lead=lead, catalog=catalog, min_sample=min_sample,
+                          fmt=_format_id(fmt))
     names = ForgivingNames(catalog)
     resolved_team = None
     if report.get("team"):
@@ -571,20 +637,12 @@ def diagnose_and_advise(source, *, team=None, lead=None, fmt="great", roster=Non
         # If a lead reorder is suggested, keep the same three and only advise order.
         flex = flex_swap(core=core, flex=current_flex, fmt=fmt, log=source, roster=roster,
                          candidates=candidates, catalog=catalog)
-        rec = report["recommendation"]
-        if rec.get("swap_flex") and flex.get("candidates"):
-            best = flex["candidates"][0]
-            if best["species"] != current_flex:
-                rec = dict(rec)
-                rec["suggested_flex"] = best["species"]
-                rec["headline"] = (
-                    f"Keep {core[0]} / {core[1]}; test slot 3 as {best['species']}"
-                )
-                rec["reasons"] = list(rec.get("reasons") or []) + [
-                    f"Best tested flex on the declared panel is {best['species']} "
-                    f"(downside-resilient utility {best['downside_resilient_utility']:.3f})."
-                ]
-                report["recommendation"] = rec
+        rec = dict(report["recommendation"])
+        rec["optional_flex_available"] = bool(flex.get("candidates"))
+        report["recommendation"] = rec
     report["flex"] = flex
     report["format"] = _format_id(fmt)
+    if persist_profile and data_dir and report.get("pattern_profile"):
+        from .pattern_profile import save_personal_profile
+        report["pattern_profile_saved"] = save_personal_profile(data_dir, report["pattern_profile"])
     return report

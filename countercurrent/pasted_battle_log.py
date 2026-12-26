@@ -1,9 +1,10 @@
 """Forgiving parser for phone-typed GBL notes, CSV tables and JSON battle lists.
 
 This layer reads what a player actually pastes. It does not invent missing
-leads, dates, teams or unseen backlines. Lag markers such as ``gl`` are
-recorded as lag, never as a species. Existing strict owner-CSV and
-``battle_log.parse_log`` paths stay unchanged.
+leads, dates, teams or unseen backlines. Natural lag notes such as ``lag``,
+``lagged`` and ``game lagged`` are recorded as lag. Ambiguous shorts such as
+``gl`` are not treated as lag, because they also mean Great League. Existing
+strict owner-CSV and ``battle_log.parse_log`` paths stay unchanged.
 """
 from __future__ import annotations
 
@@ -20,12 +21,43 @@ from .cup_config import species_name_index
 from .season_overlay import DAYDREAM_DESTINATIONS
 
 
-LAG_TOKEN = re.compile(
-    r"(?i)(?:^|[\s,;/|#(\[])(?:gl|lag(?:ged|ging)?|game\s+lag(?:ged)?|lagged\s+out)(?:$|[\s,;/#)\]])"
+LAG_CLAUSE = re.compile(
+    r"(?ix)"
+    r"(?:^|[\s,;/|\#(\[]+)"
+    r"(?:(?:lost\s+to|due\s+to|because\s+of|from)\s+)?"
+    r"(?:(?:game\s+)?lag(?:ged|ging)?(?:\s+out)?|lag\s+loss)"
+    r"(?:$|[\s,;/#)\]]+)"
 )
-LAG_STRIP = re.compile(
-    r"(?i)(?:[\s,;/|#(\[]+)?(?:gl|lag(?:ged|ging)?|game\s+lag(?:ged)?|lagged\s+out)(?:[\s,;/#)\]]+)?"
+FORMAT_PREFIX = re.compile(
+    r"(?i)^(?:great\s+league|ultra\s+league|master\s+league|little\s+cup|"
+    r"gl|ul|ml)(?:\s*[:\-]\s*|\s+)"
 )
+FORMAT_ONLY = re.compile(
+    r"(?i)^(?:great\s+league|ultra\s+league|master\s+league|little\s+cup|gl|ul|ml)$"
+)
+TRAILING_FORMAT = re.compile(
+    r"(?i)(?:[\s,;]+(?:great\s+league|ultra\s+league|master\s+league|little\s+cup|gl|ul|ml))+$"
+)
+TRAILING_CAUSE = re.compile(
+    r"(?ix)(?:[\s,;/#(\[]+)"
+    r"(?P<note>"
+    r"misclick|misplay|mistake|fat[\s-]?finger(?:ed)?|wrong\s+move|"
+    r"execution(?:\s+error)?|small\s+mistake|"
+    r"missed\s+catch|failed\s+catch|"
+    r"missed\s+swap|late\s+swap|missed\s+switch|didn'?t\s+swap|"
+    r"bad\s+shield|missed\s+shield|over[\s-]?shield(?:ed)?|shielded\s+wrong|"
+    r"baited|took\s+the\s+bait|"
+    r"bad\s+lead|lost\s+lead"
+    r")\s*[)\]]?\s*$"
+)
+FILLER_TOKENS = {
+    "because", "of", "due", "to", "from", "out", "vs", "versus", "against",
+    "the", "a", "an", "game", "and",
+}
+CSV_HEADER_KEYS = {
+    "result", "outcome", "wl", "w/l", "opp_lead", "opponent_lead",
+    "opp_second", "opponent_second", "opp_third", "opponent_third", "opponents",
+}
 PAGE_HEADER = re.compile(
     r"(?i)^(?:page|battles?|games?)\s*\d+(?:\s*[-–to]+\s*\d+)?(?:\s+of\s+\d+)?$"
 )
@@ -205,18 +237,62 @@ def _truthy_lag(value):
     if type(value) is bool:
         return value
     text = str(value).strip().casefold()
-    return text in {"1", "true", "yes", "y", "gl", "lag", "lagged", "game lagged"}
+    return text in {"1", "true", "yes", "y", "lag", "lagged", "lagging",
+                    "game lag", "game lagged", "lagged out", "lag loss"}
 
 
 def detect_lag(text):
-    return bool(text and LAG_TOKEN.search(" " + text + " "))
+    return bool(text and LAG_CLAUSE.search(" " + text + " "))
 
 
 def strip_lag(text):
     if not text:
         return text
-    cleaned = LAG_STRIP.sub(" ", " " + text + " ")
-    return re.sub(r"\s+", " ", cleaned).strip(" ,;/#|-")
+    cleaned = LAG_CLAUSE.sub(" ", " " + text + " ")
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,;/#|-")
+    cleaned = re.sub(r"(?i)^(?:vs|versus|against)\s+", "", cleaned)
+    cleaned = re.sub(r"(?i)\s+(?:vs|versus|against)$", "", cleaned)
+    return cleaned.strip(" ,;/#|-")
+
+
+def strip_format_prefix(text):
+    if not text:
+        return text
+    return FORMAT_PREFIX.sub("", text).strip()
+
+
+def strip_trailing_format(text):
+    if not text:
+        return text
+    return TRAILING_FORMAT.sub("", text).strip(" ,;/#|-")
+
+
+def peel_cause_note(text):
+    if not text:
+        return text, None
+    match = TRAILING_CAUSE.search(text)
+    if not match:
+        return text, None
+    return text[:match.start()].strip(" ,;/#|-"), match.group("note").strip()
+
+
+def _normalize_slot(item):
+    if item is None:
+        return None
+    text = str(item).strip()
+    if not text or text.casefold() in UNKNOWN:
+        return None
+    if text.casefold() in FILLER_TOKENS:
+        return None
+    return text
+
+
+def _positional_slots(values):
+    return tuple(_normalize_slot(item) for item in values)
+
+
+def _compact_guessed_slots(values):
+    return tuple(token for token in (_normalize_slot(item) for item in values) if token)
 
 
 def _normalize_result_words(line):
@@ -271,7 +347,7 @@ def _from_mapping(row, *, line=None, team=None, lead=None):
     if isinstance(own_lead, str) and own_lead.strip().casefold() in UNKNOWN:
         own_lead = None
     note = row.get("note") or row.get("notes") or row.get("comment")
-    lag = _truthy_lag(row.get("lag") or row.get("gl") or row.get("lagged")) or detect_lag(note or "")
+    lag = _truthy_lag(row.get("lag") or row.get("lagged")) or detect_lag(note or "")
     return PastedBattle(result, opp, team, own_lead or None, lag, note or None, line, None)
 
 
@@ -331,15 +407,25 @@ def _looks_like_csv(source):
         line = raw.strip()
         if not line:
             continue
-        lowered = line.casefold()
-        return ("," in line and any(hint in lowered for hint in CSV_HINTS)
-                and not re.search(r"\b[wlt]\b", lowered.split(",")[-1]))
+        if "," not in line:
+            return False
+        headers = {re.sub(r"[\s\-]+", "_", part.strip().casefold())
+                   for part in line.split(",")}
+        if not headers & CSV_HEADER_KEYS:
+            return False
+        last = line.casefold().split(",")[-1].strip()
+        if re.fullmatch(r"[wlt]", last) or last in RESULT_WORDS:
+            return False
+        return True
     return False
 
 
 def _extract_result(line):
     lag = detect_lag(line)
     cleaned = strip_lag(line) if lag else line
+    cleaned = strip_format_prefix(cleaned)
+    cleaned = strip_trailing_format(cleaned)
+    cleaned, cause_note = peel_cause_note(cleaned)
     cleaned = _normalize_result_words(cleaned).strip()
     if COMPACT_RESULTS.fullmatch(cleaned.replace(" ", "")):
         return None, cleaned, lag, None
@@ -348,21 +434,22 @@ def _extract_result(line):
     if start:
         result = _result_token(start.group(1))
         rest = start.group(2).strip()
-        note = None
+        note = cause_note
         if " #" in rest:
-            rest, _, note = rest.partition(" #")
+            rest, _, extra = rest.partition(" #")
+            note = extra or note
         return result, rest, lag, note
     start = re.match(r"(?i)^([wlt])\s+(.+)$", cleaned)
     if start and not re.search(r"[,/]", start.group(2)[:1]):
-        return start.group(1).upper(), start.group(2).strip(), lag, None
+        return start.group(1).upper(), start.group(2).strip(), lag, cause_note
     end = re.search(r"(?i)(?:^|[\s,;])([wlt]|win|loss|tie)\s*(?:\((.*)\))?\s*$", cleaned)
     if end:
         body = cleaned[:end.start()].strip(" -:")
-        note = end.group(2)
+        note = end.group(2) or cause_note
         return _result_token(end.group(1)), body, lag, note
     if cleaned.upper() in {"W", "L", "T"}:
-        return cleaned.upper(), "", lag, None
-    return None, cleaned, lag, None
+        return cleaned.upper(), "", lag, cause_note
+    return None, cleaned, lag, cause_note
 
 
 def parse_pasted_log(source, *, team=None, lead=None, catalog=None):
@@ -393,7 +480,7 @@ def parse_pasted_log(source, *, team=None, lead=None, catalog=None):
         line = raw.strip().lstrip("\ufeff").strip()
         if not line:
             continue
-        if PAGE_HEADER.fullmatch(line) or SET_RECORD.fullmatch(line):
+        if PAGE_HEADER.fullmatch(line) or SET_RECORD.fullmatch(line) or FORMAT_ONLY.fullmatch(line):
             log.notes.append(line)
             continue
         if re.fullmatch(r"-?\d{3,4}", line) or re.fullmatch(r"(?i)rating\s*:\s*\d+", line):
@@ -429,12 +516,15 @@ def parse_pasted_log(source, *, team=None, lead=None, catalog=None):
                     number, raw))
             continue
 
-        numbered = NUMBER_PREFIX.sub("", line).strip()
+        numbered = strip_format_prefix(NUMBER_PREFIX.sub("", line).strip())
         result, body, lag, note = _extract_result(numbered)
         if result is None:
             # Fall back to the existing strict parser for already-supported lines.
+            fallback = strip_lag(numbered) if detect_lag(numbered) else numbered
+            fallback = strip_trailing_format(strip_format_prefix(fallback))
+            fallback, _ = peel_cause_note(fallback)
             try:
-                parsed = parse_log(numbered, team=current_team, lead=current_lead)
+                parsed = parse_log(fallback, team=current_team, lead=current_lead)
             except ValueError:
                 parsed = ()
             if parsed and parsed[0].battles:
@@ -450,12 +540,12 @@ def parse_pasted_log(source, *, team=None, lead=None, catalog=None):
         opponents = _blank_opponents()
         if body:
             if re.search(r"[,/]", body):
-                opponents = _pad_opponents(slots(body))
+                opponents = _pad_opponents(_positional_slots(slots(body)))
             else:
-                guessed = names.greedy_slots(body)
-                if 1 <= len(guessed) <= 3:
-                    opponents = _pad_opponents(guessed)
-                else:
+                tokens = _compact_guessed_slots(names.greedy_slots(body))
+                if 1 <= len(tokens) <= 3:
+                    opponents = _pad_opponents(tokens)
+                elif tokens:
                     log.skipped.append({"line": number, "reason": "could not split opponent names",
                                         "text": body})
                     opponents = _pad_opponents((body,))

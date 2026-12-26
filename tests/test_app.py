@@ -244,16 +244,17 @@ class LocalAppTests(unittest.TestCase):
 
     def test_diagnose_log_and_flex_swap_endpoints(self):
         report = self.api("/api/diagnose-log", {
-            "log": "Azumarill, Altaria, Skarmory W\nJellicent, Drapion, Azumarill L gl\n",
+            "log": "Azumarill, Altaria, Skarmory W\nJellicent, Drapion, Azumarill L lag\n",
             "team": "Azumarill, Altaria, Skarmory", "lead": "Azumarill",
             "format": "great", "run_flex": False})
         self.assertEqual(report["status"], "battle_log_diagnostics")
         self.assertEqual(report["lag"]["losses"], 1)
-        self.assertEqual(report["recommendation"]["action"], "hold")
+        self.assertEqual(report["recommendation"]["action"], "learn")
+        self.assertEqual(report["pattern_profile"]["attribution"]["losses"]["by_cause"]["lag"], 1)
         self.assertEqual(self.http("/api/diagnose-log", {"log": "W"}, token=False)[0], 403)
         html = self.http("/", token=False)[2]
         self.assertIn(b"setcheck", html)
-        self.assertIn(b"Diagnose log", html)
+        self.assertIn(b"Learn from this log", html)
         swapped = self.app.call("/api/flex-swap", {
             "core": ["azumarill", "altaria"], "flex": "skarmory",
             "candidates": ["skarmory", "lanturn"], "format": "great"})
