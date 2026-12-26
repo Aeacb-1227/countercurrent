@@ -1,0 +1,239 @@
+"""WSGI adapter so Grok Build can host the Countercurrent dashboard.
+
+The local `python -m countercurrent` server stays loopback-only. This module
+serves the same pages and API when a published host loads a WSGI `app`.
+Private Grok Build sign-in is the outer gate; the dashboard session token
+still protects API calls. Disk writes under the published data directory do
+not survive a host restart.
+"""
+from __future__ import annotations
+
+from hashlib import sha256
+import hmac
+import json
+import os
+from pathlib import Path
+import secrets
+import sqlite3
+import threading
+from urllib.parse import parse_qs
+
+from .app import ASSETS, Application
+from .engine_contract import capabilities
+from .meta_opponent_log import project_private, read_jsonl as read_meta_jsonl, report as meta_report, unique as unique_meta
+from .today_log import personal_report, read_log
+from .workspace_state import WorkspaceStore
+
+_LOCK = threading.Lock()
+_APPLICATION = None
+
+STATIC = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/app.css": ("app.css", "text/css; charset=utf-8"),
+}
+SECURITY_HEADERS = (
+    ("Cache-Control", "no-store"),
+    ("X-Content-Type-Options", "nosniff"),
+    ("Referrer-Policy", "no-referrer"),
+    ("Content-Security-Policy",
+     "default-src 'self'; script-src 'self'; style-src 'self'; "
+     "connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'"),
+)
+
+
+def published():
+    return bool(os.environ.get("CURSOR_APP_ID", "").strip() or os.environ.get("VERCEL", "").strip())
+
+
+def data_dir():
+    configured = os.environ.get("COUNTERCURRENT_DATA_DIR", "").strip()
+    if configured:
+        return configured
+    if published():
+        return "/tmp/countercurrent"
+    return str(Path.home().resolve() / ".local/share/countercurrent")
+
+
+def session_token():
+    seed = (os.environ.get("COUNTERCURRENT_SESSION_SECRET", "").strip()
+            or os.environ.get("CURSOR_APP_ID", "").strip())
+    if seed:
+        return hmac.new(seed.encode(), b"countercurrent-dashboard", sha256).hexdigest()
+    return secrets.token_urlsafe(32)
+
+
+def application():
+    global _APPLICATION
+    with _LOCK:
+        if _APPLICATION is None:
+            loaded = Application(data_dir())
+            loaded.token = session_token()
+            _APPLICATION = loaded
+        return _APPLICATION
+
+
+def reset_application():
+    """Close the hosted application. Tests use this between cases."""
+    global _APPLICATION
+    with _LOCK:
+        if _APPLICATION is not None:
+            _APPLICATION.close()
+            _APPLICATION = None
+
+
+def _json_body(payload):
+    return json.dumps(payload, allow_nan=False).encode()
+
+
+def _reply(start_response, status, payload, content_type="application/json; charset=utf-8"):
+    body = payload if isinstance(payload, bytes) else _json_body(payload)
+    headers = [("Content-Type", content_type), ("Content-Length", str(len(body))), *SECURITY_HEADERS]
+    start_response(f"{status} {_STATUS[status]}", headers)
+    return [body]
+
+
+_STATUS = {
+    200: "OK",
+    400: "Bad Request",
+    403: "Forbidden",
+    404: "Not Found",
+    405: "Method Not Allowed",
+    500: "Internal Server Error",
+}
+
+
+def _header(environ, name):
+    return environ.get("HTTP_" + name.upper().replace("-", "_"))
+
+
+def _authorized(environ, app, *, api):
+    origin = _header(environ, "Origin")
+    if origin is not None:
+        allowed_prefixes = ("https://", "http://127.0.0.1:", "http://localhost:")
+        if not origin.startswith(allowed_prefixes):
+            return False, (403, {"error": "Same-origin request required"})
+    fetch_site = _header(environ, "Sec-Fetch-Site")
+    if api and fetch_site not in (None, "same-origin", "none"):
+        return False, (403, {"error": "Same-origin request required"})
+    if api:
+        supplied = _header(environ, "X-Countercurrent-Token") or ""
+        try:
+            matched = secrets.compare_digest(supplied.encode(), app.token.encode())
+        except (TypeError, ValueError):
+            matched = False
+        if not matched:
+            return False, (403, {"error": "Session token required"})
+    return True, None
+
+
+def _read_json(environ):
+    if environ.get("HTTP_TRANSFER_ENCODING"):
+        raise ValueError("Transfer encoding is unsupported")
+    content_type = (environ.get("CONTENT_TYPE") or "").split(";")[0]
+    if content_type != "application/json":
+        raise ValueError("JSON content type required")
+    try:
+        length = int(environ.get("CONTENT_LENGTH") or "0")
+    except ValueError as exc:
+        raise ValueError("Request must contain 1 byte to 8 MiB") from exc
+    if not 0 < length <= 8 * 1024 * 1024:
+        raise ValueError("Request must contain 1 byte to 8 MiB")
+    body = environ["wsgi.input"].read(length)
+    return json.loads(body, parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Nonfinite JSON value")))
+
+
+def _get(app, route, query):
+    if route in STATIC:
+        name, content_type = STATIC[route]
+        body = (ASSETS / name).read_bytes().replace(b"__SESSION_TOKEN__", app.token.encode())
+        return 200, body, content_type
+    if route == "/api/catalog":
+        return 200, app.catalog_data, None
+    if route == "/api/status":
+        return 200, app.status(), None
+    if route == "/api/capabilities":
+        return 200, capabilities(app.catalog), None
+    if route == "/api/meta-status":
+        from .meta_refresh import meta_status
+        return 200, meta_status(app.data_dir), None
+    if route == "/api/pattern-profile":
+        from .pattern_profile import load_personal_profile
+        return 200, load_personal_profile(app.data_dir) or {
+            "status": "no_saved_pattern_profile",
+            "scope": "personal",
+        }, None
+    if route == "/api/workspace":
+        with app.lock:
+            return 200, WorkspaceStore(app.data_dir / "workspace.sqlite3").read_all(), None
+    if route == "/api/jobs":
+        return 200, app.job_history(), None
+    if route.startswith("/api/jobs/"):
+        return 200, app.job(route.rsplit("/", 1)[1]), None
+    if route == "/api/meta-log":
+        params = parse_qs(query)
+        fmt = params.get("format_id", ["great-mega"])[0]
+        league = params.get("league", [None])[0]
+        diagnostics = []
+        with app.lock:
+            imports = read_meta_jsonl(app.data_dir / "opponents.meta.private.jsonl", diagnostics=diagnostics)
+            played = read_log(app.data_dir / "battles.private.jsonl", diagnostics=diagnostics)
+        completed = []
+        for row in played:
+            if row.format_id != fmt:
+                continue
+            try:
+                projected = project_private(row)
+            except ValueError as exc:
+                diagnostics.append({"battle_id": row.battle_id, "reason": str(exc)})
+                continue
+            if projected is not None:
+                completed.append(projected)
+        observations = unique_meta((*[row for row in imports if row.format_id == fmt], *completed))
+        if league is None:
+            leagues = {row.league for row in observations}
+            if len(leagues) > 1:
+                raise ValueError("Multiple leagues use this format; supply an explicit league")
+            league = next(iter(leagues), "great")
+        visible = [row for row in observations if row.league == league]
+        return 200, {"records": [r.as_record() for r in visible],
+                     "summary": meta_report(visible, format_id=fmt, league=league),
+                     "diagnostics": diagnostics}, None
+    if route == "/api/log":
+        params = parse_qs(query)
+        fmt = params.get("format_id", ["great-hypothesis"])[0]
+        with app.lock:
+            rows = read_log(app.data_dir / "battles.private.jsonl")
+        return 200, {"records": [r.as_record() for r in rows if r.format_id == fmt],
+                     "report": personal_report(rows, format_id=fmt)}, None
+    return 404, {"error": "Not found"}, None
+
+
+def app(environ, start_response):
+    method = environ.get("REQUEST_METHOD", "GET").upper()
+    route = environ.get("PATH_INFO") or "/"
+    query = environ.get("QUERY_STRING") or ""
+    loaded = application()
+    try:
+        if method == "GET":
+            ok, denied = _authorized(environ, loaded, api=route.startswith("/api/"))
+            if not ok:
+                return _reply(start_response, denied[0], denied[1])
+            status, payload, content_type = _get(loaded, route, query)
+            if content_type is None:
+                return _reply(start_response, status, payload)
+            return _reply(start_response, status, payload, content_type)
+        if method == "POST":
+            ok, denied = _authorized(environ, loaded, api=True)
+            if not ok:
+                return _reply(start_response, denied[0], denied[1])
+            payload = _read_json(environ)
+            return _reply(start_response, 200, loaded.call(route, payload))
+        return _reply(start_response, 405, {"error": "Method not allowed"})
+    except (sqlite3.Error, OSError) as exc:
+        return _reply(start_response, 500, {"error": "Private storage error: " + str(exc)})
+    except (ValueError, TypeError, KeyError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return _reply(start_response, 400, {"error": str(exc)})
+
+
+application_wsgi = app
