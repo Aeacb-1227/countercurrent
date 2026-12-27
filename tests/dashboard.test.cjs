@@ -196,6 +196,16 @@ test('multi-round selection submits the optimizer request through the existing j
   assert.equal(h.run('currentJob'), 'optimizer');
 });
 
+test('search progress reports a stage before battle counts exist', async () => {
+  const h = harness(async () => ({ok: true, json: async () => ({status: 'running', done: 0, total: null, stage: 'candidates'})}));
+  h.run('currentJob="one";setBusy(true)');
+  await h.run('poll()');
+  assert.match(h.element('progress-stage').textContent, /Picking candidate teams/);
+  h.run('renderJobProgress({status:"running", done:40, total:2288, stage:"pool"})');
+  assert.match(h.element('progress-stage').textContent, /Reading the Pokémon pool: 40 of 2288/);
+  assert.equal(h.run('currentJob'), 'one');
+});
+
 test('all literal UI references exist exactly once in the actual HTML', () => {
   const html = fs.readFileSync(path.join(root, 'countercurrent/web/index.html'), 'utf8');
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);

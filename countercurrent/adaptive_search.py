@@ -15,7 +15,7 @@ from .experiment_cache import dependencies, digest
 from .catalog import Catalog, load_reference_cpm
 from .experiments import (DEFAULT_OWN_POLICIES, check_cancelled, count, experiment_request, obj,
                           parse_team, policy_names, review_candidates, form_coverage, modeled_member,
-                          search_candidates, source_pool, species_key, team_json)
+                          report_progress, search_candidates, source_pool, species_key, team_json)
 from research_engine.battle_state_core import SpecialMechanicRequired
 from .search_proposals import neighborhoods, proposal_strategy, recombine, select_parents
 from .rulesets import preflight_own_forms, filter_pool, require_released, ruleset_preflight, is_mega_form
@@ -145,7 +145,8 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     targets = sorted({max(1, (limit * i + rounds - 1) // rounds) for i in range(1, rounds + 1)})
     deps = dependencies(catalog)
     cache = cache if cache is not None else MemoryCells()
-    pool = ((prepared_pool if prepared_pool is not None else source_pool(catalog, request.get("candidate_species"), cancelled=cancelled, eligibility=ruleset["eligibility_mode"], ruleset=ruleset))
+    report_progress(progress, 0, None, "candidates")
+    pool = ((prepared_pool if prepared_pool is not None else source_pool(catalog, request.get("candidate_species"), cancelled=cancelled, eligibility=ruleset["eligibility_mode"], ruleset=ruleset, progress=progress))
             if mode == "search" or "candidate_species" in request else ({}, []))
     pool = filter_pool(catalog, pool, ruleset["eligibility_mode"], ruleset)
     seeds_teams = []
@@ -154,7 +155,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         # Check the complete candidate allowance before dividing it into rounds.
         # A tractable declared space needs one exhaustive evaluation, not repeated
         # stochastic proposals and cumulative reevaluations of partial samples.
-        teams, initial_coverage = search_candidates(catalog, request, cancelled=cancelled, prepared_pool=pool)
+        teams, initial_coverage = search_candidates(catalog, request, cancelled=cancelled, prepared_pool=pool, progress=progress)
         if "initial_teams" in payload:
             raw_seeds = payload["initial_teams"]
             if mode != "search" or type(raw_seeds) is not list or not 1 <= len(raw_seeds) <= min(20, limit):

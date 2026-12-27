@@ -445,7 +445,17 @@ def public_rollout_builder(catalog, cpms, ruleset):
     return PublicRolloutMemberBuilder(from_public_history)
 
 
-def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_released", ruleset=None):
+def report_progress(progress, done, total, stage=None):
+    """Call a progress hook, including older two-argument callbacks."""
+    if progress is None:
+        return
+    try:
+        progress(done, total, stage)
+    except TypeError:
+        progress(done, total)
+
+
+def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_released", ruleset=None, progress=None):
     """Count every source loadout, reporting explicit model exclusions separately."""
     eligibility_mode({"eligibility_mode": eligibility})
     ruleset = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
@@ -456,8 +466,10 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_re
     cpms = load_reference_cpm()
     groups = defaultdict(list)
     census = []
-    for sid in ids:
+    for index, sid in enumerate(ids):
         check_cancelled(cancelled)
+        if progress and (index == 0 or index + 1 == len(ids) or index % 40 == 0):
+            report_progress(progress, index, len(ids), "pool")
         p = catalog.species[sid]
         supermax_source = (
             'mega' in p.get('tags', ()) and ruleset.get('mega_forms_supported') and
@@ -573,7 +585,7 @@ def form_coverage(catalog, teams, census, *, anchors=(), previous_forms=()):
             "note": "Representation means a form appears in candidate teams, not that all its partners, moves, orders, IVs or strategies were searched. Model/source eligibility is not live cup legality."}
 
 
-def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, previous_forms=()):
+def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, previous_forms=(), progress=None):
     """Exhaust small spaces; reproducibly explore larger ones without rank pruning."""
     limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
     seed = count(request.get("search_seed", 0), 0, 2**31 - 1, "search_seed")
@@ -596,7 +608,7 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
     require_released(catalog, [a["species_id"] for a in anchors], release_mode, context="Anchor")
     groups, census = (exact_build_pool(catalog, request["candidate_builds"], request.get("candidate_species"), cancelled=cancelled, ruleset=ruleset)
                       if "candidate_builds" in request else prepared_pool if prepared_pool is not None else
-                      source_pool(catalog, request.get("candidate_species"), cancelled=cancelled, eligibility=release_mode, ruleset=ruleset))
+                      source_pool(catalog, request.get("candidate_species"), cancelled=cancelled, eligibility=release_mode, ruleset=ruleset, progress=progress))
     groups, census = filter_pool(catalog, (groups, census), release_mode, ruleset)
     fixed = {}
     anchor_choices = []
