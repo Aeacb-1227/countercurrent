@@ -95,6 +95,8 @@ def public_record(row, *, summary=False):
     names = ('job_id', 'status', 'done', 'total', 'error', 'cancel_requested', 'created_at',
              'updated_at', 'resume_of', 'submitted_dependencies')
     result = {name: deepcopy(row[name]) for name in names}
+    if row.get('stage'):
+        result['stage'] = row['stage']
     if not summary:
         result['result'] = deepcopy(row['result'])
     return result

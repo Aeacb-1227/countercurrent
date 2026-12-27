@@ -12,55 +12,51 @@
 </head>
 <body>
   <header>
-    <a class="brand" href="/">WinCon<span>Pokémon GO PvP research</span></a>
-    <div class="header-tools">
-      <span class="local">Private workspace</span>
-      <button id="update-meta" type="button">Update meta</button>
-      <p id="meta-update-status" class="muted">Meta snapshots: checking…</p>
-    </div>
+    <a class="brand" href="/">WinCon</a>
+    <details class="header-menu">
+      <summary aria-label="Workspace menu">Menu</summary>
+      <div class="header-tools">
+        <span class="local">Private workspace</span>
+        <button id="update-meta" type="button">Update meta</button>
+        <p id="meta-update-status" class="muted">Meta snapshots: checking…</p>
+      </div>
+    </details>
   </header>
   <nav aria-label="Workspace">
     <button data-tab="lab" class="active">Team lab</button>
-    <button data-tab="setcheck">Battle patterns</button>
+    <button data-tab="setcheck">Battle log</button>
     <button data-tab="roster">My roster</button>
-    <button data-tab="traits">Trait explorer</button>
-    <button data-tab="replay">Decision replay</button>
-    <button data-tab="behavior">Human evidence</button>
-    <button data-tab="journal">Personal journal</button>
-    <button data-tab="meta">Opponent meta</button>
-    <button data-tab="status">Sources</button>
+    <details class="more-tabs">
+      <summary>More</summary>
+      <div>
+        <button data-tab="traits">Trait explorer</button>
+        <button data-tab="replay">Decision replay</button>
+        <button data-tab="behavior">Human evidence</button>
+        <button data-tab="journal">Journal</button>
+        <button data-tab="meta">Opponent meta</button>
+        <button data-tab="status">Sources</button>
+      </div>
+    </details>
   </nav>
   <main>
-    <div class="notice">
-      <strong>Read the result with its limits.</strong>
-      Source mechanics, your observations, and simulation hypotheses stay separate.
-      These tools do not produce live GBL rankings.
-    </div>
     <div id="error" class="error" role="alert" hidden></div>
 
     <section id="lab" class="tab">
       <div class="heading">
         <div>
-          <p class="eyebrow">Team lab</p>
-          <h1>Build your next team</h1>
-          <p>Start with a Pokémon you want to use, discover a new team, or review the three you already have.</p>
+          <h1>Team lab</h1>
+          <p>Find teammates for a Pokémon you want to use.</p>
         </div>
-        <button id="demo" type="button">Load fictional example</button>
+        <button id="demo" type="button">Load example</button>
       </div>
       <div class="goal-grid" aria-label="What would you like to do?">
-        <button type="button" data-goal="core" aria-pressed="true">
-          <strong>Build around a Pokémon</strong>
-          <span>Choose a favorite. Search for its teammates.</span>
-        </button>
-        <button type="button" data-goal="search" aria-pressed="false">
-          <strong>Discover teams</strong>
-          <span>Explore the source pool with no ownership filter.</span>
-        </button>
-        <button type="button" data-goal="review" aria-pressed="false">
-          <strong>Review my team</strong>
-          <span>Compare changes to all three members.</span>
-        </button>
+        <button type="button" data-goal="core" aria-pressed="true">Build around</button>
+        <button type="button" data-goal="search" aria-pressed="false">Find new teams</button>
+        <button type="button" data-goal="review" aria-pressed="false">Review my team</button>
       </div>
+      <label class="league-front">League
+        <select id="ruleset-front"></select>
+      </label>
       <label hidden>Analysis mode
         <select id="mode">
           <option value="core">Build around a Pokémon</option>
@@ -69,23 +65,22 @@
         </select>
       </label>
       <p id="goal-help" class="step-help">Choose the Pokémon to build around. The search will fill the other slots.</p>
-      <p class="muted">Little Cup, Great League, Ultra League and Master League research builds. Default searches exclude source-unreleased forms. Source reference IVs are used unless you enter exact IVs. Live cup eligibility is not verified.</p>
       <div id="team" class="team-grid"></div>
       <button id="add-anchor" type="button">Add another core Pokémon</button>
       <div class="panel opponent-choice">
-        <h2>Compare against</h2>
+        <h2>Opponents</h2>
         <label>Opponent teams
           <select id="scenario-source">
-            <option value="generated">Automatic hypothetical sample</option>
-            <option value="custom">My explicit opponent scenarios</option>
+            <option value="generated">Sample teams</option>
+            <option value="custom">My own opponent teams</option>
           </select>
         </label>
-        <p>Automatic opponents are sampled from modelable source builds, independently of your choices. They are not observed teams or a prediction of the live meta.</p>
+        <p>Sample teams are possible opposing teams, not the live meta.</p>
       </div>
       <details id="advanced-lab">
-        <summary>Search size, exact opponents and policy assumptions</summary>
+        <summary>Advanced options</summary>
         <div class="controls">
-          <label>League
+          <label hidden>League
             <select id="ruleset">
               <option value="ordinary_great_1500_v1">Great League · 1500 CP</option>
               <option value="ordinary_little_500_v1">Little Cup · 500 CP</option>
@@ -120,7 +115,7 @@
             <textarea id="scenarios" rows="10" spellcheck="false" placeholder='[{"id":"scenario-1","basis":"hypothesis","team":[...]}]'></textarea>
           </div>
           <div class="panel">
-            <h2>Counterplay battery</h2>
+            <h2>Battle policies</h2>
             <p>Policies are sensitivity tests. They do not estimate how often people choose an action.</p>
             <div id="policies" class="policy-grid"></div>
             <label>Charged Attack use
@@ -144,21 +139,25 @@
           </div>
         </div>
       </details>
-      <label class="check-row"><input id="apply-patterns" type="checkbox"> Use my saved battle-pattern profile when reviewing results</label>
-      <div class="run-panel">
+      <label class="check-row"><input id="apply-patterns" type="checkbox"> Use my saved battle-log profile</label>
+      <div class="run-panel" id="run-panel">
         <button class="primary" id="run" type="button">Find teammates</button>
-        <button id="audit" type="button">Mechanical pressure audit</button>
+        <button id="audit" type="button">Check weaknesses</button>
         <button id="cancel" type="button" hidden>Cancel</button>
-        <button id="resume" type="button" hidden>Resume checking job</button>
-        <progress id="progress" max="1" value="0" hidden></progress>
-        <p id="job-status" class="muted" aria-live="polite"></p>
+        <button id="resume" type="button" hidden>Reconnect to search</button>
+        <div id="progress-panel" class="progress-panel" hidden>
+          <div class="progress-track" aria-hidden="true"><div id="progress-fill" class="progress-fill indeterminate"></div></div>
+          <progress id="progress" max="1" value="0" hidden></progress>
+          <p id="progress-stage">Starting search…</p>
+          <p id="job-status" class="muted" aria-live="polite"></p>
+          <p id="progress-elapsed" class="muted"></p>
+        </div>
       </div>
       <div id="results" aria-live="polite"></div>
     </section>
 
     <section id="setcheck" class="tab" hidden>
-      <p class="eyebrow">Battle patterns</p>
-      <h1>What do these battles show about how you play?</h1>
+      <h1>Battle log</h1>
       <p>Paste a phone log. Explicit notes such as lag, misclick, missed catch, or bad lead are attributed. A loss with no note stays unattributed. The old team from this paste is not treated as the recommendation.</p>
       <ol class="steps">
         <li>Paste the set, including any notes you actually wrote.</li>
@@ -195,8 +194,7 @@
     </section>
 
     <section id="roster" class="tab" hidden>
-      <p class="eyebrow">My roster</p>
-      <h1>Which tested teams use your Pokémon?</h1>
+      <h1>My roster</h1>
       <p>Add exact forms you own, then compare them with your latest Team lab results. This checks the tested candidates. It does not restrict discovery or claim these are the best teams in your collection.</p>
       <label>Pokémon or exact form<input id="roster-species" list="species-list" placeholder="talonflame"></label>
       <div class="actions">
@@ -216,8 +214,7 @@
     </section>
 
     <section id="traits" class="tab" hidden>
-      <p class="eyebrow">Trait explorer</p>
-      <h1>Explore beyond popular picks</h1>
+      <h1>Trait explorer</h1>
       <p>Search exact mechanical properties across every source form. Source presence does not establish live release or cup eligibility.</p>
       <div class="controls">
         <label>Search type
@@ -246,8 +243,7 @@
     </section>
 
     <section id="replay" class="tab" hidden>
-      <p class="eyebrow">Decision replay</p>
-      <h1>What did you know at that turn?</h1>
+      <h1>Decision replay</h1>
       <p>Later reveals never appear in earlier decisions. Estimated energy stays labeled as an estimate.</p>
       <div class="actions">
         <label class="file-label">Import replay JSON<input type="file" id="replay-file" accept=".json"></label>
@@ -259,8 +255,7 @@
     </section>
 
     <section id="behavior" class="tab" hidden>
-      <p class="eyebrow">Human evidence</p>
-      <h1>Measure behavior before trusting it</h1>
+      <h1>Human evidence</h1>
       <p>Evaluate reviewed shield, throw or hold, switch or stay, or cast evidence against a baseline. Small samples abstain. Simulated battles never become human observations.</p>
       <label class="file-label">Import evaluation request JSON<input id="behavior-file" type="file" accept=".json"></label>
       <textarea id="behavior-input" rows="14" spellcheck="false" placeholder='{"kind":"shield","reviewed":true,"permission_to_analyze":true,"scope":{"format_id":"great-hypothesis","league":"great","source_kind":"firsthand","role":"opponent","as_of":"2026-10-10"},"records":[]}'></textarea>
@@ -270,8 +265,7 @@
     </section>
 
     <section id="journal" class="tab" hidden>
-      <p class="eyebrow">Personal journal</p>
-      <h1>Record what actually happened</h1>
+      <h1>Journal</h1>
       <p>Save the current lab team with a result and only the opponents you saw. These records do not automatically train models or prove that an unplayed alternative would win.</p>
       <div class="controls">
         <label>League for this record
@@ -298,8 +292,7 @@
     </section>
 
     <section id="meta" class="tab" hidden>
-      <p class="eyebrow">Opponent meta</p>
-      <h1>Opponent teams, not your results</h1>
+      <h1>Opponent meta</h1>
       <p>Only matches where all three opposing Pokémon were observed contribute. Your team, win/loss and rating are not stored in meta. Second and third are reported order, not inferred roles. Other players can be included only by voluntary explicit local import. There is no online sharing.</p>
       <div class="controls">
         <label>Meta format ID<input id="meta-format" value="great-mega" aria-label="Exact meta format identifier"></label>
@@ -325,13 +318,12 @@
     </section>
 
     <section id="status" class="tab" hidden>
-      <p class="eyebrow">Sources</p>
-      <h1>Facts have a version</h1>
+      <h1>Sources</h1>
       <p>Mechanics caches depend on the source, CPM data and engine. Human evidence is evaluated separately. Upstream changes require review before they become the baseline.</p>
       <div id="source-results"></div>
     </section>
     <datalist id="species-list"></datalist>
   </main>
-  <footer>WinCon · Independent discovery first. Optional ownership and build checks second. No analytics or external network calls.</footer>
+  <footer>Simulated results, not live GBL rankings.</footer>
 </body>
 </html>

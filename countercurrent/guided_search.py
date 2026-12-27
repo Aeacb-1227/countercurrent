@@ -10,7 +10,7 @@ from .adaptive_search import optimize_request
 from .experiment_cache import dependencies
 from .search_proposals import proposal_strategy
 from .experiments import (check_cancelled, count, experiment_request, obj,
-                          search_candidates, source_pool, team_json)
+                          report_progress, search_candidates, source_pool, team_json)
 from .rulesets import preflight_own_forms, ruleset_preflight
 
 
@@ -27,7 +27,9 @@ def guided_request(catalog, payload, *, cache=None, progress=None, cancelled=Non
     rounds = count(payload.get("rounds", 3), 1, 10, "rounds")
     beam = count(payload.get("beam_width", 3), 1, 20, "beam_width")
     deps = dependencies(catalog)
-    scenarios, pool, generation = sample_opponents(catalog, payload, cancelled=cancelled)
+    report_progress(progress, 0, None, "opponents")
+    scenarios, pool, generation = sample_opponents(catalog, payload, cancelled=cancelled, progress=progress)
+    report_progress(progress, 0, None, "candidates")
     request["scenarios"] = scenarios
     # Reuse only an identical all-source pool. User-declared candidate pools
     # must never constrain the independent opponent battery.
@@ -47,16 +49,16 @@ def guided_request(catalog, payload, *, cache=None, progress=None, cancelled=Non
     return report
 
 
-def sample_opponents(catalog, settings, *, cancelled=None):
+def sample_opponents(catalog, settings, *, cancelled=None, progress=None):
     count_requested = count(settings.get("scenario_count", 4), 1, 30, "scenario_count")
     seed = count(settings.get("scenario_seed", 1701), 0, 2**31 - 1, "scenario_seed")
     check_cancelled(cancelled)
     scope = settings.get("experiment", settings)
     ruleset = ruleset_preflight(scope, catalog=catalog)
-    pool = source_pool(catalog, cancelled=cancelled, eligibility=ruleset["eligibility_mode"], ruleset=ruleset)
+    pool = source_pool(catalog, cancelled=cancelled, eligibility=ruleset["eligibility_mode"], ruleset=ruleset, progress=progress)
     opponents, coverage = search_candidates(catalog, {"max_candidates": count_requested,
         "search_seed": seed, "format_id": scope['format_id'], 'ruleset_id': ruleset['ruleset_id'],
-        'cp_cap': ruleset['cp_cap'], "eligibility_mode": ruleset["eligibility_mode"]}, prepared_pool=pool, cancelled=cancelled)
+        'cp_cap': ruleset['cp_cap'], "eligibility_mode": ruleset["eligibility_mode"]}, prepared_pool=pool, cancelled=cancelled, progress=progress)
     scenarios = [{"id": f"source-sample-{seed}-{i + 1}", "basis": "hypothesis",
         "team": team_json(team), "weight": 1} for i, team in enumerate(opponents)]
     return scenarios, pool, {"method": "independent_source_species_balanced_sample",

@@ -87,7 +87,7 @@ class Application:
         }
 
     def _persist(self, job, **updates):
-        record = {k: v for k, v in job.items() if k not in {"cancel", "future"}}
+        record = {k: v for k, v in job.items() if k not in {"cancel", "future", "stage"}}
         record.update(updated_at=timestamp(), **updates)
         self.history.save(record)
         job.update(record)
@@ -164,59 +164,75 @@ class Application:
             self.history.save(record, new=True)  # Never overwrite another saved job on an ID collision.
             self.jobs[jid] = {**record, "cancel": threading.Event()}
             job = self.jobs[jid]  # A cancelled queued job may leave the hot cache before its future runs.
-
-            def work():
-                last_saved = 0.0
-                def progress(done, total):
-                    nonlocal last_saved
-                    with self.lock:
-                        job["done"], job["total"] = done, total
-                        now = time.monotonic()
-                        if now - last_saved >= 1 or done == total:
-                            self._persist(job)
-                            last_saved = now
-                try:
-                    with self.lock:
-                        if job["status"] == "cancelled" or job["cancel"].is_set():
-                            if job["status"] != "cancelled":
-                                self._finish(job, "cancelled", error="Experiment cancelled before execution")
-                            return
-                        self._persist(job, status="running")
-                    if dependencies(self.catalog) != job["submitted_dependencies"]:
-                        raise ValueError("Engine/data changed after queueing; restart and prepare a new attempt")
-                    request, discovery = operation["request"], operation["discovery"]
-                    with ExperimentCache(self.data_dir / "experiments.sqlite3") as cache:
-                        if execution:
-                            from .execution_sensitivity import evaluate_execution
-                            report = evaluate_execution(self.catalog, discovery, request, cache=cache,
-                                                        progress=progress, cancelled=job["cancel"].is_set)
-                        elif guided and discovery is not None:
-                            report = guided_evaluation(self.catalog, discovery, request, cache=cache,
-                                                       progress=progress, cancelled=job["cancel"].is_set)
-                        elif discovery is None:
-                            report = run_request(self.catalog, request,
-                                                 kind=None if infer_kind else "guided" if guided else "optimize" if optimize else "experiment",
-                                                 cache=cache, progress=progress, cancelled=job["cancel"].is_set)
-                        else:
-                            report = evaluate_frozen(self.catalog, discovery, request, cache=cache,
-                                                     progress=progress, cancelled=job["cancel"].is_set)
-                    self._finish(job, "complete", result=report)
-                except InterruptedError as exc:
-                    self._finish(job, "cancelled", error=str(exc))
-                except sqlite3.Error as exc:
-                    self._finish(job, "failed", error="Cache storage error or job-history write error: " + str(exc))
-                except (ValueError, TypeError, KeyError, OSError) as exc:
-                    self._finish(job, "failed", error=str(exc))
-                except Exception:
-                    self._finish(job, "failed", error="Internal experiment error; inspect the server terminal")
-                    import traceback
-                    traceback.print_exc()
-            try:
-                job["future"] = self.executor.submit(work)
-            except RuntimeError as exc:
-                self._finish(self.jobs[jid], "failed", error="Job could not be scheduled: " + str(exc))
-                raise ValueError("Job could not be scheduled; failed attempt remains in saved history") from exc
+            self._launch(job)
             return {"job_id": jid, "status": "queued"}
+
+    def _launch(self, job):
+        operation = job["operation"]
+        execution = operation["execution"]
+        guided = operation["guided"]
+        infer_kind = operation["infer_kind"]
+        optimize = operation["optimize"]
+
+        def work():
+            last_saved = 0.0
+
+            def progress(done, total, stage=None):
+                nonlocal last_saved
+                with self.lock:
+                    job["done"], job["total"] = done, total
+                    if stage:
+                        job["stage"] = stage
+                    elif total:
+                        job["stage"] = "battles"
+                    now = time.monotonic()
+                    if now - last_saved >= 1 or (total is not None and done == total) or stage:
+                        self._persist(job)
+                        last_saved = now
+
+            progress(0, None, "starting")
+            try:
+                with self.lock:
+                    if job["status"] == "cancelled" or job["cancel"].is_set():
+                        if job["status"] != "cancelled":
+                            self._finish(job, "cancelled", error="Experiment cancelled before execution")
+                        return
+                    self._persist(job, status="running")
+                if dependencies(self.catalog) != job["submitted_dependencies"]:
+                    raise ValueError("Engine/data changed after queueing; restart and prepare a new attempt")
+                request, discovery = operation["request"], operation["discovery"]
+                with ExperimentCache(self.data_dir / "experiments.sqlite3") as cache:
+                    if execution:
+                        from .execution_sensitivity import evaluate_execution
+                        report = evaluate_execution(self.catalog, discovery, request, cache=cache,
+                                                    progress=progress, cancelled=job["cancel"].is_set)
+                    elif guided and discovery is not None:
+                        report = guided_evaluation(self.catalog, discovery, request, cache=cache,
+                                                   progress=progress, cancelled=job["cancel"].is_set)
+                    elif discovery is None:
+                        report = run_request(self.catalog, request,
+                                             kind=None if infer_kind else "guided" if guided else "optimize" if optimize else "experiment",
+                                             cache=cache, progress=progress, cancelled=job["cancel"].is_set)
+                    else:
+                        report = evaluate_frozen(self.catalog, discovery, request, cache=cache,
+                                                 progress=progress, cancelled=job["cancel"].is_set)
+                self._finish(job, "complete", result=report)
+            except InterruptedError as exc:
+                self._finish(job, "cancelled", error=str(exc))
+            except sqlite3.Error as exc:
+                self._finish(job, "failed", error="Cache storage error or job-history write error: " + str(exc))
+            except (ValueError, TypeError, KeyError, OSError) as exc:
+                self._finish(job, "failed", error=str(exc))
+            except Exception:
+                self._finish(job, "failed", error="Internal experiment error; inspect the server terminal")
+                import traceback
+                traceback.print_exc()
+
+        try:
+            job["future"] = self.executor.submit(work)
+        except RuntimeError as exc:
+            self._finish(job, "failed", error="Job could not be scheduled: " + str(exc))
+            raise ValueError("Job could not be scheduled; failed attempt remains in saved history") from exc
 
     def job(self, jid):
         job_id(jid)
@@ -224,6 +240,14 @@ class Application:
             record = self.jobs.get(jid)
             if record is None:
                 record = read_history(self.data_dir / "jobs.sqlite3", jid) if self.closed else self.history.get(jid)
+            elif record["status"] in ACTIVE:
+                future = record.get("future")
+                # A hosted worker can disappear between requests. Restart the
+                # same saved job instead of leaving the progress bar frozen.
+                if future is None or future.done():
+                    if record["status"] in ACTIVE and not record["cancel"].is_set():
+                        record["stage"] = "restarting"
+                        self._launch(record)
             return public_record(record)
 
     def job_history(self):
