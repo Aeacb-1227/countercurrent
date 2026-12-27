@@ -201,7 +201,8 @@ class Application:
                 if dependencies(self.catalog) != job["submitted_dependencies"]:
                     raise ValueError("Engine/data changed after queueing; restart and prepare a new attempt")
                 request, discovery = operation["request"], operation["discovery"]
-                with ExperimentCache(self.data_dir / "experiments.sqlite3") as cache:
+                from .durable_cache import open_experiment_cache
+                with open_experiment_cache(self.data_dir) as cache:
                     if execution:
                         from .execution_sensitivity import evaluate_execution
                         report = evaluate_execution(self.catalog, discovery, request, cache=cache,
@@ -411,7 +412,11 @@ class Application:
             if isinstance(payload, dict):
                 league = payload.get("league") or "great"
                 offline = bool(payload.get("offline"))
-            return update_meta(self.data_dir, league=league, offline=offline)
+            result = update_meta(self.data_dir, league=league, offline=offline)
+            if result.get("ok"):
+                from .search_prewarm import prewarm_pools
+                result["prewarm"] = prewarm_pools(self.catalog, self.data_dir)
+            return result
         if route == "/api/pattern-overlay":
             from .pattern_profile import apply_pattern_overlay, load_personal_profile
             profile = payload.get("profile") if isinstance(payload, dict) else None
@@ -506,6 +511,9 @@ def make_server(app, port=8765):
                              "app.css": "text/css; charset=utf-8"}
                     body = (ASSETS / name).read_bytes().replace(b"__SESSION_TOKEN__", app.token.encode())
                     self.reply(200, body, types[name])
+                elif route == "/api/schedule":
+                    from .season_schedule import schedule
+                    self.reply(200, schedule())
                 elif route == "/api/catalog":
                     self.reply(200, app.catalog_data)
                 elif route == "/api/status":

@@ -28,7 +28,7 @@ def guided_request(catalog, payload, *, cache=None, progress=None, cancelled=Non
     beam = count(payload.get("beam_width", 3), 1, 20, "beam_width")
     deps = dependencies(catalog)
     report_progress(progress, 0, None, "opponents")
-    scenarios, pool, generation = sample_opponents(catalog, payload, cancelled=cancelled, progress=progress)
+    scenarios, pool, generation = sample_opponents(catalog, payload, cancelled=cancelled, progress=progress, cache=cache)
     report_progress(progress, 0, None, "candidates")
     request["scenarios"] = scenarios
     # Reuse only an identical all-source pool. User-declared candidate pools
@@ -49,18 +49,24 @@ def guided_request(catalog, payload, *, cache=None, progress=None, cancelled=Non
     return report
 
 
-def sample_opponents(catalog, settings, *, cancelled=None, progress=None):
+def sample_opponents(catalog, settings, *, cancelled=None, progress=None, cache=None):
     count_requested = count(settings.get("scenario_count", 4), 1, 30, "scenario_count")
     seed = count(settings.get("scenario_seed", 1701), 0, 2**31 - 1, "scenario_seed")
     check_cancelled(cancelled)
     scope = settings.get("experiment", settings)
     ruleset = ruleset_preflight(scope, catalog=catalog)
-    pool = source_pool(catalog, cancelled=cancelled, eligibility=ruleset["eligibility_mode"], ruleset=ruleset, progress=progress)
+    pool = source_pool(catalog, cancelled=cancelled, eligibility=ruleset["eligibility_mode"], ruleset=ruleset, progress=progress, cache=cache)
     opponents, coverage = search_candidates(catalog, {"max_candidates": count_requested,
         "search_seed": seed, "format_id": scope['format_id'], 'ruleset_id': ruleset['ruleset_id'],
-        'cp_cap': ruleset['cp_cap'], "eligibility_mode": ruleset["eligibility_mode"]}, prepared_pool=pool, cancelled=cancelled, progress=progress)
+        'cp_cap': ruleset['cp_cap'], "eligibility_mode": ruleset["eligibility_mode"]}, prepared_pool=pool, cancelled=cancelled, progress=progress, cache=cache)
     scenarios = [{"id": f"source-sample-{seed}-{i + 1}", "basis": "hypothesis",
         "team": team_json(team), "weight": 1} for i, team in enumerate(opponents)]
+    if cache is not None and hasattr(cache, "put_prepared"):
+        from .experiment_cache import dependencies, digest
+        cache.put_prepared(digest({"kind": "opponents", "dependencies": dependencies(catalog),
+                                   "count": count_requested, "seed": seed, "ruleset_id": ruleset["ruleset_id"],
+                                   "eligibility": ruleset["eligibility_mode"]}),
+                           {"scenarios": scenarios})
     return scenarios, pool, {"method": "independent_source_species_balanced_sample",
         "seed": seed, "requested_teams": count_requested, "generated_teams": len(opponents),
         "coverage": coverage, "conditioned_on_own_team": False, "observed_human_data": False,
@@ -80,7 +86,7 @@ def guided_evaluation(catalog, discovery, request, *, cache=None, progress=None,
         if field in request and request[field] != frozen[field]:
             raise ValueError("Holdout ruleset and eligibility must match discovery")
         request[field] = frozen[field]
-    scenarios, _, generation = sample_opponents(catalog, request, cancelled=cancelled)
+    scenarios, _, generation = sample_opponents(catalog, request, cancelled=cancelled, cache=cache)
     evaluation = {k: v for k, v in request.items() if k not in {"scenario_count", "scenario_seed"}}
     evaluation["scenarios"] = scenarios
     # Existing holdout validation rejects discovery-overlapping opponents,

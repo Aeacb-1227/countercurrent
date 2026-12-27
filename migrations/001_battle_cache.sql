@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS experiments (
+  key TEXT PRIMARY KEY,
+  payload TEXT NOT NULL,
+  sha256 TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS prepared (
+  key TEXT PRIMARY KEY,
+  payload TEXT NOT NULL,
+  sha256 TEXT NOT NULL
+);
