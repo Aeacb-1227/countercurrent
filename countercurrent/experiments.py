@@ -455,7 +455,33 @@ def report_progress(progress, done, total, stage=None):
         progress(done, total)
 
 
-def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_released", ruleset=None, progress=None):
+def _pool_cache_key(catalog, species, eligibility, ruleset):
+    from .experiment_cache import dependencies, digest
+    return digest({
+        "kind": "source_pool",
+        "dependencies": dependencies(catalog),
+        "species": species,
+        "eligibility": eligibility,
+        "ruleset_id": ruleset["ruleset_id"],
+    })
+
+
+def _dump_pool(groups, census):
+    return {"groups": [[dex, [build.json() for build in builds]] for dex, builds in groups.items()],
+            "census": census}
+
+
+def _load_pool(payload):
+    groups = {}
+    for dex, rows in payload["groups"]:
+        groups[dex] = [
+            Build(row["species_id"], row["fast_move"], tuple(row["charged_moves"]),
+                  tuple(row["ivs"]) if "ivs" in row else None, row.get("level"), row.get("mega_level"))
+            for row in rows]
+    return groups, payload["census"]
+
+
+def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_released", ruleset=None, progress=None, cache=None):
     """Count every source loadout, reporting explicit model exclusions separately."""
     eligibility_mode({"eligibility_mode": eligibility})
     ruleset = ruleset or ruleset_preflight({'format_id': 'great-hypothesis'}, catalog=catalog)
@@ -463,6 +489,11 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_re
     if (type(ids) is not list or not ids or
             any(type(s) is not str or s not in catalog.species for s in ids) or len(set(ids)) != len(ids)):
         raise ValueError("candidate_species must contain distinct exact source forms")
+    if cache is not None and hasattr(cache, "get_prepared"):
+        cached = cache.get_prepared(_pool_cache_key(catalog, species, eligibility, ruleset))
+        if cached is not None:
+            report_progress(progress, 1, 1, "pool-cached")
+            return _load_pool(cached)
     cpms = load_reference_cpm()
     groups = defaultdict(list)
     census = []
@@ -519,7 +550,10 @@ def source_pool(catalog, species=None, *, cancelled=None, eligibility="source_re
                            "reference_level_encoding": "omitted_mega_level",
                            "modelable_levels": sorted({b.mega_level or 3 for b in supported}),
                        }} if supermax_source else {})})
-    return dict((k, v) for k, v in groups.items() if v), census
+    result = dict((k, v) for k, v in groups.items() if v), census
+    if cache is not None and hasattr(cache, "put_prepared"):
+        cache.put_prepared(_pool_cache_key(catalog, species, eligibility, ruleset), _dump_pool(*result))
+    return result
 
 
 def exact_build_pool(catalog, raw, species=None, *, cancelled=None, ruleset=None):
@@ -585,7 +619,7 @@ def form_coverage(catalog, teams, census, *, anchors=(), previous_forms=()):
             "note": "Representation means a form appears in candidate teams, not that all its partners, moves, orders, IVs or strategies were searched. Model/source eligibility is not live cup legality."}
 
 
-def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, previous_forms=(), progress=None):
+def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, previous_forms=(), progress=None, cache=None):
     """Exhaust small spaces; reproducibly explore larger ones without rank pruning."""
     limit = count(request.get("max_candidates", 12), 1, 200, "max_candidates")
     seed = count(request.get("search_seed", 0), 0, 2**31 - 1, "search_seed")
@@ -599,6 +633,21 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
     previous_forms = (*prior, *previous_forms)
     release_mode = eligibility_mode(request)
     ruleset = ruleset_preflight({'format_id': 'great-hypothesis', **request}, catalog=catalog)
+    candidate_key = None
+    if cache is not None and hasattr(cache, "get_prepared"):
+        from .experiment_cache import dependencies, digest
+        candidate_key = digest({"kind": "candidates", "dependencies": dependencies(catalog),
+                                "request": {k: request.get(k) for k in (
+                                    "anchors", "candidate_species", "candidate_builds", "max_candidates",
+                                    "search_seed", "sampling", "prior_forms", "ruleset_id", "eligibility_mode", "format_id")},
+                                "previous_forms": list(previous_forms)})
+        cached = cache.get_prepared(candidate_key)
+        if cached is not None:
+            report_progress(progress, 1, 1, "candidates-cached")
+            teams = [tuple(Build(row["species_id"], row["fast_move"], tuple(row["charged_moves"]),
+                                 tuple(row["ivs"]) if "ivs" in row else None, row.get("level"), row.get("mega_level"))
+                           for row in team) for team in cached["teams"]]
+            return teams, cached["coverage"]
     anchors = request.get("anchors", [])
     if type(anchors) is not list or len(anchors) > 3:
         raise ValueError("anchors must be an array with at most three members")
@@ -608,7 +657,7 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
     require_released(catalog, [a["species_id"] for a in anchors], release_mode, context="Anchor")
     groups, census = (exact_build_pool(catalog, request["candidate_builds"], request.get("candidate_species"), cancelled=cancelled, ruleset=ruleset)
                       if "candidate_builds" in request else prepared_pool if prepared_pool is not None else
-                      source_pool(catalog, request.get("candidate_species"), cancelled=cancelled, eligibility=release_mode, ruleset=ruleset, progress=progress))
+                      source_pool(catalog, request.get("candidate_species"), cancelled=cancelled, eligibility=release_mode, ruleset=ruleset, progress=progress, cache=cache))
     groups, census = filter_pool(catalog, (groups, census), release_mode, ruleset)
     fixed = {}
     anchor_choices = []
@@ -822,7 +871,7 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
                 break
         method = ("seeded_least_represented_form_sample_no_popularity_filter" if sampling == "balanced"
                   else "seeded_species_balanced_sample_no_popularity_or_roster_filter")
-    return candidates, {
+    coverage = {
         "method": method, "search_seed": seed, "eligibility_mode": release_mode,
         "candidate_pool_basis": "declared_exact_stat_and_equipment_profiles" if "candidate_builds" in request else "source_loadouts",
         "declared_source_forms": len(census), "all_pinned_source_forms": len(catalog.species),
@@ -836,6 +885,14 @@ def search_candidates(catalog, request, *, cancelled=None, prepared_pool=None, p
         "no_claim_of_all_IV_or_special_form_search": True,
         "sampling": sampling, "form_coverage": form_coverage(catalog, candidates, census, anchors=anchors, previous_forms=previous_forms),
     }
+    if candidate_key is not None:
+        cache.put_prepared(candidate_key, {"teams": [[member.json() for member in team] for team in candidates],
+                                           "coverage": coverage})
+    return candidates, coverage
+    if candidate_key is not None:
+        cache.put_prepared(candidate_key, {"teams": [[member.json() for member in team] for team in candidates],
+                                           "coverage": coverage})
+    return candidates, coverage
 
 
 def review_candidates(catalog, request, *, cancelled=None, replacement_groups=None):
@@ -960,6 +1017,33 @@ def policy_names(value, *, own=False):
 def _unsupported_battle(exc):
     return {"status": "unsupported", "reason": str(exc), "utility": None,
             "events": [], "eligible_for_strategic_ranking": False}
+
+
+_WORKER_CATALOG = None
+
+
+def _init_battle_worker():
+    global _WORKER_CATALOG
+    from .catalog import Catalog
+    _WORKER_CATALOG = Catalog.pinned()
+
+
+def _battle_worker(job):
+    team, opponent, pa, pb, seed, cap, ruleset, elapsed, kwargs = job
+    return battle_cell(_WORKER_CATALOG, team, opponent, pa, pb, seed, BATTLE_CMP_TIE, cap,
+                       load_reference_cpm(), ruleset=ruleset, elapsed_clock_model=elapsed,
+                       **kwargs)
+
+
+def battle_workers():
+    import os
+    raw = os.environ.get("COUNTERCURRENT_BATTLE_WORKERS", "").strip()
+    if raw:
+        return max(1, int(raw))
+    # Keep the default serial. Process pools re-import the caller, and the
+    # hosted worker count is not known here. Set COUNTERCURRENT_BATTLE_WORKERS
+    # to use more than one process from a guarded entry point.
+    return 1
 
 
 def battle_cache_fields(deps, own, opponent, pa, pb, seed, cap, *, ruleset, elapsed_clock_model=None):
@@ -1118,7 +1202,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
         count(seed, 0, 2**31 - 1, "chance seed")
     cap = count(request.get("max_turns", 900), 1, 1800, "max_turns")
     budget = count(request.get("max_battles", 5000), 1, 100000, "max_battles")
-    candidates, coverage = (search_candidates(catalog, request, cancelled=cancelled, prepared_pool=prepared_pool) if request["mode"] == "search"
+    candidates, coverage = (search_candidates(catalog, request, cancelled=cancelled, prepared_pool=prepared_pool, cache=cache, progress=progress) if request["mode"] == "search"
                             else review_candidates(catalog, request, cancelled=cancelled))
     full_masks = [battle_charge_moves(catalog, team, ruleset=ruleset) for team in candidates]
     masks_by_team = [charge_masks(team, charge_mode, request.get("charge_allowlists"), equipped=full,
@@ -1137,6 +1221,7 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
                      "charge_allowlists" in request or "charge_phases" in request)
     for team, masks, full_mask in zip(candidates, masks_by_team, full_masks):
         cells = []
+        pending = []
         for (sid, opponent, weight, basis), pa, pb, seed, mask in product(
                 scenarios, own_policies, opponent_policies, seeds, masks):
             check_cancelled(cancelled)
@@ -1147,19 +1232,43 @@ def experiment_request(catalog, request, *, cache=None, progress=None, cancelled
             key = digest(key_data)
             result = cached_battle_result(cache, key, max_turns=cap)
             if result is None:
-                result = battle_cell(catalog, team, opponent, pa, pb, seed, BATTLE_CMP_TIE, cap, cpms,
-                                     ruleset=ruleset, elapsed_clock_model=elapsed_clock_model,
-                                     cancelled=cancelled,
-                                     **described["kwargs"])
-                validate_battle_result(result, max_turns=cap)
-                if cache is not None:
-                    cache.put(key, result)
+                pending.append((key, (team, opponent, pa, pb, seed, cap, ruleset, elapsed_clock_model, described["kwargs"])))
+                result = {"pending": key}
             cells.append({"scenario_id": sid, "own_policy": pa, "opponent_policy": pb,
                           "seed": seed, "cmp_tie": BATTLE_CMP_TIE, "weight": weight / scenario_total / cells_per_scenario,
                           "result": result, **(described["label"] if record_labels else {})})
             done += 1
+            if progress is not None and result.get("pending") is None:
+                progress(done, estimated)
+        if pending:
+            workers = battle_workers()
+            computed = []
+            if workers > 1 and len(pending) > 1:
+                try:
+                    from concurrent.futures import ProcessPoolExecutor
+                    import multiprocessing
+                    with ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context("spawn"),
+                                             initializer=_init_battle_worker) as pool:
+                        computed = list(pool.map(_battle_worker, [job for _, job in pending]))
+                except Exception:
+                    computed = []
+            if not computed:
+                for _, job in pending:
+                    team, opponent, pa, pb, seed, cap, ruleset, elapsed, kwargs = job
+                    computed.append(battle_cell(catalog, team, opponent, pa, pb, seed, BATTLE_CMP_TIE, cap, cpms,
+                                                ruleset=ruleset, elapsed_clock_model=elapsed, cancelled=cancelled, **kwargs))
+            by_key = {}
+            for (key, _), result in zip(pending, computed):
+                validate_battle_result(result, max_turns=cap)
+                if cache is not None:
+                    cache.put(key, result)
+                by_key[key] = result
+            for cell in cells:
+                if isinstance(cell["result"], dict) and "pending" in cell["result"]:
+                    cell["result"] = by_key[cell["result"]["pending"]]
             if progress is not None:
                 progress(done, estimated)
+            pending = []
         strategy_rows = []
         for pa, mask in product(own_policies, masks):
             described = describe_commitment(mask, full_mask)

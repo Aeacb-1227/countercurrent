@@ -1,0 +1,45 @@
+{
+  "season_id": "daydream-destinations",
+  "season_name": "Season 29: Daydream Destinations",
+  "season_start": "2026-12-01",
+  "season_end": "2027-03-02",
+  "source": {
+    "title": "Pokémon GO Hub GBL schedule",
+    "updated": "2026-12-18",
+    "note": "Schedule dates used by the WinCon league picker. Cup battle rules are offered only when the web ruleset can apply them."
+  },
+  "windows": [
+    {"start": "2026-12-22", "end": "2026-12-29", "formats": [
+      {"id": "master-mega", "label": "Master League: Mega Edition", "ruleset_id": "mega_master_uncapped_v1", "league": "master", "mega": true},
+      {"id": "holiday", "label": "Holiday Cup: Great League Edition", "cup": true, "supported": false}
+    ]},
+    {"start": "2026-12-29", "end": "2027-01-05", "formats": [
+      {"id": "great-mega", "label": "Great League: Mega Edition", "ruleset_id": "mega_great_1500_v1", "league": "great", "mega": true},
+      {"id": "ultra-mega", "label": "Ultra League: Mega Edition", "ruleset_id": "mega_ultra_2500_v1", "league": "ultra", "mega": true},
+      {"id": "master-mega", "label": "Master League: Mega Edition", "ruleset_id": "mega_master_uncapped_v1", "league": "master", "mega": true}
+    ]},
+    {"start": "2027-01-05", "end": "2027-01-12", "formats": [
+      {"id": "great-mega", "label": "Great League: Mega Edition", "ruleset_id": "mega_great_1500_v1", "league": "great", "mega": true},
+      {"id": "fighting", "label": "Fighting Cup", "cup": true, "supported": false}
+    ]},
+    {"start": "2027-01-12", "end": "2027-01-19", "formats": [
+      {"id": "ultra-mega", "label": "Ultra League: Mega Edition", "ruleset_id": "mega_ultra_2500_v1", "league": "ultra", "mega": true},
+      {"id": "jungle", "label": "Jungle Cup", "cup": true, "supported": false}
+    ]},
+    {"start": "2027-01-19", "end": "2027-01-26", "formats": [
+      {"id": "master", "label": "Master League", "ruleset_id": "ordinary_master_uncapped_v1", "league": "master", "mega": false},
+      {"id": "master-mega", "label": "Master League: Mega Edition", "ruleset_id": "mega_master_uncapped_v1", "league": "master", "mega": true}
+    ]},
+    {"start": "2027-02-09", "end": "2027-02-16", "formats": [
+      {"id": "love", "label": "Love Cup", "cup": true, "supported": false},
+      {"id": "championship", "label": "2027 GO Championship Series Cup", "cup": true, "supported": false}
+    ]},
+    {"start": "2027-02-16", "end": "2027-02-23", "formats": [
+      {"id": "mega-catch", "label": "Mega Catch Cup", "cup": true, "supported": false},
+      {"id": "championship", "label": "2027 GO Championship Series Cup", "cup": true, "supported": false}
+    ]}
+  ],
+  "past": [
+    {"id": "mega-halloween", "label": "Mega Halloween Cup", "ruleset_id": "mega_halloween_1500_v1", "start": "2026-10-27", "end": "2026-11-03", "supported": true}
+  ]
+}

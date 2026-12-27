@@ -146,7 +146,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
     deps = dependencies(catalog)
     cache = cache if cache is not None else MemoryCells()
     report_progress(progress, 0, None, "candidates")
-    pool = ((prepared_pool if prepared_pool is not None else source_pool(catalog, request.get("candidate_species"), cancelled=cancelled, eligibility=ruleset["eligibility_mode"], ruleset=ruleset, progress=progress))
+    pool = ((prepared_pool if prepared_pool is not None else source_pool(catalog, request.get("candidate_species"), cancelled=cancelled, eligibility=ruleset["eligibility_mode"], ruleset=ruleset, progress=progress, cache=cache if hasattr(cache, "get_prepared") else None))
             if mode == "search" or "candidate_species" in request else ({}, []))
     pool = filter_pool(catalog, pool, ruleset["eligibility_mode"], ruleset)
     seeds_teams = []
@@ -155,7 +155,7 @@ def optimize_request(catalog, payload, *, cache=None, progress=None, cancelled=N
         # Check the complete candidate allowance before dividing it into rounds.
         # A tractable declared space needs one exhaustive evaluation, not repeated
         # stochastic proposals and cumulative reevaluations of partial samples.
-        teams, initial_coverage = search_candidates(catalog, request, cancelled=cancelled, prepared_pool=pool, progress=progress)
+        teams, initial_coverage = search_candidates(catalog, request, cancelled=cancelled, prepared_pool=pool, progress=progress, cache=cache if hasattr(cache, "get_prepared") else None)
         if "initial_teams" in payload:
             raw_seeds = payload["initial_teams"]
             if mode != "search" or type(raw_seeds) is not list or not 1 <= len(raw_seeds) <= min(20, limit):

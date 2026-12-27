@@ -102,7 +102,7 @@ class InputBoundaryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             app = Application(temp, catalog=self.catalog)
             try:
-                with patch("countercurrent.app.ExperimentCache", side_effect=sqlite3.OperationalError("unable to open database file")):
+                with patch("countercurrent.durable_cache.open_experiment_cache", side_effect=sqlite3.OperationalError("unable to open database file")):
                     job = app.submit(self.raw)
                     deadline = time.monotonic() + 5
                     while app.job(job["job_id"])["status"] in {"queued", "running"}:

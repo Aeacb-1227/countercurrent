@@ -18,12 +18,19 @@ def digest(value):
     return hashlib.sha256(canonical(value).encode()).hexdigest()
 
 
+# Dashboard and job-server modules do not change battle scores. Hashing them
+# would throw away a warm cache after a UI-only deploy.
+_SERVER_MODULES = frozenset({
+    "app.py", "hosted.py", "serve.py", "__main__.py", "job_history.py",
+    "workspace_state.py",
+})
+
+
 def engine_fingerprint():
     root = Path(__file__).resolve().parent.parent
     paths = sorted((root / "research_engine").glob("*.py"))
-    # Eligibility and source-team validation also affect the result. Hash every
-    # Python module rather than maintaining an incomplete dependency allowlist.
-    paths += sorted((root / "countercurrent").glob("*.py"))
+    paths += [path for path in sorted((root / "countercurrent").glob("*.py"))
+              if path.name not in _SERVER_MODULES]
     paths.append(root / 'data/reference/historical_access.json')
     return digest({str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
                    for p in paths if not p.name.startswith("test_")})
@@ -92,10 +99,14 @@ class ExperimentCache:
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.connection = sqlite3.connect(path)
         path.chmod(0o600)
+        self.connection.execute("PRAGMA journal_mode=WAL")
         self.connection.execute("CREATE TABLE IF NOT EXISTS experiments "
+                                "(key TEXT PRIMARY KEY, payload TEXT NOT NULL, sha256 TEXT NOT NULL)")
+        self.connection.execute("CREATE TABLE IF NOT EXISTS prepared "
                                 "(key TEXT PRIMARY KEY, payload TEXT NOT NULL, sha256 TEXT NOT NULL)")
         self.hits = 0
         self.misses = 0
+        self._pending = 0
 
     def get(self, key):
         row = self.connection.execute("SELECT payload, sha256 FROM experiments WHERE key=?", (key,)).fetchone()
@@ -123,9 +134,37 @@ class ExperimentCache:
         payload = canonical(value)
         self.connection.execute("INSERT OR REPLACE INTO experiments VALUES (?, ?, ?)",
                                 (key, payload, hashlib.sha256(payload.encode()).hexdigest()))
+        self._pending += 1
+        if self._pending >= 32:
+            self.flush()
+
+    def get_prepared(self, key):
+        row = self.connection.execute("SELECT payload, sha256 FROM prepared WHERE key=?", (key,)).fetchone()
+        if row is None:
+            return None
+        if type(row[0]) is not str or type(row[1]) is not str:
+            raise ValueError("Corrupted prepared-cache row types; refusing reuse")
+        if hashlib.sha256(row[0].encode()).hexdigest() != row[1]:
+            raise ValueError("Corrupted prepared cache; refusing reuse")
+        value = json.loads(row[0])
+        if type(value) is not dict:
+            raise ValueError("Corrupted prepared cache: result must be a JSON object; refusing reuse")
+        return value
+
+    def put_prepared(self, key, value):
+        if type(value) is not dict:
+            raise ValueError("Prepared cache results must be objects")
+        payload = canonical(value)
+        self.connection.execute("INSERT OR REPLACE INTO prepared VALUES (?, ?, ?)",
+                                (key, payload, hashlib.sha256(payload.encode()).hexdigest()))
+        self.flush()
+
+    def flush(self):
         self.connection.commit()
+        self._pending = 0
 
     def close(self):
+        self.flush()
         self.connection.close()
 
     def __enter__(self):

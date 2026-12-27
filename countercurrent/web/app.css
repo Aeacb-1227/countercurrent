@@ -275,7 +275,45 @@ button.primary:hover { background: #b5f9d1; }
   padding: 12px 0;
   border-bottom: 1px solid var(--border);
 }
-.rank-row .score { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+.rank-row .score, .metric strong, .move-line, #progress-elapsed { font-variant-numeric: tabular-nums; }
+.rank-row .score { font-weight: 700; text-align: right; }
+.league-row, .cup-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.league-row button, .cup-list button, .past-cups button { min-height: 44px; }
+.league-row button[aria-pressed="true"] { border-color: var(--mint); color: var(--mint); }
+.mega-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.suggest-list { display: grid; gap: 4px; margin-top: 6px; }
+.suggest-row { min-height: 44px; display: flex; gap: 6px; align-items: center; text-align: left; }
+.result-row { border-bottom: 1px solid var(--border); padding: 8px 0; }
+.result-row .rank-row { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; width: 100%; background: transparent; border: 0; color: inherit; text-align: left; }
+.result-row .rank-row strong, .result-row .rank-row p { overflow-wrap: anywhere; }
+.move-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.move-chip { font-size: 0.85rem; }
+.type-fire { background: #7a3b2e; } .type-water { background: #1e4d73; } .type-grass { background: #2d5a32; }
+.type-electric { background: #6a5a1e; } .type-ice { background: #2d5d66; } .type-fighting { background: #6a3030; }
+.type-poison { background: #5a2d62; } .type-ground { background: #6a5430; } .type-flying { background: #3d4f73; }
+.type-psychic { background: #6a3058; } .type-bug { background: #4a5a28; } .type-rock { background: #5c5340; }
+.type-ghost { background: #3d345c; } .type-dragon { background: #3a3f73; } .type-dark { background: #3a342c; }
+.type-steel { background: #4a5560; } .type-fairy { background: #6a3d58; } .type-normal { background: #4a5248; }
+@media (min-width: 641px) and (max-width: 1023px) {
+  .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  #lab { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.7fr); gap: 16px; align-items: start; }
+  #lab > .heading, #lab > .goal-grid, #lab > .league-picker, #lab > #goal-help, #lab > .team-grid, #lab > #add-anchor, #lab > .opponent-choice, #lab > #advanced-lab, #lab > .check-row, #lab > #results { grid-column: 1; }
+  #lab > .run-panel { grid-column: 2; grid-row: 1 / span 8; position: sticky; top: 64px; }
+  .team-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+}
+@media (max-width: 760px) {
+  .more-tabs[open] { flex: 1 0 100%; }
+  .more-tabs[open] div { position: static; margin-top: 6px; }
+}
+@media (max-width: 640px) {
+  .goal-grid button { white-space: nowrap; font-size: 0.78rem; padding: 8px 4px; }
+  #demo { white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill.indeterminate { animation: none; width: 100%; opacity: 0.7; }
+}
 .best-team { border-color: var(--mint); }
 
 .goal-grid strong, .goal-grid span { display: block; }
@@ -457,7 +495,7 @@ footer {
   .header-tools { align-items: stretch; }
   .header-tools .muted { text-align: left; max-width: none; }
   #update-meta { width: 100%; }
-  nav { display: flex; flex-wrap: nowrap; overflow-x: auto; }
+  nav { display: flex; flex-wrap: wrap; overflow-x: auto; }
   .heading { display: flex; align-items: flex-start; }
   .heading button { margin: 0; width: auto; }
   .team-grid, .two-col, .policy-grid { grid-template-columns: 1fr; }

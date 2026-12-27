@@ -3,8 +3,8 @@
 The local `python -m countercurrent` server stays loopback-only. This module
 serves the same pages and API when a published host loads a WSGI `app`.
 Private Grok Build sign-in is the outer gate; the dashboard session token
-still protects API calls. Disk writes under the published data directory do
-not survive a host restart.
+still protects API calls. Battle and pool caches use Postgres when
+DATABASE_URL is set, so a host restart does not empty them.
 """
 from __future__ import annotations
 
@@ -70,6 +70,11 @@ def application():
             loaded = Application(data_dir())
             loaded.token = session_token()
             _APPLICATION = loaded
+            if published() and os.environ.get("DATABASE_URL", "").strip():
+                import threading
+                from .search_prewarm import prewarm_pools
+                threading.Thread(target=lambda: prewarm_pools(loaded.catalog, loaded.data_dir),
+                                 name="wincon-prewarm", daemon=True).start()
         return _APPLICATION
 
 
@@ -150,6 +155,9 @@ def _get(app, route, query):
         return 200, body, content_type
     if route == "/api/catalog":
         return 200, app.catalog_data, None
+    if route == "/api/schedule":
+        from .season_schedule import schedule
+        return 200, schedule(), None
     if route == "/api/status":
         return 200, app.status(), None
     if route == "/api/capabilities":
