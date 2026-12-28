@@ -431,10 +431,17 @@ class Application:
             from .switch_exceptions import switch_exceptions
             if type(payload) is not dict or not payload.get("team"):
                 raise ValueError("switch-exceptions requires a complete team")
+            own_policies = payload.get("own_policies") or []
+            opponent_policies = payload.get("opponent_policies") or []
             return switch_exceptions(
                 self.catalog, payload["team"], payload.get("scenarios") or [],
                 ruleset_id=payload.get("ruleset_id") or "ordinary_great_1500_v1",
-                format_id=payload.get("format_id") or "great-hypothesis")
+                format_id=payload.get("format_id") or "great-hypothesis",
+                own_policy=(payload.get("own_policy")
+                            or (own_policies[0] if own_policies else "whole_battle")),
+                opponent_policy=(payload.get("opponent_policy")
+                                 or (opponent_policies[0] if opponent_policies else "protect_cheap")),
+                seed=payload.get("seed", 0))
         if route == "/api/find-cores":
             from .meta_resilience import find_cores
             if type(payload) is not dict or not payload.get("pool"):

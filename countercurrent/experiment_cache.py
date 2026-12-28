@@ -18,6 +18,26 @@ def digest(value):
     return hashlib.sha256(canonical(value).encode()).hexdigest()
 
 
+def decode_cached_payload(payload, checksum, *, kind="experiment"):
+    """Decode one integrity-checked cache row. Shared by SQLite and Postgres."""
+    label = "prepared cache" if kind == "prepared" else "experiment cache"
+    if type(payload) is not str or type(checksum) is not str:
+        raise ValueError(f"Corrupted {label} row types; refusing reuse")
+    if hashlib.sha256(payload.encode()).hexdigest() != checksum:
+        raise ValueError(f"Corrupted {label}; refusing reuse")
+
+    def invalid_constant(value):
+        raise ValueError(f"Corrupted {label}: nonfinite JSON number; refusing reuse")
+
+    try:
+        value = json.loads(payload, parse_constant=invalid_constant)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Corrupted {label} JSON; refusing reuse") from exc
+    if type(value) is not dict:
+        raise ValueError(f"Corrupted {label}: result must be a JSON object; refusing reuse")
+    return value
+
+
 # Dashboard and job-server modules do not change battle scores. Hashing them
 # would throw away a warm cache after a UI-only deploy.
 _SERVER_MODULES = frozenset({
@@ -113,18 +133,7 @@ class ExperimentCache:
         if row is None:
             self.misses += 1
             return None
-        if type(row[0]) is not str or type(row[1]) is not str:
-            raise ValueError("Corrupted experiment cache row types; refusing reuse")
-        if hashlib.sha256(row[0].encode()).hexdigest() != row[1]:
-            raise ValueError("Corrupted experiment cache; refusing reuse")
-        def invalid_constant(value):
-            raise ValueError("Corrupted experiment cache: nonfinite JSON number; refusing reuse")
-        try:
-            value = json.loads(row[0], parse_constant=invalid_constant)
-        except json.JSONDecodeError as exc:
-            raise ValueError("Corrupted experiment cache JSON; refusing reuse") from exc
-        if type(value) is not dict:
-            raise ValueError("Corrupted experiment cache: result must be a JSON object; refusing reuse")
+        value = decode_cached_payload(row[0], row[1], kind="experiment")
         self.hits += 1
         return value
 
@@ -142,14 +151,7 @@ class ExperimentCache:
         row = self.connection.execute("SELECT payload, sha256 FROM prepared WHERE key=?", (key,)).fetchone()
         if row is None:
             return None
-        if type(row[0]) is not str or type(row[1]) is not str:
-            raise ValueError("Corrupted prepared-cache row types; refusing reuse")
-        if hashlib.sha256(row[0].encode()).hexdigest() != row[1]:
-            raise ValueError("Corrupted prepared cache; refusing reuse")
-        value = json.loads(row[0])
-        if type(value) is not dict:
-            raise ValueError("Corrupted prepared cache: result must be a JSON object; refusing reuse")
-        return value
+        return decode_cached_payload(row[0], row[1], kind="prepared")
 
     def put_prepared(self, key, value):
         if type(value) is not dict:

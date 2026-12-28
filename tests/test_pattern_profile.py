@@ -113,9 +113,10 @@ class SwitchExceptionTests(unittest.TestCase):
         }]
         report = switch_exceptions(self.catalog, team, scenarios)
         self.assertEqual(report["ordinary_plan"], "If the lead is losing, swap to the second member.")
-        self.assertFalse(report["full_3v3_result"])
+        self.assertTrue(report["full_3v3_result"])
         self.assertTrue(report["screened_leads"])
         self.assertEqual(report["screened_leads"][0]["opponent_lead"], "feraligatr")
+        self.assertIn("stay_utility", report["screened_leads"][0])
         for item in report["exceptions"]:
             self.assertIn(item["kind"], {"stay_in", "swap_to_closer", "no_safe_swap"})
             self.assertIn("Feraligatr", item["text"])

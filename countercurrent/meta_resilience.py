@@ -14,6 +14,7 @@ from research_engine.battle_state_core import SpecialMechanicRequired
 
 from .battle_log_diagnostics import diagnose_log, display_name, observed_distribution
 from .box import CAP, FORMATS, POLICY, REPLY, SEASON, reference_kits
+from .experiment_cache import digest
 from .box_query import EXAMPLES
 from .catalog import Catalog, load_reference_cpm
 from .experiments import BATTLE_CMP_TIE, battle_cell, parse_build, parse_team, team_json
@@ -129,7 +130,7 @@ def parse_roster_tokens(roster, catalog, names):
 def _league_panel(fmt):
     path = EXAMPLES / (fmt + ".json")
     if not path.is_file():
-        path = EXAMPLES / "great.json"
+        raise ValueError(f"No league example panel for {fmt}")
     rows = json.loads(path.read_text())
     if isinstance(rows, dict):
         rows = rows.get("teams") or []
@@ -200,9 +201,8 @@ class BattleBook:
         self.cache = {}
 
     def utility(self, own, opponent):
-        key = (tuple(b.species_id for b in own), tuple(b.species_id for b in opponent),
-               tuple((b.fast_move, b.charged_moves) for b in own),
-               tuple((b.fast_move, b.charged_moves) for b in opponent))
+        key = digest([team_json(own), team_json(opponent),
+                      self.rules["ruleset_id"], self.rules.get("eligibility_mode")])
         if key not in self.cache:
             cell = battle_cell(self.catalog, own, opponent, POLICY, REPLY, 0, BATTLE_CMP_TIE,
                                CAP, self.cpms, ruleset=self.rules, own_replacement="first")
@@ -293,7 +293,13 @@ def roster_specimen_builds(roster, catalog, names):
             raw["ivs"] = list(specimen["ivs"])
         if specimen.get("level") is not None:
             raw["level"] = specimen["level"]
-        builds[raw["species_id"]] = parse_build(catalog, raw)
+        parsed = parse_build(catalog, raw)
+        previous = builds.get(parsed.species_id)
+        if previous is not None and previous != parsed:
+            raise ValueError(
+                "Roster has conflicting specimens for " + parsed.species_id +
+                "; supply one exact build per form")
+        builds[parsed.species_id] = parsed
     return builds
 
 
@@ -493,7 +499,9 @@ def flex_swap(*, core, flex=None, fmt="great", log=None, roster=None, candidates
             else:
                 team = _team_builds(catalog, names, kits, (*core_ids, row["species"]), specimen_builds)
                 score, _ = book.weighted(team, threat_rows)
-            if best is None or (score or 0) > (best[1] or 0):
+            if score is None:
+                continue
+            if best is None or score > best[1]:
                 best = (row, score)
         if best:
             delta = None

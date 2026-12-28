@@ -447,6 +447,12 @@ def _extract_result(line):
         body = cleaned[:end.start()].strip(" -:")
         note = end.group(2) or cause_note
         return _result_token(end.group(1)), body, lag, note
+    # Keep trailing observed-move or free-text notes after the result token.
+    trailed = re.search(r"(?i)(?:^|[\s,;])([wlt]|win|loss|tie)\s+(.+)$", cleaned)
+    if trailed and not re.search(r"[,/]", trailed.group(2)):
+        body = cleaned[:trailed.start()].strip(" -:")
+        note = trailed.group(2).strip() or cause_note
+        return _result_token(trailed.group(1)), body, lag, note
     if cleaned.upper() in {"W", "L", "T"}:
         return cleaned.upper(), "", lag, cause_note
     return None, cleaned, lag, cause_note
