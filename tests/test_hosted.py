@@ -84,6 +84,8 @@ class HostedDashboardTests(unittest.TestCase):
         self.assertTrue(status.startswith("200"), body)
         catalog = json.loads(body)
         self.assertGreater(len(catalog["species"]), 0)
+        status, _, body = call("/api/showcase", token=self.token)
+        self.assertTrue(status.startswith("200"), body)
         status, _, body = call("/api/status", token=self.token)
         self.assertTrue(status.startswith("200"), body)
         status, _, body = call("/api/capabilities", token=self.token)

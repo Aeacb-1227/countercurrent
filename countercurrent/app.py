@@ -411,6 +411,9 @@ class Application:
             return audit_team_request(self.catalog, payload)
         if route == "/api/traits":
             return search_traits(self.catalog, payload)
+        if route == "/api/showcase-score":
+            from .showcase import score_request
+            return score_request(payload)
         if route == "/api/opponent-ensemble":
             from .scenario_ensemble import prepare_ensemble
             return prepare_ensemble(self.catalog, payload)
@@ -589,6 +592,9 @@ def make_server(app, port=8765):
                     with app.lock:
                         app.refresh_live_catalog()
                         self.reply(200, app.catalog_data)
+                elif route == "/api/showcase":
+                    from .showcase import catalog_payload
+                    self.reply(200, catalog_payload())
                 elif route == "/api/status":
                     self.reply(200, app.status())
                 elif route == "/api/capabilities":

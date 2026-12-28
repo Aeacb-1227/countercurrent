@@ -170,6 +170,9 @@ def _get(app, route, query):
         with app.lock:
             app.refresh_live_catalog()
             return 200, app.catalog_data, None
+    if route == "/api/showcase":
+        from .showcase import catalog_payload
+        return 200, catalog_payload(), None
     if route == "/api/schedule":
         from .season_schedule import schedule
         return 200, schedule(), None

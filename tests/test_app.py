@@ -73,6 +73,15 @@ class LocalAppTests(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
             self.assertNotIn(b"__SESSION_TOKEN__", body)
+        showcase = self.api("/api/showcase")
+        self.assertGreater(len(showcase["forms"]), 100)
+        squirtle = next(row for row in showcase["forms"] if row["id"] == "squirtle")
+        self.assertEqual(squirtle["mean_height_m"], 0.5)
+        scored = self.api("/api/showcase-score", {
+            "form_id": "squirtle",
+            "copies": [{"height_m": 0.84, "weight_kg": 16.54, "iv_total": 45, "xxl": False}],
+        })
+        self.assertAlmostEqual(scored["copies"][0]["breakdown"]["height_points"], 768.0)
         result = self.api("/api/catalog")
         self.assertEqual(len(result["species"]), len(self.app.catalog.species))
         self.assertEqual(len(result["moves"]), len(self.app.catalog.moves))
@@ -91,7 +100,7 @@ class LocalAppTests(unittest.TestCase):
         self.assertFalse(result["roster_saved"])
 
     def test_private_routes_require_session_token_and_same_origin(self):
-        for route in ("/api/catalog", "/api/log", "/api/status", "/api/capabilities"):
+        for route in ("/api/catalog", "/api/showcase", "/api/log", "/api/status", "/api/capabilities"):
             self.assertEqual(self.http(route, token=False)[0], 403)
         self.assertEqual(self.http("/api/status", headers={"Host": "attacker.example"})[0], 403)
         self.assertEqual(self.http("/api/status", headers={"Origin": "https://attacker.example"})[0], 403)
