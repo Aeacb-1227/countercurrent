@@ -123,3 +123,42 @@ class HostedDashboardTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(first, self.token)
         self.assertTrue(Path(self.temp.name).exists())
+
+    def test_root_page_loads_without_a_signed_in_viewer(self):
+        status, _, body = call("/")
+        self.assertTrue(status.startswith("200"), status)
+        self.assertIn(b"WinCon", body)
+        self.assertNotIn(b"__SESSION_TOKEN__", body)
+
+
+class HostedStartupIsolationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self._old = {key: os.environ.get(key) for key in
+                     ("CURSOR_APP_ID", "COUNTERCURRENT_DATA_DIR", "COUNTERCURRENT_SESSION_SECRET",
+                      "DATABASE_URL", "VERCEL")}
+        os.environ["CURSOR_APP_ID"] = "hosted-startup-app"
+        os.environ["VERCEL"] = "1"
+        os.environ["COUNTERCURRENT_DATA_DIR"] = self.temp.name
+        os.environ["COUNTERCURRENT_SESSION_SECRET"] = "hosted-startup-secret"
+        hosted.reset_application()
+
+    def tearDown(self):
+        hosted.reset_application()
+        for key, value in self._old.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        self.temp.cleanup()
+
+    def test_root_page_loads_when_published_database_is_unreachable(self):
+        os.environ["DATABASE_URL"] = "postgresql://invalid:invalid@127.0.0.1:1/none"
+        hosted.reset_application()
+        status, _, body = call("/")
+        self.assertTrue(status.startswith("200"), status)
+        self.assertIn(b"WinCon", body)
+        self.assertIn(hosted.session_token().encode(), body)
+        status, _, payload = call("/api/status", token=hosted.session_token())
+        self.assertTrue(status.startswith("500"), payload)
+        self.assertIn(b"Dashboard startup failed", payload)

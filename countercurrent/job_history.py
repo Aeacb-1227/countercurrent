@@ -207,9 +207,13 @@ class PostgresJobHistory:
         self.path = None
         self.lock = threading.RLock()
         self.connection = psycopg.connect(url)
-        self._lease = True
         locked = self.connection.execute("SELECT pg_try_advisory_lock(87233401)").fetchone()
-        if not locked or locked[0] is not True:
+        self._owns_lease = bool(locked) and locked[0] is True
+        self._lease = self._owns_lease
+        published = bool(os.environ.get("CURSOR_APP_ID", "").strip() or os.environ.get("VERCEL", "").strip())
+        # A published host can start more than one instance. The first writer
+        # keeps the lease; later instances still serve instead of crashing.
+        if not self._owns_lease and not published:
             self.close()
             raise ValueError('Another WinCon server already owns this data directory')
         self.connection.execute('CREATE TABLE IF NOT EXISTS job_schema (version INTEGER NOT NULL)')
@@ -226,8 +230,9 @@ class PostgresJobHistory:
         with self.lock:
             if self.connection is not None:
                 try:
-                    self.connection.execute("SELECT pg_advisory_unlock(87233401)")
-                    self.connection.commit()
+                    if getattr(self, "_owns_lease", False):
+                        self.connection.execute("SELECT pg_advisory_unlock(87233401)")
+                        self.connection.commit()
                 except Exception:
                     pass
                 self.connection.close()
@@ -282,6 +287,8 @@ class PostgresJobHistory:
 
     def recover(self):
         records, diagnostics = self.records()
+        if not getattr(self, "_owns_lease", True):
+            return records, diagnostics
         for row in records:
             if row['status'] in ACTIVE:
                 row.update(status='cancelled' if row['cancel_requested'] else 'interrupted',
