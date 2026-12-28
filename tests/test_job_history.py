@@ -108,7 +108,7 @@ class JobHistoryTests(unittest.TestCase):
                 self.assertEqual(store.get(ID), row)
                 with self.assertRaisesRegex(ValueError, 'active job'): store.delete(ID)
                 store.save(record(status='cancelled')); store.delete(ID)
-                with self.assertRaises(ValueError): store.get(ID)
+                with self.assertRaisesRegex(ValueError, 'Unknown or deleted job'): store.get(ID)
             finally:
                 store.close()
 

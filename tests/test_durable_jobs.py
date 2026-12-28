@@ -225,7 +225,9 @@ os._exit(0)
                 code, resumed = api('/api/job-resume', {'job_id': jid})
                 self.assertEqual(code, 200); wait_job(app, resumed['job_id'])
                 self.assertEqual(api('/api/job-delete', {'job_id': jid})[1]['status'], 'deleted_from_local_history')
-                self.assertEqual(api('/api/jobs/' + jid)[0], 400)
+                code, missing = api('/api/jobs/' + jid)
+                self.assertEqual(code, 400)
+                self.assertEqual(missing['error'], 'Unknown or deleted job')
             finally:
                 server.shutdown(); server.server_close(); thread.join(timeout=5); app.close()
 

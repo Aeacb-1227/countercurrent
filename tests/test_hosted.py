@@ -112,6 +112,11 @@ class HostedDashboardTests(unittest.TestCase):
         self.assertTrue(status.startswith("200"), body)
         self.assertEqual(json.loads(body)["mode"], "species")
 
+    def test_unknown_job_poll_returns_the_deleted_job_error(self):
+        status, _, body = call("/api/jobs/" + ("e" * 24), token=self.token)
+        self.assertTrue(status.startswith("400"), body)
+        self.assertEqual(json.loads(body)["error"], "Unknown or deleted job")
+
     def test_session_token_is_stable_for_the_same_published_secret(self):
         first = hosted.session_token()
         second = hosted.session_token()

@@ -2,7 +2,8 @@
 const $ = id => document.getElementById(id);
 const token = document.querySelector('meta[name="countercurrent-token"]').content;
 let catalog, species, moves, currentJob, currentReport, discoveryJobId, journal, traitRequest;
-let jobBusy=false, cancelOnSubmit=false;
+let jobBusy=false, cancelOnSubmit=false, jobOrigin=null;
+const JOB_ID=/^[0-9a-f]{24}$/;
 const policyNames = {whole_battle:'Whole-battle Charged Attack planner',pvpoke_style_reply:'PvPoke-style reply (optional)',survival_protect:'Survival: throw, bank or farm · protect shields',survival_preserve:'Survival: throw, bank or farm · preserve shields',bank_for_coverage_protect:'Bank for coverage · protect shields',bank_for_coverage_preserve:'Bank for coverage · preserve shields',catch_guard_protect:'Catch delay · protect shields',catch_guard_preserve:'Catch delay · preserve shields',public_endgame_protect:'Check charge races before delaying · protect shields',public_endgame_preserve:'Check charge races before delaying · preserve shields',disguise_first_protect:'Use Disguise first · preserve real shields',disguise_fast_pressure:'Fast pressure against Disguise',revealed_matchup_protect:'Revealed fast matchup · protect shields',revealed_matchup_preserve:'Revealed fast matchup · preserve shields',protect_cheap:'Protect shields · cheap charge',preserve_expensive:'Preserve shields · expensive charge',bank_then_throw:'Bank energy · expensive charge',pivot_first:'Immediate first pivot',post_charge_pivot:'Pivot after charged sequence',sacrifice:'Sacrifice with no shields',typed_pressure_protect:'Visible typing · protect shields',typed_pressure_preserve:'Visible typing · preserve shields',public_threat_pressure:'Public threat · typed pressure and revealed switches',public_rollout_switch:'Public rollout switching · counterplay shields and charges'};
 const el = (tag, text, cls) => {const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const clear = id => $(id).replaceChildren();
@@ -72,6 +73,7 @@ async function run(){
         :adaptive?{experiment:r,rounds:Number($('optimization-rounds').value),beam_width:3}:r
     );
     currentJob=submitted.job_id;
+    jobOrigin='session';
     rememberJob(currentJob);
     if(cancelOnSubmit){
       cancelOnSubmit=false;
@@ -84,6 +86,7 @@ async function run(){
     await poll();
   }catch(e){
     currentJob=null;
+    jobOrigin=null;
     setBusy(false);
     $('cancel').hidden=true;
     throw e;
@@ -105,6 +108,7 @@ async function poll(){
     $('cancel').hidden=true;
     $('resume').hidden=true;
     currentJob=null;
+    jobOrigin=null;
     if(job.status!=='complete') throw new Error(job.error||job.status);
     if(job.result.status==='frozen_policy_out_of_battery_evaluation'){
       renderHoldout(job.result);
@@ -115,6 +119,12 @@ async function poll(){
     }
     finishProgress(job);
   }catch(e){
+    if(missingJobError(e)){
+      const silent=jobOrigin==='saved';
+      resetMissingJob();
+      if(!silent)showError(e);
+      return;
+    }
     if(currentJob){
       pollFailures+=1;
       if(typeof window!=='undefined'&&pollFailures<4){setTimeout(poll,900);return;}
@@ -131,6 +141,8 @@ async function poll(){
 const stageLabels={starting:'Starting search…',opponents:'Preparing opponents',pool:'Reading the Pokémon pool','pool-cached':'Loaded saved Pokémon pool',candidates:'Picking candidate teams','candidates-cached':'Loaded saved candidate teams',battles:'Testing teams',restarting:'Restarting the search'};
 let pollFailures=0, searchStarted=0, lastProgressKey='', lastProgressAt=0, elapsedTimer=null;
 function rememberJob(id){try{if(id)localStorage.setItem('wincon-job',id);else localStorage.removeItem('wincon-job');}catch{}}
+function missingJobError(error){const message=error&&error.message||String(error||'');return message==='Unknown or deleted job'||message==='Job ID must be 24 lowercase hexadecimal characters';}
+function resetMissingJob(){rememberJob(null);currentJob=null;jobOrigin=null;pollFailures=0;setBusy(false);if($('cancel'))$('cancel').hidden=true;if($('resume'))$('resume').hidden=true;showProgress(false);if($('job-status'))$('job-status').textContent='';if($('progress-stage'))$('progress-stage').textContent='Starting search…';if($('progress-elapsed'))$('progress-elapsed').textContent='';if($('error'))$('error').hidden=true;}
 function showProgress(on){const panel=$('progress-panel');if(panel)panel.hidden=!on;if($('progress'))$('progress').hidden=true;if(on){searchStarted=Date.now();lastProgressAt=Date.now();if(!elapsedTimer&&typeof setInterval==='function')elapsedTimer=setInterval(updateElapsed,1000);}else if(elapsedTimer&&typeof clearInterval==='function'){clearInterval(elapsedTimer);elapsedTimer=null;}}
 function updateElapsed(){if(!$('progress-elapsed')||!searchStarted)return;const seconds=Math.max(0,Math.round((Date.now()-searchStarted)/1000));const mins=Math.floor(seconds/60),secs=String(seconds%60).padStart(2,'0');$('progress-elapsed').textContent=(mins?mins+' min ':'')+secs+' s elapsed';}
 function setProgressText(stage, detail){if($('progress-stage'))$('progress-stage').textContent=stage;if($('job-status'))$('job-status').textContent=detail||'';updateElapsed();}
@@ -230,7 +242,7 @@ for(const button of document.querySelectorAll('[data-league]'))button.onclick=()
 if($('mega-toggle'))$('mega-toggle').onchange=()=>{pickerMega=$('mega-toggle').checked;pickerCup=null;pickerCupRuleset=null;applyPicker();};
 function selectCup(row){if(!row||row.supported===false)return;pickerCup=row.id;pickerCupRuleset=row.ruleset_id||null;pickerMega=!!(row.mega||(row.ruleset_id||'').startsWith('mega'));applyPicker();}
 async function loadSchedule(){if(!$('cup-list')||typeof document.createElement!=='function')return;let data;try{data=await api('/api/schedule');}catch{return;}scheduleData=data;const cups=$('cup-list');cups.replaceChildren();const little=document.createElement('button');little.type='button';little.dataset.cup='little';little.textContent='Little Cup';little.onclick=()=>{pickerCup='little';pickerCupRuleset='ordinary_little_500_v1';pickerMega=false;applyPicker();};cups.append(little);const seenCups=new Set();for(const row of [...(data.current||[]),...(data.upcoming||[])].filter(item=>item.cup&&!seenCups.has(item.id)&&seenCups.add(item.id))){const button=document.createElement('button');button.type='button';button.dataset.cup=row.id;button.textContent=row.label+(row.supported?'':' · not in team search yet');button.disabled=!row.supported;button.title=row.supported?'':'Cup rules are not available in team search yet.';if(row.supported)button.onclick=()=>selectCup(row);cups.append(button);}if(data.mega_default?.[pickerLeague]){pickerMega=true;applyPicker();}const past=$('past-cup-list');if(past){past.replaceChildren();for(const row of data.past||[]){const button=document.createElement('button');button.type='button';button.dataset.cup=row.id;button.textContent=row.label;button.disabled=row.supported===false;if(row.supported!==false)button.onclick=()=>selectCup(row);past.append(button);}}}
-async function reconnectSavedJob(){let id=null;try{id=localStorage.getItem('wincon-job');}catch{}if(!id||jobBusy)return;currentJob=id;setBusy(true);showProgress(true);$('cancel').hidden=false;setProgressText('Reconnecting to search','');await poll();}
+async function reconnectSavedJob(){let id=null;try{id=localStorage.getItem('wincon-job');}catch{}if(!id||jobBusy)return;if(!JOB_ID.test(id)){rememberJob(null);return;}jobOrigin='saved';currentJob=id;setBusy(true);showProgress(true);$('cancel').hidden=false;setProgressText('Reconnecting to search','');await poll();}
 if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&currentJob)poll();});
 
 function modeControls(){const mode=$('mode').value;for(const [i,c] of cards().entries()){c.hidden=mode==='search'||(mode==='core'&&i>0&&!c.querySelector('.anchor').checked&&!speciesIdOf(c));const label=c.querySelector('.anchor-label');label.lastChild.textContent=mode==='review'?'Keep exact slot':'Include in core';for(const cls of ['lock-moves','lock-position'])c.querySelector('.'+cls).parentElement.hidden=mode!=='core';}for(const b of document.querySelectorAll('[data-goal]'))b.setAttribute('aria-pressed',String(b.dataset.goal===mode));$('audit').hidden=mode!=='review';$('add-anchor').hidden=mode!=='core'||cards().every(c=>!c.hidden);$('goal-help').textContent=mode==='core'?'Choose your core Pokémon. The search fills the other slots. Uncheck Include in core to let a member change.':mode==='review'?'Enter all three members. Your original team stays in the comparison.':'Search across the modelable source pool. Add your roster afterward to check which tested teams you own.';$('run').textContent=mode==='core'?'Find teammates':mode==='review'?'Compare team changes':'Discover teams';}
@@ -260,12 +272,15 @@ async function runHoldout(){
   try{
     const response=await api(generated?'/api/guided-holdout':'/api/holdout',{...parent,request});
     currentJob=response.job_id;
+    jobOrigin='session';
+    rememberJob(currentJob);
     $('cancel').hidden=false;
     $('progress').hidden=false;
     $('job-status').textContent='Evaluating frozen policies on new scenarios…';
     await poll();
   }catch(e){
     currentJob=null;
+    jobOrigin=null;
     setBusy(false);
     $('cancel').hidden=true;
     throw e;

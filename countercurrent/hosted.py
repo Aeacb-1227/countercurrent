@@ -244,12 +244,12 @@ def app(environ, start_response):
         return _reply(start_response, 405, {"error": "Method not allowed"})
     except (sqlite3.Error, OSError) as exc:
         return _reply(start_response, 500, {"error": "Private storage error: " + str(exc)})
+    except (ValueError, TypeError, KeyError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return _reply(start_response, 400, {"error": str(exc)})
     except Exception as exc:
         if type(exc).__module__.startswith("psycopg"):
             return _reply(start_response, 500, {"error": "Private storage error: " + str(exc)})
         raise
-    except (ValueError, TypeError, KeyError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        return _reply(start_response, 400, {"error": str(exc)})
 
 
 application_wsgi = app
