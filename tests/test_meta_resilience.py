@@ -70,7 +70,7 @@ class MetaResilienceTests(unittest.TestCase):
             roster=roster, catalog=self.catalog, max_panel=2, max_candidates=4)
         evaluated = set(result["candidate_pool"]["evaluated"])
         self.assertTrue(evaluated <= set(roster))
-        self.assertEqual(result["candidate_pool"]["source"], "supplied_roster")
+        self.assertIn(result["candidate_pool"]["source"], {"supplied_roster", "roster_hole_filler"})
 
     def test_score_core_and_find_cores_use_declared_pool(self):
         scored = score_core(core=["azumarill", "altaria"], fmt="great",
@@ -97,6 +97,65 @@ class MetaResilienceTests(unittest.TestCase):
                        "--candidates", "skarmory,lanturn", "--format", "great"])
         self.assertEqual(swapped["status"], "flex_swap_recommendation")
         self.assertTrue(swapped["candidates"])
+
+    def test_roster_hole_filler_keeps_a_non_default_fast_move(self):
+        from unittest.mock import patch
+
+        def fake_duel(_catalog, own, enemy, _cpms, _rules, _shields):
+            if enemy.species_id != "melmetal":
+                return "WW"
+            if own.species_id in {"azumarill", "altaria"}:
+                return "LL"
+            # Water Gun is Lanturn's static default here. Spark is the non-default fast move.
+            if own.species_id == "lanturn" and own.fast_move == "SPARK":
+                return "WW"
+            return "LL"
+
+        def fake_battle(_catalog, own, _opponent, *_args, **_kwargs):
+            spark = any(member.species_id == "lanturn" and member.fast_move == "SPARK" for member in own)
+            return {"utility": 1.0 if spark else 0.0, "winner": "a" if spark else "b",
+                    "status": "resolved", "reason": "faint", "events": []}
+
+        roster = ["skarmory", "registeel", "medicham", "lanturn", "azumarill", "altaria"]
+        with patch("countercurrent.meta_resilience.duel", side_effect=fake_duel), \
+                patch("countercurrent.meta_resilience.battle_cell", side_effect=fake_battle):
+            result = flex_swap(
+                core=["azumarill", "altaria"], fmt="great", roster=roster,
+                catalog=self.catalog, max_panel=1, max_candidates=1,
+            )
+        self.assertEqual(result["candidate_pool"]["source"], "roster_hole_filler")
+        self.assertEqual(result["candidates"][0]["species"], "lanturn")
+        self.assertEqual(result["candidates"][0]["fast_move"], "SPARK")
+        self.assertIn("alternate_moveset", result["candidates"][0]["tags"])
+        self.assertTrue(result["discovery"]["lead_orders"])
+        self.assertEqual(len(result["discovery"]["lead_orders"]), 3)
+
+    def test_open_hole_filler_scans_past_the_panel_species(self):
+        from unittest.mock import patch
+
+        def fake_duel(_catalog, own, enemy, _cpms, _rules, _shields):
+            if enemy.species_id != "melmetal":
+                return "WW"
+            if own.species_id in {"azumarill", "altaria"}:
+                return "LL"
+            if own.species_id == "lanturn" and own.fast_move == "SPARK":
+                return "WW"
+            return "LL"
+
+        def fake_battle(_catalog, own, _opponent, *_args, **_kwargs):
+            spark = any(member.species_id == "lanturn" and member.fast_move == "SPARK" for member in own)
+            return {"utility": 1.0 if spark else 0.0, "winner": "a" if spark else "b",
+                    "status": "resolved", "reason": "faint", "events": []}
+
+        with patch("countercurrent.meta_resilience.duel", side_effect=fake_duel), \
+                patch("countercurrent.meta_resilience.battle_cell", side_effect=fake_battle):
+            result = flex_swap(
+                core=["azumarill", "altaria"], fmt="great", catalog=self.catalog,
+                max_panel=1, max_candidates=1, hole_fill_universe=["skarmory", "lanturn"],
+            )
+        self.assertEqual(result["candidate_pool"]["source"], "full_pool_hole_filler")
+        self.assertEqual(result["candidates"][0]["fast_move"], "SPARK")
+        self.assertIn("alternate_moveset", result["candidates"][0]["tags"])
 
     def test_unresolved_battle_utility_is_not_replaced_with_one_half(self):
         from countercurrent.meta_resilience import BattleBook
