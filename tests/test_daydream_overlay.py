@@ -25,7 +25,8 @@ class DaydreamOverlayTests(TestCase):
             "TRIPLE_AXEL": {"energy": 40}, "CROSS_CHOP": {"power": 60},
             "SYNCHRONOISE": {"power": 65, "energy": 35},
         }
-        self.assertEqual(self.new.moves.keys() - self.old.moves.keys(), {"CHILLING_WATER_PLUS"})
+        self.assertEqual(self.new.moves.keys() - self.old.moves.keys(),
+                         {"CHILLING_WATER_PLUS", "ICE_BEAM_PLUS"})
         for move_id, original in self.old.moves.items():
             self.assertEqual(self.new.moves[move_id], {**original, **expected.get(move_id, {})}, move_id)
         water = self.new.moves["CHILLING_WATER"]
@@ -35,7 +36,7 @@ class DaydreamOverlayTests(TestCase):
     def test_complete_announced_learnsets_and_exact_form_scope(self):
         fast = dict(eelektrik="VOLT_SWITCH", flaaffy="THUNDER_SHOCK", boltund="VOLT_SWITCH",
                     electabuzz="KARATE_CHOP", sudowoodo="LOW_KICK", carracosta="LOW_KICK",
-                    wartortle="WATERFALL")
+                    wartortle="WATERFALL", pyukumuku="SOAK")
         charged = dict(
             eelektrik="LUNGE AQUA_TAIL", eelektross="LUNGE PSYCHIC_FANGS",
             boltund="DIG PSYCHIC_FANGS", electabuzz="WILD_CHARGE CROSS_CHOP",
@@ -47,7 +48,7 @@ class DaydreamOverlayTests(TestCase):
             hariyama="CHILLING_WATER", abomasnow="CHILLING_WATER", avalugg="CHILLING_WATER",
             palossand="CHILLING_WATER", omastar="SCALD",
         )
-        self.assertEqual(len(fast.keys() | charged.keys()), 28)
+        self.assertEqual(len(fast.keys() | charged.keys()), 29)
         for slot, additions in (("fastMoves", fast), ("chargedMoves", charged)):
             for form, moves in additions.items():
                 for move in moves.split():
@@ -88,6 +89,43 @@ class DaydreamOverlayTests(TestCase):
         member = modeled_member(self.new, build, load_reference_cpm(), ruleset=rules)
         self.assertTrue(member.mega_third_enabled)
         self.assertEqual(tuple(move.move_id for move in member.charged), ("SURF", "ICE_BEAM", move_id))
+
+    def test_shipped_post_overlay_releases_enter_the_season_catalog(self):
+        soak = self.new.moves["SOAK"]
+        self.assertEqual((soak["type"], soak["power"], soak["energyGain"], soak["turns"]),
+                         ("water", 6, 8, 2))
+        self.assertIs(self.old.species["pyukumuku"]["released"], False)
+        self.assertIs(self.new.species["pyukumuku"]["released"], True)
+        self.assertEqual(self.new.species["pyukumuku"]["fastMoves"], ["COUNTER", "SOAK"])
+        self.assertTrue(self.new.move_sets("pyukumuku", source_released_only=True))
+        self.assertFalse(self.old.move_sets("pyukumuku", source_released_only=True))
+
+        ice = self.new.moves["ICE_BEAM_PLUS"]
+        self.assertEqual((ice["type"], ice["power"], ice["energy"], ice["isMegaMove"]),
+                         ("ice", 80, 50, True))
+        glalie = self.new.species["glalie_mega"]
+        self.assertEqual(glalie["extraChargedMoves"], ["ICE_BEAM_PLUS"])
+        self.assertIn("supermega", glalie["tags"])
+        self.assertNotIn("extraChargedMoves", self.old.species["glalie_mega"])
+        rules = ruleset_preflight({"format_id": "great-mega", "ruleset_id": "mega_great_1500_v1"},
+                                  catalog=self.new)
+        member = modeled_member(self.new, Build("glalie_mega", "POWDER_SNOW",
+                                                ("AVALANCHE", "SHADOW_BALL"), mega_level=4),
+                                load_reference_cpm(), ruleset=rules)
+        self.assertTrue(member.mega_third_enabled)
+        self.assertEqual(member.charged[-1].move_id, "ICE_BEAM_PLUS")
+
+        discharge = self.new.moves["DISCHARGE_PLUS"]
+        self.assertEqual((discharge["type"], discharge["power"], discharge["energy"], discharge["isMegaMove"]),
+                         ("electric", 50, 35, True))
+        self.assertEqual(self.new.species["manectric_mega"]["extraChargedMoves"], ["DISCHARGE_PLUS"])
+        self.assertEqual(self.new.species["manectric_mega_purified"]["extraChargedMoves"], ["DISCHARGE_PLUS"])
+
+        self.assertIn("untradeable", self.new.species["shaymin_land"]["tags"])
+        self.assertEqual(self.new.species["shaymin_sky"]["defaultIVs"]["cp1500"], [15, 10, 14, 10])
+        self.assertNotIn("froslass_mega", self.new.species)
+        self.assertNotIn("MULTI_ATTACK", self.new.moves)
+        self.assertIs(self.new.species["silvally"]["released"], False)
 
     def test_overlay_is_opt_in_and_report_metadata_identifies_it(self):
         default_hash = digest(self.old.raw)

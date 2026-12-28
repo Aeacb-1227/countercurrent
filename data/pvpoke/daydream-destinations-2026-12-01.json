@@ -9,7 +9,10 @@
     "https://pokemongo.com/en/news/clefable-super-mega-raid-day-2026",
     "https://github.com/pvpoke/pvpoke/blob/499f7ebcb201b8e615ea2f3423dbdcc1143bbd83/src/data/gamemaster.min.json",
     "https://pokemongo.com/en/news/tropical-paradise-2026",
-    "https://github.com/pvpoke/pvpoke/blob/25cfce538f253dd0acbd01499be9782363546fbf/src/data/gamemaster.min.json"
+    "https://github.com/pvpoke/pvpoke/blob/25cfce538f253dd0acbd01499be9782363546fbf/src/data/gamemaster.min.json",
+    "https://pokemongo.com/news/fall-marathon-buddy-trek-2026",
+    "https://pokemongo.com/news/winter-holiday-2026",
+    "https://github.com/pvpoke/pvpoke/blob/0af1aa7832c1ac5b26343037ade2a4fbe7194fbb/src/data/gamemaster.min.json"
   ],
   "move_changes": {
     "ROCK_THROW": {
@@ -261,6 +264,11 @@
       "fastMoves": [
         "WATERFALL"
       ]
+    },
+    "pyukumuku": {
+      "fastMoves": [
+        "SOAK"
+      ]
     }
   },
   "form_changes": {
@@ -288,6 +296,94 @@
           "CHILLING_WATER_PLUS"
         ]
       ]
+    },
+    "pyukumuku": {
+      "released": [
+        false,
+        true
+      ]
+    },
+    "manectric_mega": {
+      "tags": [
+        [
+          "shadoweligible",
+          "mega"
+        ],
+        [
+          "shadoweligible",
+          "mega",
+          "supermega"
+        ]
+      ],
+      "extraChargedMoves": [
+        null,
+        [
+          "DISCHARGE_PLUS"
+        ]
+      ]
+    },
+    "glalie_mega": {
+      "tags": [
+        [
+          "mega"
+        ],
+        [
+          "mega",
+          "supermega"
+        ]
+      ],
+      "extraChargedMoves": [
+        null,
+        [
+          "ICE_BEAM_PLUS"
+        ]
+      ]
+    },
+    "shaymin_land": {
+      "tags": [
+        [
+          "mythical"
+        ],
+        [
+          "mythical",
+          "untradeable"
+        ]
+      ],
+      "defaultIVs": [
+        {
+          "cp500": [6, 4, 10, 9],
+          "cp1500": [17, 4, 12, 15],
+          "cp2500": [28.5, 4, 12, 12]
+        },
+        {
+          "cp500": [5.5, 11, 15, 14],
+          "cp1500": [16.5, 12, 10, 14],
+          "cp2500": [27.5, 12, 11, 12]
+        }
+      ]
+    },
+    "shaymin_sky": {
+      "tags": [
+        [
+          "mythical"
+        ],
+        [
+          "mythical",
+          "untradeable"
+        ]
+      ],
+      "defaultIVs": [
+        {
+          "cp500": [5.5, 4, 4, 14],
+          "cp1500": [15.5, 4, 13, 9],
+          "cp2500": [25.5, 4, 13, 14]
+        },
+        {
+          "cp500": [5, 14, 13, 14],
+          "cp1500": [15, 10, 14, 10],
+          "cp2500": [24.5, 13, 14, 14]
+        }
+      ]
     }
   },
   "move_additions": [
@@ -307,6 +403,32 @@
       "buffTarget": "opponent",
       "buffApplyChance": "1",
       "archetype": "Debuff",
+      "turns": 1,
+      "isMegaMove": true
+    },
+    {
+      "moveId": "DISCHARGE_PLUS",
+      "name": "Discharge+",
+      "abbreviation": "D+",
+      "type": "electric",
+      "power": 50,
+      "energy": 35,
+      "energyGain": 0,
+      "cooldown": 500,
+      "archetype": "Spam/Bait",
+      "turns": 1,
+      "isMegaMove": true
+    },
+    {
+      "moveId": "ICE_BEAM_PLUS",
+      "name": "Ice Beam+",
+      "abbreviation": "IB+",
+      "type": "ice",
+      "power": 80,
+      "energy": 50,
+      "energyGain": 0,
+      "cooldown": 500,
+      "archetype": "General",
       "turns": 1,
       "isMegaMove": true
     }
