@@ -18,6 +18,7 @@
     <button data-tab="lab" class="active">Team lab</button>
     <button data-tab="setcheck">Battle log</button>
     <button data-tab="roster">My roster</button>
+    <button data-tab="showcase">Showcase</button>
     <details class="more-tabs">
       <summary>More</summary>
       <div>
@@ -213,6 +214,45 @@
       <div id="roster-results" aria-live="polite"></div>
       <button id="saved-teams-export" type="button">Export all saved selections</button>
       <div id="saved-teams"></div>
+    </section>
+
+    <section id="showcase" class="tab" hidden>
+      <h1>Showcase scorer</h1>
+      <p>Estimate a PokéStop Showcase score from height, weight and IVs. CP does not count. Each regional or alternate form is scored against its own average size.</p>
+      <label>Species or form
+        <input id="showcase-species" placeholder="Search Squirtle, Alolan Sandshrew, Origin Palkia…" autocomplete="off">
+      </label>
+      <div id="showcase-suggest" class="suggest-list" hidden></div>
+      <div id="showcase-form" class="panel" hidden>
+        <h2 id="showcase-form-name">Choose a form</h2>
+        <div class="metrics">
+          <div class="metric"><strong id="showcase-mean-height">—</strong><span>Mean height</span></div>
+          <div class="metric"><strong id="showcase-mean-weight">—</strong><span>Mean weight</span></div>
+          <div class="metric"><strong id="showcase-size-class">—</strong><span>Size class</span></div>
+        </div>
+        <p id="showcase-form-note" class="muted"></p>
+      </div>
+      <div id="showcase-entry" hidden>
+        <h2>Add a copy</h2>
+        <div class="controls">
+          <label>Height (m)<input id="showcase-height" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.84"></label>
+          <label>Weight (kg)<input id="showcase-weight" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="16.54"></label>
+          <label>IV total 0–45 <span class="muted">optional</span><input id="showcase-iv-total" type="number" min="0" max="45" step="1" inputmode="numeric"></label>
+        </div>
+        <div class="iv-fields">
+          <label>Attack IV<input id="showcase-iv-attack" type="number" min="0" max="15" step="1" inputmode="numeric"></label>
+          <label>Defense IV<input id="showcase-iv-defense" type="number" min="0" max="15" step="1" inputmode="numeric"></label>
+          <label>Stamina IV<input id="showcase-iv-stamina" type="number" min="0" max="15" step="1" inputmode="numeric"></label>
+        </div>
+        <label class="check-row"><input id="showcase-xxl" type="checkbox"> XXL</label>
+        <p id="showcase-xxl-note" class="muted">XXL is suggested from height. Override it if the in-game tag differs, because displayed height is rounded.</p>
+        <div class="actions">
+          <button id="showcase-add" class="primary" type="button">Add copy</button>
+          <button id="showcase-clear" type="button">Clear copies</button>
+        </div>
+      </div>
+      <div id="showcase-copies"></div>
+      <div id="showcase-results" aria-live="polite"></div>
     </section>
 
     <section id="traits" class="tab" hidden>
