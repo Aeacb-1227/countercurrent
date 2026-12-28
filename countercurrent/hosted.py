@@ -26,6 +26,7 @@ from .workspace_state import open_workspace_store
 
 _LOCK = threading.Lock()
 _APPLICATION = None
+_TOKEN = None
 
 STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -56,11 +57,16 @@ def data_dir():
 
 
 def session_token():
+    global _TOKEN
+    if _TOKEN is not None:
+        return _TOKEN
     seed = (os.environ.get("COUNTERCURRENT_SESSION_SECRET", "").strip()
             or os.environ.get("CURSOR_APP_ID", "").strip())
     if seed:
-        return hmac.new(seed.encode(), b"countercurrent-dashboard", sha256).hexdigest()
-    return secrets.token_urlsafe(32)
+        _TOKEN = hmac.new(seed.encode(), b"countercurrent-dashboard", sha256).hexdigest()
+    else:
+        _TOKEN = secrets.token_urlsafe(32)
+    return _TOKEN
 
 
 def application():
@@ -80,11 +86,12 @@ def application():
 
 def reset_application():
     """Close the hosted application. Tests use this between cases."""
-    global _APPLICATION
+    global _APPLICATION, _TOKEN
     with _LOCK:
         if _APPLICATION is not None:
             _APPLICATION.close()
             _APPLICATION = None
+        _TOKEN = None
 
 
 def _json_body(payload):
@@ -150,11 +157,15 @@ def _read_json(environ):
     return json.loads(body, parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Nonfinite JSON value")))
 
 
+def _static(route):
+    name, content_type = STATIC[route]
+    body = (ASSETS / name).read_bytes().replace(b"__SESSION_TOKEN__", session_token().encode())
+    return 200, body, content_type
+
+
 def _get(app, route, query):
     if route in STATIC:
-        name, content_type = STATIC[route]
-        body = (ASSETS / name).read_bytes().replace(b"__SESSION_TOKEN__", app.token.encode())
-        return 200, body, content_type
+        return _static(route)
     if route == "/api/catalog":
         with app.lock:
             app.refresh_live_catalog()
@@ -225,8 +236,21 @@ def app(environ, start_response):
     method = environ.get("REQUEST_METHOD", "GET").upper()
     route = environ.get("PATH_INFO") or "/"
     query = environ.get("QUERY_STRING") or ""
-    loaded = application()
     try:
+        # The publish check opens / with no signed-in viewer and no app database.
+        # Serve the dashboard shell before catalog, job history, or Postgres start.
+        if method == "GET" and route in STATIC:
+            class _PageAuth:
+                token = session_token()
+            ok, denied = _authorized(environ, _PageAuth, api=False)
+            if not ok:
+                return _reply(start_response, denied[0], denied[1])
+            status, payload, content_type = _static(route)
+            return _reply(start_response, status, payload, content_type)
+        try:
+            loaded = application()
+        except Exception as exc:
+            return _reply(start_response, 500, {"error": "Dashboard startup failed: " + str(exc)})
         if method == "GET":
             ok, denied = _authorized(environ, loaded, api=route.startswith("/api/"))
             if not ok:
@@ -249,7 +273,7 @@ def app(environ, start_response):
     except Exception as exc:
         if type(exc).__module__.startswith("psycopg"):
             return _reply(start_response, 500, {"error": "Private storage error: " + str(exc)})
-        raise
+        return _reply(start_response, 500, {"error": "Dashboard request failed"})
 
 
 application_wsgi = app

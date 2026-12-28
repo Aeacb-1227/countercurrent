@@ -3,6 +3,9 @@ name = "countercurrent"
 version = "0.0.0"
 requires-python = ">=3.12"
 description = "WinCon Pokemon GO PvP research dashboard"
+dependencies = [
+    "psycopg[binary]>=3.2",
+]
 
 [tool.vercel]
 entrypoint = "countercurrent.hosted:app"
