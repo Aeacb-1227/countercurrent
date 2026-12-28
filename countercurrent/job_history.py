@@ -252,18 +252,25 @@ class PostgresJobHistory:
                 self.connection.rollback()
                 raise
 
+    def _read(self, query, params=()):
+        with self.lock:
+            try:
+                rows = self.connection.execute(query, params).fetchall()
+                self.connection.commit()
+                return rows
+            except Exception:
+                self.connection.rollback()
+                raise
+
     def get(self, identifier):
         job_id(identifier)
-        with self.lock:
-            data = self.connection.execute(
-                'SELECT payload, sha256 FROM jobs WHERE job_id=%s', (identifier,)).fetchone()
-        if data is None:
+        data = self._read('SELECT payload, sha256 FROM jobs WHERE job_id=%s', (identifier,))
+        if not data:
             raise ValueError('Unknown or deleted job')
-        return _decode(identifier, *data)
+        return _decode(identifier, *data[0])
 
     def records(self):
-        with self.lock:
-            rows = self.connection.execute('SELECT job_id, payload, sha256 FROM jobs').fetchall()
+        rows = self._read('SELECT job_id, payload, sha256 FROM jobs')
         result, diagnostics = [], []
         for identifier, payload, checksum in rows:
             try:
@@ -287,8 +294,12 @@ class PostgresJobHistory:
         if row['status'] in ACTIVE:
             raise ValueError('Cancel an active job before deleting its saved history')
         with self.lock:
-            self.connection.execute('DELETE FROM jobs WHERE job_id=%s', (identifier,))
-            self.connection.commit()
+            try:
+                self.connection.execute('DELETE FROM jobs WHERE job_id=%s', (identifier,))
+                self.connection.commit()
+            except Exception:
+                self.connection.rollback()
+                raise
 
 
 def open_job_history(data_dir):

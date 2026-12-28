@@ -22,11 +22,17 @@ function harness(fetcher) {
   element('format').value = 'great-hypothesis';
   element('scenarios').value = '[]';
   element('chance-seeds').value = '0';
+  const storage = new Map();
   const context = vm.createContext({
     document: {
       getElementById: element,
       querySelector: () => ({content: 'session-token'}),
       querySelectorAll: () => [],
+    },
+    localStorage: {
+      getItem: key => storage.has(key) ? storage.get(key) : null,
+      setItem: (key, value) => { storage.set(key, String(value)); },
+      removeItem: key => { storage.delete(key); },
     },
     // Initialization deliberately remains pending: these tests isolate job
     // transitions, not layout, rendering or the catalog bootstrap.
@@ -424,4 +430,102 @@ test('pending workspace reload blocks edits until its snapshot is installed', as
   assert.equal(requests,1);finish();await pending;
   assert.equal(h.run('workspaceRevisions.roster'),3);
   assert.equal(h.run('workspaceBusy'),false);
+});
+
+const STALE_JOB = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+
+test('page-load reconnect to a deleted saved job clears idle UI without an error banner', async () => {
+  const polls = [];
+  const h = harness(async url => {
+    polls.push(url);
+    return {ok: false, json: async () => ({error: 'Unknown or deleted job'})};
+  });
+  h.context.window = {};
+  h.context.localStorage.setItem('wincon-job', STALE_JOB);
+  h.element('error').hidden = true;
+  await h.run('reconnectSavedJob()');
+  assert.deepEqual(polls, ['/api/jobs/' + STALE_JOB]);
+  assert.equal(h.context.localStorage.getItem('wincon-job'), null);
+  assert.equal(h.run('currentJob'), null);
+  assert.equal(h.run('jobBusy'), false);
+  assert.equal(h.element('run').disabled, false);
+  assert.equal(h.element('cancel').hidden, true);
+  assert.equal(h.element('resume').hidden, true);
+  assert.equal(h.element('progress-panel').hidden, true);
+  assert.equal(h.element('error').hidden, true);
+  assert.equal(h.element('job-status').textContent, '');
+});
+
+test('Reconnect to search after a lost connection also drops a deleted saved job', async () => {
+  const h = harness(async () => ({ok: false, json: async () => ({error: 'Unknown or deleted job'})}));
+  h.context.localStorage.setItem('wincon-job', STALE_JOB);
+  h.run(`currentJob='${STALE_JOB}';jobOrigin='saved';setBusy(true);showProgress(true)`);
+  h.element('cancel').hidden = false;
+  h.element('resume').hidden = false;
+  h.element('progress-panel').hidden = false;
+  h.element('progress-stage').textContent = 'Lost connection to the search';
+  h.element('job-status').textContent = 'Reconnect to keep checking this search.';
+  await h.element('resume').onclick();
+  assert.equal(h.context.localStorage.getItem('wincon-job'), null);
+  assert.equal(h.run('currentJob'), null);
+  assert.equal(h.run('jobBusy'), false);
+  assert.equal(h.element('run').disabled, false);
+  assert.equal(h.element('cancel').hidden, true);
+  assert.equal(h.element('resume').hidden, true);
+  assert.equal(h.element('progress-panel').hidden, true);
+  assert.equal(h.element('error').hidden, true);
+});
+
+test('a job started in this session still reports an unexpected missing-job error', async () => {
+  const h = harness(async () => ({ok: false, json: async () => ({error: 'Unknown or deleted job'})}));
+  h.run(`currentJob='${STALE_JOB}';jobOrigin='session';setBusy(true);showProgress(true)`);
+  h.context.localStorage.setItem('wincon-job', STALE_JOB);
+  h.element('cancel').hidden = false;
+  await h.run('poll()');
+  assert.equal(h.element('error').hidden, false);
+  assert.equal(h.element('error').textContent, 'Unknown or deleted job');
+  assert.equal(h.run('currentJob'), null);
+  assert.equal(h.run('jobBusy'), false);
+  assert.equal(h.element('cancel').hidden, true);
+  assert.equal(h.element('resume').hidden, true);
+  assert.equal(h.context.localStorage.getItem('wincon-job'), null);
+});
+
+test('an invalid saved job ID is discarded on load without polling', async () => {
+  const polls = [];
+  const h = harness(async url => { polls.push(url); return {ok: true, json: async () => ({})}; });
+  h.context.localStorage.setItem('wincon-job', 'not-a-job');
+  await h.run('reconnectSavedJob()');
+  assert.deepEqual(polls, []);
+  assert.equal(h.context.localStorage.getItem('wincon-job'), null);
+  assert.equal(h.run('jobBusy'), false);
+  assert.equal(h.element('error').hidden, true);
+});
+
+test('page-load reconnect keeps polling a saved job that is still running', async () => {
+  const polls = [];
+  const h = harness(async url => {
+    polls.push(url);
+    return {ok: true, json: async () => ({status: 'running', done: 1, total: 4, stage: 'battles'})};
+  });
+  h.context.localStorage.setItem('wincon-job', STALE_JOB);
+  await h.run('reconnectSavedJob()');
+  assert.deepEqual(polls, ['/api/jobs/' + STALE_JOB]);
+  assert.equal(h.run('currentJob'), STALE_JOB);
+  assert.equal(h.run('jobBusy'), true);
+  assert.equal(h.context.localStorage.getItem('wincon-job'), STALE_JOB);
+  assert.equal(h.element('error').hidden, true);
+});
+
+test('workspace restore does not poll a saved job ID', async () => {
+  const urls = [];
+  const h = harness(async url => {
+    urls.push(url);
+    return {ok: true, json: async () => ({sections: {roster: {status: 'available', revision: 1, value: {flags: [], specimens: []}}, teams: {status: 'available', revision: 1, value: []}}})};
+  });
+  h.context.localStorage.setItem('wincon-job', STALE_JOB);
+  h.run('renderRoster=()=>{};renderSavedTeams=()=>{}');
+  await h.run('restoreWorkspace()');
+  assert.deepEqual(urls, ['/api/workspace']);
+  assert.equal(h.context.localStorage.getItem('wincon-job'), STALE_JOB);
 });
