@@ -39,6 +39,8 @@ def _format_id(value):
         "master league": "master", "ml": "master",
         "little": "little", "little cup": "little",
         "great-mega": "great-mega", "mega": "great-mega",
+        "ultra-mega": "ultra-mega", "ultra league mega": "ultra-mega",
+        "master-mega": "master-mega", "master league mega": "master-mega",
     }
     key = (value or "great").strip().casefold()
     if key in FORMATS:

@@ -60,7 +60,7 @@ class ReadyCollectionTests(unittest.TestCase):
             row.pop('supplied_ready_specimens_by_slot'); row.pop('modeled_cp_by_slot')
         self.assertEqual(again['results'], expected)
         with tempfile.TemporaryDirectory() as directory:
-            app = Application(directory)
+            app = Application(directory, catalog=self.catalog)
             try:
                 job = app.call('/api/team-builder', {'schema_version': 1, 'kind': 'experiment', 'request': effective})
                 self.assertEqual(job['status'], 'queued')

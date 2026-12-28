@@ -199,8 +199,126 @@ class JobHistory:
             self.connection.execute('DELETE FROM jobs WHERE job_id=?', (identifier,))
 
 
+class PostgresJobHistory:
+    """Checksum-checked job history in shared Postgres."""
+    def __init__(self, url):
+        import psycopg
+        self.url = url
+        self.path = None
+        self.lock = threading.RLock()
+        self.connection = psycopg.connect(url)
+        self._lease = True
+        locked = self.connection.execute("SELECT pg_try_advisory_lock(87233401)").fetchone()
+        if not locked or locked[0] is not True:
+            self.close()
+            raise ValueError('Another WinCon server already owns this data directory')
+        self.connection.execute('CREATE TABLE IF NOT EXISTS job_schema (version INTEGER NOT NULL)')
+        versions = self.connection.execute('SELECT version FROM job_schema').fetchall()
+        if not versions:
+            self.connection.execute('INSERT INTO job_schema VALUES (1)')
+        elif versions != [(1,)] and versions != [[1]]:
+            raise ValueError('Unsupported job-history database version')
+        self.connection.execute('CREATE TABLE IF NOT EXISTS jobs '
+            '(job_id TEXT PRIMARY KEY, payload TEXT NOT NULL, sha256 TEXT NOT NULL)')
+        self.connection.commit()
+
+    def close(self):
+        with self.lock:
+            if self.connection is not None:
+                try:
+                    self.connection.execute("SELECT pg_advisory_unlock(87233401)")
+                    self.connection.commit()
+                except Exception:
+                    pass
+                self.connection.close()
+                self.connection = None
+
+    def save(self, row, *, new=False):
+        validate_record(row)
+        payload, checksum = canonical(row), digest(row)
+        with self.lock:
+            try:
+                if new:
+                    self.connection.execute(
+                        'INSERT INTO jobs (job_id, payload, sha256) VALUES (%s, %s, %s)',
+                        (row['job_id'], payload, checksum))
+                else:
+                    self.connection.execute(
+                        'INSERT INTO jobs (job_id, payload, sha256) VALUES (%s, %s, %s) '
+                        'ON CONFLICT (job_id) DO UPDATE SET payload=EXCLUDED.payload, sha256=EXCLUDED.sha256',
+                        (row['job_id'], payload, checksum))
+                self.connection.commit()
+            except Exception:
+                self.connection.rollback()
+                raise
+
+    def get(self, identifier):
+        job_id(identifier)
+        with self.lock:
+            data = self.connection.execute(
+                'SELECT payload, sha256 FROM jobs WHERE job_id=%s', (identifier,)).fetchone()
+        if data is None:
+            raise ValueError('Unknown or deleted job')
+        return _decode(identifier, *data)
+
+    def records(self):
+        with self.lock:
+            rows = self.connection.execute('SELECT job_id, payload, sha256 FROM jobs').fetchall()
+        result, diagnostics = [], []
+        for identifier, payload, checksum in rows:
+            try:
+                result.append(_decode(identifier, payload, checksum))
+            except ValueError:
+                diagnostics.append({'job_id': identifier, 'reason': 'Invalid saved job; excluded from history listing, raw database row retained.'})
+        result.sort(key=lambda row: (row['created_at'], row['job_id']), reverse=True)
+        return result, diagnostics
+
+    def recover(self):
+        records, diagnostics = self.records()
+        for row in records:
+            if row['status'] in ACTIVE:
+                row.update(status='cancelled' if row['cancel_requested'] else 'interrupted',
+                           updated_at=timestamp(), error='Previous server stopped before completion; saved inputs and completed cache cells remain.')
+                self.save(row)
+        return records, diagnostics
+
+    def delete(self, identifier):
+        row = self.get(identifier)
+        if row['status'] in ACTIVE:
+            raise ValueError('Cancel an active job before deleting its saved history')
+        with self.lock:
+            self.connection.execute('DELETE FROM jobs WHERE job_id=%s', (identifier,))
+            self.connection.commit()
+
+
+def open_job_history(data_dir):
+    from .shared_store import database_url
+    url = database_url()
+    if url:
+        return PostgresJobHistory(url)
+    return JobHistory(Path(data_dir) / 'jobs.sqlite3')
+
+
 def read_history(filename, identifier=None):
     """Read-only snapshot usable while a server owns the writer lease."""
+    from .shared_store import database_url
+    url = database_url()
+    if url:
+        history = PostgresJobHistory.__new__(PostgresJobHistory)
+        import psycopg
+        history.url = url
+        history.path = None
+        history.lock = threading.RLock()
+        history.connection = psycopg.connect(url)
+        history._lease = None
+        try:
+            if identifier is not None:
+                return public_record(history.get(identifier))
+            records, diagnostics = history.records()
+            return {'jobs': [public_record(row, summary=True) for row in records],
+                    'diagnostics': diagnostics}
+        finally:
+            history.connection.close()
     path = _private_path(filename)
     if not path.is_file():
         raise ValueError('No saved job-history database at this data directory')

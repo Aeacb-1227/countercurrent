@@ -15,7 +15,14 @@ from .experiment_cache import ExperimentCache, canonical, decode_cached_payload
 class PostgresCache:
     def __init__(self, url):
         import psycopg
+        self.url = url
         self.connection = psycopg.connect(url)
+        self._ensure_schema()
+        self.hits = 0
+        self.misses = 0
+        self._pending = 0
+
+    def _ensure_schema(self):
         self.connection.execute(
             "CREATE TABLE IF NOT EXISTS experiments "
             "(key TEXT PRIMARY KEY, payload TEXT NOT NULL, sha256 TEXT NOT NULL)")
@@ -23,13 +30,20 @@ class PostgresCache:
             "CREATE TABLE IF NOT EXISTS prepared "
             "(key TEXT PRIMARY KEY, payload TEXT NOT NULL, sha256 TEXT NOT NULL)")
         self.connection.commit()
-        self.hits = 0
-        self.misses = 0
-        self._pending = 0
+
+    def _rollback(self):
+        try:
+            self.connection.rollback()
+        except Exception:
+            pass
 
     def _read(self, table, key):
-        row = self.connection.execute(
-            f"SELECT payload, sha256 FROM {table} WHERE key=%s", (key,)).fetchone()
+        try:
+            row = self.connection.execute(
+                f"SELECT payload, sha256 FROM {table} WHERE key=%s", (key,)).fetchone()
+        except Exception:
+            self._rollback()
+            raise
         if row is None:
             return None
         payload, checksum = row
@@ -48,10 +62,14 @@ class PostgresCache:
         if type(value) is not dict:
             raise ValueError("Experiment cache results must be objects")
         payload = canonical(value)
-        self.connection.execute(
-            "INSERT INTO experiments (key, payload, sha256) VALUES (%s, %s, %s) "
-            "ON CONFLICT (key) DO UPDATE SET payload=EXCLUDED.payload, sha256=EXCLUDED.sha256",
-            (key, payload, hashlib.sha256(payload.encode()).hexdigest()))
+        try:
+            self.connection.execute(
+                "INSERT INTO experiments (key, payload, sha256) VALUES (%s, %s, %s) "
+                "ON CONFLICT (key) DO UPDATE SET payload=EXCLUDED.payload, sha256=EXCLUDED.sha256",
+                (key, payload, hashlib.sha256(payload.encode()).hexdigest()))
+        except Exception:
+            self._rollback()
+            raise
         self._pending += 1
         if self._pending >= 32:
             self.flush()
@@ -63,14 +81,22 @@ class PostgresCache:
         if type(value) is not dict:
             raise ValueError("Prepared cache results must be objects")
         payload = canonical(value)
-        self.connection.execute(
-            "INSERT INTO prepared (key, payload, sha256) VALUES (%s, %s, %s) "
-            "ON CONFLICT (key) DO UPDATE SET payload=EXCLUDED.payload, sha256=EXCLUDED.sha256",
-            (key, payload, hashlib.sha256(payload.encode()).hexdigest()))
+        try:
+            self.connection.execute(
+                "INSERT INTO prepared (key, payload, sha256) VALUES (%s, %s, %s) "
+                "ON CONFLICT (key) DO UPDATE SET payload=EXCLUDED.payload, sha256=EXCLUDED.sha256",
+                (key, payload, hashlib.sha256(payload.encode()).hexdigest()))
+        except Exception:
+            self._rollback()
+            raise
         self.flush()
 
     def flush(self):
-        self.connection.commit()
+        try:
+            self.connection.commit()
+        except Exception:
+            self._rollback()
+            raise
         self._pending = 0
 
     def close(self):

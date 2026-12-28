@@ -22,7 +22,7 @@ from .app import ASSETS, Application
 from .engine_contract import capabilities
 from .meta_opponent_log import project_private, read_jsonl as read_meta_jsonl, report as meta_report, unique as unique_meta
 from .today_log import personal_report, read_log
-from .workspace_state import WorkspaceStore
+from .workspace_state import open_workspace_store
 
 _LOCK = threading.Lock()
 _APPLICATION = None
@@ -115,8 +115,10 @@ def _header(environ, name):
 def _authorized(environ, app, *, api):
     origin = _header(environ, "Origin")
     if origin is not None:
-        allowed_prefixes = ("https://", "http://127.0.0.1:", "http://localhost:")
-        if not origin.startswith(allowed_prefixes):
+        host = _header(environ, "Host") or ""
+        origin_host = origin.split("://", 1)[-1] if "://" in origin else ""
+        loopback = origin.startswith(("http://127.0.0.1:", "http://localhost:"))
+        if not origin_host or (origin_host != host and not loopback):
             return False, (403, {"error": "Same-origin request required"})
     fetch_site = _header(environ, "Sec-Fetch-Site")
     if api and fetch_site not in (None, "same-origin", "none"):
@@ -154,7 +156,9 @@ def _get(app, route, query):
         body = (ASSETS / name).read_bytes().replace(b"__SESSION_TOKEN__", app.token.encode())
         return 200, body, content_type
     if route == "/api/catalog":
-        return 200, app.catalog_data, None
+        with app.lock:
+            app.refresh_live_catalog()
+            return 200, app.catalog_data, None
     if route == "/api/schedule":
         from .season_schedule import schedule
         return 200, schedule(), None
@@ -173,7 +177,7 @@ def _get(app, route, query):
         }, None
     if route == "/api/workspace":
         with app.lock:
-            return 200, WorkspaceStore(app.data_dir / "workspace.sqlite3").read_all(), None
+            return 200, open_workspace_store(app.data_dir).read_all(), None
     if route == "/api/jobs":
         return 200, app.job_history(), None
     if route.startswith("/api/jobs/"):
@@ -240,6 +244,10 @@ def app(environ, start_response):
         return _reply(start_response, 405, {"error": "Method not allowed"})
     except (sqlite3.Error, OSError) as exc:
         return _reply(start_response, 500, {"error": "Private storage error: " + str(exc)})
+    except Exception as exc:
+        if type(exc).__module__.startswith("psycopg"):
+            return _reply(start_response, 500, {"error": "Private storage error: " + str(exc)})
+        raise
     except (ValueError, TypeError, KeyError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         return _reply(start_response, 400, {"error": str(exc)})
 
