@@ -13,8 +13,10 @@ from pathlib import Path
 
 from .battle_causes import CAUSE_LABELS, attribution_record
 from .battle_log_diagnostics import MIN_SAMPLE, _rate_block, display_name
+from .experiment_cache import digest
 from .opponent_archetypes import (
-    ARCHETYPE_LABELS, league_thresholds, noted_moves_for_species, tag_species, tag_team,
+    ARCHETYPE_LABELS, LEAGUE_FOR_FORMAT, league_thresholds, noted_moves_for_species,
+    tag_species, tag_team,
 )
 from .today_log import _private_path
 
@@ -49,9 +51,9 @@ def build_pattern_profile(battles, *, catalog, fmt="great", scope="personal",
                           player_id="local", min_sample=MIN_SAMPLE):
     if scope not in {"personal", "aggregate"}:
         raise ValueError("Pattern profile scope must be personal or aggregate")
-    thresholds = league_thresholds(catalog, {"great-mega": "great", "ultra-mega": "ultra",
-                                             "master-mega": "master"}.get(fmt, fmt if fmt in
-                                             {"little", "great", "ultra", "master"} else "great"))
+    league = LEAGUE_FOR_FORMAT.get(fmt, fmt if fmt in
+                                   {"little", "great", "ultra", "master"} else "great")
+    thresholds = league_thresholds(catalog, league)
     attribution_losses = Counter()
     attribution_wins = Counter()
     cause_counts = Counter()
@@ -77,27 +79,33 @@ def build_pattern_profile(battles, *, catalog, fmt="great", scope="personal",
         observed = {}
         note_text = " ".join(part for part in (battle.note, battle.raw) if part)
         for _, sid in seen:
-            noted = noted_moves_for_species(catalog, sid, note_text)
+            noted = noted_moves_for_species(catalog, sid, note_text, league=league)
             if noted:
                 observed[sid] = noted
         team_tags = tag_team(catalog, battle.opponents, fmt=fmt, thresholds=thresholds,
                              observed=observed)
         for index, sid in seen:
-            tagged_species[sid] = tag_species(catalog, sid, fmt=fmt, thresholds=thresholds,
-                                              observed=observed.get(sid))
+            tagged = tag_species(catalog, sid, fmt=fmt, thresholds=thresholds,
+                                 observed=observed.get(sid))
+            previous = tagged_species.get(sid)
+            if previous is None or (tagged.get("moves_observed") and not previous.get("moves_observed")):
+                tagged_species[sid] = tagged
         lead_id = battle.opponents[0]
         if lead_id:
             lead_known += 1
-            if battle.result == "L":
+            if battle.result == "L" and not battle.lag:
                 lead_losses += 1
-        for tag in ARCHETYPE_LABELS:
-            members = team_tags["members"]
-            if any(row and tag in row["tags"] for row in members if row):
-                _add_result(archetype_overall[tag], battle, record["loss_attribution"])
-            if members[0] and tag in members[0]["tags"]:
-                _add_result(archetype_lead[tag], battle, record["loss_attribution"])
-            if any(row and tag in row["tags"] for row in members[1:] if row):
-                _add_result(archetype_backline[tag], battle, record["loss_attribution"])
+        # Lag games stay in attribution. Archetype win/loss hints use clean games,
+        # matching the diagnostics clean rate, lead tables and core-breaker counts.
+        if not battle.lag:
+            for tag in ARCHETYPE_LABELS:
+                members = team_tags["members"]
+                if any(row and tag in row["tags"] for row in members if row):
+                    _add_result(archetype_overall[tag], battle, record["loss_attribution"])
+                if members[0] and tag in members[0]["tags"]:
+                    _add_result(archetype_lead[tag], battle, record["loss_attribution"])
+                if any(row and tag in row["tags"] for row in members[1:] if row):
+                    _add_result(archetype_backline[tag], battle, record["loss_attribution"])
 
     losses = sum(1 for battle in battles if battle.result == "L")
     attributed_losses = losses - attribution_losses.get("unattributed", 0)
@@ -150,7 +158,7 @@ def build_pattern_profile(battles, *, catalog, fmt="great", scope="personal",
                 "tags": row["tags"],
                 "tag_labels": row["tag_labels"],
                 "equipment_basis": row["equipment_basis"],
-                "moves_observed": False,
+                "moves_observed": bool(row.get("moves_observed")),
             }
             for sid, row in sorted(tagged_species.items())
         ],
@@ -164,7 +172,13 @@ def build_pattern_profile(battles, *, catalog, fmt="great", scope="personal",
             "Unseen backlines stay unknown and are not tagged.",
             "A small sample can show a pattern without proving a personal tendency.",
             "Applying this profile to later team search is optional and does not change the original battle scores.",
+            "Lag-affected games stay in loss attribution and out of archetype win/loss hints.",
         ],
+        "paste_sha256": digest([
+            {"result": battle.result, "opponents": list(battle.opponents),
+             "note": battle.note, "lag": battle.lag, "raw": battle.raw}
+            for battle in battles
+        ]),
     }
     return profile
 
@@ -229,6 +243,16 @@ def merge_aggregate_profiles(profiles):
             merged["attribution"]["losses"]["by_cause"][cause] = (
                 merged["attribution"]["losses"]["by_cause"].get(cause, 0) + count
             )
+        for cause, count in extra.get("attribution", {}).get("wins_with_notes", {}).items():
+            merged["attribution"].setdefault("wins_with_notes", {})
+            merged["attribution"]["wins_with_notes"][cause] = (
+                merged["attribution"]["wins_with_notes"].get(cause, 0) + count
+            )
+        for cause, count in extra.get("attribution", {}).get("cause_counts", {}).items():
+            merged["attribution"].setdefault("cause_counts", {})
+            merged["attribution"]["cause_counts"][cause] = (
+                merged["attribution"]["cause_counts"].get(cause, 0) + count
+            )
         for name in ARCHETYPE_LABELS:
             for scope in ("overall", "lead", "backline"):
                 dest = merged["archetypes"][name][scope]
@@ -248,10 +272,32 @@ def merge_aggregate_profiles(profiles):
     return merged
 
 
+def merge_personal_profiles(existing, incoming):
+    """Accumulate a new paste into the saved personal profile.
+
+    Re-saving the same paste is idempotent. Distinct pastes add counts. The
+    latest paste's annotations replace the previous annotation list.
+    """
+    if not existing:
+        return incoming
+    if existing.get("paste_sha256") and existing.get("paste_sha256") == incoming.get("paste_sha256"):
+        return incoming
+    merged = merge_aggregate_profiles([existing, incoming])
+    merged["scope"] = "personal"
+    merged["player_id"] = incoming.get("player_id") or existing.get("player_id") or "local"
+    merged["battle_annotations"] = incoming.get("battle_annotations")
+    merged["tagged_opponents"] = incoming.get("tagged_opponents") or existing.get("tagged_opponents")
+    merged["paste_sha256"] = incoming.get("paste_sha256")
+    merged["source_pastes"] = int(existing.get("source_pastes") or 1) + 1
+    merged.pop("source_profiles", None)
+    return merged
+
+
 def save_personal_profile(data_dir, profile):
     path = _private_path(Path(data_dir) / PROFILE_NAME)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(profile, indent=2) + "\n", encoding="utf-8")
+    stored = merge_personal_profiles(load_personal_profile(data_dir), profile)
+    path.write_text(json.dumps(stored, indent=2) + "\n", encoding="utf-8")
     return {"status": "saved_locally", "path_name": PROFILE_NAME, "scope": "personal"}
 
 
@@ -268,8 +314,9 @@ def apply_pattern_overlay(teams, profile, catalog, *, fmt="great"):
         raise ValueError("No saved pattern profile is available")
     hints = (profile.get("recommendation_feed") or {}).get("hints") or []
     weak = [row["archetype"] for row in hints]
-    thresholds = league_thresholds(catalog, {"great-mega": "great"}.get(fmt, fmt if fmt in
-                                   {"little", "great", "ultra", "master"} else "great"))
+    league = LEAGUE_FOR_FORMAT.get(fmt, fmt if fmt in
+                                   {"little", "great", "ultra", "master"} else "great")
+    thresholds = league_thresholds(catalog, league)
     rows = []
     for team in teams:
         members = team.get("team") if isinstance(team, dict) else team

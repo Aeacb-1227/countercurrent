@@ -6,6 +6,8 @@ viability ranks and do not invent unseen opponent moves.
 """
 from __future__ import annotations
 
+import re
+
 from .box import reference_kits
 from .catalog import battle_stats, load_reference_cpm, representative_stats
 from .rulesets import is_mega_form
@@ -124,7 +126,13 @@ def league_thresholds(catalog, league):
     return thresholds
 
 
-def noted_moves_for_species(catalog, species_id, text):
+def _mentioned(blob, token):
+    if not token:
+        return False
+    return re.search(r"(?<!\w)" + re.escape(token) + r"(?!\w)", blob) is not None
+
+
+def noted_moves_for_species(catalog, species_id, text, *, league="great"):
     """Return explicitly named legal moves for this species, or None."""
     if not text or species_id not in catalog.species:
         return None
@@ -135,16 +143,16 @@ def noted_moves_for_species(catalog, species_id, text):
     for move_id in species.get("fastMoves") or ():
         name = (catalog.moves.get(move_id) or {}).get("name") or move_id
         token = name.casefold()
-        if token in blob or move_id.casefold().replace("_", " ") in blob:
+        if _mentioned(blob, token) or _mentioned(blob, move_id.casefold().replace("_", " ")):
             found_fast.append(move_id)
     for move_id in species.get("chargedMoves") or ():
         name = (catalog.moves.get(move_id) or {}).get("name") or move_id
         token = name.casefold()
-        if token in blob or move_id.casefold().replace("_", " ") in blob:
+        if _mentioned(blob, token) or _mentioned(blob, move_id.casefold().replace("_", " ")):
             found_charged.append(move_id)
     if not found_fast and not found_charged:
         return None
-    league_kit, _ = _kit_for(catalog, species_id, "great")
+    league_kit, _ = _kit_for(catalog, species_id, league)
     fast = found_fast[0] if found_fast else (league_kit or {}).get("fast_move")
     charged = found_charged[:2] or list((league_kit or {}).get("charged_moves") or [])
     if not fast or not charged:

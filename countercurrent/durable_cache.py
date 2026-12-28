@@ -7,10 +7,9 @@ cache. The published filesystem under /tmp is not treated as durable.
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 
-from .experiment_cache import ExperimentCache, canonical
+from .experiment_cache import ExperimentCache, canonical, decode_cached_payload
 
 
 class PostgresCache:
@@ -34,14 +33,8 @@ class PostgresCache:
         if row is None:
             return None
         payload, checksum = row
-        if type(payload) is not str or type(checksum) is not str:
-            raise ValueError("Corrupted experiment cache row types; refusing reuse")
-        if hashlib.sha256(payload.encode()).hexdigest() != checksum:
-            raise ValueError("Corrupted experiment cache; refusing reuse")
-        value = json.loads(payload)
-        if type(value) is not dict:
-            raise ValueError("Corrupted experiment cache: result must be a JSON object; refusing reuse")
-        return value
+        kind = "prepared" if table == "prepared" else "experiment"
+        return decode_cached_payload(payload, checksum, kind=kind)
 
     def get(self, key):
         value = self._read("experiments", key)

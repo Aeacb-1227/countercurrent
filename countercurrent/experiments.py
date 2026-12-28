@@ -1061,7 +1061,7 @@ def battle_cache_fields(deps, own, opponent, pa, pb, seed, cap, *, ruleset, elap
 def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
                 execution_profile=None, execution_seed=0, charge_allowlists=None,
                 charge_phases=None, ruleset=None, elapsed_clock_model=None, own_replacement=None,
-                reserve_prior=None, cancelled=None, opponent_iv_band=False):
+                own_switch=None, reserve_prior=None, cancelled=None, opponent_iv_band=False):
     """Run a battle with the caller's explicit exact-Attack tie policy."""
     from dataclasses import replace
     check_cancelled(cancelled)
@@ -1075,6 +1075,8 @@ def battle_cell(catalog, own, opponent, pa, pb, seed, tie, cap, cpms, *,
             # Explicit faint-replacement override (e.g. the lead-only team
             # search's public back-line choice); validated by Policy.
             own_policy = replace(own_policy, replacement=own_replacement)
+        if own_switch is not None:
+            own_policy = replace(own_policy, switch=own_switch)
         knowledge = None
         if any(POLICIES[p].charge in {'public_endgame', 'survival'} for p in (pa, pb)):
             knowledge = {}
