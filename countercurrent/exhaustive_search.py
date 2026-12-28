@@ -1,5 +1,10 @@
 """Search every cup-legal Pokémon and moveset, then build teams from the strong ones.
 
+After the strong-pool search, a hole-filler pass scans species and movesets
+the standalone cutoff dropped. A pair's losses across the shield scenarios
+pick the third. Alternate fast moves stay eligible when they answer those
+losses. The team score is still the independent-duel model, not a ladder rate.
+
 The species, moves, stats, and cup bans come from the pinned Game Master plus
 the cup JSON. Popularity never removes a moveset. A moveset is removed only
 when another moveset on the same Pokémon strictly dominates it.
@@ -37,6 +42,9 @@ from .legality import modeled_acquisition_minima
 from .meta_opponent_log import FIELDS, parse_csv
 from .moveset_dominance import prune_movesets, static_panel_score
 from .rulesets import is_mega_form
+from .team_discovery import (
+    plan_completions, reserve_results, select_role_kits, structure_name,
+)
 from .season_overlay import SEASONS
 from .shield_duel import Fighter, duel, make_fighter
 from .special_adapters import SUPPORTED_ENTRY_FORMS
@@ -573,6 +581,181 @@ def _competitive_groups(ranges, opponents, total, model, penalty, incumbent):
                 stack.append(nodes[:index] + (child,) + nodes[index + 1:])
 
 
+def _duelable(item) -> bool:
+    fighter = getattr(item, "fighter", None)
+    return fighter is not None and hasattr(fighter, "charges") and hasattr(fighter, "fast_type")
+
+
+def _move_types(kits):
+    table = {}
+    for kit in kits:
+        fighter = getattr(kit, "fighter", None)
+        if fighter is None or not hasattr(fighter, "fast_type"):
+            continue
+        table.setdefault(kit.fast, fighter.fast_type)
+        for charge in getattr(fighter, "charges", ()) or ():
+            table.setdefault(charge.move_id, charge.move_type)
+    return lambda move_id: table.get(move_id)
+
+
+def _defender_types(kit):
+    fighter = getattr(kit, "fighter", None)
+    types = getattr(fighter, "types", None) if fighter is not None else None
+    return tuple(types or ())
+
+
+def _absorb_member(member, opponents, scenarios, table, mean_of, focus_of, focus) -> bool:
+    for foe, _weight in opponents:
+        pair = (member.loadout_id, foe.loadout_id)
+        if pair in mean_of and (pair in focus_of or focus is None):
+            continue
+        total = 0.0
+        seen = 0
+        for scenario in scenarios:
+            result = table.get((member.loadout_id, foe.loadout_id, scenario))
+            if result is None:
+                return False
+            total += result.rating
+            seen += 1
+            if scenario == focus:
+                focus_of[pair] = result
+        if not seen:
+            return False
+        mean_of[pair] = total / seen
+    return True
+
+
+def _core_pairs(overall, pool):
+    cores = []
+    seen = set()
+    sources = [tuple(row["order"]) for row in overall[:8]]
+    if len(pool) >= 2:
+        sources.append(tuple(pool))
+    for members in sources:
+        for pair in combinations(members, 2):
+            key = tuple(sorted(member.species_id for member in pair))
+            if len(set(key)) < 2 or key in seen or sum(member.mega for member in pair) > 1:
+                continue
+            seen.add(key)
+            cores.append(pair)
+            if len(cores) >= 6:
+                return cores
+    return cores
+
+
+def _discover_teams(pool, by_species, panel, opponents, scenarios, table, mean_of, focus_of,
+                    observed_ids, best_order, chance_seeds, overall, surprise_rows):
+    """Promote thirds that plug a core's holes, including moves the rank cutoff dropped."""
+    empty = {"overall": [], "surprise": [], "duels": 0, "cores": 0}
+    if len(pool) < 2 or not panel or not scenarios:
+        return empty
+    pool_species = {item.species_id for item in pool}
+    default_fast = {sid: options[0].fast for sid, options in by_species.items() if options}
+    move_type = _move_types(kit for kits in by_species.values() for kit in kits)
+    dex_groups = {}
+    outsiders = []
+    alternates = []
+    for sid, options in by_species.items():
+        for kit in options:
+            dex_groups.setdefault(kit.dex, []).append(kit)
+        role = select_role_kits(
+            options,
+            score_of=lambda kit, ranked=options: -ranked.index(kit),
+            move_type=move_type,
+            cap=4,
+            default_key=(options[0].fast, options[0].charged),
+        )
+        if sid in pool_species:
+            alternates.extend(
+                kit for kit in role if kit.fast != options[0].fast or kit.charged != options[0].charged
+            )
+        else:
+            outsiders.extend(role)
+    if not outsiders and not alternates:
+        return empty
+    if len(panel) <= 48:
+        meta = list(panel)
+    else:
+        wanted = pool_species | set(observed_ids)
+        meta = [foe for foe in panel if foe.species_id in wanted]
+        if len(meta) < 3:
+            meta = list(panel[:48])
+    cores = _core_pairs(overall, pool)
+    if not cores:
+        return empty
+    duels = 0
+    focus = (1, 1) if (1, 1) in scenarios else scenarios[0]
+    already = {
+        tuple(member.loadout_id for member in row["order"])
+        for row in (*overall, *surprise_rows)
+    }
+
+    def rating(member, foe, scenario):
+        nonlocal duels
+        key = (member.loadout_id, foe.loadout_id, scenario)
+        found = table.get(key)
+        if found is not None:
+            return found.rating
+        if duels >= 8000 or not _duelable(member) or not _duelable(foe):
+            return None
+        result = _duel_matchup(member.fighter, foe.fighter, scenario, chance_seeds)
+        table[key] = result
+        duels += 1
+        return result.rating
+
+    def ensure_panel(member) -> bool:
+        for foe, _weight in opponents:
+            for scenario in scenarios:
+                key = (member.loadout_id, foe.loadout_id, scenario)
+                if key not in table and rating(member, foe, scenario) is None:
+                    return False
+        return _absorb_member(member, opponents, scenarios, table, mean_of, focus_of, focus)
+
+    planned = plan_completions(
+        cores=cores, outsiders=outsiders, alternates=alternates, opponents=meta, scenarios=scenarios,
+        rating=rating, move_type=move_type, defender_types=_defender_types, default_fast=default_fast,
+        siblings_of=lambda kit: dex_groups.get(kit.dex, ()),
+        allow_mega=any(kit.mega for kits in by_species.values() for kit in kits),
+        priority_ids=observed_ids,
+    )
+    found_overall = []
+    found_surprise = []
+    for completion in planned["completions"]:
+        members = completion["members"]
+        if len({member.dex for member in members}) < 3 or sum(member.mega for member in members) > 1:
+            continue
+        if not all(ensure_panel(member) for member in members):
+            continue
+        in_pool = completion["filler"].species_id in pool_species
+        row = best_order(members, in_pool)
+        identity = tuple(member.loadout_id for member in row["order"])
+        if identity in already:
+            continue
+        already.add(identity)
+        name = structure_name(row["order"], completion["filler"].species_id)
+        tags = list(completion["tags"])
+        if name and name not in tags:
+            tags.append(name)
+        detail = dict(row["detail"])
+        detail["discovery"] = {
+            "tags": tags,
+            "covered": list(completion["covered"]),
+            "note": completion["note"],
+            "fast_move": completion["filler"].fast,
+            "species_id": completion["filler"].species_id,
+            "lead_orders_tested": 6,
+        }
+        row = dict(row, detail=detail)
+        if in_pool:
+            found_surprise.append(row)
+        else:
+            found_overall.append(row)
+    return {
+        "overall": found_overall, "surprise": found_surprise, "duels": duels,
+        "cores": planned["cores_scanned"],
+    }
+
+
 def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, chance_seeds=CHANCE_SEEDS, db=None):
     by_species: dict[str, list] = {}
     for loadout in _collapse_purified_twins(loadouts):
@@ -596,8 +779,12 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, c
         surprises[sid] = tuple(alts[: model["surprise_per_species"]])
     ranked.sort(key=lambda item: (-means.get(item.loadout_id, 0.0), item.species_id))
     pool = ranked[: model["strong_pool_size"]]
-    if len(pool) < 3:
-        return [], [], {"strong_pool": len(pool), "reason": "fewer_than_three_species"}
+    if len(pool) < 2:
+        return [], [], {
+            "strong_pool": len(pool), "reason": "fewer_than_two_species",
+            "teams_scored": 0, "trios_scored": 0, "observed_opponents_in_pool": 0,
+            "hole_fillers_promoted": 0, "discovery_cores": 0, "discovery_duels": 0,
+        }
 
     members = [kit for item in pool for kit in by_species[item.species_id]]
     observations = Counter(observed_species)
@@ -671,8 +858,21 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, c
         overall.append(winner)
     overall.sort(key=lambda row: -row["score"])
     surprise_rows.sort(key=lambda row: -row["score"])
+    discovered = _discover_teams(
+        pool, by_species, panel, opponents, scenarios, table, mean_of, focus_of,
+        observed_ids, best_order, chance_seeds, overall, surprise_rows,
+    )
+    discovery_duels = discovered["duels"]
+    discovery_cores = discovered["cores"]
+    hole_rows = discovered["overall"]
+    for row in discovered["surprise"]:
+        surprise_rows.append(row)
+    surprise_rows.sort(key=lambda row: -row["score"])
     trios_scored = len(overall)
-    overall = overall[: model["top_teams"]]
+    overall = reserve_results(
+        overall, hole_rows, model["top_teams"],
+        species_of=lambda row: frozenset(member.species_id for member in row["order"]),
+    )
     surprise_rows = surprise_rows[: model["top_surprise_teams"]]
     for row in (*overall, *surprise_rows):
         order = row["order"]
@@ -685,7 +885,9 @@ def build_teams(loadouts, panel, means, scenarios, model, observed_species, *, c
         overall,
         surprise_rows,
         {"strong_pool": len(pool), "teams_scored": teams_scored, "trios_scored": trios_scored,
-         "observed_opponents_in_pool": len(observed_ids)},
+         "observed_opponents_in_pool": len(observed_ids),
+         "hole_fillers_promoted": len(hole_rows), "discovery_cores": discovery_cores,
+         "discovery_duels": discovery_duels},
     )
 
 
@@ -815,6 +1017,9 @@ def _write_summary(path: Path, report: dict) -> None:
                 f"   - {member['name']} {member['fast_move']} / {moves} "
                 f"level {member['level']} IVs {member['ivs']} CP {member['cp']}{extra}"
             )
+        discovery = team["detail"].get("discovery")
+        if discovery:
+            lines.append("   - " + discovery["note"] + " (" + ", ".join(discovery["tags"]) + ").")
         weakest = team["detail"]["weakest_sampled_matchup"]
         if weakest:
             opponent = weakest["opponent"]

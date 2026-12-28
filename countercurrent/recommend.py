@@ -17,9 +17,12 @@ from .catalog import Catalog, battle_stats
 from .cup_config import eligible_species, load_cup
 from .experiment_cache import ExperimentCache
 from .experiments import modeled_member, modeled_stats, parse_build
+from .lead_duel import duel
+from .moveset_dominance import prune_movesets, static_panel_score
 from .pokegenie_storage import Projections, normalized, private_path, read_scans
 from .rulesets import require_format_forms, require_released, ruleset_preflight
 from .search_strings import _load_cup
+from .team_discovery import promote_past_cutoff, select_role_kits
 
 
 def baseline_kits(report, fmt):
@@ -149,6 +152,89 @@ def recovery_rank(rows, catalog):
     return chosen
 
 
+def _panel_species(panel_path, catalog):
+    rows = box.load_sample(panel_path)
+    found = []
+    for row in rows:
+        team = row["team"] if isinstance(row, dict) else row
+        for item in team:
+            sid = item if isinstance(item, str) else item.get("species_id")
+            if sid in catalog.species and sid not in found:
+                found.append(sid)
+    return found
+
+
+def _covering_build(catalog, build, basis, breakers, cpms, rules):
+    """Keep CSV moves. Otherwise try a role alternate when it answers more breakers."""
+    if basis == "csv" or not breakers:
+        return build, 0, basis
+    sets = catalog.move_sets(build.species_id)
+    kept, _removed = prune_movesets(sets, catalog.moves)
+    chosen = select_role_kits(
+        kept,
+        score_of=lambda move_set: static_panel_score(
+            catalog.moves[move_set.fast_move],
+            [catalog.moves[move] for move in move_set.charged_moves],
+            catalog.species[build.species_id]["types"],
+        ),
+        move_type=lambda move_id: catalog.moves[move_id]["type"],
+        cap=3,
+        default_key=(build.fast_move, tuple(build.charged_moves)),
+    )
+    best_build, best_won, best_basis = build, -1, basis
+    for move_set in chosen:
+        try:
+            candidate = parse_build(catalog, {
+                "species_id": build.species_id, "fast_move": move_set.fast_move,
+                "charged_moves": list(move_set.charged_moves),
+                "ivs": list(build.ivs), "level": build.level,
+            })
+        except (ValueError, KeyError, TypeError):
+            continue
+        won = 0
+        for enemy in breakers:
+            if duel(catalog, candidate, enemy, cpms, rules, 1) != "LL":
+                won += 1
+        label = basis if candidate.fast_move == build.fast_move and candidate.charged_moves == build.charged_moves else "alternate moveset"
+        if won > best_won:
+            best_build, best_won, best_basis = candidate, won, label
+    return best_build, max(best_won, 0), best_basis
+
+
+def _promote_owned(full, limit, catalog, rules, cpms, panel_path, kits):
+    """Add up to two owned forms the rank shortlist dropped, if they cover its holes."""
+    head = list(full[:limit])
+    tail = list(full[limit:])
+    if len(head) < 2 or not tail:
+        return head, []
+    core = [head[0][1], head[1][1]]
+    breakers = []
+    for sid in _panel_species(panel_path, catalog)[:12]:
+        kit = kits.get(sid)
+        if not kit:
+            continue
+        try:
+            enemy = parse_build(catalog, kit if "species_id" in kit else dict(kit, species_id=sid))
+        except (ValueError, KeyError, TypeError):
+            continue
+        if all(duel(catalog, member, enemy, cpms, rules, 1) == "LL" for member in core):
+            breakers.append(enemy)
+        if len(breakers) >= 4:
+            break
+    if not breakers:
+        return head, []
+    coverage = {}
+    rewritten = {row[1].species_id: row for row in full}
+    for _key, build, index, basis in tail[:40]:
+        chosen, won, label = _covering_build(catalog, build, basis, breakers, cpms, rules)
+        coverage[build.species_id] = won
+        rewritten[build.species_id] = (_key, chosen, index, label)
+    ordered = [row[1].species_id for row in full]
+    _kept, added = promote_past_cutoff(ordered, coverage, limit=limit, extra=2)
+    promoted = [rewritten[sid] for sid in added]
+    return head + promoted, added
+
+
 def recommend(input_path, fmt, *, cup=None, baseline=None, panel=None, log=None, limit=5):
     if cup is None and fmt in box_query.PRESETS:
         cup = load_cup(box_query.PRESETS[fmt])
@@ -168,9 +254,11 @@ def recommend(input_path, fmt, *, cup=None, baseline=None, panel=None, log=None,
     if source.get("cup") and source["cup"] != (cup.cup_id if cup else None):
         raise ValueError("Saved baseline names a different cup")
     with private_path(input_path).open(encoding="utf-8-sig", newline="") as stream:
-        pool, excluded, eligible_forms = scan_pool(
+        full, excluded, eligible_forms = scan_pool(
             read_scans(stream), projections, rules, cup, allowed, ranked,
-            box.reference_kits(rules["league"]), limit)
+            box.reference_kits(rules["league"]), 10**9)
+    kits = box.reference_kits(rules["league"])
+    pool, hole_fillers = _promote_owned(full, limit, catalog, rules, projections.cpms, panel, kits)
     builds = [build for _, build, _, _ in pool]
     if next(box.orders(catalog, builds), None) is None:
         raise ValueError("The shortlisted CSV specimens contain no legal trio")
@@ -210,6 +298,7 @@ def recommend(input_path, fmt, *, cup=None, baseline=None, panel=None, log=None,
                 historical_share=0.5 if local else 1.0, modeled_opponents=screen["opponents"],
                 weighted_panel_size=screen["weight"], lead_loss_rule=screen["lead_loss_rule"],
                 eligible_owned_forms=eligible_forms, shortlisted_forms=len(pool), excluded=excluded,
+                hole_fillers_added=hole_fillers,
                 tested_orders=screen["baseline_orders"], teams=teams,
                 scope="Fixed-policy screen; saved kits require in-game verification.")
 

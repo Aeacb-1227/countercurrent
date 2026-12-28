@@ -12,10 +12,14 @@ anything.
 
 Each remaining moveset is scored with 1v1 duels in the shield counts written
 in the cup file (by default 0, 1, and 2 shields on both sides). Teams of three
-are then built from the strongest species in that list, not from every possible
-trio of every Pokémon. The report gives the best teams and a separate list of
-teams that use a close alternate moveset. If the repo has no battle log for
-that exact format, the alternate list is not called a usage ranking.
+are built from the strongest species in that list. A hole-filler pass then
+looks at each promising pair's losses in those shield scenarios and scans the
+rest of the eligible pool, including alternate fast moves and Shadow or Mega
+forms, for a third that wins those losses. Those teams are scored with the
+same team model and kept when they add a species the strong pool left out.
+The report gives the best teams and a separate list of teams that use a close
+alternate moveset. If the repo has no battle log for that exact format, the
+alternate list is not called a usage ranking.
 
 The opponent panel selects up to two remaining movesets per species. The
 first maximizes the static damage and energy score. The second maximizes

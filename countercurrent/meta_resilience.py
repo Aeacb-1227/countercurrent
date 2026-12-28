@@ -10,7 +10,7 @@ from collections import Counter
 from itertools import combinations
 import json
 
-from research_engine.battle_state_core import SpecialMechanicRequired
+from research_engine.battle_state_core import SpecialMechanicRequired, type_effectiveness
 
 from .battle_log_diagnostics import diagnose_log, display_name, observed_distribution
 from .box import CAP, FORMATS, POLICY, REPLY, SEASON, reference_kits
@@ -19,9 +19,11 @@ from .box_query import EXAMPLES
 from .catalog import Catalog, load_reference_cpm
 from .experiments import BATTLE_CMP_TIE, battle_cell, parse_build, parse_team, team_json
 from .lead_duel import duel
+from .moveset_dominance import prune_movesets, static_panel_score
 from .pasted_battle_log import ForgivingNames
 from .pokegenie_storage import Projections, read_scans
-from .rulesets import require_format_forms, require_released, ruleset_preflight
+from .rulesets import is_mega_form, little_eligible, require_format_forms, require_released, ruleset_preflight
+from .team_discovery import diversify_species, lead_permutations, select_role_kits
 
 
 MAX_PANEL = 6
@@ -389,8 +391,132 @@ def _candidate_pool(core, *, roster, candidates, panel, flex=None, limit=MAX_CAN
     return pool[:limit], source
 
 
+HOLE_FILL_DUEL_BUDGET = 240
+HOLE_FILL_BREAKERS = 6
+
+
+def _eligible_ids(catalog, rules):
+    ids = []
+    for sid, pokemon in catalog.species.items():
+        if pokemon.get("released") is not True:
+            continue
+        if is_mega_form(pokemon) and not rules.get("mega_allowed"):
+            continue
+        if rules.get("league") == "little" and not little_eligible(pokemon):
+            continue
+        ids.append(sid)
+    return ids
+
+
+def _role_movesets(catalog, sid, kits, specimen):
+    """Default kit plus fast-move alternates. A roster specimen stays locked."""
+    if specimen is not None:
+        return (specimen,)
+    sets = catalog.move_sets(sid)
+    kept, _removed = prune_movesets(sets, catalog.moves)
+    if not kept:
+        return ()
+    reference = kits.get(sid)
+    default_key = None
+    if reference and reference.get("fast_move") and reference.get("charged_moves"):
+        default_key = (reference["fast_move"], tuple(reference["charged_moves"]))
+    chosen = select_role_kits(
+        kept,
+        score_of=lambda move_set: static_panel_score(
+            catalog.moves[move_set.fast_move],
+            [catalog.moves[move] for move in move_set.charged_moves],
+            catalog.species[sid]["types"],
+        ),
+        move_type=lambda move_id: catalog.moves[move_id]["type"],
+        cap=3,
+        default_key=default_key,
+    )
+    builds = []
+    for move_set in chosen:
+        try:
+            builds.append(parse_build(catalog, {
+                "species_id": sid, "fast_move": move_set.fast_move,
+                "charged_moves": list(move_set.charged_moves),
+            }))
+        except (ValueError, KeyError, TypeError):
+            continue
+    return tuple(builds)
+
+
+def _screen_hole_fillers(catalog, universe, core_ids, breakers, kits, specimen_builds, cpms, rules,
+                         *, limit, priority=()):
+    """Duel role kits against the core's breakers. Returns (species, build, coverage, tags)."""
+    priority = set(priority)
+    breakers = list(dict.fromkeys(breakers))[:HOLE_FILL_BREAKERS]
+    if not breakers or limit < 1:
+        return []
+    enemies = []
+    for sid in breakers:
+        try:
+            enemies.append((sid, _kit_for(catalog, sid, kits)))
+        except (ValueError, KeyError, TypeError, SpecialMechanicRequired):
+            continue
+    if not enemies:
+        return []
+    ranked = []
+    duels = 0
+    ordered = []
+    for sid in universe:
+        if sid in core_ids or sid not in catalog.species:
+            continue
+        builds = _role_movesets(catalog, sid, kits, specimen_builds.get(sid))
+        if not builds:
+            continue
+        cover = 0
+        for build in builds:
+            attacks = [catalog.moves[build.fast_move]["type"],
+                       *(catalog.moves[move]["type"] for move in build.charged_moves)]
+            if any(
+                type_effectiveness(attack, catalog.species[breaker]["types"]) > 1
+                for attack in attacks for breaker, _enemy in enemies
+            ):
+                cover += 1
+        ordered.append((-cover, sid, builds))
+    ordered.sort()
+    for _cover, sid, builds in ordered:
+        default_fast = builds[0].fast_move
+        best = None
+        for build in builds:
+            won = priority_won = 0
+            for breaker, enemy in enemies:
+                if duels >= HOLE_FILL_DUEL_BUDGET:
+                    break
+                try:
+                    outcome = duel(catalog, build, enemy, cpms, rules, 1)
+                except (ValueError, SpecialMechanicRequired):
+                    outcome = "??"
+                duels += 1
+                if outcome not in {"LL", "??"}:
+                    won += 1
+                    if breaker in priority:
+                        priority_won += 1
+            if duels >= HOLE_FILL_DUEL_BUDGET and won == 0:
+                break
+            key = (won, priority_won, build.fast_move)
+            if best is None or key > best[0]:
+                best = (key, build, won)
+        if best is None or best[2] <= 0:
+            continue
+        tags = ["hole_filler"]
+        if best[1].fast_move != default_fast:
+            tags.append("alternate_moveset")
+        if sid.endswith("_shadow") or "shadow" in (catalog.species[sid].get("tags") or ()):
+            tags.append("shadow")
+        if is_mega_form(catalog.species[sid]):
+            tags.append("mega")
+        ranked.append((best[2], best[0][1], sid, best[1], tags))
+    ranked.sort(key=lambda row: (-row[0], -row[1], row[2]))
+    return [(sid, build, won, tags) for won, _priority, sid, build, tags in ranked[:limit]]
+
+
 def flex_swap(*, core, flex=None, fmt="great", log=None, roster=None, candidates=None,
-              meta_mode="blend", catalog=None, max_panel=MAX_PANEL, max_candidates=MAX_CANDIDATES):
+              meta_mode="blend", catalog=None, max_panel=MAX_PANEL, max_candidates=MAX_CANDIDATES,
+              hole_fill_universe=None):
     catalog = catalog or Catalog.pinned(season=SEASON)
     names = ForgivingNames(catalog)
     fmt = _format_id(fmt)
@@ -434,29 +560,101 @@ def flex_swap(*, core, flex=None, fmt="great", log=None, roster=None, candidates
     book = BattleBook(catalog, cpms, rules)
     exposure = core_breaker_exposure(catalog, names, kits, rules, cpms, core_ids, panel)
     shared_ids = {row["species"] for row in exposure["shared_core_breakers"]}
+    screened_builds = {}
+    screened_tags = {}
+    screened = False
+    if candidate_ids is None:
+        breakers = [row["species"] for row in exposure["shared_core_breakers"]]
+        priority = []
+        if diagnostics:
+            priority = [row["species"] for row in diagnostics.get("core_breakers") or []]
+            breakers.extend(priority)
+        if roster_ids:
+            universe = [sid for sid in roster_ids if sid not in core_ids]
+            source_name = "roster_hole_filler"
+        elif hole_fill_universe is not None:
+            universe = [resolve_species(sid, names) for sid in hole_fill_universe if sid not in core_ids]
+            source_name = "full_pool_hole_filler"
+        else:
+            universe = [sid for sid in _eligible_ids(catalog, rules) if sid not in core_ids]
+            source_name = "full_pool_hole_filler"
+        if breakers:
+            filled = _screen_hole_fillers(
+                catalog, universe, core_ids, breakers, kits, specimen_builds, cpms, rules,
+                limit=max(max_candidates, 1), priority=priority,
+            )
+            if filled:
+                screened = True
+                # One dex first, so Shadow and Purified copies of the same Pokémon
+                # do not fill the whole shortlist. A later slot can still take a
+                # variant when the cap leaves room.
+                distinct = []
+                seen_dex = set()
+                deferred = []
+                for row in filled:
+                    dex = catalog.species[row[0]].get("dex", row[0])
+                    if dex in seen_dex:
+                        deferred.append(row)
+                        continue
+                    seen_dex.add(dex)
+                    distinct.append(row)
+                filled = distinct + deferred
+                pool = [sid for sid, _build, _won, _tags in filled]
+                screened_builds = {sid: build for sid, build, _won, _tags in filled}
+                screened_tags = {sid: tags for sid, _build, _won, tags in filled}
+                for sid in universe:
+                    if sid not in pool and sid not in core_ids:
+                        pool.append(sid)
+                if flex_id and flex_id not in pool and flex_id not in core_ids:
+                    pool.insert(0, flex_id)
+                pool = pool[:max_candidates]
+                pool_source = source_name
     ranked = []
     for sid in pool:
         try:
-            team = _team_builds(catalog, names, kits, (*core_ids, sid), specimen_builds)
+            if sid in screened_builds and sid not in specimen_builds:
+                rows = []
+                for member in (*core_ids, sid):
+                    if member in specimen_builds:
+                        rows.append(specimen_builds[member].json())
+                    elif member == sid:
+                        rows.append(screened_builds[sid].json())
+                    else:
+                        rows.append(_kit_for(catalog, member, kits).json())
+                team = parse_team(catalog, rows)
+            else:
+                team = _team_builds(catalog, names, kits, (*core_ids, sid), specimen_builds)
         except (ValueError, SpecialMechanicRequired) as exc:
             ranked.append({"species": sid, "error": str(exc)})
             continue
         resilience = score_team_resilience(book, team, panel)
         covers = []
         try:
-            flex_build = _kit_for(catalog, sid, kits)
+            flex_build = screened_builds.get(sid) or specimen_builds.get(sid) or _kit_for(catalog, sid, kits)
             for breaker in shared_ids:
                 outcome = duel(catalog, flex_build, _kit_for(catalog, breaker, kits), cpms, rules, 1)
                 if outcome != "LL":
                     covers.append(breaker)
         except (ValueError, SpecialMechanicRequired):
             covers = []
+        flex_member = next(build for build in team if build.species_id == sid)
+        tags = list(screened_tags.get(sid) or [])
+        if shared_ids and covers:
+            tags.append("abb")
         ranked.append({
             "species": sid,
             "team": [build.species_id for build in team],
             "builds": [build.json() for build in team],
+            "fast_move": flex_member.fast_move,
+            "charged_moves": list(flex_member.charged_moves),
+            "tags": tags,
+            "suggested_lead": sid if "abb" in tags else team[0].species_id,
             "equipment_basis": {
-                member: kit_basis(catalog, member, kits) for member in (*core_ids, sid)
+                member: (
+                    "alternate_moveset" if member == sid and sid in screened_builds
+                    and "alternate_moveset" in tags else kit_basis(catalog, member, kits)
+                )
+                for member in (*core_ids, sid)
             },
             "moves_observed": all(member in specimen_builds for member in (*core_ids, sid)),
             "own_specimen_builds_used": sorted(sid for sid in (*core_ids, sid) if sid in specimen_builds),
@@ -472,6 +670,18 @@ def flex_swap(*, core, flex=None, fmt="great", log=None, roster=None, candidates
         -row["covers_count"],
         row["species"],
     ))
+    usable = diversify_species(usable, len(usable), species_of=lambda row: row["species"])
+    lead_orders = []
+    if screened and usable:
+        base = parse_team(catalog, usable[0]["builds"])
+        for order in lead_permutations(base):
+            rate, _rows = book.weighted(order, panel)
+            lead_orders.append({
+                "lead": order[0].species_id,
+                "order": [member.species_id for member in order],
+                "utility": rate,
+            })
+        lead_orders.sort(key=lambda row: (-(row["utility"] if row["utility"] is not None else -1), row["lead"]))
     current = None
     if flex_id:
         current = next((row for row in usable if row["species"] == flex_id), None)
@@ -499,7 +709,7 @@ def flex_swap(*, core, flex=None, fmt="great", log=None, roster=None, candidates
                 # Fall back to overall resilient utility when the threat is absent from the panel.
                 score = row["downside_resilient_utility"]
             else:
-                team = _team_builds(catalog, names, kits, (*core_ids, row["species"]), specimen_builds)
+                team = parse_team(catalog, row["builds"])
                 score, _ = book.weighted(team, threat_rows)
             if score is None:
                 continue
@@ -542,6 +752,20 @@ def flex_swap(*, core, flex=None, fmt="great", log=None, roster=None, candidates
                            "limit": max_candidates,
                            "untested_forms_remain_unknown": True},
         "diagnostics": diagnostics,
+        "discovery": {
+            "screened": screened,
+            "shared_core_breakers": sorted(shared_ids),
+            "anti_meta": sorted({
+                *(row["species"] for row in (diagnostics or {}).get("core_breakers") or []),
+                *shared_ids,
+            }),
+            "lead_orders": lead_orders,
+            "recommended_order": lead_orders[0]["order"] if lead_orders else None,
+            "strategies": [
+                "hole_filler", "alternate_moveset", "abb", "lead_order",
+                "shadow_or_mega_variant", "anti_meta", "diversity",
+            ],
+        },
         "policies": {"own": POLICY, "opponent": REPLY},
         "eligible_for_strategic_ranking": False,
         "utility_is_ladder_win_rate": False,
@@ -549,9 +773,10 @@ def flex_swap(*, core, flex=None, fmt="great", log=None, roster=None, candidates
             "Modeled utilities use disclosed reference kits or the first source moveset unless exact builds are supplied. Those assumed moves are not observed equipment.",
             "Unresolved battles stay unresolved. They are not filled in as 50% outcomes.",
             "Perturbations spike observed or example usage; they are not a forecast of next week's meta.",
-            "Without a roster, candidates come from the declared panel, not a global species ranking.",
+            "A declared candidate list is scored as given. Without that list, a hole-filler screen checks the roster or the eligible pool, including alternate fast moves, before the 3v3 panel.",
             "Ownership filters apply only when a roster is supplied.",
             "Downside-resilient utility is the average of baseline and worst-case modeled utility.",
+            "Lead-order utilities are modeled 3v3 results for the top screened team. They are not ladder win rates.",
         ],
     }
 

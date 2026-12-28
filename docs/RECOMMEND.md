@@ -35,7 +35,10 @@ unrecognized supplied kit is held out.
 The first appearance of a form in the saved rankings sets its shortlist
 priority. Use `--baseline` to select another saved Box report for that format.
 The tool keeps one specimen per exact form, preferring supplied moves and
-then higher modeled stat product. It screens all legal orders of the
+then higher modeled stat product. Forms past the shortlist stay eligible:
+if the top pair loses to the same panel Pokémon, up to two lower-ranked
+owned forms that win those matchups are added, including a non-default fast
+move when the CSV did not lock the moves. It screens all legal orders of the
 shortlist, which defaults to five forms. Increase `--pool-size` to include
 more forms. Battle count grows with team orders times distinct opponents.
 
