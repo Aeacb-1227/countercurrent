@@ -30,13 +30,15 @@ else:
 
 if __package__:
     from .battle_state_core import (
-        Combatant, Move, SpecialMechanicRequired, ENERGY_CAP, MAX_STAGE, cmp_order, effect_probability,
+        Combatant, Move, SpecialMechanicRequired, ENERGY_CAP, MAX_STAGE, SWITCH_CLOCK_TURNS,
+        cmp_order, effect_probability,
         resolve_charged_move, resolve_simultaneous_fast_moves, ordinary_damage,
         MEGA_BONUS, _effect_vectors,
     )
 else:
     from battle_state_core import (
-        Combatant, Move, SpecialMechanicRequired, ENERGY_CAP, MAX_STAGE, cmp_order, effect_probability,
+        Combatant, Move, SpecialMechanicRequired, ENERGY_CAP, MAX_STAGE, SWITCH_CLOCK_TURNS,
+        cmp_order, effect_probability,
         resolve_charged_move, resolve_simultaneous_fast_moves, ordinary_damage,
         MEGA_BONUS, _effect_vectors,
     )
@@ -205,7 +207,7 @@ class SideState:
                                                   defense=stats.shield_defense))
             state = state.replace_member(replace(state.current, special_state=AegislashState()))
         return replace(state, active=target, pending_fast=0,
-                       switch_clock=self.switch_clock if forced else 90,
+                       switch_clock=self.switch_clock if forced else SWITCH_CLOCK_TURNS,
                        switch_remaining_ms=(self.switch_remaining_ms if forced else
                                             SWITCH_COOLDOWN_MS
                                             if self.switch_remaining_ms is not None else None),
