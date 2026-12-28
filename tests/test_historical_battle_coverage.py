@@ -89,7 +89,9 @@ class HistoricalBattleCoverageTests(unittest.TestCase):
     def test_recent_mega_review_is_applied_with_all_levels_and_purified_return(self):
         rules=ruleset_preflight(dict(format_id='mega-great-hypothesis',ruleset_id='mega_great_1500_v1'),catalog=self.catalog)
         for sid,extra in [('sableye_mega','NIGHT_SHADE_PLUS'),('sableye_mega_purified','NIGHT_SHADE_PLUS'),
-                          ('chandelure_mega','OMINOUS_WIND_PLUS')]:
+                          ('chandelure_mega','OMINOUS_WIND_PLUS'),
+                          ('manectric_mega','DISCHARGE_PLUS'),
+                          ('manectric_mega_purified','DISCHARGE_PLUS')]:
             self.assertTrue(self.catalog.species[sid]['released'])
             groups,census=source_pool(self.catalog,[sid],ruleset=rules)
             self.assertEqual(census[0]['mega_profile_coverage']['modelable_levels'],[1,2,3,4])

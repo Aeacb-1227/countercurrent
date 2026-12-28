@@ -132,6 +132,17 @@ class CatalogTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "109 CP multipliers"):
                         load_reference_cpm(target)
 
+    def test_best_buddy_level_51_uses_the_next_cpm_without_changing_ivs(self):
+        species = self.catalog.species["mewtwo"]
+        level_50 = battle_stats(species, (15, 15, 15), 50, self.cpms)
+        level_51 = battle_stats(species, (15, 15, 15), 51, self.cpms)
+        self.assertEqual(cpm_for(51, self.cpms), self.cpms[100])
+        self.assertGreater(level_51.attack, level_50.attack)
+        self.assertGreater(level_51.cp, level_50.cp)
+        shadow = battle_stats(self.catalog.species["mewtwo_shadow"], (15, 15, 15), 50, self.cpms)
+        self.assertEqual((shadow.cp, shadow.attack, shadow.defense, shadow.hp),
+                         (level_50.cp, level_50.attack, level_50.defense, level_50.hp))
+
     def test_cp_uses_unrounded_stamina_while_battle_hp_is_floored(self):
         from math import floor, sqrt
         species = self.catalog.species["pidgeot"]

@@ -17,7 +17,7 @@ class DaydreamMoveReview(TestCase):
         self.assertEqual(self.catalog.moves["PSYSTRIKE"], {**historical, "energy": 50})
 
     def test_complete_mega_inventory_and_slot_isolation(self):
-        path = Path(__file__).resolve().parents[1] / "data/pvpoke/daydream-mega-review-2026-12-15.json"
+        path = Path(__file__).resolve().parents[1] / "data/pvpoke/daydream-mega-review-2026-12-28.json"
         review = json.loads(path.read_text())
         expected = review["extraChargedMoves"]
         moves = {key: move for key, move in self.catalog.moves.items() if move.get("isMegaMove")}

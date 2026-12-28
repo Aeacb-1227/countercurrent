@@ -130,9 +130,12 @@ value is checked against its source and the commit message says so.
 ### Review the remaining changes in PvPoke's December snapshot
 
 The December 1 move and learnset changes are available through the reviewed
-`daydream-destinations` overlay and match the published PvPoke snapshot. Its
-separate release and metadata changes need their own review before a full
-promotion. Keep the November pin reproducible for historical results.
+`daydream-destinations` overlay. The December 28 review added the shipped
+Pyukumuku release, Mega Glalie Ice Beam+, Mega Manectric Discharge+ and
+Shaymin metadata. Unreleased preview rows (Mega Froslass, Silvally,
+Armor Cannon, Bitter Blade) stay out until they ship. Keep the November pin
+reproducible for historical results. A full pin promotion still needs its
+own reviewed diff.
 [Daydream data review](DAYDREAM_DESTINATIONS_DATA_2026-12-01.md) ·
 [Season 29 checker results](SEASON29_MOVE_UPDATE.md#checking-a-candidate-and-reviewing-promotion)
 

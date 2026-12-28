@@ -137,3 +137,26 @@ introduced Kowtow Cleave for Kingambit. [December Community Day](https://pokemon
 offers it again. PvPoke lists it once each in Kingambit's charged and elite
 pools (Dark, 75 power, 40 energy). Both lists match the November pin.
 There is no further Kingambit addition in the December snapshot.
+
+## December 28 live parity review
+
+The November pin stays the historical default. The current-season overlay now
+also carries options that shipped after the December 15 review, checked against
+the official announcements and the December 23–24 PvPoke snapshot:
+
+- **Pyukumuku** debuted December 1 with Fast Attack Soak (Water, 6 power,
+  8 energy, 2 turns). The overlay sets `released` true and adds Soak.
+  [Tropical Paradise](https://pokemongo.com/news/tropical-paradise-2026)
+- **Mega Glalie** gained Super Max and Ice Beam+ on December 22 (Ice, 80
+  power, 50 energy). [Winter Holiday](https://pokemongo.com/news/winter-holiday-2026)
+- **Mega Manectric** gained Super Max and Discharge+ on October 13 (Electric,
+  50 power, 35 energy). The November pin omitted that shipped option, so the
+  reviewed battle supplement now supplies it on the historical default catalog
+  as well. [Fall Marathon](https://pokemongo.com/news/fall-marathon-buddy-trek-2026)
+- **Shaymin Land and Sky** keep their mythical identity and now carry the
+  live `untradeable` tag plus the December PvPoke reference IV spreads.
+
+Unreleased preview rows stay out of the playable pool: Mega Froslass
+(January 9, 2027), Silvally and Multi-Attack (February 2027), and Armor
+Cannon / Bitter Blade (January 16, 2027). Costume ranking duplicates such as
+`swalotm` are not battle forms.

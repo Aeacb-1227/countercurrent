@@ -15,6 +15,9 @@ See the [November promotion review](SOURCE_REVIEW_2026-11-25.md).
 Headless searches can opt into the December 1 GBL move and learnset update
 with `--season daydream-destinations`. The overlay is anchored to this exact
 November snapshot, and its fingerprint travels with seasonal reports.
+The December 28 review adds the shipped Pyukumuku, Mega Glalie Ice Beam+,
+Mega Manectric Discharge+ and Shaymin metadata updates without replacing
+the November pin.
 [Daydream data review](DAYDREAM_DESTINATIONS_DATA_2026-12-01.md)
 
 Earlier pins stay in Git and are not the live file:

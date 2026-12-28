@@ -63,6 +63,30 @@
       ]
     },
     {
+      "species_id": "manectric_mega",
+      "previous_fields": {
+        "extraChargedMoves": null,
+        "tags": [
+          "shadoweligible",
+          "mega"
+        ]
+      },
+      "fields": {
+        "extraChargedMoves": [
+          "DISCHARGE_PLUS"
+        ],
+        "tags": [
+          "shadoweligible",
+          "mega",
+          "supermega"
+        ]
+      },
+      "sources": [
+        "https://pokemongo.com/news/fall-marathon-buddy-trek-2026",
+        "https://github.com/pvpoke/pvpoke/blob/0af1aa7832c1ac5b26343037ade2a4fbe7194fbb/src/data/gamemaster.min.json"
+      ]
+    },
+    {
       "species_id": "chandelure_mega",
       "previous_fields": {
         "baseStats": {
@@ -149,6 +173,19 @@
       "energyGain": 0,
       "cooldown": 500,
       "archetype": "General",
+      "turns": 1,
+      "isMegaMove": true
+    },
+    {
+      "moveId": "DISCHARGE_PLUS",
+      "name": "Discharge+",
+      "abbreviation": "D+",
+      "type": "electric",
+      "power": 50,
+      "energy": 35,
+      "energyGain": 0,
+      "cooldown": 500,
+      "archetype": "Spam/Bait",
       "turns": 1,
       "isMegaMove": true
     }
