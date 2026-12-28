@@ -35,13 +35,13 @@ from .meta_opponent_log import import_jsonl as import_meta_jsonl, project_privat
 from .official_formats import format_window
 from .source_audit import audit_source
 from .run_search import run_request
-from .job_history import JobHistory, ACTIVE, public_record, timestamp, job_id, read_history
+from .job_history import ACTIVE, public_record, timestamp, job_id, read_history, open_job_history
 from .team_pressure_audit import audit_team_request
 from .team_roster_overlay import overlay_request, roster_diagnostics
 from .today_log import LoggedBattle, _private_path, append_battle, personal_report, read_log
 from .trait_index import search_traits, trait_definitions
 from .validation import evaluate_frozen
-from .workspace_state import WorkspaceStore
+from .workspace_state import open_workspace_store
 
 ASSETS = Path(__file__).resolve().parent / "web"
 
@@ -54,17 +54,48 @@ def _mega_levels(pokemon):
     return [1, 2, 3]
 
 
+def _catalog_payload(catalog):
+    return {
+        "species": [{"id": sid, "name": p["speciesName"], "dex": p.get("dex"),
+                     "types": p["types"], "fast": p["fastMoves"], "charged": p["chargedMoves"],
+                     "mega_levels": _mega_levels(p),
+                     "elite": p.get("eliteMoves", []),
+                     "legacy": p.get("legacyMoves", []),
+                     "released_source_flag": p["released"]}
+                    for sid, p in sorted(catalog.species.items())],
+        "moves": [{"id": mid, "name": m.get("name", mid), "type": m["type"],
+                   "power": m["power"], "energy": m["energy"], "gain": m["energyGain"],
+                   "turns": m["turns"]} for mid, m in sorted(catalog.moves.items())],
+        "traits": trait_definitions(),
+    }
+
+
+def _storage_errors():
+    errors = [sqlite3.Error, OSError]
+    try:
+        import psycopg
+        errors.append(psycopg.Error)
+    except ImportError:
+        pass
+    return tuple(errors)
+
+
 class Application:
     def __init__(self, data_dir, *, catalog=None):
         self.data_dir = _private_path(Path(data_dir).expanduser() / "battles.private.jsonl").parent
-        self.catalog = catalog or Catalog.pinned()
+        self._explicit_catalog = catalog is not None
+        self.overlay_sha256 = None
+        if catalog is None:
+            self.catalog = self._load_live_catalog()
+        else:
+            self.catalog = catalog
         self.loaded_dependencies = dependencies(self.catalog)
         if self.loaded_dependencies["engine_sha256"] != _LOADED_ENGINE_SHA256:
             raise ValueError("Engine files changed since Python import; restart the server in a fresh Python process")
         self.token = secrets.token_urlsafe(32)
         self.lock = threading.RLock()
         self.closed = False
-        self.history = JobHistory(self.data_dir / "jobs.sqlite3")
+        self.history = open_job_history(self.data_dir)
         try:
             restored, self.history_diagnostics = self.history.recover()
         except BaseException:
@@ -72,19 +103,45 @@ class Application:
             raise
         self.jobs = {row["job_id"]: {**row, "cancel": threading.Event()} for row in reversed(restored[:12])}
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="countercurrent")
-        self.catalog_data = {
-            "species": [{"id": sid, "name": p["speciesName"], "dex": p.get("dex"),
-                         "types": p["types"], "fast": p["fastMoves"], "charged": p["chargedMoves"],
-                         "mega_levels": _mega_levels(p),
-                         "elite": p.get("eliteMoves", []),
-                         "legacy": p.get("legacyMoves", []),
-                         "released_source_flag": p["released"]}
-                        for sid, p in sorted(self.catalog.species.items())],
-            "moves": [{"id": mid, "name": m.get("name", mid), "type": m["type"],
-                       "power": m["power"], "energy": m["energy"], "gain": m["energyGain"],
-                       "turns": m["turns"]} for mid, m in sorted(self.catalog.moves.items())],
-            "traits": trait_definitions(),
-        }
+        self.catalog_data = _catalog_payload(self.catalog)
+
+    def _load_live_catalog(self):
+        from .live_catalog import OVERLAY_KEY, load_dashboard_catalog, validate_overlay
+        from .shared_store import open_shared_store
+        overlay = None
+        store = open_shared_store(self.data_dir)
+        try:
+            saved = store.get(OVERLAY_KEY)
+            if saved:
+                overlay = validate_overlay(saved)
+                self.overlay_sha256 = overlay["sha256"]
+        finally:
+            store.close()
+        return load_dashboard_catalog(overlay)
+
+    def refresh_live_catalog(self):
+        if self._explicit_catalog:
+            return False
+        from .live_catalog import OVERLAY_KEY, validate_overlay
+        from .shared_store import open_shared_store
+        store = open_shared_store(self.data_dir)
+        try:
+            saved = store.get(OVERLAY_KEY)
+        finally:
+            store.close()
+        sha = None
+        overlay = None
+        if saved:
+            overlay = validate_overlay(saved)
+            sha = overlay["sha256"]
+        if sha == self.overlay_sha256:
+            return False
+        from .live_catalog import load_dashboard_catalog
+        self.catalog = load_dashboard_catalog(overlay)
+        self.catalog_data = _catalog_payload(self.catalog)
+        self.loaded_dependencies = dependencies(self.catalog)
+        self.overlay_sha256 = sha
+        return True
 
     def _persist(self, job, **updates):
         record = {k: v for k, v in job.items() if k not in {"cancel", "future", "stage"}}
@@ -131,6 +188,7 @@ class Application:
             formats = format_window(datetime.now().astimezone())
         except ValueError as exc:
             formats = {"status": "outside_reviewed_published_schedule", "reason": str(exc)}
+        self.refresh_live_catalog()
         return {"source": audit_source(self.catalog.raw), "dependencies": dependencies(self.catalog),
                 "published_formats": formats, "roster": "empty_until_explicitly_verified",
                 "software": "local_research_dashboard", "strategic_ranking_enabled": False,
@@ -146,6 +204,7 @@ class Application:
         with self.lock:
             if self.closed:
                 raise ValueError("WinCon server is shutting down; start a new server before submitting")
+            self.refresh_live_catalog()
             if dependencies(self.catalog) != self.loaded_dependencies:
                 raise ValueError("Engine/data changed since server startup; restart before submitting new work")
             if sum(j["status"] in ACTIVE for j in self.jobs.values()) >= 4:
@@ -310,10 +369,12 @@ class Application:
     def call(self, route, payload):
         if self.closed:
             raise ValueError("WinCon server is shutting down")
+        self.refresh_live_catalog()
         if route == "/api/workspace-save":
             obj(payload, {"kind", "value", "expected_revision"}, {"kind", "value", "expected_revision"})
             with self.lock:
-                return WorkspaceStore(self.data_dir / "workspace.sqlite3").save(payload["kind"], payload["value"],
+                self.refresh_live_catalog()
+                return open_workspace_store(self.data_dir).save(payload["kind"], payload["value"],
                     expected_revision=payload["expected_revision"], catalog=self.catalog)
         if route in {"/api/job-resume", "/api/job-delete"}:
             obj(payload, {"job_id"}, {"job_id"})
@@ -407,12 +468,15 @@ class Application:
                 meta_mode=payload.get("meta_mode") or "blend", catalog=self.catalog)
         if route == "/api/meta-update":
             from .meta_refresh import update_meta
-            league = "great"
+            league = None
             offline = False
             if isinstance(payload, dict):
-                league = payload.get("league") or "great"
+                league = payload.get("league") or None
                 offline = bool(payload.get("offline"))
             result = update_meta(self.data_dir, league=league, offline=offline)
+            if result.get("catalog_changed"):
+                with self.lock:
+                    self.refresh_live_catalog()
             if result.get("ok"):
                 from .search_prewarm import prewarm_pools
                 result["prewarm"] = prewarm_pools(self.catalog, self.data_dir)
@@ -522,7 +586,9 @@ def make_server(app, port=8765):
                     from .season_schedule import schedule
                     self.reply(200, schedule())
                 elif route == "/api/catalog":
-                    self.reply(200, app.catalog_data)
+                    with app.lock:
+                        app.refresh_live_catalog()
+                        self.reply(200, app.catalog_data)
                 elif route == "/api/status":
                     self.reply(200, app.status())
                 elif route == "/api/capabilities":
@@ -538,7 +604,7 @@ def make_server(app, port=8765):
                     })
                 elif route == "/api/workspace":
                     with app.lock:
-                        self.reply(200, WorkspaceStore(app.data_dir / "workspace.sqlite3").read_all())
+                        self.reply(200, open_workspace_store(app.data_dir).read_all())
                 elif route == "/api/jobs":
                     self.reply(200, app.job_history())
                 elif route.startswith("/api/jobs/"):
@@ -582,7 +648,7 @@ def make_server(app, port=8765):
                                      "report": personal_report(rows, format_id=fmt)})
                 else:
                     self.reply(404, {"error": "Not found"})
-            except (sqlite3.Error, OSError) as exc:
+            except _storage_errors() as exc:
                 self.reply(500, {"error": "Private storage error: " + str(exc)})
             except (ValueError, TypeError, KeyError) as exc:
                 self.reply(400, {"error": str(exc)})
@@ -601,7 +667,7 @@ def make_server(app, port=8765):
                 body = self.rfile.read(length)
                 payload = json.loads(body, parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Nonfinite JSON value")))
                 self.reply(200, app.call(urlsplit(self.path).path, payload))
-            except (sqlite3.Error, OSError) as exc:
+            except _storage_errors() as exc:
                 self.reply(500, {"error": "Private storage error: " + str(exc)})
             except (ValueError, TypeError, KeyError, UnicodeDecodeError) as exc:
                 self.reply(400, {"error": str(exc)})

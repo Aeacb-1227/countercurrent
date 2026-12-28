@@ -279,7 +279,7 @@ button.primary:hover { background: #b5f9d1; }
 .rank-row .score { font-weight: 700; text-align: right; }
 .league-row, .cup-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .league-row button, .cup-list button, .past-cups button { min-height: 44px; }
-.league-row button[aria-pressed="true"] { border-color: var(--mint); color: var(--mint); }
+.league-row button[aria-pressed="true"], .cup-list button[aria-pressed="true"], .past-cups button[aria-pressed="true"] { border-color: var(--mint); color: var(--mint); }
 .mega-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 .suggest-list { display: grid; gap: 4px; margin-top: 6px; }
 .suggest-row { min-height: 44px; display: flex; gap: 6px; align-items: center; text-align: left; }

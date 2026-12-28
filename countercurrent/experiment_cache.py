@@ -42,7 +42,7 @@ def decode_cached_payload(payload, checksum, *, kind="experiment"):
 # would throw away a warm cache after a UI-only deploy.
 _SERVER_MODULES = frozenset({
     "app.py", "hosted.py", "serve.py", "__main__.py", "job_history.py",
-    "workspace_state.py",
+    "workspace_state.py", "shared_store.py", "durable_cache.py",
 })
 
 

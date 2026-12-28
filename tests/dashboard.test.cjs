@@ -13,6 +13,8 @@ function harness(fetcher) {
     if (!elements.has(id)) elements.set(id, {
       value: '', children: [], hidden: true, disabled: false,
       listeners: {}, addEventListener(event, fn) { this.listeners[event] = fn; },
+      dispatchEvent(event) { if (this.listeners[event.type]) this.listeners[event.type](event); },
+      setAttribute() {},
       replaceChildren(...children) { this.children = children; },
     });
     return elements.get(id);
@@ -30,6 +32,7 @@ function harness(fetcher) {
     // transitions, not layout, rendering or the catalog bootstrap.
     fetch: (url, args) => url === '/api/catalog' ? new Promise(() => {}) : fetcher(url, args),
     setTimeout: () => 1,
+    Event: class { constructor(type) { this.type = type; } },
   });
   vm.runInContext(source, context);
   return {context, element, run: code => vm.runInContext(code, context)};
@@ -370,6 +373,46 @@ test('corrupt stored roster cannot become an editable empty replacement', async 
   await h.run('restoreWorkspace()');
   await assert.rejects(h.run('saveWorkspace("roster",{flags:[],specimens:[]})'),/Reload/);
   assert.equal(h.run('workspaceRevisions.roster'),null);
+});
+
+test('battle-log picker lists every Mega league format', () => {
+  const html = fs.readFileSync(path.join(root, 'countercurrent/web/index.html'), 'utf8');
+  for (const value of ['great-mega', 'ultra-mega', 'master-mega']) {
+    assert.match(html, new RegExp('value="' + value + '"'));
+  }
+});
+
+test('Update meta posts an empty payload instead of hardcoded Great League', async () => {
+  let submitted;
+  const h = harness(async (url, args) => {
+    if (url === '/api/meta-update') {
+      submitted = JSON.parse(args.body);
+      return {ok: true, json: async () => ({ok: true, last_updated: '2026-12-28T00:00:00Z', catalog_changed: false, overlay: {}})};
+    }
+    return {ok: true, json: async () => ({})};
+  });
+  await h.run('updateMeta()');
+  assert.deepEqual(submitted, {});
+  assert.match(h.element('meta-update-status').textContent, /Meta updated/);
+});
+
+test('switching to Master during a Master Mega week turns Mega on', () => {
+  const h = harness(() => new Promise(() => {}));
+  h.element('ruleset').value = 'ordinary_great_1500_v1';
+  h.element('ruleset').listeners.change = () => {};
+  h.run('scheduleData={mega_default:{master:true}}; pickerLeague="master"; pickerCup=null; pickerCupRuleset=null; pickerMega=!!(scheduleData.mega_default[pickerLeague]); applyPicker()');
+  assert.equal(h.element('ruleset').value, 'mega_master_uncapped_v1');
+  assert.equal(h.element('mega-toggle').checked, true);
+});
+
+test('supported past cups select their own ruleset instead of always Halloween', () => {
+  const h = harness(() => new Promise(() => {}));
+  h.element('ruleset').listeners.change = () => {};
+  h.run('selectCup({id:"jungle",supported:true,ruleset_id:"ordinary_great_1500_v1",mega:false})');
+  assert.equal(h.run('pickerCup'), 'jungle');
+  assert.equal(h.element('ruleset').value, 'ordinary_great_1500_v1');
+  h.run('selectCup({id:"mega-halloween",supported:true,ruleset_id:"mega_halloween_1500_v1",mega:true})');
+  assert.equal(h.element('ruleset').value, 'mega_halloween_1500_v1');
 });
 
 test('pending workspace reload blocks edits until its snapshot is installed', async () => {
