@@ -90,6 +90,9 @@ class HostedDashboardTests(unittest.TestCase):
         self.assertTrue(status.startswith("200"), body)
         trade = json.loads(body)
         self.assertEqual(trade["status"], "missing_scans")
+        status, _, body = call("/api/best-teams?format=master-mega&mode=open", token=self.token)
+        self.assertTrue(status.startswith("200"), body)
+        self.assertEqual(json.loads(body)["status"], "missing")
         self.assertEqual([row["label"] for row in trade["formats"]],
                          ["GL", "GL Mega", "UL", "UL Mega", "ML", "ML Mega"])
         status, _, body = call("/api/status", token=self.token)

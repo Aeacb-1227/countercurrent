@@ -15,7 +15,8 @@
     <a class="brand" href="/">WinCon</a>
   </header>
   <nav aria-label="Workspace">
-    <button data-tab="lab" class="active">Team lab</button>
+    <button data-tab="best" class="active">Best teams</button>
+    <button data-tab="lab">Team lab</button>
     <button data-tab="setcheck">Battle log</button>
     <button data-tab="roster">My roster</button>
     <button data-tab="tradelist">Trade list</button>
@@ -37,7 +38,53 @@
   <main>
     <div id="error" class="error" role="alert" hidden></div>
 
-    <section id="lab" class="tab">
+    <section id="best" class="tab">
+      <div class="heading">
+        <div>
+          <h1>Best teams</h1>
+          <p>Rank teams for the selected league against the current opponent sample. Fast panel scores rank the field. The slower realistic policy runs only on the finalists.</p>
+        </div>
+      </div>
+      <div class="league-picker" id="best-league-picker">
+        <div class="league-row" role="group" aria-label="Best-team league">
+          <button type="button" data-best-league="little" aria-pressed="false">Little Cup</button>
+          <button type="button" data-best-league="great" aria-pressed="true">Great League</button>
+          <button type="button" data-best-league="ultra" aria-pressed="false">Ultra League</button>
+          <button type="button" data-best-league="master" aria-pressed="false">Master League</button>
+        </div>
+        <label class="mega-toggle"><input id="best-mega" type="checkbox"> Mega</label>
+      </div>
+      <div class="goal-grid" aria-label="Search pool">
+        <button type="button" data-best-mode="open" aria-pressed="true">Open pool</button>
+        <button type="button" data-best-mode="owned" aria-pressed="false">My roster</button>
+      </div>
+      <p id="best-help" class="step-help">Open pool screens every released form and legal moveset, including Elite and legacy attacks. Owned roster uses the Poké Genie CSV saved on the Trade list tab.</p>
+      <label>Exclude forms
+        <span class="muted">Names or IDs, comma-separated. Example: Mega Mewtwo</span>
+        <input id="best-exclusions" placeholder="Mega Mewtwo">
+      </label>
+      <label>Realistic finalists
+        <select id="best-finalists">
+          <option value="3" selected>Top 3</option>
+          <option value="4">Top 4</option>
+          <option value="5">Top 5</option>
+        </select>
+      </label>
+      <div class="run-panel" id="best-run-panel">
+        <button class="primary" id="best-run" type="button">Find best teams</button>
+        <button id="best-cancel" type="button" hidden>Cancel</button>
+        <div id="best-progress" class="progress-panel" hidden>
+          <div class="progress-track" aria-hidden="true"><div id="best-progress-fill" class="progress-fill indeterminate"></div></div>
+          <p id="best-progress-stage">Starting search…</p>
+          <p id="best-job-status" class="muted" aria-live="polite"></p>
+        </div>
+      </div>
+      <div id="best-results" class="empty-panel" aria-live="polite">
+        <p>Choose a league and search. Saved results stay here after the job finishes.</p>
+      </div>
+    </section>
+
+    <section id="lab" class="tab" hidden>
       <div class="heading">
         <div>
           <h1>Team lab</h1>

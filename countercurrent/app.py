@@ -262,7 +262,12 @@ class Application:
                 request, discovery = operation["request"], operation["discovery"]
                 from .durable_cache import open_experiment_cache
                 with open_experiment_cache(self.data_dir) as cache:
-                    if execution:
+                    if request.get("site_team_search"):
+                        from .site_team_search import run_search
+                        report = run_search(self.catalog, request, cache=cache,
+                                            data_dir=self.data_dir, progress=progress,
+                                            cancelled=job["cancel"].is_set)
+                    elif execution:
                         from .execution_sensitivity import evaluate_execution
                         report = evaluate_execution(self.catalog, discovery, request, cache=cache,
                                                     progress=progress, cancelled=job["cancel"].is_set)
@@ -382,6 +387,9 @@ class Application:
         if route == "/api/execution-sensitivity":
             discovery, request = self._parent_request(payload)
             return self.submit(request, discovery=discovery, execution=True)
+        if route == "/api/best-teams":
+            from .site_team_search import normalize_request as normalize_best_teams
+            return self.submit(normalize_best_teams(payload))
         if route == "/api/team-builder":
             if type(payload) is not dict or "schema_version" not in payload:
                 raise ValueError("The team-builder endpoint requires a versioned request envelope")
@@ -602,6 +610,12 @@ def make_server(app, port=8765):
                     from .trade_list_dashboard import request_dashboard
                     with app.lock:
                         self.reply(200, request_dashboard(app.data_dir, None))
+                elif route == "/api/best-teams":
+                    from .site_team_search import latest_results
+                    params = parse_qs(urlsplit(self.path).query)
+                    fmt = params.get("format", [None])[0]
+                    mode = params.get("mode", [None])[0]
+                    self.reply(200, latest_results(app.data_dir, fmt, mode) or {"status": "missing"})
                 elif route == "/api/status":
                     self.reply(200, app.status())
                 elif route == "/api/capabilities":
