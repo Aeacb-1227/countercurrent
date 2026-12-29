@@ -41,10 +41,18 @@ def screen(fmt, pool, *teams):
                          for i, team in enumerate(teams or (pool[:3],))]}
 
 
+POOLS = {
+    "great": ["melmetal", "azumarill", "corviknight", "marowak_shadow"],
+    "great-mega": ["melmetal", "azumarill", "corviknight", "marowak_shadow"],
+    "ultra": ["feraligatr", "registeel", "cobalion", "talonflame"],
+    "ultra-mega": ["swampert_mega", "feraligatr", "registeel", "cobalion"],
+    "master": ["zekrom", "kyogre", "ho_oh", "mew"],
+    "master-mega": ["zekrom", "kyogre", "ho_oh", "mew"],
+}
+
+
 def reports():
-    return {fmt: screen(fmt, ["melmetal", "azumarill", "corviknight", "marowak_shadow"])
-            if fmt.startswith("great") else screen(fmt, ["zekrom", "kyogre", "ho_oh", "mew"])
-            for fmt in trade.FORMATS}
+    return {fmt: screen(fmt, POOLS[fmt]) for fmt in trade.FORMATS}
 
 
 def target(plan, sid, league="master"):
@@ -278,6 +286,10 @@ class TradeListTests(unittest.TestCase):
         del broken["master"]
         with self.assertRaises(ValueError):
             self.plan(self.row("pikachu"), screens=broken)
+        missing_ultra = reports()
+        del missing_ultra["ultra"]
+        with self.assertRaisesRegex(ValueError, "ultra"):
+            self.plan(self.row("pikachu"), screens=missing_ultra)
         for patch in ({"format": "great"}, {"ruleset": "wrong"}, {"baseline": []},
                       {"box": ["unknown"]}, {"mode": "invalid"}, {"cup": "custom"}):
             with self.subTest(patch=patch), self.assertRaises(ValueError):
@@ -304,8 +316,13 @@ class TradeListTests(unittest.TestCase):
                 self.assertEqual(path.stat().st_mode & 0o077, 0)
             plan = json.loads((root / "run1/trade-list.json").read_text())
             self.assertEqual(set(plan["reports"]), set(trade.FORMATS))
+            self.assertEqual(set(plan["reports"]),
+                             {"great", "great-mega", "ultra", "ultra-mega", "master", "master-mega"})
             self.assertIn("Example only", (root / "run1/trade-list.md").read_text())
+            self.assertIn("| UL |", (root / "run1/trade-list.md").read_text())
+            self.assertIn("| UL Mega |", (root / "run1/trade-list.md").read_text())
             self.assertTrue(target(plan, "zekrom")["teams"][0]["one_short"])
+            self.assertTrue(any(row["league"] == "ultra" for row in plan["priorities"]))
             with self.assertRaisesRegex(ValueError, "already exists"):
                 trade.write_reports(plan, root / "run1")
             with self.assertRaisesRegex(ValueError, "outside"):
@@ -340,6 +357,11 @@ class TradeListTests(unittest.TestCase):
         self.assertIn("Kyogre / Kyogre (Primal)", view)
         self.assertEqual(target(plan, "melmetal", "great")["trade_for"], ["melmetal", "meltan"])
         self.assertFalse(target(plan, "mew")["trade_for"])
+        self.assertIn("| UL |", view)
+        self.assertIn("| UL Mega |", view)
+        self.assertIn("ultra", plan["reports"])
+        self.assertIn("ultra-mega", plan["reports"])
+        self.assertTrue(any(row["league"] == "ultra" for row in plan["priorities"]))
 
     def test_unsafe_second_output_is_rejected_before_writing_first(self):
         plan = self.plan(self.row("ho_oh"))
@@ -358,3 +380,47 @@ class TradeListTests(unittest.TestCase):
                 data = reports()
                 data["master"] = screen("master", team)
                 self.plan(self.row("ho_oh"), screens=data)
+        for team in (["feraligatr", "swampert_mega", "registeel"],
+                     ["swampert_mega", "steelix_mega", "feraligatr"]):
+            with self.subTest(team=team), self.assertRaises(ValueError):
+                data = reports()
+                fmt = "ultra" if "steelix_mega" not in team else "ultra-mega"
+                data[fmt] = screen(fmt, team)
+                self.plan(self.row("feraligatr"), screens=data)
+
+    def test_ultra_uses_2500_cap_and_keeps_great_league_separate(self):
+        data = reports()
+        data["great"] = screen("great", ["swampert", "melmetal", "azumarill"])
+        data["ultra"] = screen("ultra", ["swampert", "feraligatr", "registeel"])
+        data["ultra-mega"] = screen("ultra-mega", ["swampert_mega", "feraligatr", "registeel"])
+        # Level 25 Swampert is over Great League and still legal in Ultra League.
+        plan = self.plan(self.row("swampert", level=25), screens=data)
+        great = target(plan, "swampert", "great")
+        ultra = target(plan, "swampert", "ultra")
+        self.assertEqual((great["action"], great["over_cap"]), ("over_cap", ["1"]))
+        self.assertEqual(ultra["over_cap"], [])
+        self.assertTrue(ultra["copies"])
+        self.assertLessEqual(ultra["copies"][0]["projected_cp"], 2500)
+        self.assertGreater(ultra["copies"][0]["projected_cp"], 1500)
+        self.assertEqual(ultra["formats"], ["ultra"])
+        self.assertNotEqual(ultra["action"], "max")
+        mega = target(plan, "swampert_mega", "ultra")
+        self.assertLessEqual(mega["copies"][0]["projected_cp"], 2500)
+        self.assertEqual(mega["trade_for"], ["swampert"] if mega["action"] != "covered" else [])
+        view = trade.markdown(plan)
+        self.assertIn("UL", view)
+        if ultra["action"] == "covered":
+            self.assertIn("Keep for UL", view)
+        over = self.plan(self.row("swampert", level=50), screens=data)
+        self.assertEqual(target(over, "swampert", "ultra")["action"], "over_cap")
+        self.assertEqual(target(over, "swampert", "ultra")["over_cap"], ["1"])
+
+    def test_ultra_only_form_is_not_treated_as_unneeded(self):
+        plan = self.plan(self.row("pikachu"))
+        feraligatr = target(plan, "feraligatr", "ultra")
+        self.assertEqual(feraligatr["action"], "missing")
+        self.assertEqual(feraligatr["formats"], ["ultra", "ultra-mega"])
+        self.assertEqual(feraligatr["trade_for"], ["feraligatr"])
+        self.assertNotIn("feraligatr", {row["species_id"] for row in plan["priorities"]
+                                       if row["league"] in ("great", "master")})
+        self.assertIn("feraligatr", trade.markdown(plan))

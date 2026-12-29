@@ -19,9 +19,11 @@ from .rulesets import is_mega_form
 from .season_overlay import DAYDREAM_DESTINATIONS as SEASON
 
 FORMATS_SHORT = {"great": "GL", "great-mega": "GL Mega",
+                 "ultra": "UL", "ultra-mega": "UL Mega",
                  "master": "ML", "master-mega": "ML Mega"}
-# Inventory projections currently cover Great and Master only.
 FORMATS = {name: BOX_FORMATS[name] for name in FORMATS_SHORT}
+# Capped leagues share the stat-product keep screen. Master stays uncapped.
+CAPPED_LEAGUES = {"great": ("Great League", 1500), "ultra": ("Ultra League", 2500)}
 # A trade for a component does not confer a fusion, crown or its resources.
 COMPONENTS = {
     "kyurem_black": ("kyurem", "zekrom"),
@@ -163,18 +165,24 @@ def _inventory(scans, projections):
     return inventory, reviews
 
 
-def _great_copy(projections, record, copy, reference):
+def _capped_copy(projections, record, copy, reference, league_name):
     # Only an active Mega/Primal can receive the hypothetical capped downscaling.
     # Otherwise the copy must fit even at the highest reconciled scan level.
     floor = 1 if is_mega_form(record) else min(50, max(copy["levels"]))
     minimum, _ = modeled_acquisition_minima(record, "source_released")
-    stats = projections.best(record["speciesId"], tuple(copy["ivs"]), "Great League",
+    stats = projections.best(record["speciesId"], tuple(copy["ivs"]), league_name,
                              50, max(floor, minimum))
     if not stats:
         return None
     pct = relative_stat_product(stats, reference)
     return dict(copy, projected_cp=stats.cp, projected_level=stats.level,
                 stat_product_pct=round(pct, 4), quality="covered" if pct >= 99.5 else "replaceable")
+
+
+def _action_text(row):
+    if row["action"] == "covered":
+        return "Keep for " + FORMATS_SHORT[row["league"]]
+    return ACTIONS[row["action"]]
 
 
 def _master_copy(copy, record, cpms):
@@ -205,12 +213,13 @@ def _target(projections, inventory, league, sid):
     record = species[sid]
     copies = []
     over_cap = []
-    if league == "great" and inventory[sid]:
+    if league in CAPPED_LEAGUES and inventory[sid]:
+        league_name, cap = CAPPED_LEAGUES[league]
         floor, minimum = modeled_acquisition_minima(record, "source_released")
-        reference = iv_options(record, projections.cpms, min_level=floor, min_ivs=minimum,
+        reference = iv_options(record, projections.cpms, cp_cap=cap, min_level=floor, min_ivs=minimum,
                                top_n=1).top_stat_product
         for item in inventory[sid]:
-            projected = _great_copy(projections, record, item, reference)
+            projected = _capped_copy(projections, record, item, reference, league_name)
             if projected:
                 copies.append(projected)
             else:
@@ -272,7 +281,7 @@ def generate(scans, reports, *, catalog=None, sample=False):
     """Build the same JSON-compatible plan regardless of CSV or mapping iteration order."""
     catalog = catalog or Catalog.pinned(season=SEASON)
     if set(reports) != set(FORMATS_SHORT):
-        raise ValueError("Provide exactly great, great-mega, master and master-mega")
+        raise ValueError("Provide exactly " + ", ".join(FORMATS_SHORT))
     scans = list(scans)
     if not scans:
         raise ValueError("No Poké Genie scans")
@@ -463,11 +472,12 @@ def markdown(plan):
         elif not row["direct_remote_trade"] and not row["copies"]:
             detail.append("No direct trade")
         lines.append(f'| {row["rank"]} | {row["name"]} | {formats} | {evidence} '
-                     f'| {ACTIONS[row["action"]]} | {" · ".join(detail)} |')
+                     f'| {_action_text(row)} | {" · ".join(detail)} |')
     lines += ["", "## Master League investment checks", "",
               "Consider a 4* (15/15/15), a copy matching 4* stats at the indicated level, "
               "or a shiny or Shadow with all IVs at least 14. "
-              "A scan shared by multiple targets is one copy. Reserve any Great League copy first.", ""]
+              "A scan shared by multiple targets is one copy. "
+              "Reserve any Great League or Ultra League copy first.", ""]
     lines += _investments(plan)
     if plan["shared_choices"]:
         lines += ["", "### Shared first choices", "",
@@ -485,7 +495,8 @@ def markdown(plan):
         lines += [f'- {_index(row["index"])} — {", ".join(row["reasons"])}'
                   for row in plan["review_scans"]]
     lines += ["", "Great League SP compares stat product to the best modeled spread for that form "
-              "at or below 1,500 CP through level 50. Mega downscaling is hypothetical. "
+              "at or below 1,500 CP through level 50. Ultra League SP uses the same comparison "
+              "at or below 2,500 CP. Mega downscaling is hypothetical. "
               "See the JSON for all copies, ranks and team scores."]
     return "\n".join(lines) + "\n"
 

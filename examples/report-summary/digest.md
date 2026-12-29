@@ -43,7 +43,7 @@ Shares use all logged battles. Win rates include ties in the denominator. Unreso
 
 **Fictional Poké Genie scans.**
 
-14 scans · 53 targets · 0 scans to review
+14 scans · 73 targets · 0 scans to review
 
 Ranks and percentage-point gains come from the hunt report's own panels. A missing scan does not prove a missing Pokémon.
 
