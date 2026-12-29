@@ -5,8 +5,10 @@ Start with the [example priorities](../examples/trade-list/trade-list.md) or
 In this example, Melmetal fills the last open slot in three shortlisted teams.
 Zekrom unlocks the highest-scoring saved team in each Master format.
 Clodsire improves the saved options in both Great formats despite missing
-both top fives. One shiny Kyogre can cover ordinary and Primal roles.
-Check that copy once before spending XL.
+both top fives. Giratina (Altered) and Feraligatr are Ultra League hunts
+from the saved Ultra screens. One Corviknight scan is scored separately
+for Great League and Ultra League. One shiny Kyogre can cover ordinary
+and Primal roles. Check that copy once before spending XL.
 
 ## Run on your own export
 
@@ -25,17 +27,19 @@ specimen details. An existing report or symlink stops the write. Use a new
 directory for the next export. The command runs offline and reads no saved
 accounts, caches or other rosters.
 
-The default evidence comes from the four [saved meta screens](BOX.md).
+The default evidence comes from the six [saved meta screens](BOX.md).
 The command reads the reports as saved, without running new battles.
 
 | Format | Default report | Single-file override |
 | --- | --- | --- |
 | GL | [great.json](../examples/box/meta/great.json) | `--great` |
 | GL Mega | [great-mega.json](../examples/box/meta/great-mega.json) | `--great-mega` |
+| UL | [ultra.json](../examples/box/meta/ultra.json) | `--ultra` |
+| UL Mega | [ultra-mega.json](../examples/box/meta/ultra-mega.json) | `--ultra-mega` |
 | ML | [master.json](../examples/box/meta/master.json) | `--master` |
 | ML Mega | [master-mega.json](../examples/box/meta/master-mega.json) | `--master-mega` |
 
-Use `--reports-dir ../screens` for a different set with those four filenames.
+Use `--reports-dir ../screens` for a different set with those six filenames.
 A single-file override takes precedence. For example, to examine the smaller
 modeled box pools instead, pass `--reports-dir examples/box/baselines`.
 Each file must be a standard Daydream `countercurrent.box` meta or box report
@@ -55,11 +59,13 @@ tested builds. Only the CSV provides collection evidence.
    without a remote request. A trade rerolls IVs. Recheck the received
    copy's CP, IVs and eligibility.
 3. **Ranked upgrades** covers every tested form, even a pool entry with
-   no saved top finish. Great and Master have separate investment decisions.
-   Within a league the same exact form can earn evidence from both formats.
+   no saved top finish. Great, Ultra and Master have separate investment
+   decisions. Within a league the same exact form can earn evidence from
+   both the ordinary and Mega formats.
 4. **Master League investment checks** groups first choices by scan index.
-   Shared first choices can represent competing evolutions or a Great copy
-   that would go over the cap. Resolve those conflicts before investing.
+   Shared first choices can represent competing evolutions or a Great or
+   Ultra copy that would go over the cap. Resolve those conflicts before
+   investing.
    Replaceable means a better spread is worth seeking for that role.
    Nothing here recommends a transfer.
 
@@ -100,10 +106,12 @@ effect.
   with the IVs and level range. Missing gender withholds dependent evolutions.
   Normal, Shadow, Purified and regional forms remain distinct.
 - GL uses the target's best attainable level through 50 under the 1,500 CP
-  cap. An over-cap specimen cannot be powered down. Mega and Primal targets
-  use Countercurrent's experimental capped scaling. The keep threshold is
-  99.5% of that form's best modeled stat product. This bulk heuristic can
-  miss useful attack breakpoints.
+  cap. UL uses the same keep screen under the 2,500 CP cap. An over-cap
+  specimen cannot be powered down. Mega and Primal targets use
+  Countercurrent's experimental capped scaling. Ordinary formats exclude
+  Megas; Mega formats allow at most one. The keep threshold is 99.5% of
+  that form's best modeled stat product. This bulk heuristic can miss
+  useful attack breakpoints.
 - ML flags 15/15/15, shiny or Shadow copies with **each IV at least 14**,
   and 15/15/x copies with identical battle HP to the 4* spread at level 50.
   It checks HP again at 51, separately for each form. Equivalence only

@@ -72,8 +72,8 @@ python -m countercurrent.search_strings --report examples/box/baselines/ultra.js
 Run the full workflow with the bundled battle log and a fictional one-row
 Poké Genie export. Replace the fictional CSV with a private export outside the
 checkout when you want a trade and power-up list for your own collection.
-The trade list uses the saved Great and Master screens, including Mega
-Edition. The digest also shows saved Ultra and Holiday Cup teams.
+The trade list uses the saved Great, Ultra and Master screens, including
+Mega Edition. The digest also shows saved Ultra and Holiday Cup teams.
 
 ```sh
 scratch=$(mktemp -d)

@@ -52,7 +52,7 @@ python -m countercurrent.report_summary \
   `--battle-summary`. This reads the shorthand directly and loads the local
   species catalog to resolve names. It never simulates a battle.
 - **Hunts** — Pass the version 1 `trade-list.json` from the priority generator.
-  Its inventory projections cover Great and Master, including their Mega editions.
+  Its inventory projections cover Great, Ultra and Master, including their Mega editions.
   Use its full report to check individual scans, moves, costs and form access.
 - **Display** — `--top` limits each opponent table, the list of open hunts
   and the number of power-up groups independently. It defaults to five.

@@ -66,8 +66,9 @@ Dragon and Fairy cores. They do not measure ladder frequency.
 from the existing Great and Master references, preferring Great on
 overlap. Ultra stats come from the pinned 2,500 CP model. Supply a
 build object for missing kits or to compare other equipment. Mixed
-input files use `ultra` or `ultra-mega` as the format. The separate
-trade-list inventory planner still covers Great and Master only.
+input files use `ultra` or `ultra-mega` as the format. The
+[trade-list inventory planner](TRADE_LIST.md) scores Great, Ultra and
+Master, including their Mega editions.
 
 ## Read a saved report in milliseconds
 
