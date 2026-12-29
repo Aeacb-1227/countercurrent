@@ -177,6 +177,12 @@ def _get(app, route, query):
         from .trade_list_dashboard import request_dashboard
         with app.lock:
             return 200, request_dashboard(app.data_dir, None), None
+    if route == "/api/best-teams":
+        from .site_team_search import latest_results
+        params = parse_qs(query)
+        fmt = params.get("format", [None])[0]
+        mode = params.get("mode", [None])[0]
+        return 200, latest_results(app.data_dir, fmt, mode) or {"status": "missing"}, None
     if route == "/api/schedule":
         from .season_schedule import schedule
         return 200, schedule(), None

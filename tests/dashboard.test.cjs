@@ -539,6 +539,14 @@ test('page-load reconnect keeps polling a saved job that is still running', asyn
   assert.equal(h.element('error').hidden, true);
 });
 
+test('best-team format helper keeps Mega and Little Cup distinct', () => {
+  const h = harness(() => new Promise(() => {}));
+  h.run('bestLeague="master"; bestMega=true;');
+  assert.equal(h.run('bestFormat()'), 'master-mega');
+  h.run('bestLeague="little"; bestMega=true;');
+  assert.equal(h.run('bestFormat()'), 'little');
+});
+
 test('workspace restore does not poll a saved job ID', async () => {
   const urls = [];
   const h = harness(async url => {
