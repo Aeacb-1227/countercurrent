@@ -173,6 +173,10 @@ def _get(app, route, query):
     if route == "/api/showcase":
         from .showcase import catalog_payload
         return 200, catalog_payload(), None
+    if route == "/api/trade-list":
+        from .trade_list_dashboard import request_dashboard
+        with app.lock:
+            return 200, request_dashboard(app.data_dir, None), None
     if route == "/api/schedule":
         from .season_schedule import schedule
         return 200, schedule(), None

@@ -388,6 +388,28 @@ test('battle-log picker lists every Mega league format', () => {
   }
 });
 
+test('trade list tab scores all six formats from a saved CSV', async () => {
+  const html = fs.readFileSync(path.join(root, 'countercurrent/web/index.html'), 'utf8');
+  assert.match(html, /data-tab="tradelist"/);
+  assert.match(html, /id="tradelist"/);
+  for (const label of ['GL', 'GL Mega', 'UL', 'UL Mega', 'ML', 'ML Mega']) {
+    assert.match(html, new RegExp(label));
+  }
+  let submitted;
+  const h = harness(async (url, args) => {
+    if (url === '/api/trade-list' && args?.body) {
+      submitted = JSON.parse(args.body);
+      return {ok: true, json: async () => ({status: 'ready', scan_count: 1, cached: false})};
+    }
+    return {ok: true, json: async () => ({status: 'missing_scans', formats: []})};
+  });
+  h.run('renderTradeList=()=>{};renderTradeFilters=()=>{}');
+  await h.run('loadTradeList({csv:"Index,Name\\n1,Azumarill",save:true})');
+  assert.deepEqual(submitted, {csv: 'Index,Name\n1,Azumarill', save: true});
+  await h.run('loadTradeList()');
+  assert.match(h.element('trade-list-status').textContent, /No saved CSV yet|Saved CSV/);
+});
+
 test('Update meta posts an empty payload instead of hardcoded Great League', async () => {
   let submitted;
   const h = harness(async (url, args) => {

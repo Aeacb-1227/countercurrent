@@ -468,6 +468,17 @@ progress { width: 100%; height: 12px; accent-color: var(--mint); }
 .showcase-breakdown strong { display: block; color: var(--text); font-variant-numeric: tabular-nums; }
 .showcase-breakdown span { color: var(--muted); font-size: 0.8rem; }
 .showcase-flip { color: var(--amber); }
+.trade-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.trade-filters button { min-height: 44px; }
+.trade-filters button[aria-pressed="true"] { border-color: var(--mint); color: var(--mint); }
+.trade-grid { display: grid; gap: 12px; margin: 16px 0; }
+.trade-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: var(--panel); }
+.trade-card.keep { border-color: var(--mint); }
+.trade-card.trade { border-color: var(--amber); }
+.trade-card h3 { margin: 0 0 6px; }
+.trade-why { color: var(--muted); margin: 8px 0 0; }
+.trade-formats { display: grid; gap: 10px; margin: 12px 0 18px; }
+.trade-format { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--panel); }
 .iv-fields input { min-width: 0; }
 .member:only-child { max-width: 600px; }
 
@@ -507,7 +518,8 @@ footer {
   nav { display: flex; flex-wrap: wrap; overflow-x: auto; }
   .heading { display: flex; align-items: flex-start; }
   .heading button { margin: 0; width: auto; }
-  .team-grid, .two-col, .policy-grid, .showcase-grid, .showcase-breakdown { grid-template-columns: 1fr; }
+  .team-grid, .two-col, .policy-grid, .showcase-grid, .showcase-breakdown, .trade-grid, .trade-formats { grid-template-columns: 1fr; }
+  #tradelist .actions button, #tradelist .file-label { width: 100%; }
   .goal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .goal-grid button { min-height: 44px; }
   .run-panel .primary, .actions button, .actions .file-label, #setcheck .actions button { width: 100%; }

@@ -18,6 +18,7 @@
     <button data-tab="lab" class="active">Team lab</button>
     <button data-tab="setcheck">Battle log</button>
     <button data-tab="roster">My roster</button>
+    <button data-tab="tradelist">Trade list</button>
     <button data-tab="showcase">Showcase</button>
     <details class="more-tabs">
       <summary>More</summary>
@@ -214,6 +215,24 @@
       <div id="roster-results" aria-live="polite"></div>
       <button id="saved-teams-export" type="button">Export all saved selections</button>
       <div id="saved-teams"></div>
+    </section>
+
+    <section id="tradelist" class="tab" hidden>
+      <h1>Trade list</h1>
+      <p>Score saved Poké Genie scans against the six Daydream panels: GL, GL Mega, UL, UL Mega, ML and ML Mega. Keep a copy when it is the preferred scan for a saved role. A trade mark means another scanned copy outclasses it in every saved role.</p>
+      <label class="file-label">Upload Poké Genie CSV<input id="trade-list-file" type="file" accept=".csv,text/csv"></label>
+      <label>Or paste the export
+        <textarea id="trade-list-csv" rows="5" spellcheck="false" placeholder="Index,Name,Pokemon,CP,HP,Atk IV,Def IV,Sta IV,Level Min,Level Max"></textarea>
+      </label>
+      <div class="actions">
+        <button id="trade-list-run" class="primary" type="button">Score saved scans</button>
+        <button id="trade-list-refresh" type="button">Use saved CSV</button>
+      </div>
+      <p id="trade-list-status" class="muted">The CSV stays on this WinCon server. Existing CLI trade-list files are unchanged.</p>
+      <div class="trade-filters" id="trade-list-filters" role="group" aria-label="Format filter"></div>
+      <div id="trade-list-results" class="empty-panel" aria-live="polite">
+        <p>Upload or paste a Poké Genie export to see keep and trade advice for each copy, plus hunts for missing forms.</p>
+      </div>
     </section>
 
     <section id="showcase" class="tab" hidden>
