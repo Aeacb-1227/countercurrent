@@ -86,6 +86,12 @@ class HostedDashboardTests(unittest.TestCase):
         self.assertGreater(len(catalog["species"]), 0)
         status, _, body = call("/api/showcase", token=self.token)
         self.assertTrue(status.startswith("200"), body)
+        status, _, body = call("/api/trade-list", token=self.token)
+        self.assertTrue(status.startswith("200"), body)
+        trade = json.loads(body)
+        self.assertEqual(trade["status"], "missing_scans")
+        self.assertEqual([row["label"] for row in trade["formats"]],
+                         ["GL", "GL Mega", "UL", "UL Mega", "ML", "ML Mega"])
         status, _, body = call("/api/status", token=self.token)
         self.assertTrue(status.startswith("200"), body)
         status, _, body = call("/api/capabilities", token=self.token)

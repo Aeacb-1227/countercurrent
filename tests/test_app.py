@@ -73,6 +73,10 @@ class LocalAppTests(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
             self.assertNotIn(b"__SESSION_TOKEN__", body)
+        missing = self.api("/api/trade-list")
+        self.assertEqual(missing["status"], "missing_scans")
+        self.assertEqual([row["label"] for row in missing["formats"]],
+                         ["GL", "GL Mega", "UL", "UL Mega", "ML", "ML Mega"])
         showcase = self.api("/api/showcase")
         self.assertGreater(len(showcase["forms"]), 100)
         squirtle = next(row for row in showcase["forms"] if row["id"] == "squirtle")
@@ -99,8 +103,22 @@ class LocalAppTests(unittest.TestCase):
         self.assertEqual({r["specimen_id"] for r in result["conflicts"]},{"unknown","wrong-moves"})
         self.assertFalse(result["roster_saved"])
 
+    def test_trade_list_scores_uploaded_csv_for_all_six_formats(self):
+        sample = Path(__file__).with_name("test_trade_list.py")
+        namespace = {}
+        exec(sample.read_text(encoding="utf-8").split("def screen", 1)[0], namespace)
+        report = self.api("/api/trade-list", {"csv": namespace["SAMPLE_CSV"], "save": True})
+        self.assertEqual(report["status"], "ready")
+        self.assertEqual([row["label"] for row in report["formats"]],
+                         ["GL", "GL Mega", "UL", "UL Mega", "ML", "ML Mega"])
+        self.assertTrue(any(row["decision"] == "keep" for row in report["copies"]))
+        self.assertTrue(any(row["decision"] == "trade" for row in report["copies"]))
+        cached = self.api("/api/trade-list")
+        self.assertTrue(cached["cached"])
+        self.assertEqual(cached["copies"], report["copies"])
+
     def test_private_routes_require_session_token_and_same_origin(self):
-        for route in ("/api/catalog", "/api/showcase", "/api/log", "/api/status", "/api/capabilities"):
+        for route in ("/api/catalog", "/api/showcase", "/api/trade-list", "/api/log", "/api/status", "/api/capabilities"):
             self.assertEqual(self.http(route, token=False)[0], 403)
         self.assertEqual(self.http("/api/status", headers={"Host": "attacker.example"})[0], 403)
         self.assertEqual(self.http("/api/status", headers={"Origin": "https://attacker.example"})[0], 403)

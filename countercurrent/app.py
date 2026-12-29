@@ -414,6 +414,9 @@ class Application:
         if route == "/api/showcase-score":
             from .showcase import score_request
             return score_request(payload)
+        if route == "/api/trade-list":
+            from .trade_list_dashboard import request_dashboard
+            return request_dashboard(self.data_dir, payload)
         if route == "/api/opponent-ensemble":
             from .scenario_ensemble import prepare_ensemble
             return prepare_ensemble(self.catalog, payload)
@@ -595,6 +598,10 @@ def make_server(app, port=8765):
                 elif route == "/api/showcase":
                     from .showcase import catalog_payload
                     self.reply(200, catalog_payload())
+                elif route == "/api/trade-list":
+                    from .trade_list_dashboard import request_dashboard
+                    with app.lock:
+                        self.reply(200, request_dashboard(app.data_dir, None))
                 elif route == "/api/status":
                     self.reply(200, app.status())
                 elif route == "/api/capabilities":

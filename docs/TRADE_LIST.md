@@ -10,6 +10,15 @@ from the saved Ultra screens. One Corviknight scan is scored separately
 for Great League and Ultra League. One shiny Kyogre can cover ordinary
 and Primal roles. Check that copy once before spending XL.
 
+## Use the WinCon Trade list tab
+
+The published dashboard has a **Trade list** tab. Upload or paste a Poké Genie
+CSV there. WinCon saves that CSV in the site's private shared store and scores
+it against the same six saved screens. Each copy is marked Keep, Trade or
+Review, with the format, rank or stat product, and the kept copy that
+outclasses it. Reloading the tab reuses the cached planner result when the CSV
+and screens are unchanged. The command-line reports stay the same.
+
 ## Run on your own export
 
 From the repository root with Python 3.12, pass the original Poké Genie CSV
