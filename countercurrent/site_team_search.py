@@ -21,6 +21,7 @@ from research_engine.battle_state_core import SpecialMechanicRequired
 from .box import EXAMPLES, load_sample, reference_kits
 from .box_query import FORMATS
 from .catalog import Catalog, battle_stats, load_reference_cpm
+from .iv_analysis import iv_options
 from .cup_config import eligible_species, load_cup
 from .gbl_availability import filter_sample_rows, is_unavailable, unavailable_ids
 from .durable_cache import open_experiment_cache
@@ -40,10 +41,10 @@ from .team_coaching_contracts import source_species_key
 from .trait_index import SPECIAL_STATE_FORMS
 from .trade_list_dashboard import load_scans
 
-SEARCH_VERSION = 2
+SEARCH_VERSION = 4
 FAST_OWN = "revealed_matchup_protect"
 FAST_OPP = "public_threat_pressure"
-REALISTIC_OWN = "public_rollout_switch"
+REALISTIC_OWN = "public_rollout_selective"
 REALISTIC_OPP = "public_threat_pressure"
 CAP = 900
 LATEST_KEY = "site_team_search_latest"
@@ -86,7 +87,7 @@ COVERAGE_CORE = 24
 COVERAGE_FILL_CAP = 32
 TRIO_COVER_KEEP = 96
 TRIO_SCREEN_KEEP = 36
-FULL_PANEL_KEEP = 16
+FULL_PANEL_KEEP = 48
 MOVESET_TRIOS = 8
 KITS_PER_MEMBER = 4
 SCREEN_KIT_CAP = 12
@@ -94,6 +95,7 @@ ALL_KITS_IF_AT_MOST = 10
 SCREEN_OPPONENTS = 8
 PREFIX_OPPONENTS = 4
 REPORT_TOP = 10
+REALISTIC_FINALISTS = 48
 DEFAULT_MASTER_EXCLUSIONS = ("mewtwo_mega_x", "mewtwo_mega_y")
 EXCLUSION_ALIASES = {
     "mega mewtwo": DEFAULT_MASTER_EXCLUSIONS,
@@ -274,8 +276,32 @@ def _kit_payload(species_id, fast, charged, *, ivs=None, level=None, mega_level=
     return payload
 
 
+_RANK1_CACHE = {}
+
+
+def _rank1_payload(catalog, payload, cpms, rules):
+    """Use the same rank-1 IV/level spread PvPoke uses for capped leagues."""
+    if payload.get("ivs") is not None or rules.get("cp_cap") is None:
+        return payload
+    key = (payload["species_id"], rules["cp_cap"], id(cpms))
+    if key not in _RANK1_CACHE:
+        best = iv_options(
+            catalog.species[payload["species_id"]], cpms,
+            cp_cap=rules["cp_cap"], max_level=51, top_n=1,
+        ).top_stat_product
+        _RANK1_CACHE[key] = None if best is None else (list(best.ivs), best.level)
+    cached = _RANK1_CACHE[key]
+    if cached is None:
+        return payload
+    filled = dict(payload)
+    filled["ivs"] = list(cached[0])
+    filled["level"] = cached[1]
+    return filled
+
+
 def _try_build(catalog, payload, cpms, rules, *, opponent=False):
     try:
+        payload = _rank1_payload(catalog, payload, cpms, rules)
         build = parse_build(catalog, payload)
         modeled_member(catalog, build, cpms, ruleset=rules, opponent=opponent)
         return build
@@ -1100,16 +1126,16 @@ def run_search(catalog, request, *, cache=None, data_dir=None, progress=None, ca
         seen_collapse.add(key)
         collapsed.append(row)
 
-    ranked_preview = collapsed[:REPORT_TOP]
-    finalists = collapsed[:request["finalists"]]
+    realistic_pool = collapsed[:max(REALISTIC_FINALISTS, request["finalists"], REPORT_TOP)]
     realistic_rows = []
+    fast_realistic_pairs = []
     if not request["skip_realistic"]:
         real_key = stage_key(identity, "finalist_realistic",
-                             extra=[row["team"] for row in finalists])
+                             extra=[row["team"] for row in realistic_pool])
         real_stage = _cached_stage(cache, real_key)
         if real_stage is None:
-            total = max(1, len(finalists))
-            for index, row in enumerate(finalists):
+            total = max(1, len(realistic_pool))
+            for index, row in enumerate(realistic_pool):
                 check_cancelled(cancelled)
                 team = parse_team(catalog, row["team"])
                 scored = _score_team(
@@ -1117,14 +1143,25 @@ def run_search(catalog, request, *, cache=None, data_dir=None, progress=None, ca
                     cpms, rules, cancelled, progress, started,
                     "Realistic finalist scores", index, total)
                 realistic_rows.append({**row, "realistic_panel": scored})
+                fast_realistic_pairs.append((row["fast_panel"]["score"], scored["score"]))
                 _progress(progress, index + 1, total, "Realistic finalist scores", started)
-            real_stage = {"finalists": realistic_rows}
+            realistic_rows.sort(key=lambda row: (
+                -row["realistic_panel"]["score"], -row["realistic_panel"]["wins"],
+                -row["fast_panel"]["score"], [m["species_id"] for m in row["team"]]))
+            real_stage = {"finalists": realistic_rows, "pairs": fast_realistic_pairs}
             _store_stage(cache, real_key, real_stage)
         else:
             realistic_rows = real_stage["finalists"]
+            fast_realistic_pairs = real_stage.get("pairs") or [
+                (row["fast_panel"]["score"], row["realistic_panel"]["score"])
+                for row in realistic_rows if row.get("realistic_panel")
+            ]
             _progress(progress, 1, 1, "Realistic finalist scores cached", started)
     else:
-        realistic_rows = [{**row, "realistic_panel": None} for row in finalists]
+        realistic_rows = [{**row, "realistic_panel": None} for row in realistic_pool]
+    ranked_preview = realistic_rows[:REPORT_TOP]
+    finalists = realistic_rows[:request["finalists"]]
+    realistic_rows = finalists
 
     results = []
     scenarios = [{"id": "opp-" + str(i), "team": team} for i, (_, _, team) in enumerate(panel[:12])]
@@ -1170,7 +1207,8 @@ def run_search(catalog, request, *, cache=None, data_dir=None, progress=None, ca
         ),
         "ranked_preview": [
             {"rank": index, "team": [_decorate_member(catalog, member) for member in row["team"]],
-             "fast_panel": row["fast_panel"]}
+             "fast_panel": row["fast_panel"],
+             "realistic_panel": row.get("realistic_panel")}
             for index, row in enumerate(ranked_preview, start=1)
         ],
         "cup": None if cup is None else cup.cup_id,
@@ -1178,8 +1216,8 @@ def run_search(catalog, request, *, cache=None, data_dir=None, progress=None, ca
         "fast_policy": FAST_OWN,
         "fast_opponent_policy": FAST_OPP,
         "realistic_policy": None if request["skip_realistic"] else REALISTIC_OWN,
-        "realistic_label": "realistic whole-battle policy on finalists only",
-        "fast_label": "fast full-panel policy used for ranking",
+        "realistic_label": "realistic whole-battle policy used to rank the top fast-panel trios",
+        "fast_label": "fast full-panel policy used to choose the realistic candidate set",
         "owned_excluded": owned_excluded,
         "skipped_forms": skipped_forms[:80],
         "results": results,
@@ -1188,11 +1226,29 @@ def run_search(catalog, request, *, cache=None, data_dir=None, progress=None, ca
             "Win % is the weighted panel score under the named policy. "
             "It is a modeled result, not a ladder win rate."
         ),
+        "ranking_policy": "realistic" if not request["skip_realistic"] else "fast",
+        "fast_realistic_correlation": _correlation(fast_realistic_pairs),
+        "realistic_candidates": len(fast_realistic_pairs),
     }
     _store_stage(cache, result_key, report)
     _save_latest(data_dir, request, report)
     _progress(progress, 1, 1, "Search complete", started)
     return report
+
+
+def _correlation(pairs):
+    if len(pairs) < 2:
+        return None
+    xs = [pair[0] for pair in pairs]
+    ys = [pair[1] for pair in pairs]
+    mean_x = sum(xs) / len(xs)
+    mean_y = sum(ys) / len(ys)
+    num = sum((x - mean_x) * (y - mean_y) for x, y in pairs)
+    den_x = sum((x - mean_x) ** 2 for x in xs) ** 0.5
+    den_y = sum((y - mean_y) ** 2 for y in ys) ** 0.5
+    if den_x == 0 or den_y == 0:
+        return None
+    return round(num / (den_x * den_y), 4)
 
 
 def _kit_product(groups):

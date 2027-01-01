@@ -18,10 +18,13 @@ def duel(catalog, own, enemy, cpms, ruleset, shields: int) -> str:
         a = solo_side(modeled_member(catalog, own, cpms, ruleset=ruleset), shields)
         b = solo_side(modeled_member(catalog, enemy, cpms, ruleset=ruleset), shields)
         outcomes = []
+        # Selective baiting follows PvPoke's default and the owner's bait rule.
+        duel_policy = replace(
+            POLICIES["typed_pressure_protect"], shield="selective", charge="selective_bait")
         for cmp_tie in ("a", "b"):
             record = run_battle(
-                a, b, replace(POLICIES["typed_pressure_protect"], cmp_tie=cmp_tie),
-                POLICIES["typed_pressure_protect"], chance_seed=0,
+                a, b, replace(duel_policy, cmp_tie=cmp_tie),
+                duel_policy, chance_seed=0,
                 max_turns=900, fresh_battle=True,
             )
             if record.reason == "faint":

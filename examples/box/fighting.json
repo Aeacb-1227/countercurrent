@@ -1,73 +1,225 @@
 [
   {
     "team": [
-      "hakamo_o",
-      "toxicroak",
-      "kommo_o"
-    ],
-    "weight": 3
-  },
-  {
-    "team": [
-      "primeape",
-      "poliwrath",
-      "pangoro"
-    ],
-    "weight": 3
-  },
-  {
-    "team": [
-      "kommo_o",
-      "machamp",
+      "machamp_shadow",
+      "throh_shadow",
       "toxicroak"
     ],
-    "weight": 2
+    "weight": 3
+  },
+  {
+    "team": [
+      "throh",
+      "decidueye_hisuian",
+      "pawmot"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "hakamo_o",
+      "machoke",
+      "quaquaval"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "throh_shadow",
+      "toxicroak",
+      "buzzwole"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "decidueye_hisuian",
+      "pawmot",
+      "machoke_shadow"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "machoke",
+      "quaquaval",
+      "poliwrath"
+    ],
+    "weight": 3
   },
   {
     "team": [
       "toxicroak",
-      "primeape",
-      "hakamo_o"
+      "buzzwole",
+      "combusken_shadow"
     ],
-    "weight": 2
+    "weight": 3
   },
   {
     "team": [
-      "pangoro",
-      "sirfetchd",
-      "hitmontop"
+      "pawmot",
+      "machoke_shadow",
+      "primeape_shadow"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "quaquaval",
+      "poliwrath",
+      "hitmonlee"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "buzzwole",
+      "toxicroak_shadow",
+      "combusken_shadow"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "machoke_shadow",
+      "primeape_shadow",
+      "blaziken_shadow"
     ],
     "weight": 2
   },
   {
     "team": [
       "poliwrath",
-      "hakamo_o",
+      "hitmonlee",
+      "kommo_o"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "toxicroak_shadow",
+      "combusken_shadow",
       "machamp"
     ],
     "weight": 2
   },
   {
     "team": [
+      "primeape_shadow",
+      "blaziken_shadow",
+      "hariyama"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "hitmonlee",
+      "poliwrath_shadow",
+      "kommo_o"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "combusken_shadow",
       "machamp",
-      "hitmontop",
-      "poliwrath"
+      "mankey_shadow"
     ],
-    "weight": 1
+    "weight": 2
   },
   {
     "team": [
-      "sirfetchd",
-      "kommo_o",
-      "hakamo_o"
-    ],
-    "weight": 1
-  },
-  {
-    "team": [
-      "hitmontop",
-      "pangoro",
+      "blaziken_shadow",
+      "hariyama",
       "primeape"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "poliwrath_shadow",
+      "kommo_o",
+      "combusken"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "machamp",
+      "mankey_shadow",
+      "sawk_shadow"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "hariyama",
+      "primeape",
+      "hitmonlee_shadow"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "kommo_o",
+      "combusken",
+      "hitmontop"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "mankey_shadow",
+      "sawk_shadow",
+      "heracross"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "primeape",
+      "hitmonlee_shadow",
+      "machop_shadow"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "combusken",
+      "hitmontop",
+      "machop"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "sawk_shadow",
+      "heracross",
+      "blaziken"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "hitmonlee_shadow",
+      "machop_shadow",
+      "conkeldurr_shadow"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "hitmontop",
+      "machop",
+      "gurdurr"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "heracross",
+      "blaziken",
+      "timburr"
     ],
     "weight": 1
   }

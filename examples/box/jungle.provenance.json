@@ -1,0 +1,19 @@
+{
+  "retrieved": "2027-01-01",
+  "teams": 28,
+  "sources": [
+    {
+      "title": "Owner-cited May 2026 Jungle Cup usage",
+      "note": "Cradily 18%, Lickilicky 15%, Wigglytuff 15%, Forretress 14%, Lanturn 14%"
+    },
+    {
+      "title": "May 2026 Jungle Cup guide",
+      "url": "https://thephrasemaker.com/2026/05/05/pokemon-go-best-pokemon-for-jungle-cup-great-league-edition/"
+    },
+    {
+      "title": "Jungle Cup rules",
+      "url": "examples/box/cups/jungle.json"
+    }
+  ],
+  "note": "Current PvPoke Jungle ranking JSON was not published. Species order follows the May 2026 usage the owner cited plus recurring Jungle cores. GBL-unavailable forms are excluded."
+}
