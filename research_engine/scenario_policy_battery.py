@@ -38,11 +38,11 @@ class Policy:
 
     def __post_init__(self):
         allowed = {
-            "shield": {"preserve", "lethal", "protect", "disguise_first", "public_threat", "team_reserve", "counterplay"},
-            "charge": {"whole_battle", PVPOKE_STYLE_REPLY, "cheap", "expensive", "typed_pressure", "highest_damage", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay", "belief_action"},
-            "farm": {"throw_ready", "overfarm_one"},
+            "shield": {"preserve", "lethal", "protect", "selective", "training", "disguise_first", "public_threat", "team_reserve", "counterplay"},
+            "charge": {"whole_battle", PVPOKE_STYLE_REPLY, "cheap", "expensive", "typed_pressure", "highest_damage", "selective_bait", "bank_for_coverage", "disguise_pressure", "catch_guard", "public_endgame", "survival", "counterplay", "belief_action"},
+            "farm": {"throw_ready", "overfarm_one", "training_overfarm", "optimize_timing"},
             "switch": {"stay", "swap_first", "catch", "sacrifice",
-                       "after_charge_first", "revealed_matchup", "counterplay", "belief_action",
+                       "after_charge_first", "revealed_matchup", "training_safe", "counterplay", "belief_action",
                        *PUBLIC_ROLLOUT_SWITCHES},
             "cmp_tie": {"a", "b", "simultaneous"},
             "replacement": {"first", "typed_pressure", "revealed_matchup", "public_rollout", "counterplay"},

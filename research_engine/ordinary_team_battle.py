@@ -45,6 +45,10 @@ else:
 if __package__:
     from .charge_planner import ChargeReplay, ShieldReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, SwitchTiming, maximize
     from .charge_reply import PVPOKE_STYLE_REPLY, ReplyMove, ReplyOffense, ReplySide, choose_reply
+    from .selective_bait import choose_selective_charge, choose_selective_shield
+    from .training_strategy import (
+        choose_training_switch, matchup_rating, should_delay_charge, should_overfarm, should_save_shield,
+    )
     from .scenario_policy_battery import PUBLIC_ROLLOUT_SWITCHES, Policy
     from .public_energy import PublicMoveOptions
     from .public_endgame import analyze_public_endgame
@@ -60,6 +64,10 @@ if __package__:
 else:
     from charge_planner import ChargeReplay, ShieldReplay, Decision, MAX_CHARGES_PER_SIDE, Outcome, Resources, SwitchTiming, maximize
     from charge_reply import PVPOKE_STYLE_REPLY, ReplyMove, ReplyOffense, ReplySide, choose_reply
+    from selective_bait import choose_selective_charge, choose_selective_shield
+    from training_strategy import (
+        choose_training_switch, matchup_rating, should_delay_charge, should_overfarm, should_save_shield,
+    )
     from scenario_policy_battery import PUBLIC_ROLLOUT_SWITCHES, Policy
     from public_energy import PublicMoveOptions
     from public_endgame import analyze_public_endgame
@@ -557,6 +565,8 @@ def _shield(side: SideState, policy: Policy, incoming: Move, target: Combatant, 
         return False
     if policy.shield == "protect":
         return True
+    if policy.shield == "selective":
+        raise ValueError("selective shield needs the attacking side")
     if policy.shield == 'disguise_first':
         state = side.current.special_state
         return not (isinstance(state, MimikyuState) and not state.busted)
@@ -612,6 +622,17 @@ def _voluntary_target(side: SideState, other: SideState, policy: Policy,
         if view is None:
             raise ValueError("revealed-matchup switch requires an observable view")
         return choose_matchup_switch(view)
+    if policy.switch == "training_safe":
+        members = tuple(member.combatant for member in side.members)
+        fasts = tuple(_member_fast(member) for member in side.members)
+        choice = choose_training_switch(
+            side.active, members, other.current.combatant, fasts, _fast(other),
+            own_hp_fraction=side.current.combatant.hp / max(side.current.combatant.max_hp, 1),
+            opponent_switch_locked=not other.switch_ready,
+            opponent_can_switch=other.switch_ready and len(other.remaining) > 1,
+            after_faint=False,
+        )
+        return choice.target
     if policy.switch in PUBLIC_ROLLOUT_SWITCHES:
         if view is None or view.public_opponent is None:
             raise ValueError("public-rollout switch requires a public battle history view")
@@ -831,7 +852,7 @@ def public_rollout_switch(side, view, policy, forecast, *, after_charge=False) -
 
 
 def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | None = None,
-                         *, forecast=None) -> tuple[SideState, int | None]:
+                         *, forecast=None, opponent: SideState | None = None) -> tuple[SideState, int | None]:
     """Model a voluntary swap at the *end* of the charged sequence.
 
     The 2026 official rule says this special swap costs zero PvP turns.
@@ -839,7 +860,7 @@ def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | Non
     fainted, or a Fast Attack remains pending. The latter is conservative
     until fast-leak/post-charge alignment is independently replay-verified.
     """
-    if (policy.switch not in {"after_charge_first", "revealed_matchup", "counterplay", *PUBLIC_ROLLOUT_SWITCHES} or not side.switch_ready
+    if (policy.switch not in {"after_charge_first", "revealed_matchup", "training_safe", "counterplay", *PUBLIC_ROLLOUT_SWITCHES} or not side.switch_ready
             or side.pending_fast or side.current.combatant.hp <= 0):
         return side, None
     eligible = [i for i in side.remaining if i != side.active]
@@ -865,6 +886,21 @@ def _post_charged_switch(side: SideState, policy: Policy, view: PolicyView | Non
         target = choose_matchup_switch(view)
         if target is None:
             return side, None
+    elif policy.switch == "training_safe":
+        if opponent is None:
+            raise ValueError("training-safe post-charge switch requires the opposing side")
+        choice = choose_training_switch(
+            side.active, tuple(member.combatant for member in side.members),
+            opponent.current.combatant, tuple(_member_fast(member) for member in side.members),
+            _fast(opponent),
+            own_hp_fraction=side.current.combatant.hp / max(side.current.combatant.max_hp, 1),
+            opponent_switch_locked=not opponent.switch_ready,
+            opponent_can_switch=opponent.switch_ready and len(opponent.remaining) > 1,
+            after_faint=False,
+        )
+        if choice.target is None:
+            return side, None
+        target = choice.target
     return side.swap(target), target
 
 
@@ -904,9 +940,27 @@ def _charge(actor: SideState, defender: SideState, move: Move, policy_actor: Pol
     mega_move_multiplier = actor.current.mega_move_multiplier if move.is_mega_move else None
     assessment = _public_shield_assessment(policy_defender, defender_view)
     if assessment is None:
-        shield = _shield(defender, policy_defender, move, defending, attacking,
-                         charge_multiplier=charge_multiplier,
-                         mega_move_multiplier=mega_move_multiplier)
+        if policy_defender.shield in {"selective", "training"}:
+            from_selective = choose_selective_shield(
+                defending, attacking, move, _member_fast(actor.current),
+                tuple(_current_charge_move(actor, item) for item in actor.current.charged),
+                defender.shields, actor.shields,
+            )
+            if policy_defender.shield == "training" and from_selective:
+                damage = ordinary_damage(attacking, defending, move)
+                rating = matchup_rating(
+                    defending, attacking, _member_fast(defender.current), _member_fast(actor.current))
+                if should_save_shield(
+                        defending, damage, shields=defender.shields,
+                        remaining_pokemon=len(defender.remaining),
+                        matchup_rating_value=rating,
+                        switch_locked=not defender.switch_ready):
+                    from_selective = False
+            shield = bool(defender.shields) and from_selective
+        else:
+            shield = _shield(defender, policy_defender, move, defending, attacking,
+                             charge_multiplier=charge_multiplier,
+                             mega_move_multiplier=mega_move_multiplier)
         shield_provenance = None
     else:
         shield = bool(defender.shields) and assessment.shield
@@ -1601,6 +1655,34 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                     # Dedicated form policies and paired post-lead rollouts
                     # keep their existing fixed charge choices.
                     policy = replace(policy, charge="cheap")
+                if policy.charge == "selective_bait":
+                    ready = ready_moves(side, allowed)
+                    if not ready:
+                        return None
+                    foe_side = b if player == 0 else a
+                    decision = choose_selective_charge(
+                        side.current.combatant, foe_side.current.combatant,
+                        _member_fast(side.current),
+                        tuple(_current_charge_move(side, item) for item in side.current.charged
+                              if allowed is None or item.move_id in allowed[side.active]),
+                        _member_fast(foe_side.current),
+                        tuple(_current_charge_move(foe_side, item) for item in foe_side.current.charged),
+                        foe_side.shields, side.shields,
+                    )
+                    if decision.move is not None and policy.farm in {"training_overfarm", "optimize_timing"}:
+                        if policy.farm == "training_overfarm" and should_overfarm(
+                                side.current.combatant, foe_side.current.combatant,
+                                _member_fast(side.current), side.current.charged,
+                                _member_fast(foe_side.current), foe_side.current.charged,
+                                foe_side.current.combatant.energy):
+                            return None
+                        if policy.farm == "optimize_timing" and should_delay_charge(
+                                side.current.combatant, foe_side.current.combatant,
+                                _member_fast(side.current), side.current.charged,
+                                _member_fast(foe_side.current), foe_side.pending_fast,
+                                foe_side.current.charged):
+                            return None
+                    return decision.move
                 if policy.charge == "highest_damage":
                     ready = ready_moves(side, allowed)
                     if not ready:
@@ -1875,8 +1957,8 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                 # Snapshot both views before either post-charge selection resolves.
                 va = view_a() if policy_a.switch in {"revealed_matchup", "counterplay", *PUBLIC_ROLLOUT_SWITCHES} else None
                 vb = view_b() if policy_b.switch in {"revealed_matchup", "counterplay", *PUBLIC_ROLLOUT_SWITCHES} else None
-                proposed_a, next_a = _post_charged_switch(a, policy_a, va, forecast=forecast_a)
-                proposed_b, next_b = _post_charged_switch(b, policy_b, vb, forecast=forecast_b)
+                proposed_a, next_a = _post_charged_switch(a, policy_a, va, forecast=forecast_a, opponent=b)
+                proposed_b, next_b = _post_charged_switch(b, policy_b, vb, forecast=forecast_b, opponent=a)
                 if ea is not None and not ea.switch(next_a, turns):
                     next_a = None
                 else:

@@ -18,10 +18,9 @@ def duel(catalog, own, enemy, cpms, ruleset, shields: int) -> str:
         a = solo_side(modeled_member(catalog, own, cpms, ruleset=ruleset), shields)
         b = solo_side(modeled_member(catalog, enemy, cpms, ruleset=ruleset), shields)
         outcomes = []
-        # PvPoke's bait-off simulator throws the higher-damage ready Charged
-        # Attack. Cheap-while-shielded throws made Clodsire prefer Stone Edge
-        # over Earthquake and overrated Skeledirge and Tinkaton in 1v1 screens.
-        duel_policy = replace(POLICIES["typed_pressure_protect"], charge="highest_damage")
+        # Selective baiting follows PvPoke's default and the owner's bait rule.
+        duel_policy = replace(
+            POLICIES["typed_pressure_protect"], shield="selective", charge="selective_bait")
         for cmp_tie in ("a", "b"):
             record = run_battle(
                 a, b, replace(duel_policy, cmp_tie=cmp_tie),

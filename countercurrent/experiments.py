@@ -51,6 +51,7 @@ POLICIES = {
     # Opt-in voluntary switching: stay or switch by whole-battle-objective
     # rollouts against the public opponent model (public_rollout_switch).
     "public_rollout_switch": Policy("counterplay", "counterplay", "throw_ready", "public_rollout", False, BATTLE_CMP_TIE, "revealed_matchup"),
+    "public_rollout_selective": Policy("training", "selective_bait", "training_overfarm", "training_safe", False, BATTLE_CMP_TIE, "revealed_matchup"),
     "public_rollout_switch_reconciled": Policy("counterplay", "counterplay", "throw_ready", "public_rollout_reconciled", False, BATTLE_CMP_TIE, "revealed_matchup"),
     PVPOKE_STYLE_REPLY: PVPOKE_STYLE_OPPONENT,
     "public_counterplay": Policy("counterplay", "counterplay", "throw_ready", "counterplay", False, BATTLE_CMP_TIE, "revealed_matchup"),

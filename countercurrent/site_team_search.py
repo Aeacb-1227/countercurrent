@@ -41,10 +41,10 @@ from .team_coaching_contracts import source_species_key
 from .trait_index import SPECIAL_STATE_FORMS
 from .trade_list_dashboard import load_scans
 
-SEARCH_VERSION = 3
+SEARCH_VERSION = 4
 FAST_OWN = "revealed_matchup_protect"
 FAST_OPP = "public_threat_pressure"
-REALISTIC_OWN = "public_rollout_switch"
+REALISTIC_OWN = "public_rollout_selective"
 REALISTIC_OPP = "public_threat_pressure"
 CAP = 900
 LATEST_KEY = "site_team_search_latest"
