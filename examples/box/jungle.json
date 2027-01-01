@@ -1,81 +1,225 @@
 [
   {
     "team": [
-      "dunsparce",
+      "cradily",
+      "lickilicky",
+      "wigglytuff"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "lickilicky",
+      "lanturn",
+      "clodsire"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "wigglytuff",
       "clodsire",
-      "jumpluff"
+      "quagsire"
     ],
     "weight": 3
   },
   {
     "team": [
-      "mandibuzz",
-      "gastrodon",
-      "talonflame"
+      "forretress",
+      "diggersby",
+      "qwilfish_shadow"
     ],
     "weight": 3
   },
   {
     "team": [
-      "talonflame",
-      "jumpluff",
+      "lanturn",
+      "quagsire_shadow",
+      "togekiss"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "piloswine",
+      "drapion",
+      "pelipper"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "piloswine_shadow",
+      "talonflame_shadow",
+      "wigglytuff"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "clodsire",
+      "togekiss",
+      "cradily"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "altaria",
+      "mamoswine",
+      "quagsire"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "corviknight",
+      "abomasnow",
+      "qwilfish_shadow"
+    ],
+    "weight": 3
+  },
+  {
+    "team": [
+      "diggersby",
+      "lickilicky",
+      "togekiss"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "diggersby_shadow",
+      "lanturn",
+      "pelipper"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "quagsire",
+      "clodsire",
+      "wigglytuff"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "quagsire_shadow",
+      "diggersby",
       "clodsire"
     ],
     "weight": 2
   },
   {
     "team": [
-      "jumpluff",
-      "corviknight",
-      "drapion"
+      "gliscor",
+      "quagsire_shadow",
+      "quagsire"
     ],
     "weight": 2
   },
   {
     "team": [
-      "gastrodon",
-      "forretress",
-      "corviknight"
+      "stunfisk_galarian",
+      "drapion",
+      "qwilfish_shadow"
     ],
     "weight": 2
   },
   {
     "team": [
       "drapion",
-      "dunsparce",
-      "diggersby"
+      "talonflame_shadow",
+      "togekiss"
     ],
     "weight": 2
   },
   {
     "team": [
-      "forretress",
-      "diggersby",
-      "drapion"
+      "qwilfish_shadow",
+      "togekiss",
+      "pelipper"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "talonflame",
+      "mamoswine",
+      "wigglytuff"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "talonflame_shadow",
+      "abomasnow",
+      "clodsire"
+    ],
+    "weight": 2
+  },
+  {
+    "team": [
+      "furret",
+      "lickilicky",
+      "quagsire"
     ],
     "weight": 1
   },
   {
     "team": [
-      "corviknight",
-      "mandibuzz",
-      "dunsparce"
+      "umbreon",
+      "lanturn",
+      "qwilfish_shadow"
     ],
     "weight": 1
   },
   {
     "team": [
-      "diggersby",
+      "togekiss",
       "clodsire",
-      "talonflame"
+      "cradily"
     ],
     "weight": 1
   },
   {
     "team": [
-      "clodsire",
+      "crustle",
+      "diggersby",
+      "pelipper"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "hippowdon",
+      "quagsire_shadow",
+      "wigglytuff"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "mamoswine",
       "drapion",
-      "talonflame"
+      "clodsire"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "pangoro",
+      "talonflame_shadow",
+      "quagsire"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "pelipper",
+      "togekiss",
+      "qwilfish_shadow"
     ],
     "weight": 1
   }

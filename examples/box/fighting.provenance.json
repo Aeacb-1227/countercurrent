@@ -1,0 +1,15 @@
+{
+  "retrieved": "2027-01-01",
+  "teams": 28,
+  "sources": [
+    {
+      "title": "PvPoke Fighting Cup overall rankings",
+      "url": "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/rankings/fighting/overall/rankings-1500.json"
+    },
+    {
+      "title": "Fighting Cup rules",
+      "url": "examples/box/cups/fighting.json"
+    }
+  ],
+  "note": "Teams rotate the current PvPoke Fighting Cup ranking order. GBL-unavailable forms are excluded. GO Battle Log cup usage was not publicly downloadable."
+}

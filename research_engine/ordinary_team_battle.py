@@ -1601,6 +1601,21 @@ def run_battle(a: SideState, b: SideState, policy_a: Policy = DEFAULT_PLAYER,
                     # Dedicated form policies and paired post-lead rollouts
                     # keep their existing fixed charge choices.
                     policy = replace(policy, charge="cheap")
+                if policy.charge == "highest_damage":
+                    ready = ready_moves(side, allowed)
+                    if not ready:
+                        return None
+                    foe = b.current if player == 0 else a.current
+                    attacker = side.current.combatant
+                    target = foe.combatant
+                    return max(
+                        ready,
+                        key=lambda move: (
+                            ordinary_damage(attacker, target, _current_charge_move(side, move)),
+                            -move.energy_cost,
+                            move.move_id,
+                        ),
+                    )
                 if view is None:
                     if policy.charge == "counterplay":
                         view = view_factory()
