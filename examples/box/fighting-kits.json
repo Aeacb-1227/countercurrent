@@ -1,34 +1,178 @@
 [
   {
-    "species_id": "primeape",
-    "fast_move": "KARATE_CHOP",
+    "species_id": "blaziken",
+    "fast_move": "EMBER",
     "charged_moves": [
-      "RAGE_FIST",
-      "CROSS_CHOP"
+      "AURA_SPHERE",
+      "BLAST_BURN"
     ]
   },
   {
-    "species_id": "poliwrath",
+    "species_id": "blaziken_shadow",
+    "fast_move": "EMBER",
+    "charged_moves": [
+      "AURA_SPHERE",
+      "BLAZE_KICK"
+    ]
+  },
+  {
+    "species_id": "buzzwole",
     "fast_move": "COUNTER",
     "charged_moves": [
-      "SCALD",
-      "ICY_WIND"
+      "SUPER_POWER",
+      "LUNGE"
+    ]
+  },
+  {
+    "species_id": "combusken",
+    "fast_move": "PECK",
+    "charged_moves": [
+      "ROCK_SLIDE",
+      "FLAME_CHARGE"
+    ]
+  },
+  {
+    "species_id": "combusken_shadow",
+    "fast_move": "PECK",
+    "charged_moves": [
+      "ROCK_SLIDE",
+      "FLAME_CHARGE"
+    ]
+  },
+  {
+    "species_id": "conkeldurr_shadow",
+    "fast_move": "FORCE_PALM",
+    "charged_moves": [
+      "DYNAMIC_PUNCH",
+      "BRUTAL_SWING"
+    ]
+  },
+  {
+    "species_id": "decidueye_hisuian",
+    "fast_move": "PSYCHO_CUT",
+    "charged_moves": [
+      "AERIAL_ACE",
+      "AURA_SPHERE"
+    ]
+  },
+  {
+    "species_id": "gurdurr",
+    "fast_move": "LOW_KICK",
+    "charged_moves": [
+      "BRICK_BREAK",
+      "LOW_SWEEP"
     ]
   },
   {
     "species_id": "hakamo_o",
     "fast_move": "DRAGON_TAIL",
     "charged_moves": [
-      "DRAGON_CLAW",
+      "BRICK_BREAK",
+      "DRAGON_CLAW"
+    ]
+  },
+  {
+    "species_id": "hariyama",
+    "fast_move": "FORCE_PALM",
+    "charged_moves": [
+      "UPPER_HAND",
+      "CHILLING_WATER"
+    ]
+  },
+  {
+    "species_id": "heracross",
+    "fast_move": "FURY_CUTTER",
+    "charged_moves": [
+      "UPPER_HAND",
+      "EARTHQUAKE"
+    ]
+  },
+  {
+    "species_id": "hitmonlee",
+    "fast_move": "LOW_KICK",
+    "charged_moves": [
+      "BLAZE_KICK",
+      "CLOSE_COMBAT"
+    ]
+  },
+  {
+    "species_id": "hitmonlee_shadow",
+    "fast_move": "LOW_KICK",
+    "charged_moves": [
+      "BLAZE_KICK",
       "BRICK_BREAK"
     ]
   },
   {
-    "species_id": "toxicroak",
-    "fast_move": "POISON_STING",
+    "species_id": "hitmontop",
+    "fast_move": "COUNTER",
     "charged_moves": [
-      "MUD_BOMB",
-      "SLUDGE_BOMB"
+      "CLOSE_COMBAT",
+      "TRIPLE_AXEL"
+    ]
+  },
+  {
+    "species_id": "kommo_o",
+    "fast_move": "DRAGON_TAIL",
+    "charged_moves": [
+      "CLANGING_SCALES",
+      "UPPER_HAND"
+    ]
+  },
+  {
+    "species_id": "machamp",
+    "fast_move": "KARATE_CHOP",
+    "charged_moves": [
+      "CROSS_CHOP",
+      "CLOSE_COMBAT"
+    ]
+  },
+  {
+    "species_id": "machamp_shadow",
+    "fast_move": "KARATE_CHOP",
+    "charged_moves": [
+      "CROSS_CHOP",
+      "CLOSE_COMBAT"
+    ]
+  },
+  {
+    "species_id": "machoke",
+    "fast_move": "KARATE_CHOP",
+    "charged_moves": [
+      "CROSS_CHOP",
+      "BRICK_BREAK"
+    ]
+  },
+  {
+    "species_id": "machoke_shadow",
+    "fast_move": "KARATE_CHOP",
+    "charged_moves": [
+      "CROSS_CHOP",
+      "DYNAMIC_PUNCH"
+    ]
+  },
+  {
+    "species_id": "machop",
+    "fast_move": "KARATE_CHOP",
+    "charged_moves": [
+      "CROSS_CHOP",
+      "BRICK_BREAK"
+    ]
+  },
+  {
+    "species_id": "machop_shadow",
+    "fast_move": "KARATE_CHOP",
+    "charged_moves": [
+      "CROSS_CHOP",
+      "BRICK_BREAK"
+    ]
+  },
+  {
+    "species_id": "mankey_shadow",
+    "fast_move": "KARATE_CHOP",
+    "charged_moves": [
+      "CROSS_CHOP",
+      "BRICK_BREAK"
     ]
   },
   {
@@ -40,35 +184,99 @@
     ]
   },
   {
-    "species_id": "kommo_o",
-    "fast_move": "POISON_JAB",
+    "species_id": "pawmot",
+    "fast_move": "THUNDER_SHOCK",
     "charged_moves": [
-      "DRAGON_CLAW",
-      "CLOSE_COMBAT"
+      "BRICK_BREAK",
+      "WILD_CHARGE"
     ]
   },
   {
-    "species_id": "machamp",
+    "species_id": "poliwrath",
+    "fast_move": "MUD_SHOT",
+    "charged_moves": [
+      "ICY_WIND",
+      "DYNAMIC_PUNCH"
+    ]
+  },
+  {
+    "species_id": "poliwrath_shadow",
+    "fast_move": "MUD_SHOT",
+    "charged_moves": [
+      "ICY_WIND",
+      "DYNAMIC_PUNCH"
+    ]
+  },
+  {
+    "species_id": "primeape",
     "fast_move": "KARATE_CHOP",
     "charged_moves": [
-      "CROSS_CHOP",
-      "ROCK_SLIDE"
+      "RAGE_FIST",
+      "CROSS_CHOP"
     ]
   },
   {
-    "species_id": "sirfetchd",
-    "fast_move": "COUNTER",
+    "species_id": "primeape_shadow",
+    "fast_move": "KARATE_CHOP",
     "charged_moves": [
-      "LEAF_BLADE",
-      "BRAVE_BIRD"
+      "RAGE_FIST",
+      "CROSS_CHOP"
     ]
   },
   {
-    "species_id": "hitmontop",
-    "fast_move": "COUNTER",
+    "species_id": "quaquaval",
+    "fast_move": "WING_ATTACK",
     "charged_moves": [
-      "TRIPLE_AXEL",
-      "CLOSE_COMBAT"
+      "AERIAL_ACE",
+      "HYDRO_CANNON"
+    ]
+  },
+  {
+    "species_id": "sawk_shadow",
+    "fast_move": "LOW_KICK",
+    "charged_moves": [
+      "BRICK_BREAK",
+      "BODY_SLAM"
+    ]
+  },
+  {
+    "species_id": "throh",
+    "fast_move": "LOW_KICK",
+    "charged_moves": [
+      "BRICK_BREAK",
+      "BODY_SLAM"
+    ]
+  },
+  {
+    "species_id": "throh_shadow",
+    "fast_move": "LOW_KICK",
+    "charged_moves": [
+      "BRICK_BREAK",
+      "BODY_SLAM"
+    ]
+  },
+  {
+    "species_id": "timburr",
+    "fast_move": "LOW_KICK",
+    "charged_moves": [
+      "BRICK_BREAK",
+      "LOW_SWEEP"
+    ]
+  },
+  {
+    "species_id": "toxicroak",
+    "fast_move": "POISON_STING",
+    "charged_moves": [
+      "DYNAMIC_PUNCH",
+      "MUD_BOMB"
+    ]
+  },
+  {
+    "species_id": "toxicroak_shadow",
+    "fast_move": "POISON_STING",
+    "charged_moves": [
+      "DYNAMIC_PUNCH",
+      "MUD_BOMB"
     ]
   }
 ]

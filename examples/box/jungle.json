@@ -2,8 +2,8 @@
   {
     "team": [
       "cradily",
-      "lickilicky",
-      "wigglytuff"
+      "forretress",
+      "piloswine_shadow"
     ],
     "weight": 3
   },
@@ -18,112 +18,112 @@
   {
     "team": [
       "wigglytuff",
-      "clodsire",
-      "quagsire"
+      "piloswine",
+      "altaria"
     ],
     "weight": 3
   },
   {
     "team": [
       "forretress",
-      "diggersby",
-      "qwilfish_shadow"
+      "piloswine_shadow",
+      "corviknight"
     ],
     "weight": 3
   },
   {
     "team": [
       "lanturn",
-      "quagsire_shadow",
-      "togekiss"
+      "clodsire",
+      "diggersby"
     ],
     "weight": 3
   },
   {
     "team": [
       "piloswine",
-      "drapion",
-      "pelipper"
+      "altaria",
+      "diggersby_shadow"
     ],
     "weight": 3
   },
   {
     "team": [
       "piloswine_shadow",
-      "talonflame_shadow",
-      "wigglytuff"
+      "corviknight",
+      "quagsire"
     ],
     "weight": 3
   },
   {
     "team": [
       "clodsire",
-      "togekiss",
-      "cradily"
+      "diggersby",
+      "quagsire_shadow"
     ],
     "weight": 3
   },
   {
     "team": [
       "altaria",
-      "mamoswine",
-      "quagsire"
+      "diggersby_shadow",
+      "gliscor"
     ],
     "weight": 3
   },
   {
     "team": [
       "corviknight",
-      "abomasnow",
-      "qwilfish_shadow"
+      "quagsire",
+      "stunfisk_galarian"
     ],
     "weight": 3
   },
   {
     "team": [
       "diggersby",
-      "lickilicky",
-      "togekiss"
+      "quagsire_shadow",
+      "drapion"
     ],
     "weight": 2
   },
   {
     "team": [
       "diggersby_shadow",
-      "lanturn",
-      "pelipper"
+      "gliscor",
+      "qwilfish_shadow"
     ],
     "weight": 2
   },
   {
     "team": [
       "quagsire",
-      "clodsire",
-      "wigglytuff"
+      "stunfisk_galarian",
+      "talonflame"
     ],
     "weight": 2
   },
   {
     "team": [
       "quagsire_shadow",
-      "diggersby",
-      "clodsire"
+      "drapion",
+      "talonflame_shadow"
     ],
     "weight": 2
   },
   {
     "team": [
       "gliscor",
-      "quagsire_shadow",
-      "quagsire"
+      "qwilfish_shadow",
+      "furret"
     ],
     "weight": 2
   },
   {
     "team": [
       "stunfisk_galarian",
-      "drapion",
-      "qwilfish_shadow"
+      "talonflame",
+      "umbreon"
     ],
     "weight": 2
   },
@@ -138,88 +138,88 @@
   {
     "team": [
       "qwilfish_shadow",
-      "togekiss",
-      "pelipper"
+      "furret",
+      "crustle"
     ],
     "weight": 2
   },
   {
     "team": [
       "talonflame",
-      "mamoswine",
-      "wigglytuff"
+      "umbreon",
+      "hippowdon"
     ],
     "weight": 2
   },
   {
     "team": [
       "talonflame_shadow",
-      "abomasnow",
-      "clodsire"
+      "togekiss",
+      "mamoswine"
     ],
     "weight": 2
   },
   {
     "team": [
       "furret",
-      "lickilicky",
-      "quagsire"
+      "crustle",
+      "pangoro"
     ],
     "weight": 1
   },
   {
     "team": [
       "umbreon",
-      "lanturn",
-      "qwilfish_shadow"
-    ],
-    "weight": 1
-  },
-  {
-    "team": [
-      "togekiss",
-      "clodsire",
-      "cradily"
-    ],
-    "weight": 1
-  },
-  {
-    "team": [
-      "crustle",
-      "diggersby",
+      "hippowdon",
       "pelipper"
     ],
     "weight": 1
   },
   {
     "team": [
+      "togekiss",
+      "mamoswine",
+      "abomasnow"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
+      "crustle",
+      "pangoro",
+      "gyarados"
+    ],
+    "weight": 1
+  },
+  {
+    "team": [
       "hippowdon",
-      "quagsire_shadow",
-      "wigglytuff"
+      "pelipper",
+      "cradily"
     ],
     "weight": 1
   },
   {
     "team": [
       "mamoswine",
-      "drapion",
-      "clodsire"
+      "abomasnow",
+      "lickilicky"
     ],
     "weight": 1
   },
   {
     "team": [
       "pangoro",
-      "talonflame_shadow",
-      "quagsire"
+      "gyarados",
+      "wigglytuff"
     ],
     "weight": 1
   },
   {
     "team": [
       "pelipper",
-      "togekiss",
-      "qwilfish_shadow"
+      "cradily",
+      "forretress"
     ],
     "weight": 1
   }

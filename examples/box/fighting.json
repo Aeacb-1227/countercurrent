@@ -2,8 +2,8 @@
   {
     "team": [
       "machamp_shadow",
-      "throh",
-      "hakamo_o"
+      "throh_shadow",
+      "toxicroak"
     ],
     "weight": 3
   },
@@ -18,208 +18,208 @@
   {
     "team": [
       "hakamo_o",
-      "pawmot",
-      "toxicroak_shadow"
+      "machoke",
+      "quaquaval"
     ],
     "weight": 3
   },
   {
     "team": [
       "throh_shadow",
-      "machoke_shadow",
-      "poliwrath_shadow"
+      "toxicroak",
+      "buzzwole"
     ],
     "weight": 3
   },
   {
     "team": [
       "decidueye_hisuian",
-      "primeape_shadow",
-      "primeape"
+      "pawmot",
+      "machoke_shadow"
     ],
     "weight": 3
   },
   {
     "team": [
       "machoke",
-      "blaziken_shadow",
-      "heracross"
+      "quaquaval",
+      "poliwrath"
     ],
     "weight": 3
   },
   {
     "team": [
       "toxicroak",
-      "hariyama",
-      "gurdurr"
+      "buzzwole",
+      "combusken_shadow"
     ],
     "weight": 3
   },
   {
     "team": [
       "pawmot",
-      "primeape",
-      "sneasler"
+      "machoke_shadow",
+      "primeape_shadow"
     ],
     "weight": 3
   },
   {
     "team": [
       "quaquaval",
-      "hitmonlee_shadow",
-      "hitmontop_shadow"
+      "poliwrath",
+      "hitmonlee"
     ],
     "weight": 3
   },
   {
     "team": [
       "buzzwole",
-      "machop_shadow",
-      "passimian"
+      "toxicroak_shadow",
+      "combusken_shadow"
     ],
     "weight": 3
   },
   {
     "team": [
       "machoke_shadow",
-      "conkeldurr_shadow",
-      "mienshao"
+      "primeape_shadow",
+      "blaziken_shadow"
     ],
     "weight": 2
   },
   {
     "team": [
       "poliwrath",
-      "conkeldurr",
-      "falinks"
+      "hitmonlee",
+      "kommo_o"
     ],
     "weight": 2
   },
   {
     "team": [
       "toxicroak_shadow",
-      "sneasler",
-      "monferno_shadow"
+      "combusken_shadow",
+      "machamp"
     ],
     "weight": 2
   },
   {
     "team": [
       "primeape_shadow",
-      "sneasel_hisuian",
-      "kubfu"
+      "blaziken_shadow",
+      "hariyama"
     ],
     "weight": 2
   },
   {
     "team": [
       "hitmonlee",
-      "timburr_shadow",
-      "tauros_blaze"
+      "poliwrath_shadow",
+      "kommo_o"
     ],
     "weight": 2
   },
   {
     "team": [
       "combusken_shadow",
-      "chesnaught",
-      "breloom"
+      "machamp",
+      "mankey_shadow"
     ],
     "weight": 2
   },
   {
     "team": [
       "blaziken_shadow",
-      "sneasler_shadow",
-      "infernape"
+      "hariyama",
+      "primeape"
     ],
     "weight": 2
   },
   {
     "team": [
       "poliwrath_shadow",
-      "mienshao",
-      "machamp_shadow"
+      "kommo_o",
+      "combusken"
     ],
     "weight": 2
   },
   {
     "team": [
       "machamp",
-      "monferno",
-      "machoke"
+      "mankey_shadow",
+      "sawk_shadow"
     ],
     "weight": 2
   },
   {
     "team": [
       "hariyama",
-      "farfetchd_galarian",
-      "machoke_shadow"
+      "primeape",
+      "hitmonlee_shadow"
     ],
     "weight": 2
   },
   {
     "team": [
       "kommo_o",
-      "sirfetchd",
-      "combusken_shadow"
+      "combusken",
+      "hitmontop"
     ],
     "weight": 1
   },
   {
     "team": [
       "mankey_shadow",
-      "hitmonchan_shadow",
-      "kommo_o"
+      "sawk_shadow",
+      "heracross"
     ],
     "weight": 1
   },
   {
     "team": [
       "primeape",
-      "kubfu",
-      "hitmonlee_shadow"
+      "hitmonlee_shadow",
+      "machop_shadow"
     ],
     "weight": 1
   },
   {
     "team": [
       "combusken",
-      "pignite",
-      "blaziken"
+      "hitmontop",
+      "machop"
     ],
     "weight": 1
   },
   {
     "team": [
       "sawk_shadow",
-      "grapploct",
-      "pancham_shadow"
+      "heracross",
+      "blaziken"
     ],
     "weight": 1
   },
   {
     "team": [
       "hitmonlee_shadow",
-      "stufful",
-      "sneasel_hisuian"
+      "machop_shadow",
+      "conkeldurr_shadow"
     ],
     "weight": 1
   },
   {
     "team": [
       "hitmontop",
-      "infernape_shadow",
-      "hariyama_shadow"
+      "machop",
+      "gurdurr"
     ],
     "weight": 1
   },
   {
     "team": [
       "heracross",
-      "infernape",
-      "pawmo"
+      "blaziken",
+      "timburr"
     ],
     "weight": 1
   }

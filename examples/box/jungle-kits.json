@@ -1,10 +1,18 @@
 [
   {
-    "species_id": "dunsparce",
-    "fast_move": "ROLLOUT",
+    "species_id": "abomasnow",
+    "fast_move": "POWDER_SNOW",
     "charged_moves": [
-      "DRILL_RUN",
-      "ROCK_SLIDE"
+      "WEATHER_BALL_ICE",
+      "ENERGY_BALL"
+    ]
+  },
+  {
+    "species_id": "altaria",
+    "fast_move": "DRAGON_BREATH",
+    "charged_moves": [
+      "MOONBLAST",
+      "FLAMETHROWER"
     ]
   },
   {
@@ -16,19 +24,99 @@
     ]
   },
   {
-    "species_id": "mandibuzz",
-    "fast_move": "SNARL",
+    "species_id": "corviknight",
+    "fast_move": "SAND_ATTACK",
     "charged_moves": [
-      "AERIAL_ACE",
-      "DARK_PULSE"
+      "AIR_CUTTER",
+      "IRON_HEAD"
     ]
   },
   {
-    "species_id": "talonflame",
-    "fast_move": "INCINERATE",
+    "species_id": "cradily",
+    "fast_move": "INFESTATION",
     "charged_moves": [
-      "FLY",
-      "BRAVE_BIRD"
+      "ROCK_SLIDE",
+      "GRASS_KNOT"
+    ]
+  },
+  {
+    "species_id": "crustle",
+    "fast_move": "FURY_CUTTER",
+    "charged_moves": [
+      "X_SCISSOR",
+      "ROCK_WRECKER"
+    ]
+  },
+  {
+    "species_id": "diggersby",
+    "fast_move": "MUD_SHOT",
+    "charged_moves": [
+      "DIG",
+      "HYPER_BEAM"
+    ]
+  },
+  {
+    "species_id": "diggersby_shadow",
+    "fast_move": "MUD_SHOT",
+    "charged_moves": [
+      "DIG",
+      "FIRE_PUNCH"
+    ]
+  },
+  {
+    "species_id": "drapion",
+    "fast_move": "POISON_STING",
+    "charged_moves": [
+      "CRUNCH",
+      "AQUA_TAIL"
+    ]
+  },
+  {
+    "species_id": "dunsparce",
+    "fast_move": "ROLLOUT",
+    "charged_moves": [
+      "DRILL_RUN",
+      "ROCK_SLIDE"
+    ]
+  },
+  {
+    "species_id": "forretress",
+    "fast_move": "VOLT_SWITCH",
+    "charged_moves": [
+      "SAND_TOMB",
+      "ROCK_TOMB"
+    ]
+  },
+  {
+    "species_id": "furret",
+    "fast_move": "SUCKER_PUNCH",
+    "charged_moves": [
+      "SWIFT",
+      "BRICK_BREAK"
+    ]
+  },
+  {
+    "species_id": "gliscor",
+    "fast_move": "WING_ATTACK",
+    "charged_moves": [
+      "NIGHT_SLASH",
+      "ACROBATICS"
+    ]
+  },
+  {
+    "species_id": "gyarados",
+    "fast_move": "DRAGON_BREATH",
+    "charged_moves": [
+      "AQUA_TAIL",
+      "TWISTER"
+    ]
+  },
+  {
+    "species_id": "hippowdon",
+    "fast_move": "SAND_ATTACK",
+    "charged_moves": [
+      "WEATHER_BALL_ROCK",
+      "EARTH_POWER"
     ]
   },
   {
@@ -40,43 +128,139 @@
     ]
   },
   {
-    "species_id": "gastrodon",
-    "fast_move": "MUD_SLAP",
+    "species_id": "lanturn",
+    "fast_move": "SPARK",
     "charged_moves": [
-      "BODY_SLAM",
-      "EARTH_POWER"
+      "SURF",
+      "THUNDERBOLT"
     ]
   },
   {
-    "species_id": "drapion",
+    "species_id": "lickilicky",
+    "fast_move": "ROLLOUT",
+    "charged_moves": [
+      "BODY_SLAM",
+      "SHADOW_BALL"
+    ]
+  },
+  {
+    "species_id": "mamoswine",
+    "fast_move": "POWDER_SNOW",
+    "charged_moves": [
+      "ICICLE_SPEAR",
+      "HIGH_HORSEPOWER"
+    ]
+  },
+  {
+    "species_id": "mandibuzz",
+    "fast_move": "SNARL",
+    "charged_moves": [
+      "DARK_PULSE",
+      "SHADOW_BALL"
+    ]
+  },
+  {
+    "species_id": "pangoro",
+    "fast_move": "KARATE_CHOP",
+    "charged_moves": [
+      "CLOSE_COMBAT",
+      "NIGHT_SLASH"
+    ]
+  },
+  {
+    "species_id": "pelipper",
+    "fast_move": "WING_ATTACK",
+    "charged_moves": [
+      "WEATHER_BALL_WATER",
+      "HURRICANE"
+    ]
+  },
+  {
+    "species_id": "piloswine",
+    "fast_move": "POWDER_SNOW",
+    "charged_moves": [
+      "ICICLE_SPEAR",
+      "HIGH_HORSEPOWER"
+    ]
+  },
+  {
+    "species_id": "piloswine_shadow",
+    "fast_move": "POWDER_SNOW",
+    "charged_moves": [
+      "ICICLE_SPEAR",
+      "HIGH_HORSEPOWER"
+    ]
+  },
+  {
+    "species_id": "quagsire",
+    "fast_move": "MUD_SHOT",
+    "charged_moves": [
+      "AQUA_TAIL",
+      "STONE_EDGE"
+    ]
+  },
+  {
+    "species_id": "quagsire_shadow",
+    "fast_move": "MUD_SHOT",
+    "charged_moves": [
+      "AQUA_TAIL",
+      "STONE_EDGE"
+    ]
+  },
+  {
+    "species_id": "qwilfish_shadow",
     "fast_move": "POISON_STING",
     "charged_moves": [
       "AQUA_TAIL",
-      "CRUNCH"
+      "SHADOW_BALL"
     ]
   },
   {
-    "species_id": "forretress",
-    "fast_move": "VOLT_SWITCH",
+    "species_id": "stunfisk_galarian",
+    "fast_move": "MUD_SHOT",
     "charged_moves": [
-      "ROCK_TOMB",
+      "ROCK_SLIDE",
       "EARTHQUAKE"
     ]
   },
   {
-    "species_id": "corviknight",
-    "fast_move": "SAND_ATTACK",
+    "species_id": "talonflame",
+    "fast_move": "INCINERATE",
     "charged_moves": [
-      "SKY_ATTACK",
-      "PAYBACK"
+      "FLY",
+      "BRAVE_BIRD"
     ]
   },
   {
-    "species_id": "diggersby",
-    "fast_move": "QUICK_ATTACK",
+    "species_id": "talonflame_shadow",
+    "fast_move": "INCINERATE",
     "charged_moves": [
-      "SCORCHING_SANDS",
-      "FIRE_PUNCH"
+      "FLAME_CHARGE",
+      "FLY"
+    ]
+  },
+  {
+    "species_id": "togekiss",
+    "fast_move": "PECK",
+    "charged_moves": [
+      "PSYSHOCK",
+      "AURA_SPHERE"
+    ]
+  },
+  {
+    "species_id": "umbreon",
+    "fast_move": "SNARL",
+    "charged_moves": [
+      "DARK_PULSE",
+      "LAST_RESORT"
+    ]
+  },
+  {
+    "species_id": "wigglytuff",
+    "fast_move": "CHARM",
+    "charged_moves": [
+      "ICY_WIND",
+      "SWIFT"
     ]
   }
 ]

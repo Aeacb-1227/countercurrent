@@ -6,26 +6,58 @@
   "lead_loss_rule": "opening_knockout_or_one_shield_loss_both_cmp",
   "season": "daydream-destinations",
   "dependencies": {
-    "catalog_sha256": "f099dae9a29013f5d396dc7e220dbd57f2bb2fefb52bb060e5e518ff3d7979e4",
+    "catalog_sha256": "750d4c5a9c9235eb75e51523f0ddee17c2bcd8614990660be5566c169207ca3c",
     "cpm_sha256": "f8223912d85a8f00c008efeb7e326ea8ff7dc1159e38b0b0ca3d162c6e7f5674",
-    "engine_sha256": "1660a67c9af43b70cf794a846262da68bf587073c760a6d0531f6305ed68a461"
+    "engine_sha256": "cb1d013e172544b316cbf177622fe685e3094b2afafb786951505351860e7653"
   },
-  "panel_key": "818145edf133fb55fa3442617b811432b81b4251dc52d577bccc5bbbd3552ec0",
+  "panel_key": "200a8520d4d50b57ee4e94431a5895bbaae1497e56efd22cb5990871e1fb2b8c",
   "cup": "jungle",
   "excluded": [],
   "ruleset": "ordinary_great_1500_v1",
   "policy": "revealed_matchup_protect",
   "reply": "public_threat_pressure",
   "seed": 0,
-  "opponents": 10,
-  "weight": 18,
+  "opponents": 28,
+  "weight": 58,
   "box": [
     {
-      "species_id": "dunsparce",
+      "species_id": "cradily",
+      "fast_move": "INFESTATION",
+      "charged_moves": [
+        "GRASS_KNOT",
+        "ROCK_SLIDE"
+      ]
+    },
+    {
+      "species_id": "forretress",
+      "fast_move": "VOLT_SWITCH",
+      "charged_moves": [
+        "ROCK_TOMB",
+        "SAND_TOMB"
+      ]
+    },
+    {
+      "species_id": "piloswine_shadow",
+      "fast_move": "POWDER_SNOW",
+      "charged_moves": [
+        "HIGH_HORSEPOWER",
+        "ICICLE_SPEAR"
+      ]
+    },
+    {
+      "species_id": "lickilicky",
       "fast_move": "ROLLOUT",
       "charged_moves": [
-        "DRILL_RUN",
-        "ROCK_SLIDE"
+        "BODY_SLAM",
+        "SHADOW_BALL"
+      ]
+    },
+    {
+      "species_id": "lanturn",
+      "fast_move": "SPARK",
+      "charged_moves": [
+        "SURF",
+        "THUNDERBOLT"
       ]
     },
     {
@@ -37,43 +69,83 @@
       ]
     },
     {
-      "species_id": "jumpluff",
-      "fast_move": "FAIRY_WIND",
+      "species_id": "wigglytuff",
+      "fast_move": "CHARM",
       "charged_moves": [
-        "ACROBATICS",
-        "ENERGY_BALL"
+        "ICY_WIND",
+        "SWIFT"
       ]
     },
     {
-      "species_id": "mandibuzz",
-      "fast_move": "SNARL",
+      "species_id": "piloswine",
+      "fast_move": "POWDER_SNOW",
       "charged_moves": [
-        "AERIAL_ACE",
-        "DARK_PULSE"
+        "HIGH_HORSEPOWER",
+        "ICICLE_SPEAR"
       ]
     },
     {
-      "species_id": "gastrodon",
-      "fast_move": "MUD_SLAP",
+      "species_id": "altaria",
+      "fast_move": "DRAGON_BREATH",
       "charged_moves": [
-        "BODY_SLAM",
-        "EARTH_POWER"
-      ]
-    },
-    {
-      "species_id": "talonflame",
-      "fast_move": "INCINERATE",
-      "charged_moves": [
-        "BRAVE_BIRD",
-        "FLY"
+        "FLAMETHROWER",
+        "MOONBLAST"
       ]
     },
     {
       "species_id": "corviknight",
       "fast_move": "SAND_ATTACK",
       "charged_moves": [
-        "PAYBACK",
-        "SKY_ATTACK"
+        "AIR_CUTTER",
+        "IRON_HEAD"
+      ]
+    },
+    {
+      "species_id": "diggersby",
+      "fast_move": "MUD_SHOT",
+      "charged_moves": [
+        "DIG",
+        "HYPER_BEAM"
+      ]
+    },
+    {
+      "species_id": "diggersby_shadow",
+      "fast_move": "MUD_SHOT",
+      "charged_moves": [
+        "DIG",
+        "FIRE_PUNCH"
+      ]
+    },
+    {
+      "species_id": "quagsire",
+      "fast_move": "MUD_SHOT",
+      "charged_moves": [
+        "AQUA_TAIL",
+        "STONE_EDGE"
+      ]
+    },
+    {
+      "species_id": "quagsire_shadow",
+      "fast_move": "MUD_SHOT",
+      "charged_moves": [
+        "AQUA_TAIL",
+        "STONE_EDGE"
+      ]
+    },
+    {
+      "species_id": "gliscor",
+      "fast_move": "WING_ATTACK",
+      "charged_moves": [
+        "ACROBATICS",
+        "NIGHT_SLASH"
+      ]
+    },
+    {
+      "species_id": "stunfisk_galarian",
+      "fast_move": "MUD_SHOT",
+      "charged_moves": [
+        "EARTHQUAKE",
+        "ROCK_SLIDE"
       ]
     },
     {
@@ -85,208 +157,296 @@
       ]
     },
     {
-      "species_id": "forretress",
-      "fast_move": "VOLT_SWITCH",
+      "species_id": "qwilfish_shadow",
+      "fast_move": "POISON_STING",
       "charged_moves": [
-        "EARTHQUAKE",
-        "ROCK_TOMB"
+        "AQUA_TAIL",
+        "SHADOW_BALL"
       ]
     },
     {
-      "species_id": "diggersby",
-      "fast_move": "QUICK_ATTACK",
+      "species_id": "talonflame",
+      "fast_move": "INCINERATE",
       "charged_moves": [
-        "FIRE_PUNCH",
-        "SCORCHING_SANDS"
+        "BRAVE_BIRD",
+        "FLY"
+      ]
+    },
+    {
+      "species_id": "talonflame_shadow",
+      "fast_move": "INCINERATE",
+      "charged_moves": [
+        "FLAME_CHARGE",
+        "FLY"
+      ]
+    },
+    {
+      "species_id": "furret",
+      "fast_move": "SUCKER_PUNCH",
+      "charged_moves": [
+        "BRICK_BREAK",
+        "SWIFT"
+      ]
+    },
+    {
+      "species_id": "umbreon",
+      "fast_move": "SNARL",
+      "charged_moves": [
+        "DARK_PULSE",
+        "LAST_RESORT"
+      ]
+    },
+    {
+      "species_id": "togekiss",
+      "fast_move": "PECK",
+      "charged_moves": [
+        "AURA_SPHERE",
+        "PSYSHOCK"
+      ]
+    },
+    {
+      "species_id": "crustle",
+      "fast_move": "FURY_CUTTER",
+      "charged_moves": [
+        "ROCK_WRECKER",
+        "X_SCISSOR"
+      ]
+    },
+    {
+      "species_id": "hippowdon",
+      "fast_move": "SAND_ATTACK",
+      "charged_moves": [
+        "EARTH_POWER",
+        "WEATHER_BALL_ROCK"
+      ]
+    },
+    {
+      "species_id": "mamoswine",
+      "fast_move": "POWDER_SNOW",
+      "charged_moves": [
+        "HIGH_HORSEPOWER",
+        "ICICLE_SPEAR"
+      ]
+    },
+    {
+      "species_id": "pangoro",
+      "fast_move": "KARATE_CHOP",
+      "charged_moves": [
+        "CLOSE_COMBAT",
+        "NIGHT_SLASH"
+      ]
+    },
+    {
+      "species_id": "pelipper",
+      "fast_move": "WING_ATTACK",
+      "charged_moves": [
+        "HURRICANE",
+        "WEATHER_BALL_WATER"
+      ]
+    },
+    {
+      "species_id": "abomasnow",
+      "fast_move": "POWDER_SNOW",
+      "charged_moves": [
+        "ENERGY_BALL",
+        "WEATHER_BALL_ICE"
+      ]
+    },
+    {
+      "species_id": "gyarados",
+      "fast_move": "DRAGON_BREATH",
+      "charged_moves": [
+        "AQUA_TAIL",
+        "TWISTER"
       ]
     }
   ],
-  "baseline_orders": 60,
+  "baseline_orders": 180,
   "baseline": [
     {
       "team": [
         {
-          "species_id": "gastrodon",
-          "fast_move": "MUD_SLAP",
+          "species_id": "lanturn",
+          "fast_move": "SPARK",
           "charged_moves": [
-            "BODY_SLAM",
-            "EARTH_POWER"
+            "SURF",
+            "THUNDERBOLT"
           ]
         },
         {
-          "species_id": "dunsparce",
-          "fast_move": "ROLLOUT",
+          "species_id": "mamoswine",
+          "fast_move": "POWDER_SNOW",
           "charged_moves": [
-            "DRILL_RUN",
-            "ROCK_SLIDE"
+            "HIGH_HORSEPOWER",
+            "ICICLE_SPEAR"
           ]
         },
         {
-          "species_id": "talonflame",
-          "fast_move": "INCINERATE",
+          "species_id": "pelipper",
+          "fast_move": "WING_ATTACK",
           "charged_moves": [
-            "BRAVE_BIRD",
-            "FLY"
+            "HURRICANE",
+            "WEATHER_BALL_WATER"
           ]
         }
       ],
-      "wins": 16,
+      "wins": 49,
       "ties": 0,
-      "losses": 2,
+      "losses": 9,
       "opening_knockouts": 0,
       "opening_recoveries": 0,
-      "lead_losses": 8,
-      "recovery_wins": 7,
-      "recovery_rate": 0.875,
-      "score": 0.8888888888888888
+      "lead_losses": 18,
+      "recovery_wins": 15,
+      "recovery_rate": 0.8333333333333334,
+      "score": 0.8448275862068966
     },
     {
       "team": [
         {
-          "species_id": "clodsire",
-          "fast_move": "POISON_STING",
+          "species_id": "altaria",
+          "fast_move": "DRAGON_BREATH",
           "charged_moves": [
-            "EARTHQUAKE",
+            "FLAMETHROWER",
+            "MOONBLAST"
+          ]
+        },
+        {
+          "species_id": "quagsire",
+          "fast_move": "MUD_SHOT",
+          "charged_moves": [
+            "AQUA_TAIL",
             "STONE_EDGE"
           ]
         },
         {
-          "species_id": "talonflame",
-          "fast_move": "INCINERATE",
+          "species_id": "piloswine_shadow",
+          "fast_move": "POWDER_SNOW",
           "charged_moves": [
-            "BRAVE_BIRD",
-            "FLY"
-          ]
-        },
-        {
-          "species_id": "dunsparce",
-          "fast_move": "ROLLOUT",
-          "charged_moves": [
-            "DRILL_RUN",
-            "ROCK_SLIDE"
+            "HIGH_HORSEPOWER",
+            "ICICLE_SPEAR"
           ]
         }
       ],
-      "wins": 15,
+      "wins": 48,
       "ties": 0,
-      "losses": 3,
+      "losses": 10,
       "opening_knockouts": 0,
       "opening_recoveries": 0,
-      "lead_losses": 7,
-      "recovery_wins": 4,
-      "recovery_rate": 0.5714285714285714,
-      "score": 0.8333333333333334
+      "lead_losses": 30,
+      "recovery_wins": 21,
+      "recovery_rate": 0.7,
+      "score": 0.8275862068965517
     },
     {
       "team": [
         {
-          "species_id": "gastrodon",
-          "fast_move": "MUD_SLAP",
+          "species_id": "piloswine_shadow",
+          "fast_move": "POWDER_SNOW",
           "charged_moves": [
-            "BODY_SLAM",
-            "EARTH_POWER"
+            "HIGH_HORSEPOWER",
+            "ICICLE_SPEAR"
           ]
         },
         {
-          "species_id": "corviknight",
-          "fast_move": "SAND_ATTACK",
+          "species_id": "diggersby_shadow",
+          "fast_move": "MUD_SHOT",
           "charged_moves": [
-            "PAYBACK",
-            "SKY_ATTACK"
+            "DIG",
+            "FIRE_PUNCH"
           ]
         },
         {
-          "species_id": "forretress",
-          "fast_move": "VOLT_SWITCH",
+          "species_id": "qwilfish_shadow",
+          "fast_move": "POISON_STING",
           "charged_moves": [
-            "EARTHQUAKE",
-            "ROCK_TOMB"
+            "AQUA_TAIL",
+            "SHADOW_BALL"
           ]
         }
       ],
-      "wins": 14,
+      "wins": 47,
       "ties": 0,
-      "losses": 4,
+      "losses": 11,
       "opening_knockouts": 0,
       "opening_recoveries": 0,
-      "lead_losses": 8,
-      "recovery_wins": 5,
-      "recovery_rate": 0.625,
-      "score": 0.7777777777777778
+      "lead_losses": 22,
+      "recovery_wins": 21,
+      "recovery_rate": 0.9545454545454546,
+      "score": 0.8103448275862069
     },
     {
       "team": [
         {
-          "species_id": "diggersby",
-          "fast_move": "QUICK_ATTACK",
+          "species_id": "piloswine_shadow",
+          "fast_move": "POWDER_SNOW",
           "charged_moves": [
-            "FIRE_PUNCH",
-            "SCORCHING_SANDS"
+            "HIGH_HORSEPOWER",
+            "ICICLE_SPEAR"
           ]
         },
         {
-          "species_id": "talonflame",
-          "fast_move": "INCINERATE",
+          "species_id": "diggersby_shadow",
+          "fast_move": "MUD_SHOT",
           "charged_moves": [
-            "BRAVE_BIRD",
-            "FLY"
+            "DIG",
+            "FIRE_PUNCH"
           ]
         },
         {
-          "species_id": "dunsparce",
-          "fast_move": "ROLLOUT",
+          "species_id": "quagsire_shadow",
+          "fast_move": "MUD_SHOT",
           "charged_moves": [
-            "DRILL_RUN",
-            "ROCK_SLIDE"
+            "AQUA_TAIL",
+            "STONE_EDGE"
           ]
         }
       ],
-      "wins": 13,
+      "wins": 47,
       "ties": 0,
-      "losses": 5,
+      "losses": 11,
       "opening_knockouts": 0,
       "opening_recoveries": 0,
-      "lead_losses": 8,
-      "recovery_wins": 8,
-      "recovery_rate": 1.0,
-      "score": 0.7222222222222222
+      "lead_losses": 22,
+      "recovery_wins": 15,
+      "recovery_rate": 0.6818181818181818,
+      "score": 0.8103448275862069
     },
     {
       "team": [
         {
-          "species_id": "corviknight",
-          "fast_move": "SAND_ATTACK",
+          "species_id": "abomasnow",
+          "fast_move": "POWDER_SNOW",
           "charged_moves": [
-            "PAYBACK",
-            "SKY_ATTACK"
+            "ENERGY_BALL",
+            "WEATHER_BALL_ICE"
           ]
         },
         {
-          "species_id": "talonflame",
-          "fast_move": "INCINERATE",
+          "species_id": "piloswine_shadow",
+          "fast_move": "POWDER_SNOW",
           "charged_moves": [
-            "BRAVE_BIRD",
-            "FLY"
+            "HIGH_HORSEPOWER",
+            "ICICLE_SPEAR"
           ]
         },
         {
-          "species_id": "dunsparce",
-          "fast_move": "ROLLOUT",
+          "species_id": "umbreon",
+          "fast_move": "SNARL",
           "charged_moves": [
-            "DRILL_RUN",
-            "ROCK_SLIDE"
+            "DARK_PULSE",
+            "LAST_RESORT"
           ]
         }
       ],
-      "wins": 13,
+      "wins": 46,
       "ties": 0,
-      "losses": 5,
+      "losses": 12,
       "opening_knockouts": 0,
       "opening_recoveries": 0,
-      "lead_losses": 7,
-      "recovery_wins": 6,
-      "recovery_rate": 0.8571428571428571,
-      "score": 0.7222222222222222
+      "lead_losses": 30,
+      "recovery_wins": 24,
+      "recovery_rate": 0.8,
+      "score": 0.7931034482758621
     }
   ],
   "index_fields": [
@@ -298,483 +458,1443 @@
     "opening_recoveries"
   ],
   "order_index": {
-    "4,0,5": [
+    "4,25,27": [
+      49,
+      0,
+      18,
+      15,
+      0,
+      0
+    ],
+    "8,12,2": [
+      48,
+      0,
+      30,
+      21,
+      0,
+      0
+    ],
+    "2,11,17": [
+      47,
+      0,
+      22,
+      21,
+      0,
+      0
+    ],
+    "2,11,13": [
+      47,
+      0,
+      22,
+      15,
+      0,
+      0
+    ],
+    "28,2,21": [
+      46,
+      0,
+      30,
+      24,
+      0,
+      0
+    ],
+    "4,12,29": [
+      45,
+      0,
+      18,
+      12,
+      0,
+      0
+    ],
+    "4,12,26": [
+      44,
+      0,
+      18,
+      7,
+      0,
+      0
+    ],
+    "18,10,1": [
+      43,
+      0,
+      40,
+      28,
+      0,
+      0
+    ],
+    "2,12,8": [
+      43,
+      0,
+      22,
+      18,
+      0,
+      0
+    ],
+    "18,10,21": [
+      42,
+      0,
+      40,
+      29,
+      1,
+      0
+    ],
+    "18,1,12": [
+      42,
+      0,
+      40,
+      29,
+      0,
+      0
+    ],
+    "0,11,13": [
+      42,
+      0,
+      22,
+      12,
+      0,
+      0
+    ],
+    "1,28,29": [
+      42,
+      0,
+      18,
+      12,
+      0,
+      0
+    ],
+    "11,29,12": [
+      42,
+      0,
+      22,
+      10,
+      0,
+      0
+    ],
+    "18,10,8": [
+      41,
+      0,
+      40,
+      32,
+      0,
+      0
+    ],
+    "10,13,20": [
+      41,
+      0,
+      27,
       16,
       0,
-      8,
-      7,
-      0,
       0
     ],
-    "1,5,0": [
-      15,
+    "10,12,20": [
+      41,
       0,
-      7,
-      4,
-      0,
-      0
-    ],
-    "4,6,8": [
+      27,
       14,
       0,
+      0
+    ],
+    "21,27,19": [
+      40,
+      0,
+      19,
+      17,
+      0,
+      0
+    ],
+    "9,1,2": [
+      40,
+      0,
+      28,
+      16,
+      0,
+      0
+    ],
+    "10,28,3": [
+      40,
+      0,
+      27,
+      15,
+      0,
+      0
+    ],
+    "19,12,0": [
+      40,
+      0,
+      21,
+      10,
+      0,
+      0
+    ],
+    "12,17,25": [
+      40,
+      0,
+      13,
       8,
-      5,
       0,
       0
     ],
-    "9,5,0": [
-      13,
+    "25,2,19": [
+      39,
       0,
-      8,
-      8,
-      0,
-      0
-    ],
-    "6,5,0": [
-      13,
-      0,
-      7,
-      6,
+      31,
+      19,
       0,
       0
     ],
-    "6,0,9": [
-      13,
+    "7,17,8": [
+      38,
       0,
-      7,
-      6,
+      23,
+      17,
       0,
       0
     ],
-    "5,4,6": [
-      13,
+    "10,19,6": [
+      38,
       0,
-      7,
+      27,
+      15,
+      0,
+      0
+    ],
+    "13,8,18": [
+      38,
+      0,
+      30,
+      15,
+      0,
+      0
+    ],
+    "7,22,20": [
+      38,
+      0,
+      23,
+      14,
+      0,
+      0
+    ],
+    "12,2,25": [
+      36,
       4,
+      13,
+      7,
       0,
       0
     ],
-    "5,6,4": [
+    "26,21,25": [
+      37,
+      0,
+      38,
+      25,
+      0,
+      0
+    ],
+    "28,8,27": [
+      37,
+      0,
+      30,
+      17,
+      0,
+      0
+    ],
+    "28,8,7": [
+      37,
+      0,
+      30,
+      17,
+      0,
+      0
+    ],
+    "5,10,27": [
+      37,
+      0,
+      29,
+      14,
+      0,
+      0
+    ],
+    "15,12,29": [
+      37,
+      0,
+      22,
+      14,
+      0,
+      0
+    ],
+    "9,4,27": [
+      37,
+      0,
+      28,
       13,
       0,
-      7,
-      4,
-      0,
       0
     ],
-    "5,8,0": [
+    "12,28,5": [
+      37,
+      0,
+      13,
       12,
       0,
-      7,
-      4,
-      0,
       0
     ],
-    "5,2,1": [
+    "22,12,4": [
+      37,
+      0,
+      22,
       12,
       0,
-      7,
-      4,
-      0,
       0
     ],
-    "0,9,8": [
+    "27,11,25": [
+      37,
+      0,
+      28,
       12,
       0,
-      5,
-      2,
+      0
+    ],
+    "27,12,1": [
+      37,
+      0,
+      28,
+      11,
       0,
       0
     ],
-    "9,3,1": [
-      11,
-      0,
-      8,
-      6,
-      0,
-      0
-    ],
-    "9,5,7": [
-      11,
-      0,
-      8,
-      6,
-      0,
-      0
-    ],
-    "1,6,8": [
-      11,
-      0,
-      7,
-      4,
-      0,
-      0
-    ],
-    "1,7,5": [
-      11,
-      0,
-      7,
-      3,
-      0,
-      0
-    ],
-    "0,9,6": [
-      11,
-      0,
-      5,
+    "26,19,0": [
+      36,
       1,
+      38,
+      22,
       0,
       0
     ],
-    "2,9,3": [
-      10,
-      0,
-      11,
-      6,
+    "21,17,25": [
+      35,
+      3,
+      19,
+      13,
       0,
       0
     ],
-    "6,9,5": [
-      10,
-      0,
-      7,
+    "4,7,16": [
+      36,
+      1,
+      18,
       5,
       0,
       0
     ],
-    "1,6,9": [
-      10,
+    "8,17,25": [
+      36,
       0,
-      7,
-      4,
-      0,
-      0
-    ],
-    "3,1,5": [
-      10,
-      0,
-      6,
-      3,
-      0,
-      0
-    ],
-    "8,4,3": [
-      10,
-      0,
-      6,
-      1,
-      0,
-      0
-    ],
-    "8,6,4": [
-      10,
-      0,
-      6,
-      1,
-      0,
-      0
-    ],
-    "5,4,0": [
-      10,
-      0,
-      7,
-      0,
-      0,
-      0
-    ],
-    "7,0,4": [
-      8,
-      3,
+      30,
       15,
-      5,
       0,
       0
     ],
-    "8,1,9": [
+    "7,10,22": [
+      36,
+      0,
+      23,
+      13,
+      0,
+      0
+    ],
+    "21,4,13": [
+      36,
+      0,
+      19,
+      10,
+      0,
+      0
+    ],
+    "4,21,1": [
+      36,
+      0,
+      18,
       9,
       0,
-      6,
+      0
+    ],
+    "11,7,28": [
+      36,
+      0,
+      22,
+      7,
+      0,
+      0
+    ],
+    "14,8,7": [
+      35,
+      0,
+      47,
+      25,
+      0,
+      0
+    ],
+    "25,8,29": [
+      35,
+      0,
+      31,
+      19,
+      0,
+      0
+    ],
+    "13,1,10": [
+      35,
+      0,
+      30,
+      18,
+      0,
+      0
+    ],
+    "9,28,16": [
+      35,
+      0,
+      28,
+      13,
+      0,
+      0
+    ],
+    "27,3,9": [
+      35,
+      0,
+      28,
+      12,
+      0,
+      0
+    ],
+    "23,28,29": [
+      34,
+      0,
+      41,
+      23,
+      0,
+      0
+    ],
+    "7,1,6": [
+      34,
+      0,
+      23,
+      17,
+      0,
+      0
+    ],
+    "20,7,26": [
+      34,
+      0,
+      29,
+      17,
+      0,
+      0
+    ],
+    "25,19,5": [
+      34,
+      0,
+      31,
+      17,
+      0,
+      0
+    ],
+    "2,5,15": [
+      34,
+      0,
+      22,
+      10,
+      0,
+      0
+    ],
+    "12,22,5": [
+      34,
+      0,
+      13,
       5,
       0,
       0
     ],
-    "0,8,5": [
-      9,
+    "26,29,27": [
+      33,
       0,
-      5,
-      4,
-      0,
-      0
-    ],
-    "3,9,8": [
-      9,
-      0,
-      6,
-      4,
+      38,
+      22,
       0,
       0
     ],
-    "9,3,5": [
-      9,
+    "28,21,18": [
+      33,
       0,
-      8,
-      4,
-      0,
-      0
-    ],
-    "4,7,1": [
-      9,
-      0,
-      8,
-      2,
+      30,
+      16,
       0,
       0
     ],
-    "7,1,0": [
-      8,
+    "29,14,19": [
+      33,
       0,
-      15,
-      8,
-      0,
-      0
-    ],
-    "8,0,6": [
-      8,
-      0,
-      6,
-      2,
+      34,
+      14,
       0,
       0
     ],
-    "8,9,0": [
-      8,
+    "29,4,8": [
+      33,
       0,
-      6,
-      2,
-      0,
-      0
-    ],
-    "7,6,1": [
-      7,
-      0,
-      15,
-      7,
+      34,
+      13,
       0,
       0
     ],
-    "2,6,0": [
-      7,
+    "0,9,21": [
+      33,
       0,
-      11,
-      5,
-      0,
-      0
-    ],
-    "2,5,1": [
-      7,
-      0,
-      11,
-      2,
+      22,
+      12,
       0,
       0
     ],
-    "3,8,4": [
-      7,
+    "13,20,0": [
+      33,
       0,
-      6,
-      2,
-      0,
-      0
-    ],
-    "9,3,4": [
-      7,
-      0,
-      8,
-      2,
+      30,
+      12,
       0,
       0
     ],
-    "1,4,7": [
-      7,
+    "20,4,26": [
+      33,
       0,
-      7,
-      1,
-      0,
-      0
-    ],
-    "4,3,7": [
-      7,
-      0,
-      8,
-      0,
+      29,
+      12,
       0,
       0
     ],
-    "5,4,8": [
-      7,
+    "2,18,28": [
+      33,
       0,
-      7,
-      0,
-      0,
-      0
-    ],
-    "6,2,1": [
-      7,
-      0,
-      7,
-      0,
-      0,
-      0
-    ],
-    "7,8,0": [
-      6,
-      0,
-      15,
-      6,
-      0,
-      0
-    ],
-    "9,4,1": [
-      6,
-      0,
-      8,
-      4,
-      0,
-      0
-    ],
-    "0,7,8": [
-      6,
-      0,
-      5,
-      1,
-      0,
-      0
-    ],
-    "4,7,6": [
-      6,
-      0,
-      8,
-      0,
-      0,
-      0
-    ],
-    "4,2,7": [
-      6,
-      0,
-      8,
-      0,
-      0,
-      0
-    ],
-    "7,4,3": [
-      5,
-      0,
-      15,
-      5,
-      0,
-      0
-    ],
-    "0,4,1": [
-      5,
-      0,
-      5,
-      2,
-      0,
-      0
-    ],
-    "0,6,4": [
-      5,
-      0,
-      5,
-      2,
-      0,
-      0
-    ],
-    "8,9,2": [
-      5,
-      0,
-      6,
-      1,
-      0,
-      0
-    ],
-    "2,5,6": [
-      5,
-      0,
+      22,
       11,
       0,
+      0
+    ],
+    "0,3,15": [
+      33,
+      0,
+      22,
+      9,
       0,
       0
     ],
-    "7,2,1": [
-      4,
+    "21,4,15": [
+      33,
       0,
-      15,
-      4,
+      19,
+      9,
       0,
       0
     ],
-    "6,0,7": [
-      4,
+    "2,22,19": [
+      33,
       0,
+      22,
+      8,
+      0,
+      0
+    ],
+    "6,20,7": [
+      32,
+      1,
+      32,
+      13,
+      0,
+      0
+    ],
+    "18,23,21": [
+      32,
+      0,
+      40,
+      23,
+      1,
+      0
+    ],
+    "15,28,14": [
+      32,
+      0,
+      22,
+      14,
+      0,
+      0
+    ],
+    "13,29,10": [
+      32,
+      0,
+      30,
+      13,
+      0,
+      0
+    ],
+    "27,22,20": [
+      32,
+      0,
+      28,
+      13,
+      0,
+      0
+    ],
+    "7,0,18": [
+      32,
+      0,
+      23,
+      10,
+      0,
+      0
+    ],
+    "0,18,4": [
+      32,
+      0,
+      22,
       7,
-      2,
       0,
       0
     ],
-    "3,7,4": [
-      4,
+    "27,20,29": [
+      31,
+      1,
+      28,
+      12,
       0,
+      0
+    ],
+    "11,25,7": [
+      31,
+      1,
+      22,
+      10,
+      0,
+      0
+    ],
+    "13,15,3": [
+      31,
+      0,
+      30,
+      19,
+      0,
+      0
+    ],
+    "26,17,12": [
+      31,
+      0,
+      38,
+      18,
+      0,
+      0
+    ],
+    "1,4,13": [
+      31,
+      0,
+      18,
+      12,
+      0,
+      0
+    ],
+    "24,17,25": [
+      31,
+      0,
+      30,
+      11,
+      0,
+      0
+    ],
+    "8,27,20": [
+      31,
+      0,
+      30,
+      8,
+      0,
+      0
+    ],
+    "13,7,26": [
+      30,
+      0,
+      30,
+      16,
+      0,
+      0
+    ],
+    "20,22,2": [
+      30,
+      0,
+      29,
+      15,
+      0,
+      0
+    ],
+    "7,15,22": [
+      30,
+      0,
+      23,
+      12,
+      0,
+      0
+    ],
+    "9,8,26": [
+      30,
+      0,
+      28,
+      12,
+      0,
+      0
+    ],
+    "25,6,18": [
+      30,
+      0,
+      31,
+      12,
+      0,
+      0
+    ],
+    "1,8,10": [
+      30,
+      0,
+      18,
+      11,
+      0,
+      0
+    ],
+    "16,21,13": [
+      29,
+      0,
+      39,
+      20,
+      0,
+      0
+    ],
+    "25,16,14": [
+      29,
+      0,
+      31,
+      17,
+      0,
+      0
+    ],
+    "5,2,3": [
+      29,
+      0,
+      29,
+      11,
+      0,
+      0
+    ],
+    "22,3,27": [
+      29,
+      0,
+      22,
+      10,
+      0,
+      0
+    ],
+    "5,19,16": [
+      29,
+      0,
+      29,
+      9,
+      0,
+      0
+    ],
+    "19,20,3": [
+      29,
+      0,
+      21,
+      8,
+      0,
+      0
+    ],
+    "22,0,13": [
+      29,
+      0,
+      22,
+      7,
+      0,
+      0
+    ],
+    "17,22,16": [
+      29,
+      0,
+      21,
       6,
+      0,
+      0
+    ],
+    "22,9,10": [
+      29,
+      0,
+      22,
+      6,
+      0,
+      0
+    ],
+    "0,29,23": [
+      28,
+      0,
+      22,
+      14,
+      0,
+      0
+    ],
+    "15,8,19": [
+      28,
+      0,
+      22,
+      10,
+      0,
+      0
+    ],
+    "19,20,2": [
+      28,
+      0,
+      21,
+      10,
+      0,
+      0
+    ],
+    "20,28,18": [
+      28,
+      0,
+      29,
+      10,
+      0,
+      0
+    ],
+    "17,12,22": [
+      28,
+      0,
+      21,
+      9,
+      0,
+      0
+    ],
+    "27,14,3": [
+      28,
+      0,
+      28,
+      9,
+      0,
+      0
+    ],
+    "28,25,23": [
+      28,
+      0,
+      30,
+      9,
+      0,
+      0
+    ],
+    "10,6,0": [
+      28,
+      0,
+      27,
+      8,
+      0,
+      0
+    ],
+    "14,20,21": [
+      27,
+      0,
+      47,
+      19,
+      0,
+      0
+    ],
+    "24,8,13": [
+      27,
+      0,
+      30,
+      15,
+      0,
+      0
+    ],
+    "29,17,16": [
+      27,
+      0,
+      34,
+      10,
+      0,
+      0
+    ],
+    "1,4,0": [
+      27,
+      0,
+      18,
+      8,
+      0,
+      0
+    ],
+    "17,10,2": [
+      27,
+      0,
+      21,
+      8,
+      0,
+      0
+    ],
+    "11,8,19": [
+      27,
+      0,
+      22,
+      6,
+      0,
+      0
+    ],
+    "21,4,29": [
+      27,
+      0,
+      19,
+      6,
+      0,
+      0
+    ],
+    "16,9,25": [
+      26,
+      0,
+      39,
+      13,
+      0,
+      0
+    ],
+    "8,10,29": [
+      26,
+      0,
+      30,
+      11,
+      0,
+      0
+    ],
+    "25,6,28": [
+      26,
+      0,
+      31,
+      11,
+      0,
+      0
+    ],
+    "29,26,28": [
+      26,
+      0,
+      34,
+      10,
+      0,
+      0
+    ],
+    "19,14,15": [
+      26,
+      0,
+      21,
+      8,
+      0,
+      0
+    ],
+    "23,1,28": [
+      25,
+      0,
+      41,
+      15,
+      0,
+      0
+    ],
+    "3,15,22": [
+      25,
+      0,
+      35,
+      13,
+      0,
+      0
+    ],
+    "5,4,1": [
+      25,
+      0,
+      29,
+      11,
+      0,
+      0
+    ],
+    "5,11,0": [
+      25,
+      0,
+      29,
+      10,
+      0,
+      0
+    ],
+    "29,26,14": [
+      25,
+      0,
+      34,
+      9,
+      0,
+      0
+    ],
+    "29,27,24": [
+      25,
+      0,
+      34,
+      9,
+      0,
+      0
+    ],
+    "22,16,8": [
+      24,
+      1,
+      22,
+      5,
+      0,
+      0
+    ],
+    "16,12,28": [
+      24,
+      0,
+      39,
+      14,
+      0,
+      0
+    ],
+    "24,3,7": [
+      24,
+      0,
+      30,
+      12,
+      0,
+      0
+    ],
+    "9,13,26": [
+      24,
+      0,
+      28,
+      8,
+      0,
+      0
+    ],
+    "15,3,22": [
+      24,
+      0,
+      22,
+      7,
+      0,
+      0
+    ],
+    "12,18,23": [
+      24,
+      0,
+      13,
+      6,
+      0,
+      0
+    ],
+    "19,21,14": [
+      24,
+      0,
+      21,
+      5,
+      0,
+      0
+    ],
+    "19,14,21": [
+      24,
+      0,
+      21,
+      5,
+      0,
+      0
+    ],
+    "18,14,0": [
+      23,
+      0,
+      40,
+      15,
+      0,
+      0
+    ],
+    "14,28,21": [
+      22,
+      2,
+      47,
+      14,
+      0,
+      0
+    ],
+    "14,3,26": [
+      23,
+      0,
+      47,
+      14,
+      0,
+      0
+    ],
+    "3,10,28": [
+      22,
+      2,
+      35,
+      13,
+      0,
+      0
+    ],
+    "8,18,11": [
+      23,
+      0,
+      30,
+      11,
+      0,
+      0
+    ],
+    "0,16,3": [
+      23,
+      0,
+      22,
+      9,
+      0,
+      0
+    ],
+    "4,5,3": [
+      23,
+      0,
+      18,
+      7,
+      0,
+      0
+    ],
+    "11,7,5": [
+      23,
+      0,
+      22,
+      7,
+      0,
+      0
+    ],
+    "11,26,29": [
+      22,
+      1,
+      22,
+      9,
+      0,
+      0
+    ],
+    "6,10,19": [
+      22,
+      0,
+      32,
+      6,
+      0,
+      0
+    ],
+    "6,8,29": [
+      22,
+      0,
+      32,
+      6,
+      0,
+      0
+    ],
+    "17,1,9": [
+      22,
+      0,
+      21,
+      5,
+      0,
+      0
+    ],
+    "12,29,24": [
+      22,
+      0,
+      13,
+      0,
+      0,
+      0
+    ],
+    "20,23,16": [
+      21,
+      0,
+      29,
+      13,
+      0,
+      0
+    ],
+    "23,6,27": [
+      21,
+      0,
+      41,
+      13,
+      0,
+      0
+    ],
+    "24,13,23": [
+      21,
+      0,
+      30,
+      10,
+      0,
+      0
+    ],
+    "6,3,15": [
+      21,
+      0,
+      32,
+      7,
+      0,
+      0
+    ],
+    "28,6,13": [
+      21,
+      0,
+      30,
+      5,
+      0,
+      0
+    ],
+    "1,26,23": [
+      21,
+      0,
+      18,
       1,
       0,
       0
     ],
-    "3,1,7": [
-      4,
+    "24,12,9": [
+      20,
       0,
-      6,
-      0,
+      30,
+      10,
       0,
       0
     ],
-    "2,7,4": [
+    "3,9,1": [
+      20,
+      0,
+      35,
+      7,
+      0,
+      0
+    ],
+    "5,21,6": [
+      20,
+      0,
+      29,
+      6,
+      0,
+      0
+    ],
+    "8,1,16": [
+      20,
+      0,
+      30,
       3,
       0,
-      11,
+      0
+    ],
+    "10,23,12": [
+      20,
+      0,
+      27,
       1,
       0,
       0
     ],
-    "2,7,5": [
-      3,
+    "20,24,26": [
+      19,
       0,
+      29,
+      12,
+      0,
+      0
+    ],
+    "26,11,29": [
+      19,
+      0,
+      38,
       11,
       0,
+      0
+    ],
+    "24,26,1": [
+      19,
+      0,
+      30,
+      5,
       0,
       0
     ],
-    "3,2,9": [
+    "1,11,23": [
+      19,
+      0,
+      18,
+      4,
+      0,
+      0
+    ],
+    "17,15,14": [
+      19,
+      0,
+      21,
+      1,
+      0,
+      0
+    ],
+    "22,26,23": [
+      18,
+      0,
+      22,
+      7,
+      0,
+      0
+    ],
+    "3,29,14": [
+      16,
+      3,
+      35,
+      9,
+      0,
+      0
+    ],
+    "16,7,23": [
+      17,
+      0,
+      39,
+      10,
+      0,
+      0
+    ],
+    "23,22,9": [
+      17,
+      0,
+      41,
+      9,
+      0,
+      0
+    ],
+    "15,9,5": [
+      16,
+      0,
+      22,
+      7,
+      0,
+      0
+    ],
+    "21,5,6": [
+      16,
+      0,
+      19,
+      5,
+      0,
+      0
+    ],
+    "23,16,29": [
+      15,
+      0,
+      41,
+      11,
+      0,
+      0
+    ],
+    "16,15,24": [
+      15,
+      0,
+      39,
+      8,
+      0,
+      0
+    ],
+    "6,24,13": [
+      15,
+      0,
+      32,
+      7,
+      0,
+      0
+    ],
+    "17,5,20": [
+      15,
+      0,
+      21,
       3,
       0,
+      0
+    ],
+    "14,24,3": [
+      14,
+      0,
+      47,
+      12,
+      0,
+      0
+    ],
+    "3,11,6": [
+      14,
+      0,
+      35,
+      7,
+      0,
+      0
+    ],
+    "26,0,24": [
+      13,
+      0,
+      38,
+      5,
+      0,
+      0
+    ],
+    "14,11,16": [
+      12,
+      0,
+      47,
       6,
       0,
+      0
+    ],
+    "3,10,23": [
+      12,
+      0,
+      35,
+      5,
       0,
       0
     ],
-    "6,8,2": [
+    "6,10,24": [
+      12,
+      0,
+      32,
+      5,
+      0,
+      0
+    ],
+    "23,16,10": [
+      11,
+      0,
+      41,
+      4,
+      0,
+      0
+    ],
+    "16,5,6": [
+      9,
+      0,
+      39,
       2,
-      2,
+      0,
+      0
+    ],
+    "9,5,8": [
       7,
+      0,
+      28,
       0,
       0,
       0
     ],
-    "1,9,7": [
-      2,
+    "15,5,14": [
+      6,
       0,
-      7,
-      0,
+      22,
+      3,
       0,
       0
     ]
