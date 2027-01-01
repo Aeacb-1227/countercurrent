@@ -68,7 +68,7 @@ class Section3TeamEvalAuditTests(unittest.TestCase):
                                CAP, self.cpms, ruleset=self.rules, own_replacement="first")
         direct_b = battle_cell(self.catalog, own_b, opponent, POLICY, REPLY, 0, BATTLE_CMP_TIE,
                                CAP, self.cpms, ruleset=self.rules, own_replacement="first")
-        self.assertNotEqual(direct_a["utility"], direct_b["utility"])
+        self.assertNotEqual(direct_a["remaining_hp"], direct_b["remaining_hp"])
         book = BattleBook(self.catalog, self.cpms, self.rules)
         self.assertEqual(book.utility(own_a, opponent), float(direct_a["utility"]))
         self.assertEqual(book.utility(own_b, opponent), float(direct_b["utility"]))
@@ -145,7 +145,8 @@ class Section3TeamEvalAuditTests(unittest.TestCase):
         self.assertIsNone(noted_moves_for_species(
             self.catalog, "lickitung", "misclick", league="great"))
         ultra = noted_moves_for_species(self.catalog, "clodsire", "acid spray", league="ultra")
-        self.assertIsNone(ultra)
+        self.assertEqual(ultra["charged_moves"], ["ACID_SPRAY"])
+        self.assertEqual(ultra["fast_move"], reference_kits("ultra")["clodsire"]["fast_move"])
 
     def test_pattern_profile_records_observed_moves_and_skips_lag_hints(self):
         log = parse_pasted_log(

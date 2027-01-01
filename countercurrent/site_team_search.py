@@ -21,6 +21,8 @@ from research_engine.battle_state_core import SpecialMechanicRequired
 from .box import EXAMPLES, load_sample, reference_kits
 from .box_query import FORMATS
 from .catalog import Catalog, battle_stats, load_reference_cpm
+from .cup_config import eligible_species, load_cup
+from .gbl_availability import filter_sample_rows, is_unavailable, unavailable_ids
 from .durable_cache import open_experiment_cache
 from .experiment_cache import cached_battle_result, dependencies, digest, validate_battle_result
 from .experiments import (
@@ -38,14 +40,22 @@ from .team_coaching_contracts import source_species_key
 from .trait_index import SPECIAL_STATE_FORMS
 from .trade_list_dashboard import load_scans
 
-SEARCH_VERSION = 1
+SEARCH_VERSION = 2
 FAST_OWN = "revealed_matchup_protect"
 FAST_OPP = "public_threat_pressure"
 REALISTIC_OWN = "public_rollout_switch"
 REALISTIC_OPP = "public_threat_pressure"
 CAP = 900
 LATEST_KEY = "site_team_search_latest"
-FORMAT_RULESET = dict(FORMATS)
+CUP_FORMATS = {
+    "fighting": {"ruleset_id": "ordinary_great_1500_v1", "league": "great", "kits": "great", "mega": False},
+    "jungle": {"ruleset_id": "ordinary_great_1500_v1", "league": "great", "kits": "great", "mega": False},
+    "love": {"ruleset_id": "ordinary_great_1500_v1", "league": "great", "kits": "great", "mega": False},
+    "holiday": {"ruleset_id": "ordinary_great_1500_v1", "league": "great", "kits": "great", "mega": False},
+    "championship": {"ruleset_id": "mega_great_1500_v1", "league": "great", "kits": "great-mega", "mega": True},
+    "mega-catch": {"ruleset_id": "mega_great_1500_v1", "league": "great", "kits": "great-mega", "mega": True},
+}
+FORMAT_RULESET = {**FORMATS, **{name: row["ruleset_id"] for name, row in CUP_FORMATS.items()}}
 FORMAT_LABEL = {
     "little": "little-hypothesis",
     "great": "great-hypothesis",
@@ -54,19 +64,47 @@ FORMAT_LABEL = {
     "ultra-mega": "ultra-mega-hypothesis",
     "master": "master-hypothesis",
     "master-mega": "master-mega-hypothesis",
+    "fighting": "fighting-hypothesis",
+    "jungle": "jungle-hypothesis",
+    "love": "love-hypothesis",
+    "holiday": "holiday-hypothesis",
+    "championship": "championship-mega-hypothesis",
+    "mega-catch": "mega-catch-hypothesis",
 }
 LEAGUE_FOR_KITS = {
-    "little": "little", "great": "great", "great-mega": "great",
-    "ultra": "ultra", "ultra-mega": "ultra",
-    "master": "master", "master-mega": "master",
+    "little": "little", "great": "great", "great-mega": "great-mega",
+    "ultra": "ultra", "ultra-mega": "ultra-mega",
+    "master": "master", "master-mega": "master-mega",
+    **{name: row["kits"] for name, row in CUP_FORMATS.items()},
 }
 DEFAULT_FINALISTS = 3
-OPEN_POOL_KEEP = 22
-TRIO_SCREEN_KEEP = 24
-FULL_PANEL_KEEP = 12
+# All eligible forms are screened. Trio construction uses this documented cap
+# plus sample forms and coverage fillers, because C(n,3) over the full open
+# pool cannot finish inside the site runtime target.
+CORE_KEEP = 56
+COVERAGE_CORE = 24
+COVERAGE_FILL_CAP = 32
+TRIO_COVER_KEEP = 96
+TRIO_SCREEN_KEEP = 36
+FULL_PANEL_KEEP = 16
 MOVESET_TRIOS = 8
-KITS_PER_MEMBER = 2
+KITS_PER_MEMBER = 4
+SCREEN_KIT_CAP = 12
+ALL_KITS_IF_AT_MOST = 10
+SCREEN_OPPONENTS = 8
 PREFIX_OPPONENTS = 4
+REPORT_TOP = 10
+DEFAULT_MASTER_EXCLUSIONS = ("mewtwo_mega_x", "mewtwo_mega_y")
+EXCLUSION_ALIASES = {
+    "mega mewtwo": DEFAULT_MASTER_EXCLUSIONS,
+    "mega mewtwo x": ("mewtwo_mega_x",),
+    "mega mewtwo y": ("mewtwo_mega_y",),
+    "mewtwo mega": DEFAULT_MASTER_EXCLUSIONS,
+    "mewtwo mega x": ("mewtwo_mega_x",),
+    "mewtwo mega y": ("mewtwo_mega_y",),
+    "mewtwo (mega x)": ("mewtwo_mega_x",),
+    "mewtwo (mega y)": ("mewtwo_mega_y",),
+}
 
 
 def _sha_text(text):
@@ -85,7 +123,7 @@ def normalize_request(payload):
         raise ValueError("Unknown best-team search fields: " + ", ".join(sorted(unknown)))
     fmt = payload.get("format")
     if fmt not in FORMAT_RULESET:
-        raise ValueError("Choose little, great, ultra, master, or a Mega edition")
+        raise ValueError("Choose little, great, ultra, master, a Mega edition, or a supported cup")
     mode = payload.get("mode", "open")
     if mode not in {"open", "owned"}:
         raise ValueError("Search mode must be open or owned")
@@ -114,11 +152,16 @@ def normalize_request(payload):
     ruleset_id = payload.get("ruleset_id") or FORMAT_RULESET[fmt]
     if ruleset_id != FORMAT_RULESET[fmt]:
         raise ValueError("ruleset_id must match the selected format")
+    cleaned = [item.strip() for item in exclusions]
+    if fmt in {"master", "master-mega"}:
+        for sid in DEFAULT_MASTER_EXCLUSIONS:
+            if sid not in {item.casefold() for item in cleaned}:
+                cleaned.append(sid)
     return {
         "site_team_search": True,
         "format": fmt,
         "mode": mode,
-        "exclusions": [item.strip() for item in exclusions],
+        "exclusions": cleaned,
         "finalists": finalists,
         "forms": forms,
         "skip_realistic": skip_realistic,
@@ -170,18 +213,34 @@ def _excluded(catalog, species_id, exclusions):
     record = catalog.species.get(species_id) or {}
     name = str(record.get("speciesName") or species_id).casefold()
     sid = species_id.casefold()
+    compact_sid = sid.replace("-", "_")
     for raw in exclusions:
         token = raw.casefold().strip()
         if not token:
             continue
-        if token == sid or token == name or token in sid or token in name:
-            return True
         compact = token.replace(" ", "_").replace("-", "_")
-        if compact in sid:
+        if token == sid or token == name or compact == compact_sid:
             return True
-        if "mewtwo" in token and "mega" in token and "mewtwo" in sid and "mega" in sid:
+        aliases = EXCLUSION_ALIASES.get(token) or EXCLUSION_ALIASES.get(token.replace("_", " "))
+        if aliases and sid in aliases:
             return True
     return False
+
+
+def _cup_spec(fmt):
+    if fmt not in CUP_FORMATS:
+        return None
+    root = Path(__file__).resolve().parents[1]
+    for path in (EXAMPLES / "cups" / (fmt + ".json"), root / "data" / "cups" / (fmt + ".json")):
+        if path.is_file():
+            return load_cup(path)
+    raise ValueError("Cup rules are not available for " + fmt)
+
+
+def _cup_allowed_ids(catalog, cup):
+    if cup is None:
+        return None
+    return {row["speciesId"] for row in eligible_species(catalog, cup)[0]}
 
 
 def _modelable(catalog, species_id, rules):
@@ -224,57 +283,93 @@ def _try_build(catalog, payload, cpms, rules, *, opponent=False):
         return None
 
 
-def screening_kits(catalog, species_id, kits, cpms, rules, specimen=None):
-    """Reference kit plus elite/legacy signature kits such as Aeroblast."""
+def _charged_type_combo(catalog, charged):
+    types = []
+    for move in charged:
+        types.append((catalog.moves.get(move) or {}).get("type") or move)
+    return tuple(sorted(types))
+
+
+def _static_kit_score(catalog, species_id, fast, charged):
     record = catalog.species[species_id]
-    options = []
-    seen = set()
-
-    def add(fast, charged, mega_level=None):
-        charged = tuple(charged)
-        if not fast or not charged:
-            return
-        payload = _kit_payload(
-            species_id, fast, charged,
-            ivs=None if specimen is None else specimen.get("ivs"),
-            level=None if specimen is None else specimen.get("level"),
-            mega_level=mega_level if mega_level is not None else (
-                4 if is_mega_form(record) and "supermega" in record.get("tags", ())
-                and record.get("extraChargedMoves") else None),
-        )
-        if specimen and specimen.get("mega_level") is not None:
-            payload["mega_level"] = specimen["mega_level"]
-        build = _try_build(catalog, payload, cpms, rules)
-        if build is None:
-            return
-        marker = (build.fast_move, build.charged_moves, build.mega_level, build.ivs, build.level)
-        if marker in seen:
-            return
-        seen.add(marker)
-        options.append(build)
-
-    reference = kits.get(species_id)
-    if specimen and specimen.get("fast_move") and specimen.get("charged_moves"):
-        add(specimen["fast_move"], specimen["charged_moves"], specimen.get("mega_level"))
-    if reference:
-        add(reference["fast_move"], reference["charged_moves"], reference.get("mega_level"))
+    types = set(record.get("types") or ())
     elite = set(record.get("eliteMoves") or ()) | set(record.get("legacyMoves") or ())
-    signature = [move for move in record.get("chargedMoves") or () if move in elite]
-    fast_moves = list(record.get("fastMoves") or ())
-    charged = list(record.get("chargedMoves") or ())
-    if reference:
-        fast = reference["fast_move"] if reference["fast_move"] in fast_moves else fast_moves[0]
+    score = 0.0
+    fast_move = catalog.moves.get(fast) or {}
+    if fast_move.get("type") in types:
+        score += 3
+    score += float(fast_move.get("energyGain") or 0) / 4
+    covered = set()
+    for move in charged:
+        row = catalog.moves.get(move) or {}
+        if row.get("type") in types:
+            score += 2
+        covered.add(row.get("type"))
+        score += float(row.get("power") or 0) / 80
+        if move in elite:
+            score += 1.5
+    score += len(covered)
+    return score
+
+
+def _legal_kit_rows(catalog, species_id, cpms, rules, specimen=None):
+    if specimen and specimen.get("fast_move") and specimen.get("charged_moves") and specimen.get("lock_moves"):
+        return all_legal_kits(catalog, species_id, cpms, rules, specimen)
+    return all_legal_kits(catalog, species_id, cpms, rules, specimen)
+
+
+def screening_kits(catalog, species_id, kits, cpms, rules, specimen=None):
+    """Best legal kit per fast move and charged-type combo, plus signatures."""
+    record = catalog.species[species_id]
+    legal = _legal_kit_rows(catalog, species_id, cpms, rules, specimen)
+    if not legal:
+        return []
+    if specimen and specimen.get("lock_moves"):
+        return legal
+    if len(legal) <= ALL_KITS_IF_AT_MOST:
+        chosen = list(legal)
     else:
-        fast = fast_moves[0]
-    for move in signature:
-        partner = next((other for other in charged if other != move), None)
-        add(fast, [move] if partner is None else [move, partner])
-    if not options:
-        for move_set in catalog.move_sets(species_id):
-            add(move_set.fast_move, move_set.charged_moves)
-            if options:
+        best_fast = {}
+        best_combo = {}
+        for build in legal:
+            fast_score = _static_kit_score(catalog, species_id, build.fast_move, build.charged_moves)
+            previous = best_fast.get(build.fast_move)
+            if previous is None or fast_score > previous[0]:
+                best_fast[build.fast_move] = (fast_score, build)
+            combo = _charged_type_combo(catalog, build.charged_moves)
+            previous = best_combo.get(combo)
+            if previous is None or fast_score > previous[0]:
+                best_combo[combo] = (fast_score, build)
+        ranked = sorted(
+            list(best_fast.values()) + list(best_combo.values()),
+            key=lambda item: (-item[0], item[1].fast_move, item[1].charged_moves),
+        )
+        chosen = []
+        seen = set()
+        for _, build in ranked:
+            marker = (build.fast_move, tuple(sorted(build.charged_moves)))
+            if marker in seen:
+                continue
+            seen.add(marker)
+            chosen.append(build)
+            if len(chosen) >= SCREEN_KIT_CAP:
                 break
-    return options
+    extras = []
+    reference = kits.get(species_id)
+    if reference:
+        extras.append((reference["fast_move"], tuple(sorted(reference["charged_moves"]))))
+    elite = set(record.get("eliteMoves") or ()) | set(record.get("legacyMoves") or ())
+    for build in legal:
+        if elite.intersection((build.fast_move, *build.charged_moves)):
+            extras.append((build.fast_move, tuple(sorted(build.charged_moves))))
+            break
+    seen = {(build.fast_move, tuple(sorted(build.charged_moves))) for build in chosen}
+    by_marker = {(build.fast_move, tuple(sorted(build.charged_moves))): build for build in legal}
+    for marker in extras:
+        if marker in by_marker and marker not in seen:
+            chosen.append(by_marker[marker])
+            seen.add(marker)
+    return chosen
 
 
 def all_legal_kits(catalog, species_id, cpms, rules, specimen=None):
@@ -355,12 +450,23 @@ def load_opponent_sample(fmt, data_dir=None):
         provenance = live_meta
     else:
         path = EXAMPLES / (fmt + ".json")
+        raw = json.loads(path.read_text(encoding="utf-8")) if path.suffix == ".json" else None
         rows = load_sample(path)
         provenance = {
             "source": "bundled_panel",
             "path": str(path.relative_to(EXAMPLES.parent.parent)),
             "sha256": sha256(path.read_bytes()).hexdigest(),
         }
+        if isinstance(raw, dict) and raw.get("schema") == "opponent-sample-v1":
+            provenance["sample_note"] = {key: raw[key] for key in raw if key != "teams"}
+        sidecar = EXAMPLES / (fmt + ".provenance.json")
+        if sidecar.is_file():
+            provenance["sample_note"] = json.loads(sidecar.read_text(encoding="utf-8"))
+    rows, skipped = filter_sample_rows(rows)
+    if skipped:
+        provenance = dict(provenance, unavailable_teams_removed=len(skipped))
+    if not rows:
+        raise ValueError("No opponent teams remain after the dated GBL availability filter")
     return rows, provenance
 
 
@@ -374,7 +480,7 @@ def build_opponent_panel(catalog, fmt, rows, kits, cpms, rules):
         ok = True
         for item in team:
             sid = item if isinstance(item, str) else item.get("species_id")
-            if sid not in catalog.species:
+            if sid not in catalog.species or is_unavailable(sid, catalog):
                 ok = False
                 break
             if isinstance(item, dict) and item.get("fast_move"):
@@ -630,14 +736,19 @@ def _decorate_member(catalog, member):
 def run_search(catalog, request, *, cache=None, data_dir=None, progress=None, cancelled=None):
     request = normalize_request(request)
     started = time.monotonic()
+    cup = _cup_spec(request["format"])
+    allowed_ids = _cup_allowed_ids(catalog, cup)
     rules = ruleset_preflight(
         {"format_id": FORMAT_LABEL[request["format"]], "ruleset_id": request["ruleset_id"]},
         catalog=catalog)
     cpms = load_reference_cpm()
     kits = reference_kits(LEAGUE_FOR_KITS[request["format"]])
     if request.get("sample"):
-        sample_rows = request["sample"]
-        sample_meta = {"source": "caller_sample", "sha256": digest(sample_rows)}
+        sample_rows, skipped_unavailable = filter_sample_rows(request["sample"], catalog)
+        sample_meta = {"source": "caller_sample", "sha256": digest(sample_rows),
+                       "unavailable_teams_removed": len(skipped_unavailable)}
+        if not sample_rows:
+            raise ValueError("No opponent teams remain after the dated GBL availability filter")
     else:
         sample_rows, sample_meta = load_opponent_sample(request["format"], data_dir)
     meta_sha256 = digest({"sample": sample_rows, "provenance": sample_meta})
@@ -707,6 +818,12 @@ def run_search(catalog, request, *, cache=None, data_dir=None, progress=None, ca
         if _excluded(catalog, sid, request["exclusions"]):
             skipped_forms.append({"species_id": sid, "reason": "excluded"})
             continue
+        if is_unavailable(sid, catalog):
+            skipped_forms.append({"species_id": sid, "reason": "gbl_unavailable"})
+            continue
+        if allowed_ids is not None and sid not in allowed_ids:
+            skipped_forms.append({"species_id": sid, "reason": "outside_cup"})
+            continue
         if not _modelable(catalog, sid, rules):
             skipped_forms.append({"species_id": sid, "reason": "ineligible_or_unmodelable"})
             continue
@@ -732,7 +849,8 @@ def run_search(catalog, request, *, cache=None, data_dir=None, progress=None, ca
             for build in form_kits:
                 wins = 0.0
                 losses_to = []
-                for enemy in opponent_builds:
+                screening_foes = opponent_builds[:SCREEN_OPPONENTS] or opponent_builds
+                for enemy in screening_foes:
                     key = digest(["site-duel", identity["engine_sha256"], identity["catalog_sha256"],
                                   identity["ruleset_id"], build.json(), enemy.json()])
                     outcome = _duel_outcome(cache, key, catalog, build, enemy, cpms, rules)
@@ -742,9 +860,10 @@ def run_search(catalog, request, *, cache=None, data_dir=None, progress=None, ca
                         losses_to.append(enemy.species_id)
                 row = {
                     "species_id": sid, "build": build.json(), "specimen": specimen,
-                    "duel_score": wins / max(1, len(opponent_builds)),
+                    "duel_score": wins / max(1, len(screening_foes)),
                     "losses_to": sorted(set(losses_to)),
                     "kits_screened": [item.json() for item in form_kits],
+                    "expansion_kits": [item.json() for item in form_kits],
                 }
                 if best is None or row["duel_score"] > best["duel_score"]:
                     best = row
@@ -765,7 +884,7 @@ def run_search(catalog, request, *, cache=None, data_dir=None, progress=None, ca
             selected.append(row)
             selected_ids.add(row["species_id"])
     for row in screened:
-        if len(selected) >= max(OPEN_POOL_KEEP, len(sample_forms) + 6) and request["mode"] == "open" and not request["forms"]:
+        if request["mode"] == "open" and not request["forms"] and len(selected) >= max(CORE_KEEP, len(sample_forms) + 8):
             break
         if row["species_id"] not in selected_ids:
             selected.append(row)
@@ -773,19 +892,22 @@ def run_search(catalog, request, *, cache=None, data_dir=None, progress=None, ca
     if request["mode"] == "owned" or request["forms"]:
         selected = list(screened)
         selected_ids = {row["species_id"] for row in selected}
-    # Hole fillers: forms that beat leads the current pool loses to.
-    pool_losses = set()
-    for row in selected:
-        pool_losses.update(row.get("losses_to") or [])
-    for row in screened:
-        if row["species_id"] in selected_ids:
-            continue
-        beats = [sid for sid in pool_losses if sid not in (row.get("losses_to") or [])]
-        if beats:
+    elif request["mode"] == "open":
+        cores = selected[:COVERAGE_CORE]
+        shared_threats = set()
+        for left, right in combinations(cores, 2):
+            shared_threats.update(set(left.get("losses_to") or ()) & set(right.get("losses_to") or ()))
+        fillers = []
+        for row in screened:
+            if row["species_id"] in selected_ids:
+                continue
+            beats = [sid for sid in shared_threats if sid not in (row.get("losses_to") or [])]
+            if beats:
+                fillers.append((len(beats), row["duel_score"], row))
+        fillers.sort(key=lambda item: (-item[0], -item[1], item[2]["species_id"]))
+        for _, _, row in fillers[:COVERAGE_FILL_CAP]:
             selected.append(row)
             selected_ids.add(row["species_id"])
-        if len(selected) >= OPEN_POOL_KEEP + 4 and request["mode"] == "open" and not request["forms"]:
-            break
 
     builds = {row["species_id"]: parse_build(catalog, row["build"]) for row in selected}
     lead_scores = {row["species_id"]: row["duel_score"] for row in selected}
@@ -830,17 +952,26 @@ def run_search(catalog, request, *, cache=None, data_dir=None, progress=None, ca
     trio_key = stage_key(identity, "trio_scores", extra=sorted(builds))
     trio_stage = _cached_stage(cache, trio_key)
     if trio_stage is None:
-        candidates_trio = []
         pool_builds = list(builds.values())
-        screened_trios = []
-        total_trios = 0
-        for trio in combinations(pool_builds, 3):
-            if _legal_trio(catalog, trio, rules):
-                total_trios += 1
-        done = 0
+        covered = []
         for trio in combinations(pool_builds, 3):
             if not _legal_trio(catalog, trio, rules):
                 continue
+            cover = 0.0
+            for enemy in opponent_builds:
+                best = 0.0
+                for member in trio:
+                    best = max(best, _duel_score(_duel_outcome(
+                        cache, digest(["site-duel", identity["engine_sha256"], identity["catalog_sha256"],
+                                       identity["ruleset_id"], member.json(), enemy.json()]),
+                        catalog, member, enemy, cpms, rules)))
+                cover += best
+            covered.append((cover / max(1, len(opponent_builds)), trio))
+        covered.sort(key=lambda item: (-item[0], [build.species_id for build in item[1]]))
+        screened_trios = []
+        total_trios = min(len(covered), TRIO_COVER_KEEP)
+        done = 0
+        for _, trio in covered[:TRIO_COVER_KEEP]:
             check_cancelled(cancelled)
             order = _best_order(catalog, trio, lead_scores)
             scored = _score_team(
@@ -893,6 +1024,8 @@ def run_search(catalog, request, *, cache=None, data_dir=None, progress=None, ca
             for slot, member in enumerate(row["team"]):
                 specimen = owned.get(member["species_id"]) if request["mode"] == "owned" else None
                 legal = all_legal_kits(catalog, member["species_id"], cpms, rules, specimen)
+                if len(legal) > 36:
+                    legal = screening_kits(catalog, member["species_id"], kits, cpms, rules, specimen) or legal[:36]
                 scored_kits = []
                 for build in legal:
                     wins = 0.0
@@ -902,8 +1035,19 @@ def run_search(catalog, request, *, cache=None, data_dir=None, progress=None, ca
                         wins += _duel_score(_duel_outcome(cache, key, catalog, build, enemy, cpms, rules))
                     scored_kits.append((wins, build))
                 scored_kits.sort(key=lambda item: (-item[0], item[1].fast_move, item[1].charged_moves))
-                keep = [item[1] for item in scored_kits[:KITS_PER_MEMBER]]
-                # Always keep elite/legacy signature kits.
+                keep = []
+                seen_fast = set()
+                seen_combo = set()
+                for _, build in scored_kits:
+                    combo = _charged_type_combo(catalog, build.charged_moves)
+                    if (build.fast_move not in seen_fast or combo not in seen_combo
+                            or len(keep) < KITS_PER_MEMBER):
+                        if build not in keep:
+                            keep.append(build)
+                            seen_fast.add(build.fast_move)
+                            seen_combo.add(combo)
+                    if len(keep) >= KITS_PER_MEMBER:
+                        break
                 for _, build in scored_kits:
                     elite = set(catalog.species[build.species_id].get("eliteMoves") or ()) | set(
                         catalog.species[build.species_id].get("legacyMoves") or ())
@@ -956,6 +1100,7 @@ def run_search(catalog, request, *, cache=None, data_dir=None, progress=None, ca
         seen_collapse.add(key)
         collapsed.append(row)
 
+    ranked_preview = collapsed[:REPORT_TOP]
     finalists = collapsed[:request["finalists"]]
     realistic_rows = []
     if not request["skip_realistic"]:
@@ -1018,9 +1163,18 @@ def run_search(catalog, request, *, cache=None, data_dir=None, progress=None, ca
         "eligible_forms_screened": duel_stage["eligible_forms"],
         "pool_forms": [row["species_id"] for row in selected],
         "pool_note": (
-            "Every eligible released form entered the kit/duel screen. "
-            "Trio search used the screened pool, opponent-sample forms and hole-fillers."
+            "Every eligible released form entered the kit/duel screen with the best kit "
+            "per distinct fast move and charged-move type combination. Trio search used "
+            f"the top {CORE_KEEP} screened forms, opponent-sample forms, and coverage "
+            "fillers that beat threats shared by two core members."
         ),
+        "ranked_preview": [
+            {"rank": index, "team": [_decorate_member(catalog, member) for member in row["team"]],
+             "fast_panel": row["fast_panel"]}
+            for index, row in enumerate(ranked_preview, start=1)
+        ],
+        "cup": None if cup is None else cup.cup_id,
+        "unavailable_species": sorted(unavailable_ids(catalog)),
         "fast_policy": FAST_OWN,
         "fast_opponent_policy": FAST_OPP,
         "realistic_policy": None if request["skip_realistic"] else REALISTIC_OWN,

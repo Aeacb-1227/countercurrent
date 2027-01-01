@@ -545,6 +545,8 @@ test('best-team format helper keeps Mega and Little Cup distinct', () => {
   assert.equal(h.run('bestFormat()'), 'master-mega');
   h.run('bestLeague="little"; bestMega=true;');
   assert.equal(h.run('bestFormat()'), 'little');
+  h.run('bestCup="fighting";');
+  assert.equal(h.run('bestFormat()'), 'fighting');
 });
 
 test('workspace restore does not poll a saved job ID', async () => {

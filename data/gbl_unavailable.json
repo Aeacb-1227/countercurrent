@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-23",
+  "retrieved": "2027-01-01",
+  "status": "active",
+  "source": {
+    "title": "GO Battle League Known Issues",
+    "url": "https://scopelyexplore.helpshift.com/hc/en/5-pokemon-go/faq/866-go-battle-league-known-issues-1793149376/",
+    "updated": "2026-12-23",
+    "quote": "Until this issue is addressed, Minior, Mimikyu, Cramorant, and Morpeko are temporarily unavailable for selection in GO Battle League."
+  },
+  "reason": "Temporary GBL unavailability during a form-change display bug. Lift by setting status to lifted or removing the species rows.",
+  "species": [
+    {"name": "Minior", "species_ids": ["minior_core", "minior_meteor"], "prefixes": ["minior"]},
+    {"name": "Mimikyu", "species_ids": ["mimikyu", "mimikyu_busted"], "prefixes": ["mimikyu"]},
+    {"name": "Cramorant", "species_ids": ["cramorant", "cramorant_gulping", "cramorant_gorging"], "prefixes": ["cramorant"]},
+    {"name": "Morpeko", "species_ids": ["morpeko_full_belly", "morpeko_hangry"], "prefixes": ["morpeko"]}
+  ]
+}

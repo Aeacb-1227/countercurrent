@@ -1,28 +1,90 @@
-[
-  {"team": ["clefable", "dunsparce", "clodsire"], "weight": 58},
-  {"team": ["clefable", "corviknight", "hydreigon_shadow"], "weight": 58},
-  {"team": ["melmetal", "altaria", "mimikyu"], "weight": 55},
-  {"team": ["melmetal", "sableye_mega", "azumarill"], "weight": 55},
-  {"team": ["cramorant", "mimikyu", "melmetal"], "weight": 52},
-  {"team": ["cramorant", "clodsire", "tinkaton"], "weight": 52},
-  {"team": ["altaria", "melmetal", "marowak"], "weight": 68},
-  {"team": ["tinkaton", "jellicent", "ninetales"], "weight": 62},
-  {"team": ["hydreigon_shadow", "corviknight", "clodsire"], "weight": 62},
-  {"team": ["marowak_shadow", "altaria", "azumarill"], "weight": 42},
-  {"team": ["dunsparce", "clefable", "jellicent"], "weight": 40},
-  {"team": ["mimikyu", "cramorant", "morpeko_full_belly"], "weight": 40},
-  {"team": ["marowak", "cramorant", "tinkaton"], "weight": 36},
-  {"team": ["clodsire", "dunsparce", "corviknight"], "weight": 40},
-  {"team": ["azumarill", "melmetal", "ninetales"], "weight": 28},
-  {"team": ["quagsire", "altaria", "tinkaton"], "weight": 26},
-  {"team": ["morpeko_full_belly", "mimikyu", "marowak_shadow"], "weight": 26},
-  {"team": ["corviknight", "hydreigon_shadow", "quagsire"], "weight": 24},
-  {"team": ["ninetales", "dunsparce", "azumarill"], "weight": 22},
-  {"team": ["jellicent", "melmetal", "dunsparce"], "weight": 22},
-  {"team": ["machamp_shadow", "altaria", "jellicent"], "weight": 22},
-  {"team": ["sableye_mega", "melmetal", "cramorant"], "weight": 20},
-  {"team": ["greninja", "clefable", "corviknight"], "weight": 20},
-  {"team": ["clefable_mega", "dunsparce", "marowak"], "weight": 12},
-  {"team": ["venusaur_mega", "tinkaton", "dunsparce"], "weight": 12},
-  {"team": ["swampert_mega", "altaria", "mimikyu"], "weight": 12}
-]
+{
+  "schema": "opponent-sample-v1",
+  "format": "great-mega",
+  "retrieved": "2027-01-01",
+  "window": "2026-12-29/2027-01-05",
+  "sources": [
+    {
+      "id": "battleflow",
+      "title": "BattleFlow Great League Mega Edition usage",
+      "url": "https://battleflow.app/usage/great-league-mega-edition/",
+      "window": "2026-12-29/2027-01-05",
+      "battles": 790,
+      "role": "species usage and pair cores; complete trios reconstructed from those cores"
+    },
+    {
+      "id": "gobattlelog",
+      "title": "GO Battle Log public Great League Mega battles after the Dec 23 lock",
+      "window": "2026-12-30/2027-01-01",
+      "battles": 266,
+      "median_rating": 2200,
+      "role": "observed complete teams and species win-loss records"
+    },
+    {
+      "id": "x-morupika",
+      "title": "Public X climb report from morupika_PvP",
+      "rating_from": 2496,
+      "rating_to": 2657,
+      "record": "50-40",
+      "role": "one observed high-rating team with exact moves"
+    },
+    {
+      "id": "scopely-gbl-unavailable",
+      "title": "GO Battle League Known Issues",
+      "url": "https://scopelyexplore.helpshift.com/hc/en/5-pokemon-go/faq/866-go-battle-league-known-issues-1793149376/",
+      "updated": "2026-12-23",
+      "role": "Minior, Mimikyu, Cramorant and Morpeko omitted while unavailable"
+    }
+  ],
+  "species_records": {
+    "clefable": {"wins": 25, "losses": 22, "wins_2000_plus": 22, "losses_2000_plus": 16},
+    "clodsire": {"wins": 44, "losses": 43, "wins_2000_plus": 37, "losses_2000_plus": 29},
+    "marowak": {"wins": 36, "losses": 33},
+    "melmetal": {"wins": 20, "losses": 20, "wins_2000_plus": 18, "losses_2000_plus": 15},
+    "altaria": {"wins": 17, "losses": 16},
+    "sableye_mega": {"wins": 33, "losses": 34},
+    "lopunny": {"wins": 23, "losses": 34},
+    "skeledirge": {"wins": 13, "losses": 20},
+    "tinkaton": {"wins": 11, "losses": 18}
+  },
+  "weighting": {
+    "battleflow_total": 275,
+    "gobattlelog_observed_team_weight": 18,
+    "x_observed_team_weight": 24,
+    "note": "BattleFlow weights keep the published core ranking. GO Battle Log teams were seen but not counted, so each observed trio receives an equal share. The X climb is one player's 90-battle line, so it is included as a high-rating observed team without letting those 90 games dominate the 266-battle public log."
+  },
+  "teams": [
+    {"team": ["altaria", "melmetal", "clodsire"], "weight": 31, "source": "battleflow"},
+    {"team": ["clefable", "melmetal", "altaria"], "weight": 21, "source": "battleflow"},
+    {"team": ["clefable", "marowak", "clodsire"], "weight": 20, "source": "battleflow"},
+    {"team": ["clefable", "quagsire", "dunsparce"], "weight": 19, "source": "battleflow"},
+    {"team": ["melmetal", "quagsire", "altaria"], "weight": 18, "source": "battleflow"},
+    {"team": ["melmetal", "sableye_mega", "azumarill"], "weight": 16, "source": "battleflow"},
+    {"team": ["clefable", "clodsire", "dunsparce"], "weight": 15, "source": "battleflow"},
+    {"team": ["clefable", "dunsparce", "tinkaton"], "weight": 13, "source": "battleflow"},
+    {"team": ["clefable", "sableye_mega", "quagsire"], "weight": 13, "source": "battleflow"},
+    {"team": ["marowak", "melmetal", "altaria"], "weight": 12, "source": "battleflow"},
+    {"team": ["lopunny", "clefable", "clodsire"], "weight": 12, "source": "battleflow"},
+    {"team": ["clefable", "melmetal", "clodsire"], "weight": 12, "source": "battleflow"},
+    {"team": ["tinkaton", "jellicent", "ninetales"], "weight": 11, "source": "battleflow"},
+    {"team": ["talonflame", "azumarill", "melmetal"], "weight": 11, "source": "battleflow"},
+    {"team": ["greninja", "clefable", "corviknight"], "weight": 10, "source": "battleflow"},
+    {"team": ["corviknight", "quagsire_shadow", "clodsire"], "weight": 10, "source": "battleflow"},
+    {"team": ["ninetales_alolan", "dunsparce", "azumarill"], "weight": 9, "source": "battleflow"},
+    {"team": ["skeledirge", "altaria", "quagsire"], "weight": 9, "source": "battleflow"},
+    {"team": ["vigoroth", "clefable", "marowak"], "weight": 8, "source": "battleflow"},
+    {"team": ["jellicent", "melmetal", "dunsparce"], "weight": 8, "source": "battleflow"},
+    {"team": ["lopunny", "altaria", "tinkaton"], "weight": 8, "source": "battleflow"},
+    {"team": ["pyukumuku", "quagsire_shadow", "clodsire"], "weight": 18, "source": "gobattlelog"},
+    {"team": ["clodsire", "vigoroth", "snorlax_shadow"], "weight": 18, "source": "gobattlelog"},
+    {"team": ["clodsire", "machamp_shadow", "lopunny"], "weight": 18, "source": "gobattlelog"},
+    {"team": ["araquanid", "hydreigon_shadow", "charjabug"], "weight": 18, "source": "gobattlelog"},
+    {"team": ["falinks_mega", "skuntank_shadow", "probopass"], "weight": 18, "source": "gobattlelog"},
+    {"team": ["corviknight", "marowak", "sableye_mega"], "weight": 18, "source": "gobattlelog"},
+    {"team": [
+      {"species_id": "hypno_shadow", "fast_move": "CONFUSION", "charged_moves": ["PSYSHOCK", "FIRE_PUNCH"]},
+      {"species_id": "clefable", "fast_move": "FAIRY_WIND", "charged_moves": ["MOONBLAST", "MYSTICAL_FIRE"]},
+      {"species_id": "quagsire", "fast_move": "MUD_SHOT", "charged_moves": ["AQUA_TAIL", "STONE_EDGE"]}
+    ], "weight": 24, "source": "x-morupika"}
+  ]
+}
