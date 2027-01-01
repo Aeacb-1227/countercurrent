@@ -38,28 +38,44 @@ def read(path):
     return json.loads(path.read_text())
 
 
+_GENERATED_KITS = None
+_MEGA_KIT_FORMAT = {'great': 'great-mega', 'ultra': 'ultra-mega', 'master': 'master-mega'}
+
+
+def _generated_kit_formats():
+    global _GENERATED_KITS
+    if _GENERATED_KITS is None:
+        _GENERATED_KITS = read(ROOT / 'data/reference/pvpoke_reference_kits.json')['formats']
+    return _GENERATED_KITS
+
+
 def reference_kits(league):
-    if league in ('little', 'ultra'):
-        return {row['species_id']: row for row in read(EXAMPLES / (league + '-kits.json'))}
-    if league == 'great':
-        kits = read(ROOT / 'data/research/great_mega_2026_11_06_opponent_kits.json')['opponents']
-        result = {sid: dict(rows[0], species_id=sid) for sid, rows in kits.items()}
-        battery = read(ROOT / 'examples/daydream-mega-marowak/battery.json')
-        result.update({row['species_id']: row for row in battery['partner_kits']})
-        for row in read(ROOT / 'data/reference/daydream_open_great_panel.json')['rows']:
-            sid = row['species_id']
-            result.setdefault(sid, dict(species_id=sid, fast_move=row['moves'][0],
-                                        charged_moves=row['moves'][1:]))
-        return result
-    rows = read(ROOT / 'data/reference/pvpoke_rankings_mega_10000_d02018e.json')
-    return {r['speciesId']: dict(species_id=r['speciesId'], fast_move=r['moveset'][0],
-                                 charged_moves=r['moveset'][1:3],
-                                 **({'mega_level': 4} if len(r['moveset']) == 4 else {})) for r in rows}
+    """PvPoke overall recommended kits, generated from the ranking snapshot."""
+    formats = _generated_kit_formats()
+    if league not in formats and league not in ('little', 'great', 'ultra', 'master'):
+        raise ValueError('Unknown kit league or format: ' + str(league))
+    source = league if league in formats else {
+        'little': 'little', 'great': 'great', 'ultra': 'ultra', 'master': 'master',
+    }[league]
+    kits = {sid: dict(row) for sid, row in formats[source]['kits'].items()}
+    mega_format = _MEGA_KIT_FORMAT.get(league)
+    if mega_format:
+        for sid, row in formats[mega_format]['kits'].items():
+            if sid not in kits or 'mega' in sid or sid.endswith('_primal') or '_mega_' in sid:
+                kits[sid] = dict(row)
+    if league == 'little':
+        # Keep the reviewed Little Cup preparation kits for the historical panel.
+        kits.update({row['species_id']: row for row in read(EXAMPLES / 'little-kits.json')})
+    return kits
 
 
 def load_sample(path):
     if path.suffix != '.csv':
-        return read(path)
+        data = read(path)
+        if (isinstance(data, dict) and data.get('schema') == 'opponent-sample-v1'
+                and isinstance(data.get('teams'), list)):
+            return data['teams']
+        return data
     with path.open(newline='') as stream:
         return [dict(team=row['species_ids'].split('/'), weight=int(row['count']))
                 for row in csv.DictReader(stream)]

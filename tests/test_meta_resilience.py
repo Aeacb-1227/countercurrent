@@ -106,13 +106,13 @@ class MetaResilienceTests(unittest.TestCase):
                 return "WW"
             if own.species_id in {"azumarill", "altaria"}:
                 return "LL"
-            # Water Gun is Lanturn's static default here. Spark is the non-default fast move.
-            if own.species_id == "lanturn" and own.fast_move == "SPARK":
+            # Spark is Lanturn's current PvPoke default. Water Gun is the non-default fast move.
+            if own.species_id == "lanturn" and own.fast_move == "WATER_GUN":
                 return "WW"
             return "LL"
 
         def fake_battle(_catalog, own, _opponent, *_args, **_kwargs):
-            spark = any(member.species_id == "lanturn" and member.fast_move == "SPARK" for member in own)
+            spark = any(member.species_id == "lanturn" and member.fast_move == "WATER_GUN" for member in own)
             return {"utility": 1.0 if spark else 0.0, "winner": "a" if spark else "b",
                     "status": "resolved", "reason": "faint", "events": []}
 
@@ -125,7 +125,7 @@ class MetaResilienceTests(unittest.TestCase):
             )
         self.assertEqual(result["candidate_pool"]["source"], "roster_hole_filler")
         self.assertEqual(result["candidates"][0]["species"], "lanturn")
-        self.assertEqual(result["candidates"][0]["fast_move"], "SPARK")
+        self.assertEqual(result["candidates"][0]["fast_move"], "WATER_GUN")
         self.assertIn("alternate_moveset", result["candidates"][0]["tags"])
         self.assertTrue(result["discovery"]["lead_orders"])
         self.assertEqual(len(result["discovery"]["lead_orders"]), 3)
@@ -138,12 +138,12 @@ class MetaResilienceTests(unittest.TestCase):
                 return "WW"
             if own.species_id in {"azumarill", "altaria"}:
                 return "LL"
-            if own.species_id == "lanturn" and own.fast_move == "SPARK":
+            if own.species_id == "lanturn" and own.fast_move == "WATER_GUN":
                 return "WW"
             return "LL"
 
         def fake_battle(_catalog, own, _opponent, *_args, **_kwargs):
-            spark = any(member.species_id == "lanturn" and member.fast_move == "SPARK" for member in own)
+            spark = any(member.species_id == "lanturn" and member.fast_move == "WATER_GUN" for member in own)
             return {"utility": 1.0 if spark else 0.0, "winner": "a" if spark else "b",
                     "status": "resolved", "reason": "faint", "events": []}
 
@@ -154,7 +154,7 @@ class MetaResilienceTests(unittest.TestCase):
                 max_panel=1, max_candidates=1, hole_fill_universe=["skarmory", "lanturn"],
             )
         self.assertEqual(result["candidate_pool"]["source"], "full_pool_hole_filler")
-        self.assertEqual(result["candidates"][0]["fast_move"], "SPARK")
+        self.assertEqual(result["candidates"][0]["fast_move"], "WATER_GUN")
         self.assertIn("alternate_moveset", result["candidates"][0]["tags"])
 
     def test_unresolved_battle_utility_is_not_replaced_with_one_half(self):

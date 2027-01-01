@@ -1,0 +1,26 @@
+{
+  "cup_id": "mega-catch",
+  "title": "Mega Catch Cup: Great League Edition",
+  "league": "great",
+  "cp_cap": 1500,
+  "max_level": 51,
+  "allow_megas": true,
+  "allow_shadows": true,
+  "eligibility": "source_released",
+  "pvpoke_cup": "gobattleleague",
+  "rules": [
+    {
+      "op": "ban_tags",
+      "tags": ["mythical"]
+    }
+  ],
+  "sources": [
+    {
+      "title": "GO Battle League: Daydream Destinations Update",
+      "url": "https://pokemongo.com/en/news/go-battle-league-daydream-destinations"
+    }
+  ],
+  "notes": [
+    "Open-pool search applies the 1,500 CP cap, Mega permission and Mythical ban. Catch-window eligibility from December 1, 2026 through March 2, 2027 is a specimen fact and is not applied to global discovery."
+  ]
+}

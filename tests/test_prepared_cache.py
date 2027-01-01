@@ -40,9 +40,9 @@ class PreparedCacheTests(unittest.TestCase):
             [[build.json() for build in cached[0][dex]] for dex in cached[0]],
         )
 
-    def test_holiday_cup_is_current_on_december_27_and_not_runnable(self):
+    def test_holiday_cup_is_current_on_december_27(self):
         view = schedule(date(2026, 12, 27))
         holiday = next(row for row in view["current"] if row["id"] == "holiday")
-        self.assertFalse(holiday["supported"])
+        self.assertTrue(holiday["supported"])
         self.assertTrue(any(row["id"] == "fighting" for row in view["upcoming"]))
         self.assertEqual(view["past"][0]["id"], "mega-halloween")

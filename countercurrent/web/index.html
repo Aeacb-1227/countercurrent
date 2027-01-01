@@ -53,6 +53,7 @@
           <button type="button" data-best-league="master" aria-pressed="false">Master League</button>
         </div>
         <label class="mega-toggle"><input id="best-mega" type="checkbox"> Mega</label>
+        <div class="league-row" id="best-cup-list" role="group" aria-label="Best-team cups"></div>
       </div>
       <div class="goal-grid" aria-label="Search pool">
         <button type="button" data-best-mode="open" aria-pressed="true">Open pool</button>
@@ -60,8 +61,8 @@
       </div>
       <p id="best-help" class="step-help">Open pool screens every released form and legal moveset, including Elite and legacy attacks. Owned roster uses the Poké Genie CSV saved on the Trade list tab.</p>
       <label>Exclude forms
-        <span class="muted">Names or IDs, comma-separated. Example: Mega Mewtwo</span>
-        <input id="best-exclusions" placeholder="Mega Mewtwo">
+        <span class="muted">Exact names or IDs, comma-separated. Master searches already exclude Mega Mewtwo X and Y.</span>
+        <input id="best-exclusions" placeholder="Exact form name or ID">
       </label>
       <label>Realistic finalists
         <select id="best-finalists">

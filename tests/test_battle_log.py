@@ -89,9 +89,9 @@ class BattleLogTest(unittest.TestCase):
                 })
 
     def test_legal_moveset_fallback_is_reported(self):
-        sets = battle_log.parse_log('Shadow Mightyena, Charjabug, Shadow Dragonair W')
+        sets = battle_log.parse_log('Charmander, Charjabug, Squirtle W')
         rows, report = battle_log.export_meta(sets, self.names, self.catalog, 'great')
-        self.assertEqual(report['fallback_kits'], ['dragonair_shadow', 'mightyena_shadow'])
+        self.assertEqual(report['fallback_kits'], ['charmander', 'squirtle'])
         for build in rows[0]['team']:
             parse_build(self.catalog, build)
 

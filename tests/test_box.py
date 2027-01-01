@@ -108,7 +108,7 @@ class BoxTests(unittest.TestCase):
         self.assertEqual(meta['panel_key'], owned['panel_key'])
         self.assertEqual(meta['baseline_orders'], 24)
         self.assertEqual({b['species_id'] for b in meta['box']},
-                         {'altaria', 'melmetal', 'clodsire', 'cramorant'})
+                         {'altaria', 'melmetal', 'clodsire', 'azumarill'})
         with self.assertRaises(SystemExit):
             self.screen('--mode', 'meta')
 
