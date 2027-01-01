@@ -276,19 +276,26 @@ def _kit_payload(species_id, fast, charged, *, ivs=None, level=None, mega_level=
     return payload
 
 
+_RANK1_CACHE = {}
+
+
 def _rank1_payload(catalog, payload, cpms, rules):
     """Use the same rank-1 IV/level spread PvPoke uses for capped leagues."""
     if payload.get("ivs") is not None or rules.get("cp_cap") is None:
         return payload
-    best = iv_options(
-        catalog.species[payload["species_id"]], cpms,
-        cp_cap=rules["cp_cap"], max_level=51, top_n=1,
-    ).top_stat_product
-    if best is None:
+    key = (payload["species_id"], rules["cp_cap"], id(cpms))
+    if key not in _RANK1_CACHE:
+        best = iv_options(
+            catalog.species[payload["species_id"]], cpms,
+            cp_cap=rules["cp_cap"], max_level=51, top_n=1,
+        ).top_stat_product
+        _RANK1_CACHE[key] = None if best is None else (list(best.ivs), best.level)
+    cached = _RANK1_CACHE[key]
+    if cached is None:
         return payload
     filled = dict(payload)
-    filled["ivs"] = list(best.ivs)
-    filled["level"] = best.level
+    filled["ivs"] = list(cached[0])
+    filled["level"] = cached[1]
     return filled
 
 
