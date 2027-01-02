@@ -478,7 +478,18 @@ def attach_practical(copies, catalog, cpms, rankings, rules, cups):
                 stats, fast, charged, shadow=copy["status"] == "shadow",
                 league_id=row["league_id"], cap=cap, mega=bool(row.get("mega")), wide=True)
             row["practical"] = practical
-            row["practical_reason"] = practical_reason(row, None, None)
+            floor = iv_floor_for(copy, rules, row["league_id"])
+            bench_key = (row["species_id"], floor, fast, tuple(charged),
+                         copy["status"] == "shadow", row["league_id"], cap, bool(row.get("mega")))
+            if bench_key not in benchmarks:
+                benchmarks[bench_key] = engine.benchmark(
+                    row["species_id"], floor, fast, charged,
+                    shadow=copy["status"] == "shadow", league_id=row["league_id"],
+                    cap=cap, mega=bool(row.get("mega")))
+            benchmark = benchmarks[bench_key]
+            row["benchmark"] = {"best_ivs": benchmark.get("best_ivs"), "count": benchmark.get("count")}
+            row["practical_delta"] = practical_delta(practical, benchmark.get("best"))
+            row["practical_reason"] = practical_reason(row, row["practical_delta"], benchmark)
     return engine
 
 
@@ -1337,8 +1348,6 @@ def review_csv(csv_text, *, catalog=None, rankings=None, rarity=None, rules=None
             mega = is_mega_form(record) or target in mega_targets
             for league in LEAGUES:
                 if mega and league["id"] == "little":
-                    continue
-                if mega and not mega_worth_caring(target, league["id"]):
                     continue
                 if mega:
                     row = evaluate_path(copy, target, league, tables, catalog, rankings, rules, cups, mega_path=True)
