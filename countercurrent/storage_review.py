@@ -663,7 +663,7 @@ def classify_copy(copy, rules):
     reason = (f"Transfer {copy['label']} unless you have a reason to keep it (shiny, costume, etc.). "
               "A realistic future copy is meaningfully better in practice")
     if lost:
-        reason += ": " + lost[0]
+        reason += ": " + lost[0] + "."
     else:
         reason += "."
     if best and best.get("rank_percent") is not None:
