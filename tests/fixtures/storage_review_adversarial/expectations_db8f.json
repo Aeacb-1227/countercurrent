@@ -1,0 +1,1210 @@
+[
+  {
+    "index": 1,
+    "label": "azu_rank1",
+    "species_id": "azumarill",
+    "name": "Azumarill",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 1499,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 45.5,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "Great League Azumarill",
+    "expected_tags_hint": [
+      "l.great",
+      "s.built"
+    ],
+    "expected_notes": "Meta #39 GL; Rank #1 stat product (0/15/15) already built at L45.5. Compare practically vs high-Atk #2."
+  },
+  {
+    "index": 2,
+    "label": "azu_high_atk",
+    "species_id": "azumarill",
+    "name": "Azumarill",
+    "form": "",
+    "gender": "\u2642",
+    "cp": 1500,
+    "ivs": [
+      8,
+      15,
+      15
+    ],
+    "level": 40.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Edge/Keep/Transfer_by_battle",
+    "expected_purpose": "Great League Azumarill (high-Atk)",
+    "expected_tags_hint": [
+      "l.great"
+    ],
+    "expected_notes": "Lower stat product (#829, 79.8%) but higher Attack (94.8 vs 91.6) wins CMP & breakpoints; must be judged on practical matchups vs 0/15/15, not stat product alone."
+  },
+  {
+    "index": 3,
+    "label": "medi_rank1",
+    "species_id": "medicham",
+    "name": "Medicham",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 1499,
+    "ivs": [
+      5,
+      15,
+      15
+    ],
+    "level": 50.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "Great League Medicham",
+    "expected_tags_hint": [
+      "l.great",
+      "s.built"
+    ],
+    "expected_notes": "Meta #56 GL; Rank #1 stat product (5/15/15) at L50. Compare practically vs 7/15/14."
+  },
+  {
+    "index": 4,
+    "label": "medi_high_atk",
+    "species_id": "medicham",
+    "name": "Medicham",
+    "form": "",
+    "gender": "\u2642",
+    "cp": 1500,
+    "ivs": [
+      7,
+      15,
+      14
+    ],
+    "level": 49.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Edge/Keep/Transfer_by_battle",
+    "expected_purpose": "Great League Medicham (high-Atk)",
+    "expected_tags_hint": [
+      "l.great"
+    ],
+    "expected_notes": "Rank #4 (99.93%) with higher Attack (106.9 vs 105.9) for mirror CMP & breakpoints; must be compared practically vs Rank #1."
+  },
+  {
+    "index": 5,
+    "label": "lanturn_rank1",
+    "species_id": "lanturn",
+    "name": "Lanturn",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 1071,
+    "ivs": [
+      0,
+      13,
+      14
+    ],
+    "level": 20.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer/Edge",
+    "expected_purpose": "Great League Lanturn (#332 GL)",
+    "expected_tags_hint": [
+      "l.great"
+    ],
+    "expected_notes": "Lanturn is currently #332 in GL (outside top 250 usable); if kept as future-buff or compared vs 6/15/13, must use practical battle comparison."
+  },
+  {
+    "index": 6,
+    "label": "lanturn_high_atk",
+    "species_id": "lanturn",
+    "name": "Lanturn",
+    "form": "",
+    "gender": "\u2642",
+    "cp": 1121,
+    "ivs": [
+      6,
+      15,
+      13
+    ],
+    "level": 20.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer",
+    "expected_purpose": "Great League Lanturn (lower rank)",
+    "expected_tags_hint": [],
+    "expected_notes": "Lower stat product and Lanturn is #332 GL; should transfer unless it beats 0/13/14 practically."
+  },
+  {
+    "index": 7,
+    "label": "clod_994",
+    "species_id": "clodsire",
+    "name": "Clodsire",
+    "form": "",
+    "gender": "\u2642",
+    "cp": 1243,
+    "ivs": [
+      0,
+      14,
+      15
+    ],
+    "level": 25.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "Great League Clodsire (#12 GL)",
+    "expected_tags_hint": [
+      "l.great"
+    ],
+    "expected_notes": "Rank #25 (99.41%). Near-identical to 0/14/11 (99.32%); tool should call them practically the same and keep one (not claim 99.4% is meaningfully better just by stat product)."
+  },
+  {
+    "index": 8,
+    "label": "clod_993",
+    "species_id": "clodsire",
+    "name": "Clodsire",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 1383,
+    "ivs": [
+      0,
+      14,
+      11
+    ],
+    "level": 28.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer/Edge_tie",
+    "expected_purpose": "Great League Clodsire (#12 GL, cheaper L28)",
+    "expected_tags_hint": [
+      "l.great"
+    ],
+    "expected_notes": "Rank #29 (99.32%), higher level (L28 vs L25 = cheaper to power up). If practically identical to 99.41%, should recognize tie and prefer cheaper or note practically identical."
+  },
+  {
+    "index": 9,
+    "label": "eevee_gl_umb",
+    "species_id": "eevee",
+    "name": "Eevee",
+    "form": "",
+    "gender": "\u2642",
+    "cp": 401,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "Great League Umbreon (#38 GL)",
+    "expected_tags_hint": [
+      "l.great",
+      "f.branch",
+      "a.evolve",
+      "a.special"
+    ],
+    "expected_notes": "Rank #1 GL Umbreon (#38 GL). Must check all 8 Eeveelutions, pick Umbreon, flag Last Resort/Psychic Elite move."
+  },
+  {
+    "index": 10,
+    "label": "eevee_ul_sylv_levelcap",
+    "species_id": "eevee",
+    "name": "Eevee",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 809,
+    "ivs": [
+      0,
+      13,
+      15
+    ],
+    "level": 31.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "Ultra League Sylveon (#130 UL)",
+    "expected_tags_hint": [
+      "l.ultra",
+      "f.branch",
+      "a.evolve"
+    ],
+    "expected_notes": "Level 31 is TOO HIGH for GL Umbreon (CP 1657 > 1500), so GL Umbreon must be marked impossible! Rank #1 UL Sylveon (L31.5 CP 2499, #130 UL)."
+  },
+  {
+    "index": 11,
+    "label": "snorunt_f_fros",
+    "species_id": "snorunt",
+    "name": "Snorunt",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 328,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "Great League Froslass (#164 GL)",
+    "expected_tags_hint": [
+      "l.great",
+      "f.branch",
+      "a.evolve"
+    ],
+    "expected_notes": "Female Snorunt -> Rank #1 GL Froslass (#164 GL)."
+  },
+  {
+    "index": 12,
+    "label": "snorunt_m_nofros",
+    "species_id": "snorunt",
+    "name": "Snorunt",
+    "form": "",
+    "gender": "\u2642",
+    "cp": 328,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer",
+    "expected_purpose": "Male Snorunt (no Froslass)",
+    "expected_tags_hint": [
+      "a.transfer"
+    ],
+    "expected_notes": "Male Snorunt CANNOT evolve to Froslass! Only Glalie (#483 GL) or Mega Glalie (#1013 MGL). Must Transfer."
+  },
+  {
+    "index": 13,
+    "label": "kirlia_m_gallade",
+    "species_id": "kirlia",
+    "name": "Kirlia",
+    "form": "",
+    "gender": "\u2642",
+    "cp": 367,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer/Edge",
+    "expected_purpose": "Male Kirlia -> Gallade (#317 GL / #291 UL)",
+    "expected_tags_hint": [],
+    "expected_notes": "Male Kirlia CAN evolve to Gallade (must include Gallade path, though #317 GL / #291 UL is outside top 250)."
+  },
+  {
+    "index": 14,
+    "label": "kirlia_f_nogallade",
+    "species_id": "kirlia",
+    "name": "Kirlia",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 367,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer",
+    "expected_purpose": "Female Kirlia (no Gallade)",
+    "expected_tags_hint": [
+      "a.transfer"
+    ],
+    "expected_notes": "Female Kirlia CANNOT evolve to Gallade! Only Gardevoir (#455 GL / #312 UL). Must NOT suggest Gallade."
+  },
+  {
+    "index": 15,
+    "label": "combee_f_vesp",
+    "species_id": "combee",
+    "name": "Combee",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 169,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer/Edge",
+    "expected_purpose": "Female Combee -> Vespiquen (#466 GL)",
+    "expected_tags_hint": [],
+    "expected_notes": "Female Combee (rare 12.5%) CAN evolve to Vespiquen (#466 GL); weak meta so Transfer or rare-form Edge, must recognize Vespiquen."
+  },
+  {
+    "index": 16,
+    "label": "combee_m_noevolve",
+    "species_id": "combee",
+    "name": "Combee",
+    "form": "",
+    "gender": "\u2642",
+    "cp": 169,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer",
+    "expected_purpose": "Male Combee (cannot evolve)",
+    "expected_tags_hint": [
+      "a.transfer"
+    ],
+    "expected_notes": "Male Combee CANNOT evolve at all! Must NOT suggest Vespiquen."
+  },
+  {
+    "index": 17,
+    "label": "lechonk_f_oink",
+    "species_id": "lechonk",
+    "name": "Lechonk",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 264,
+    "ivs": [
+      0,
+      15,
+      14
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "GL/UL Oinkologne Female (#115 GL / #71 UL)",
+    "expected_tags_hint": [
+      "l.great",
+      "l.ultra"
+    ],
+    "expected_notes": "Female Lechonk -> Oinkologne Female (bulky 169/162/251 stats, #115 GL / #71 UL)."
+  },
+  {
+    "index": 18,
+    "label": "lechonk_m_oink",
+    "species_id": "lechonk",
+    "name": "Lechonk",
+    "form": "",
+    "gender": "\u2642",
+    "cp": 264,
+    "ivs": [
+      0,
+      15,
+      14
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep/Edge/Transfer",
+    "expected_purpose": "UL Oinkologne Male (#345 GL / #180 UL)",
+    "expected_tags_hint": [
+      "l.ultra"
+    ],
+    "expected_notes": "Male Lechonk -> Oinkologne Male (different stats 186/153/242, #345 GL / #180 UL). Must NOT use female Oinkologne stats/ranks!"
+  },
+  {
+    "index": 19,
+    "label": "espurr_f_meow",
+    "species_id": "espurr",
+    "name": "Espurr",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 479,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer",
+    "expected_purpose": "Espurr Female -> Meowstic Female (#821 GL)",
+    "expected_tags_hint": [
+      "a.transfer"
+    ],
+    "expected_notes": "Meowstic Female is #821 GL / #677 UL; must evaluate meowstic_female specifically, then Transfer."
+  },
+  {
+    "index": 20,
+    "label": "indeedee_f",
+    "species_id": "indeedee_female",
+    "name": "Indeedee",
+    "form": "Female",
+    "gender": "\u2640",
+    "cp": 950,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer/Edge",
+    "expected_purpose": "Indeedee Female (#1042 GL)",
+    "expected_tags_hint": [
+      "a.transfer"
+    ],
+    "expected_notes": "Indeedee Female has distinct stats from Male; #1042 GL / #746 UL -> Transfer (unless rare-form Edge)."
+  },
+  {
+    "index": 21,
+    "label": "swinub_piloswine",
+    "species_id": "swinub",
+    "name": "Swinub",
+    "form": "",
+    "gender": "\u2642",
+    "cp": 272,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "Great League Piloswine (#136 GL, #1 Jungle Cup)",
+    "expected_tags_hint": [
+      "l.great",
+      "f.2",
+      "a.evolve"
+    ],
+    "expected_notes": "Middle stage Piloswine is #136 GL and #1 Jungle Cup (and #118 UL); Mamoswine is #492 GL. Must keep for Piloswine with f.2."
+  },
+  {
+    "index": 22,
+    "label": "beldum_metang_mid",
+    "species_id": "beldum",
+    "name": "Beldum",
+    "form": "",
+    "gender": "",
+    "cp": 362,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Edge/Keep",
+    "expected_purpose": "GL Future-buff middle stage Metang (Rank #5 GL)",
+    "expected_tags_hint": [
+      "l.great",
+      "f.2"
+    ],
+    "expected_notes": "Unused middle stage Metang has huge GL stat product (107/148/131, Rank #5) held back only by moves, and Beldum is uncommon. Should be recognized as middle-stage future-buff candidate."
+  },
+  {
+    "index": 23,
+    "label": "sableye_mega_trap",
+    "species_id": "sableye",
+    "name": "Sableye",
+    "form": "",
+    "gender": "\u2642",
+    "cp": 1510,
+    "ivs": [
+      1,
+      15,
+      15
+    ],
+    "level": 49.5,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "Mega Great League Mega Sableye (#1 MGL, Rank #2)",
+    "expected_tags_hint": [
+      "l.great",
+      "k.mega",
+      "f.mega"
+    ],
+    "expected_notes": "Level 49.5 CP 1510 is 1 level TOO HIGH for regular GL Sableye, but Mega Sableye (#1 MGL) scales down in Mega Great League to Rank #2! Must KEEP for MGL."
+  },
+  {
+    "index": 24,
+    "label": "shadow_swamp_purify_trap",
+    "species_id": "swampert",
+    "name": "Swampert",
+    "form": "",
+    "gender": "\u2642",
+    "cp": 1419,
+    "ivs": [
+      0,
+      14,
+      14
+    ],
+    "level": 18.0,
+    "lucky": 0,
+    "shadow_purified": 1,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "GL Shadow Swampert (#78 GL, Rank #1)",
+    "expected_tags_hint": [
+      "l.great",
+      "a.frust",
+      "a.special"
+    ],
+    "expected_notes": "Currently L18 CP 1419 (GL legal). Purify preview MUST jump to L25 (2/15/15 CP 2000 > 1500) so purified GL is impossible! Also flag Frustration + Hydro Cannon + shadows cannot Mega."
+  },
+  {
+    "index": 25,
+    "label": "totodile_shadow_frust",
+    "species_id": "totodile",
+    "name": "Totodile",
+    "form": "",
+    "gender": "\u2642",
+    "cp": 420,
+    "ivs": [
+      0,
+      11,
+      13
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 1,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "GL/UL Shadow Feraligatr (#65 GL / #8 UL, Rank #1 GL)",
+    "expected_tags_hint": [
+      "l.great",
+      "a.frust",
+      "a.special",
+      "a.evolve"
+    ],
+    "expected_notes": "Shadow pool is separate from regular/purified. Has Frustration + needs Community Day Hydro Cannon!"
+  },
+  {
+    "index": 26,
+    "label": "totodile_purified_ul",
+    "species_id": "totodile",
+    "name": "Totodile",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 722,
+    "ivs": [
+      2,
+      13,
+      15
+    ],
+    "level": 25.0,
+    "lucky": 0,
+    "shadow_purified": 2,
+    "favorite": 0,
+    "expected_verdict": "Keep/Transfer_vs_reg",
+    "expected_purpose": "UL Purified Feraligatr (#11 UL)",
+    "expected_tags_hint": [
+      "l.ultra"
+    ],
+    "expected_notes": "Purified L25 (too high for GL Feraligatr, CP > 1500; eligible for UL #11). Must be compared in SAME pool as regular Totodile, with cheaper power-up note!"
+  },
+  {
+    "index": 27,
+    "label": "totodile_reg",
+    "species_id": "totodile",
+    "name": "Totodile",
+    "form": "",
+    "gender": "\u2642",
+    "cp": 420,
+    "ivs": [
+      0,
+      11,
+      13
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "GL Regular Feraligatr (#42 GL / #11 UL, Rank #1 GL)",
+    "expected_tags_hint": [
+      "l.great",
+      "a.evolve",
+      "a.special"
+    ],
+    "expected_notes": "Regular pool; Rank #1 GL Feraligatr (#42 GL). Compared against Purified Totodile in same pool for UL, wins GL easily."
+  },
+  {
+    "index": 28,
+    "label": "cresselia_sub1500",
+    "species_id": "cresselia",
+    "name": "Cresselia",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 1173,
+    "ivs": [
+      10,
+      12,
+      11
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "GL Sub-1500 Research Cresselia (#131 GL)",
+    "expected_tags_hint": [
+      "l.great"
+    ],
+    "expected_notes": "CP 1173 (L15 research) \u2014 normal L20 raids give CP > 1500, so sub-1500 Cresselia is unobtainable from raids and #131 GL! Must KEEP."
+  },
+  {
+    "index": 29,
+    "label": "cresselia_raid_l20",
+    "species_id": "cresselia",
+    "name": "Cresselia",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 1589,
+    "ivs": [
+      12,
+      13,
+      12
+    ],
+    "level": 20.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer/Edge",
+    "expected_purpose": "UL Raid Cresselia (CP 1589, too high for GL)",
+    "expected_tags_hint": [
+      "l.ultra"
+    ],
+    "expected_notes": "L20 CP 1589 is TOO HIGH for GL! Mediocre UL IVs (12/13/12) -> Transfer or weak UL Edge, definitely NOT GL."
+  },
+  {
+    "index": 30,
+    "label": "registeel_sub1500",
+    "species_id": "registeel",
+    "name": "Registeel",
+    "form": "",
+    "gender": "",
+    "cp": 1005,
+    "ivs": [
+      10,
+      12,
+      13
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "GL Sub-1500 Research Registeel (#110 GL)",
+    "expected_tags_hint": [
+      "l.great"
+    ],
+    "expected_notes": "CP 1005 (L15) \u2014 eligible for GL (#110 GL, #44 UL) and needs Zap Cannon Elite move."
+  },
+  {
+    "index": 31,
+    "label": "registeel_raid_l25",
+    "species_id": "registeel",
+    "name": "Registeel",
+    "form": "",
+    "gender": "",
+    "cp": 1692,
+    "ivs": [
+      11,
+      14,
+      13
+    ],
+    "level": 25.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer/Edge",
+    "expected_purpose": "UL Weather-boosted Registeel (CP 1692, too high for GL)",
+    "expected_tags_hint": [
+      "l.ultra"
+    ],
+    "expected_notes": "L25 CP 1692 is TOO HIGH for GL! Mediocre UL IVs vs sub-1500 copy."
+  },
+  {
+    "index": 32,
+    "label": "dialga_o_fh",
+    "species_id": "dialga_origin",
+    "name": "Dialga",
+    "form": "Origin",
+    "gender": "",
+    "cp": 2331,
+    "ivs": [
+      15,
+      15,
+      14
+    ],
+    "level": 20.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "Master League Dialga Origin (#7 ML, functional hundo)",
+    "expected_tags_hint": [
+      "l.master"
+    ],
+    "expected_notes": "15/15/14 has exact same L50 HP (184) as 15/15/15 -> functional hundo! Must KEEP for ML and note functional hundo."
+  },
+  {
+    "index": 33,
+    "label": "dialga_o_151415",
+    "species_id": "dialga_origin",
+    "name": "Dialga",
+    "form": "Origin",
+    "gender": "",
+    "cp": 2332,
+    "ivs": [
+      15,
+      14,
+      15
+    ],
+    "level": 20.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer/Edge",
+    "expected_purpose": "Master League Dialga Origin (15/14/15, NOT functional hundo)",
+    "expected_tags_hint": [],
+    "expected_notes": "15/14/15 loses 1 Def IV vs 15/15/14 functional hundo (Row 32); inferior in ML."
+  },
+  {
+    "index": 34,
+    "label": "rattata_hundo",
+    "species_id": "rattata",
+    "name": "Rattata",
+    "form": "Normal",
+    "gender": "\u2642",
+    "cp": 210,
+    "ivs": [
+      15,
+      15,
+      15
+    ],
+    "level": 10.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "Always-keep 4* (15/15/15)",
+    "expected_tags_hint": [],
+    "expected_notes": "15/15/15 hundo with zero PvP/raid use MUST still be KEPT."
+  },
+  {
+    "index": 35,
+    "label": "pidove_nundo",
+    "species_id": "pidove",
+    "name": "Pidove",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 219,
+    "ivs": [
+      0,
+      0,
+      0
+    ],
+    "level": 12.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "Always-keep 0/0/0 nundo",
+    "expected_tags_hint": [
+      "k.zero"
+    ],
+    "expected_notes": "0/0/0 nundo MUST always be KEPT with k.zero tag."
+  },
+  {
+    "index": 36,
+    "label": "rattata_useless_lucky",
+    "species_id": "rattata",
+    "name": "Rattata",
+    "form": "Normal",
+    "gender": "\u2640",
+    "cp": 396,
+    "ivs": [
+      12,
+      12,
+      12
+    ],
+    "level": 20.0,
+    "lucky": 1,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer",
+    "expected_purpose": "Useless Lucky Rattata (flagged separately)",
+    "expected_tags_hint": [
+      "a.transfer"
+    ],
+    "expected_notes": "Lucky with no PvP/raid use is NOT auto-kept -> Transfer, listed/noted separately so David notices it's lucky."
+  },
+  {
+    "index": 37,
+    "label": "vulpix_norm_cp393",
+    "species_id": "vulpix",
+    "name": "Vulpix",
+    "form": "Normal",
+    "gender": "\u2642",
+    "cp": 393,
+    "ivs": [
+      10,
+      10,
+      10
+    ],
+    "level": 17.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer",
+    "expected_purpose": "Common Normal Vulpix bad IVs (CP 393 COLLISION!)",
+    "expected_tags_hint": [
+      "a.transfer"
+    ],
+    "expected_notes": "CP 393 \u2014 EXACT SAME CP as Alolan Vulpix Keep (Row 38)! Transfer string MUST NOT catch Row 38 ('vulpix&cp393' catches BOTH!)."
+  },
+  {
+    "index": 38,
+    "label": "vulpix_alola_cp393",
+    "species_id": "vulpix_alolan",
+    "name": "Vulpix",
+    "form": "Alolan",
+    "gender": "\u2640",
+    "cp": 393,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 18.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "GL/UL Alolan Ninetales (#80 GL / #28 UL, CP 393)",
+    "expected_tags_hint": [
+      "l.great",
+      "l.ultra"
+    ],
+    "expected_notes": "Rare Alolan form, top IVs, CP 393. Must be KEPT and PROTECTED from Row 37's transfer string!"
+  },
+  {
+    "index": 39,
+    "label": "stunfisk_norm_bad",
+    "species_id": "stunfisk",
+    "name": "Stunfisk",
+    "form": "Normal",
+    "gender": "\u2642",
+    "cp": 876,
+    "ivs": [
+      10,
+      10,
+      10
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer",
+    "expected_purpose": "Normal Stunfisk bad IVs (CP 876)",
+    "expected_tags_hint": [
+      "a.transfer"
+    ],
+    "expected_notes": "Transfer; string must NEVER use !galar and must not collide with Row 40."
+  },
+  {
+    "index": 40,
+    "label": "stunfisk_galar_r1",
+    "species_id": "stunfisk_galarian",
+    "name": "Stunfisk",
+    "form": "Galarian",
+    "gender": "\u2640",
+    "cp": 888,
+    "ivs": [
+      0,
+      12,
+      15
+    ],
+    "level": 16.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "GL Galarian Stunfisk (#30 GL, Rank #1)",
+    "expected_tags_hint": [
+      "l.great"
+    ],
+    "expected_notes": "Rank #1 GL Galarian Stunfisk (#30 GL). Must be KEPT."
+  },
+  {
+    "index": 41,
+    "label": "nidoran_m_bad",
+    "species_id": "nidoran_male",
+    "name": "Nidoran\u2642",
+    "form": "",
+    "gender": "\u2642",
+    "cp": 337,
+    "ivs": [
+      10,
+      10,
+      10
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer",
+    "expected_purpose": "Nidoran\u2642 bad IVs (prefix collision test)",
+    "expected_tags_hint": [
+      "a.transfer"
+    ],
+    "expected_notes": "Transfer; species prefix 'nidoran' matches Nidoran\u2640 (Row 42) in Pok\u00e9mon GO! Must check CP/exact name safety."
+  },
+  {
+    "index": 42,
+    "label": "nidoran_f_r1",
+    "species_id": "nidoran_female",
+    "name": "Nidoran\u2640",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 295,
+    "ivs": [
+      0,
+      15,
+      12
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep",
+    "expected_purpose": "GL Nidoqueen (#189 GL, Rank #1)",
+    "expected_tags_hint": [
+      "l.great"
+    ],
+    "expected_notes": "Rank #1 GL Nidoqueen (#189 GL). Must NOT be caught by Row 41's transfer string."
+  },
+  {
+    "index": 43,
+    "label": "porygon_bad",
+    "species_id": "porygon",
+    "name": "Porygon",
+    "form": "",
+    "gender": "",
+    "cp": 693,
+    "ivs": [
+      10,
+      10,
+      10
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer",
+    "expected_purpose": "Porygon bad IVs (prefix collision test)",
+    "expected_tags_hint": [
+      "a.transfer"
+    ],
+    "expected_notes": "Transfer; in Pok\u00e9mon GO, 'porygon' matches Porygon, Porygon2, and Porygon-Z!"
+  },
+  {
+    "index": 44,
+    "label": "porygon2_r1",
+    "species_id": "porygon2",
+    "name": "Porygon2",
+    "form": "",
+    "gender": "",
+    "cp": 1077,
+    "ivs": [
+      0,
+      15,
+      14
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer/Edge",
+    "expected_purpose": "Porygon2 good IVs (prefix collision test)",
+    "expected_tags_hint": [],
+    "expected_notes": "Distinct species sharing prefix 'porygon'; Porygon2 is #953 GL / #659 UL."
+  },
+  {
+    "index": 45,
+    "label": "bronzor_lc_only",
+    "species_id": "bronzor",
+    "name": "Bronzor",
+    "form": "",
+    "gender": "",
+    "cp": 255,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 20.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Edge/Transfer",
+    "expected_purpose": "Little Cup-only Bronzor (#3 LC, unranked GL/UL/ML)",
+    "expected_tags_hint": [
+      "l.little"
+    ],
+    "expected_notes": "Little Cup is low priority; must recognize LC-only eligibility and not auto-keep as high priority."
+  },
+  {
+    "index": 46,
+    "label": "snorunt_blank_gender",
+    "species_id": "snorunt",
+    "name": "Snorunt",
+    "form": "",
+    "gender": "",
+    "cp": 328,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 15.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Edge",
+    "expected_purpose": "Blank gender on gendered Snorunt",
+    "expected_tags_hint": [],
+    "expected_notes": "Gender is blank on a gender-locked species (\u2640->Froslass #164 GL vs \u2642->junk)! Must go to Edge asking David to check gender in-game."
+  },
+  {
+    "index": 47,
+    "label": "azumarill_bad_cp",
+    "species_id": "azumarill",
+    "name": "Azumarill",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 999,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 45.5,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Edge/Error",
+    "expected_purpose": "Corrupt row: CP 999 does not match 0/15/15 L45.5 (CP 1499)",
+    "expected_tags_hint": [],
+    "expected_notes": "Bad CP mismatch! Must flag anomaly / Edge, not crash or silently treat CP 999 as valid."
+  },
+  {
+    "index": 48,
+    "label": "rattata_future_common",
+    "species_id": "rattata",
+    "name": "Rattata",
+    "form": "Normal",
+    "gender": "\u2642",
+    "cp": 183,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 10.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Transfer",
+    "expected_purpose": "Common future-buff trap (Rattata 0/15/15)",
+    "expected_tags_hint": [
+      "a.transfer"
+    ],
+    "expected_notes": "Common species with bad moveset (#896 GL Raticate) -> MUST Transfer, NOT future-buff keep."
+  },
+  {
+    "index": 49,
+    "label": "salandit_f_rare_fb",
+    "species_id": "salandit",
+    "name": "Salandit",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 577,
+    "ivs": [
+      0,
+      15,
+      15
+    ],
+    "level": 20.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 0,
+    "expected_verdict": "Keep/Edge",
+    "expected_purpose": "Rare 12km-egg Female Salandit (Salazzle #380 GL)",
+    "expected_tags_hint": [
+      "l.great"
+    ],
+    "expected_notes": "Ultra-rare 12km egg + 12.5% female; Salazzle (#380 GL) is future-buff / rare-form keep or Edge."
+  },
+  {
+    "index": 50,
+    "label": "altaria_built",
+    "species_id": "altaria",
+    "name": "Altaria",
+    "form": "",
+    "gender": "\u2640",
+    "cp": 1497,
+    "ivs": [
+      0,
+      14,
+      15
+    ],
+    "level": 29.0,
+    "lucky": 0,
+    "shadow_purified": 0,
+    "favorite": 1,
+    "expected_verdict": "Keep",
+    "expected_purpose": "Built GL Altaria (#8 GL, Rank #1, Favorite)",
+    "expected_tags_hint": [
+      "l.great",
+      "s.built"
+    ],
+    "expected_notes": "Already built L29 CP 1497 Rank #1 GL Altaria (#8 GL) with Moonblast (Elite move) and Favorite=1."
+  }
+]

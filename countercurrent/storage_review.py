@@ -76,9 +76,30 @@ SPECIAL_EVOLUTIONS = {
     "sneasler", "annihilape", "kingambit", "hydrapple", "archaludon",
 }
 SAFE_EXCLUDES = (
-    "!favorite", "!shiny", "!costume", "!lucky", "!4*", "!dynamax",
-    "!gigantamax", "!background", "!special",
+    "!shiny", "!costume", "!dynamax", "!gigantamax", "!background", "!@special",
 )
+CORE_META_PATH = ROOT / "data/reference/storage_meta_core.json"
+MEGAS_PATH = ROOT / "data/reference/storage_megas.json"
+LEGENDARY_IDS = {
+    "articuno", "zapdos", "moltres", "mewtwo", "mew", "raikou", "entei", "suicune",
+    "lugia", "ho_oh", "celebi", "regirock", "regice", "registeel", "latias", "latios",
+    "kyogre", "groudon", "rayquaza", "jirachi", "deoxys", "uxie", "mesprit", "azelf",
+    "dialga", "palkia", "heatran", "regigigas", "giratina", "cresselia", "phione",
+    "manaphy", "darkrai", "shaymin", "arceus", "victini", "cobalion", "terrakion",
+    "virizion", "tornadus", "thundurus", "reshiram", "zekrom", "landorus", "kyurem",
+    "keldeo", "meloetta", "genesect", "xerneas", "yveltal", "zygarde", "diancie",
+    "hoopa", "volcanion", "type_null", "silvally", "tapu_koko", "tapu_lele",
+    "tapu_bulu", "tapu_fini", "cosmog", "cosmoem", "solgaleo", "lunala", "nihilego",
+    "buzzwole", "pheromosa", "xurkitree", "celesteela", "kartana", "guzzlord",
+    "necrozma", "magearna", "marshadow", "poipole", "naganadel", "stakataka",
+    "blacephalon", "zeraora", "meltan", "melmetal", "zacian", "zamazenta",
+    "eternatus", "kubfu", "urshifu", "zarude", "regieleki", "regidrago", "glastrier",
+    "spectrier", "calyrex", "enamorus", "ting_lu", "chien_pao", "wo_chien",
+    "chi_yu", "koraidon", "miraidon", "ogerpon", "terapagos",
+}
+RARE_FEMALE_SPECIES = {
+    "combee", "salandit", "burmy", "wormadam", "mothim", "vespiquen", "salazzle",
+}
 
 
 def load_json(path):
@@ -97,6 +118,43 @@ def load_rarity(path=RARITY_PATH):
     if rarity.get("schema_version") != 1:
         raise ValueError("Unknown storage rarity schema")
     return rarity
+
+
+def load_megas(path=MEGAS_PATH):
+    payload = load_json(path)
+    if payload.get("schema_version") != 1:
+        raise ValueError("Unknown storage Mega schema")
+    return payload
+
+
+def mega_worth_caring(species_id, league_id, megas=None):
+    megas = megas or load_megas()
+    for entry in list(megas.get("entries") or ()) + list(megas.get("upcoming") or ()):
+        if entry.get("species_id") == species_id and league_id in (entry.get("leagues") or ()):
+            return entry
+    return None
+
+
+def cp_look_score(cp, league_id):
+    """Higher is a nicer displayed CP. Looks never beat a practical win."""
+    if league_id == "great":
+        cap = 1500
+    elif league_id == "ultra":
+        cap = 2500
+    else:
+        return cp
+    delta = cap - int(cp)
+    table = {
+        0: 100, 1: 90, 2: 88, 4: 86, 7: 84, 8: 82, 11: 80,
+        6: 70, 3: 20, 5: 20, 9: 20, 10: 20,
+    }
+    if delta in table:
+        return table[delta]
+    if delta < 0:
+        return 0
+    if delta >= 12:
+        return 10
+    return 40
 
 
 def load_tags(path=TAGS_PATH):
@@ -275,17 +333,24 @@ def commonness(species_id, rarity):
     stem = re.sub(r"_(?:shadow|purified)$", "", species_id)
     markers = rarity.get("regional_form_markers") or ()
     rare = (set(rarity.get("rare_species_ids") or ())
-            | set(rarity.get("twelve_km_egg_species_ids") or ())
-            | set(rarity.get("uncommon_species_ids") or ()))
-    if any(marker in stem for marker in markers) or stem in rare:
+            | set(rarity.get("twelve_km_egg_species_ids") or ()))
+    if any(marker in stem for marker in markers):
         return "rare"
+    if stem in set(rarity.get("very_common_species_ids") or ()):
+        return "very_common"
     if stem in set(rarity.get("moderate_species_ids") or ()):
         return "moderate"
+    if stem in set(rarity.get("uncommon_species_ids") or ()):
+        return "moderate"
+    if stem in rare:
+        return "rare"
     return "very_common"
 
 
-def iv_floor_for(copy, rules):
+def iv_floor_for(copy, rules, league_id=None):
     floors = rules["iv_floors"]
+    if league_id == "master":
+        return tuple(floors.get("master_raid") or floors["egg_raid_research"])
     if copy["lucky"]:
         return tuple(floors["lucky_trade"])
     if copy["status"] == "shadow":
@@ -295,37 +360,125 @@ def iv_floor_for(copy, rules):
     return tuple(floors["egg_raid_research"])
 
 
+def species_stem(species_id):
+    return re.sub(r"_(?:shadow|purified)$", "", species_id or "")
+
+
+def ranking_rank(species_id, league_id, rankings, *, mega=False):
+    fmt = {"great": "great-mega" if mega else "great",
+           "ultra": "ultra-mega" if mega else "ultra",
+           "master": "master-mega" if mega else "master",
+           "little": "little"}[league_id]
+    row = (rankings.get("index") or {}).get(fmt, {}).get(species_id)
+    return None if not row else row["rank"]
+
+
+def is_legendary(species_id):
+    stem = species_stem(species_id)
+    return stem in LEGENDARY_IDS or stem.split("_")[0] in LEGENDARY_IDS
+
+
+def restricted_copy(copy, rarity):
+    stem = species_stem(copy.get("species_id"))
+    if copy.get("commonness") != "very_common":
+        return True
+    if any(marker in stem for marker in (rarity.get("regional_form_markers") or ())):
+        return True
+    if is_legendary(stem):
+        return True
+    if copy.get("gender") == "female" and stem in RARE_FEMALE_SPECIES:
+        return True
+    if stem in {"archen", "archeops", "tirtouga", "carracosta"}:
+        return True
+    if copy.get("level", 99) < 20 and is_legendary(stem):
+        return True
+    return False
+
+
+def easily_findable(copy, rarity):
+    return copy.get("commonness") == "very_common" and not restricted_copy(copy, rarity)
+
+
+def ml_iv_band(copy, row):
+    ivs = copy["ivs"]
+    if ivs == (15, 15, 15) or row.get("hundo") or row.get("functional_hundo"):
+        return True
+    if is_legendary(row.get("species_id")) and min(ivs) >= 14 and sum(ivs) >= 43:
+        return True
+    return False
+
+
+def league_keepable(row, copy, rankings, rules, engine):
+    if not row or row.get("impossible") or row.get("rank") is None:
+        return False
+    league_id = row["league_id"]
+    cap = {"great": 1500, "ultra": 2500, "little": 500, "master": None}[league_id]
+    rank = ranking_rank(row["species_id"], league_id, rankings, mega=bool(row.get("mega")))
+    row["meta_rank"] = rank
+    if league_id == "ultra" and (rank is None or rank > int(rules.get("ultra_close_rank", 150))):
+        row["stat_viability"] = {"viable": False, "stat_doomed": False, "net_wins": None}
+        return False
+    if league_id == "master" and (rank is None or rank > int(rules.get("master_viable_rank", 40))):
+        row["stat_viability"] = {"viable": False, "stat_doomed": False, "net_wins": None}
+        return False
+    if league_id == "little":
+        row["stat_viability"] = {"viable": False, "stat_doomed": False, "net_wins": None}
+        return False
+    viability = engine.species_viability(
+        row["species_id"], league_id, cap, mega=bool(row.get("mega")),
+        shadow=copy.get("status") == "shadow")
+    row["stat_viability"] = viability
+    if row.get("mega") and not mega_worth_caring(row["species_id"], league_id):
+        return False
+    if league_id == "great":
+        meta_ok = rank is not None and rank <= int(rules.get("great_meta_rank", 200))
+        stat_ok = bool(viability.get("viable")) and (
+            (viability.get("net_wins") or -99) >= 2
+            or (viability.get("bulk") or 0) >= 22000
+        )
+        return bool(meta_ok or stat_ok)
+    if league_id == "ultra":
+        close = int(rules.get("ultra_close_rank", 150))
+        tight = int(rules.get("ultra_viable_rank", 120))
+        if rank is not None and rank <= tight:
+            return True
+        return bool(rank is not None and rank <= close and (viability.get("net_wins") or -99) >= -12)
+    if league_id == "master":
+        tight = int(rules.get("master_viable_rank", 40))
+        return bool(rank is not None and rank <= tight and ml_iv_band(copy, row))
+    if league_id == "little":
+        return bool(viability.get("viable") and (viability.get("net_wins") or -99) >= 0)
+    return False
+
+
 def attach_practical(copies, catalog, cpms, rankings, rules, cups):
     from .catalog import BattleStats
     from .storage_practical import PracticalMeta, practical_delta, practical_reason
     engine = PracticalMeta(catalog, cpms, rankings, rules, cups)
     benchmarks = {}
     for copy in copies:
-        floor = iv_floor_for(copy, rules)
+        if copy.get("data_error"):
+            continue
         for row in copy.get("evaluations") or ():
-            if not row or row.get("impossible") or not row.get("usable"):
+            if not row or row.get("impossible") or row.get("attack") is None:
                 continue
-            moves = row.get("recommended_move_ids") or []
-            if len(moves) < 2 or row.get("attack") is None:
+            keepable = league_keepable(row, copy, rankings, rules, engine)
+            row["keepable"] = keepable
+            row["usable"] = keepable
+            if not keepable:
                 continue
+            fast, charged = engine.kit(row["species_id"])
+            if not fast or len(charged) < 1:
+                continue
+            row["ideal_kit"] = [fast, *charged]
             stats = BattleStats(row["species_id"], row["level"], copy["ivs"], row["cp"],
                                 row["attack"], row["defense"], row["hp"])
             cap = {"great": 1500, "ultra": 2500, "little": 500, "master": None}[row["league_id"]]
             practical = engine.evaluate(
-                stats, moves[0], moves[1:], shadow=copy["status"] == "shadow",
-                league_id=row["league_id"], cap=cap, mega=bool(row.get("mega")))
+                stats, fast, charged, shadow=copy["status"] == "shadow",
+                league_id=row["league_id"], cap=cap, mega=bool(row.get("mega")), wide=True)
             row["practical"] = practical
-            bench_key = (row["species_id"], floor, moves[0], tuple(moves[1:]),
-                         copy["status"] == "shadow", row["league_id"], cap, bool(row.get("mega")))
-            if bench_key not in benchmarks:
-                benchmarks[bench_key] = engine.benchmark(
-                    row["species_id"], floor, moves[0], moves[1:],
-                    shadow=copy["status"] == "shadow", league_id=row["league_id"],
-                    cap=cap, mega=bool(row.get("mega")), current_level=1)
-            benchmark = benchmarks[bench_key]
-            row["benchmark"] = {"best_ivs": benchmark.get("best_ivs"), "count": benchmark.get("count")}
-            row["practical_delta"] = practical_delta(practical, benchmark.get("best"))
-            row["practical_reason"] = practical_reason(row, row["practical_delta"], benchmark)
+            row["practical_reason"] = practical_reason(row, None, None)
     return engine
 
 
@@ -388,7 +541,8 @@ def functional_hundo(catalog, species_id, ivs, cpms):
     species = catalog.species[species_id]
     target = battle_stats(species, (15, 15, 15), 50, cpms)
     current = battle_stats(species, ivs, 50, cpms)
-    return current.hp == target.hp and ivs[0] >= 14 and ivs[1] >= 14 and ivs[2] >= 14
+    return (current.hp == target.hp and current.attack == target.attack
+            and current.defense == target.defense)
 
 
 def evaluate_path(copy, target, league, tables, catalog, rankings, rules, cups, *, mega_path=False):
@@ -438,9 +592,13 @@ def evaluate_path(copy, target, league, tables, catalog, rankings, rules, cups, 
     formats = [league["mega"] if mega and league.get("mega") else league["rank"]]
     if not mega and league["id"] != "little":
         formats.append(league["rank"])
-    if league["id"] == "great":
-        formats.extend(cups)
     hits = ranking_hits(target, rankings, [fmt for fmt in formats if fmt])
+    cup_support = []
+    if league["id"] == "great" and not mega:
+        for cup in cups:
+            cup_row = rankings["index"].get(cup, {}).get(target)
+            if cup_row and cup_row["rank"] <= 50:
+                cup_support.append(f"{cup} rank {cup_row['rank']}")
     usable = usable_hit(hits, rules["usable_pvpoke_rank"])
     family = species.get("family") or {}
     middle = bool(family.get("parent") and family.get("evolutions"))
@@ -449,7 +607,8 @@ def evaluate_path(copy, target, league, tables, catalog, rankings, rules, cups, 
         "league": (league["name"] + " Mega Edition") if mega else league["name"],
         "league_id": league["id"], "mega": mega, "middle_stage": middle,
         "impossible": impossible, "impossible_reason": reason,
-        "ranking_hits": hits, "usable": bool(usable) and not impossible,
+        "ranking_hits": hits, "cup_support": cup_support,
+        "usable": (not impossible) and stats is not None,
         "usable_rank": None if not usable else usable["rank"],
         "recommended_moves": None, "elite_needs": [], "moves_note": None,
         "level_51": None, "future_buff": False,
@@ -521,10 +680,14 @@ def tags_for(copy, catalog):
     folders = []
     decision = copy["decision"]
     best = copy.get("best_use")
-    species = catalog.species.get(copy.get("species_id") or "", {})
-    family = species.get("family") or {}
+    trophy = copy["ivs"] in {(15, 15, 15), (0, 0, 0)}
     if decision == "transfer":
         return ["a.transfer"], ["Transfer"]
+    if decision == "error":
+        return [], []
+    target_id = (best or {}).get("species_id") or copy.get("species_id")
+    species = catalog.species.get(target_id or "", {})
+    family = species.get("family") or {}
     if best:
         league_tag = {"little": "l.little", "great": "l.great", "ultra": "l.ultra",
                       "master": "l.master"}[best["league_id"]]
@@ -546,33 +709,40 @@ def tags_for(copy, catalog):
     else:
         tags.append("f.3")
     folders.append("Form")
-    if len(family.get("evolutions") or ()) > 1:
+    scanned = catalog.species.get(copy.get("species_id") or "", {})
+    scanned_family = scanned.get("family") or {}
+    if len(scanned_family.get("evolutions") or ()) > 1:
         tags.append("f.branch")
-    if family.get("evolutions") and decision != "transfer":
+    needs_evolve = bool(best and best.get("species_id") != copy.get("species_id") and scanned_family.get("evolutions"))
+    if needs_evolve and not trophy and decision != "transfer":
         tags.append("a.evolve")
         folders.append("Action")
-        target = (best or {}).get("species_id")
-        if target in TRADE_EVOLUTIONS or target in SPECIAL_EVOLUTIONS:
+    elite = (best or {}).get("elite_needs") or []
+    target = (best or {}).get("species_id")
+    if elite or target in TRADE_EVOLUTIONS or target in SPECIAL_EVOLUTIONS:
+        if decision != "transfer":
             tags.append("a.special")
+            folders.append("Action")
     if copy["status"] == "shadow":
         tags.append("a.frust")
         folders.append("Action")
         if copy.get("purify_preview", {}).get("better"):
             tags.append("a.purify")
-    if best and copy["level"] + 0.1 < (best.get("level") or copy["level"]):
-        tags.append("a.up")
-        folders.append("Action")
-    if best and abs((best.get("cp") or 0) - (1500 if best["league_id"] == "great" else
-                                            2500 if best["league_id"] == "ultra" else 0)) <= 10:
+    built = bool(best and copy["level"] + 0.1 >= (best.get("level") or copy["level"])
+                 and abs((best.get("cp") or 0) - (1500 if best["league_id"] == "great" else
+                                                 2500 if best["league_id"] == "ultra" else best.get("cp") or 0)) <= 15)
+    if built:
         tags.append("s.built")
         folders.append("Status")
+    elif best and copy["level"] + 0.1 < (best.get("level") or copy["level"]):
+        tags.append("a.up")
+        folders.append("Action")
     if copy.get("strictly_worse_than") and copy["level"] >= 30:
         tags.extend(["s.placeholder", "s.upgrade"])
         folders.append("Status")
     if decision == "edge":
         tags.append("s.placeholder")
         folders.append("Status")
-    # Preserve order, drop duplicates.
     seen = []
     for tag in tags:
         if tag not in seen:
@@ -584,164 +754,233 @@ def tags_for(copy, catalog):
     return seen, folder_seen
 
 
+def best_use_row(copy):
+    held = [row for row in copy.get("evaluations") or ()
+            if row and row.get("slot_winner") and row.get("keepable") and row.get("practical")]
+    pool = held or [row for row in copy.get("evaluations") or ()
+                    if row and row.get("keepable") and row.get("practical")]
+    if not pool:
+        pool = [row for row in copy.get("evaluations") or () if row and row.get("practical")]
+    if not pool:
+        return None
+    def key(row):
+        rank = row.get("meta_rank")
+        rank_score = 0 if rank is None else -rank
+        master_ok = row["league_id"] != "master" or row.get("hundo") or row.get("functional_hundo")
+        great_hold = 1 if row["league_id"] == "great" and row.get("slot_winner") else 0
+        mega_penalty = 1 if row.get("mega") and any(
+            other.get("league_id") == "great" and not other.get("mega") and other.get("keepable")
+            for other in pool) else 0
+        return (
+            1 if row.get("slot_winner") else 0,
+            1 if master_ok else 0,
+            great_hold,
+            -mega_penalty,
+            rank_score,
+            (row.get("practical") or {}).get("score") or 0,
+            row.get("stat_product_pct") or 0,
+        )
+    return max(pool, key=key)
+
+
 def classify_copy(copy, rules):
+    if copy.get("data_error"):
+        return ("error",
+                "Data Error: CP or HP does not match the IVs at the listed level. This row is excluded from every search string.",
+                "Needs a rescan", None)
     if copy["always_keep"]:
-        return "keep", copy["always_keep_reason"], copy.get("purpose") or "Collector copy", None
+        return "keep", copy["always_keep_reason"], copy.get("purpose") or "Collector copy", best_use_row(copy)
     if copy["gender_missing"]:
         return "edge", "Gender is blank and this species has gender-locked evolutions. Which gender is it?", "Needs a gender check", None
     if copy["issues"] and not copy["evaluations"]:
         return "edge", "WinCon could not finish this scan: " + "; ".join(copy["issues"]), "Needs a manual check", None
-    kind = copy["commonness"]
-    matchup_margin = int(rules.get("meaningful_matchup_margin", 1))
-    point_margin = int(rules.get("meaningful_point_margin", 1))
-    if kind == "rare":
-        matchup_margin += int(rules.get("rare_matchup_leeway", 1))
-        point_margin += int(rules.get("rare_point_leeway", 1))
-    uses = [row for row in copy["evaluations"] if row and row.get("usable") and row.get("practical")]
-    uses.sort(key=lambda row: (
-        {"great": 0, "master": 0, "ultra": 1, "little": 2}[row["league_id"]],
-        0 if not row.get("mega") else 1,
-        -((row.get("practical") or {}).get("score") or 0),
-        -(row.get("stat_product_pct") or 0),
-    ))
-    master = [row for row in uses if row["league_id"] == "master" and (row.get("hundo") or row.get("functional_hundo"))]
-    def close_enough(row):
-        delta = row.get("practical_delta") or {}
-        return (delta.get("matchups_lost", 99) < matchup_margin
-                and delta.get("points_lost", 99) < point_margin)
-    league_uses = [row for row in uses if row["league_id"] not in {"master", "little"} and close_enough(row)]
-    little = [row for row in uses if row["league_id"] == "little" and close_enough(row)]
-    future = [row for row in copy["evaluations"] if row and row.get("future_buff") and not row.get("impossible")]
-    future.sort(key=lambda row: -((row.get("practical") or {}).get("score") or row.get("stat_product_pct") or 0))
     invested = copy["level"] >= rules["invested_level"]
-    if copy.get("practically_worse_than") and not invested:
-        best = league_uses[0] if league_uses else (uses[0] if uses else None)
-        identical = copy.get("practically_identical")
-        if identical:
+    built = copy.get("favorite") or invested
+    best = best_use_row(copy)
+    held = [row for row in copy.get("evaluations") or () if row and row.get("slot_winner") and row.get("keepable")]
+    if held:
+        best = best_use_row(copy)
+        delta = (best or {}).get("practical_delta") or {}
+        weak = (delta.get("matchups_lost") or 0) >= 2 or (delta.get("points_lost") or 0) >= 4
+        rare_form = copy.get("commonness") == "rare" or (
+            copy.get("gender") == "female" and species_stem(copy.get("species_id")) in RARE_FEMALE_SPECIES)
+        poor_ivs = (best.get("rank_percent") or 0) < 80
+        if (best.get("league_id") == "ultra" and is_legendary(best.get("species_id"))
+                and (best.get("rank_percent") or 0) < 95
+                and not any(row.get("league_id") == "great" and row.get("slot_winner")
+                            for row in copy.get("evaluations") or () if row)):
+            return ("edge",
+                    "Ultra League is tight, and this restricted legendary is not a top-band copy. Your call.",
+                    purpose_text(best), best)
+        if poor_ivs and not rare_form and not is_legendary(copy.get("species_id")):
             return ("transfer",
                     f"Transfer {copy['label']} unless you have a reason to keep it (shiny, costume, etc.). "
-                    f"Copy {copy['practically_worse_than']} is practically identical and already the better keep "
-                    "because it is powered up, cheaper, or closer to the league CP.",
+                    "This is the best copy in the upload, but the IVs are not a real league build and a better copy is findable.",
                     purpose_text(best), best)
-        return ("transfer",
-                f"Transfer {copy['label']} unless you have a reason to keep it (shiny, costume, etc.). "
-                f"Copy {copy['practically_worse_than']} wins more practical matchups, breakpoints or charge-move ties.",
-                purpose_text(best), best)
-    if copy.get("practically_worse_than") and invested:
-        best = uses[0] if uses else None
-        return ("edge",
-                f"Copy {copy['practically_worse_than']} is practically better, but this one is already level {copy['level']:g}. "
-                "Keep both until the better copy is powered up?",
-                purpose_text(best), best)
-    if league_uses or master:
-        best = (league_uses or master)[0]
-        reason = f"Keep for {best['league']} {best['name']}: {best.get('practical_reason') or 'practical meta results hold up'}."
+        reason = f"Keep for {best['league']} {best['name']}: {best.get('practical_reason') or 'best copy of this species slot'}."
+        if best.get("cup_support"):
+            reason += " Cup support: " + ", ".join(best["cup_support"]) + "."
+        if copy.get("look_tiebreak"):
+            reason += " " + copy["look_tiebreak"]
         if best.get("elite_needs"):
             reason += " " + "; ".join(best["elite_needs"]) + "."
         if copy["moves_unknown"]:
             reason += " Moves unknown, check in game."
         if copy["status"] == "purified":
-            reason += " Purified copies are cheaper to power up."
+            reason += " Purified copies are cheaper to power up and learn Return."
         if copy["lucky"]:
             reason += " This copy is lucky, so power-ups cost less."
+        if best["league_id"] == "great" and (best.get("stat_viability") or {}).get("viable"):
+            reason += " Great League keeps the top copy of a species whose stats can still be viable."
         return "keep", reason, purpose_text(best), best
-    if future and not uses:
-        best = future[0]
-        stage = "middle stage" if best.get("middle_stage") else "evolution"
-        reason = (f"Transfer {copy['label']} unless you have a reason to keep it (shiny, costume, etc.). "
-                  f"The {stage} {best['name']} has {best['rank_percent']:.2f} percent, rank {best['rank']} of 4096, "
-                  "but that evolution is not currently used, so this is a future-buff evaluation rather than a keep.")
-        return "transfer", reason, purpose_text(best), best
-    if little and not any(row["league_id"] != "little" for row in uses):
-        best = little[0]
-        return ("transfer",
-                f"Transfer {copy['label']} unless you have a reason to keep it (shiny, costume, etc.). "
-                "The only strong rank is Little Cup, which is low priority.",
+    if copy.get("practically_identical") and copy.get("practically_worse_than"):
+        return ("edge",
+                f"Close call: copy {copy['practically_worse_than']} is practically identical. Your call.",
                 purpose_text(best), best)
-    best = uses[0] if uses else None
-    lost = ((best or {}).get("practical_delta") or {}).get("notes") or []
-    reason = (f"Transfer {copy['label']} unless you have a reason to keep it (shiny, costume, etc.). "
-              "A realistic future copy is meaningfully better in practice")
-    if lost:
-        reason += ": " + lost[0] + "."
+    if built and copy.get("practically_worse_than") and not copy.get("second_role"):
+        return ("edge",
+                f"Copy {copy['practically_worse_than']} is practically better, but this one is already built or favorited. Your call.",
+                purpose_text(best), best)
+    little_only = [row for row in copy.get("evaluations") or ()
+                   if row and row.get("league_id") == "little" and row.get("keepable")]
+    if little_only and not any(row.get("keepable") and row.get("league_id") != "little"
+                               for row in copy.get("evaluations") or () if row):
+        return ("edge",
+                "The only strong path is Little Cup, which is low priority and not niche filler to auto-keep.",
+                purpose_text(little_only[0]), little_only[0])
+    doomed = all((row.get("stat_viability") or {}).get("stat_doomed", True)
+                 for row in copy.get("evaluations") or () if row and row.get("league_id") == "great")
+    restricted = copy.get("restricted")
+    top_tier = any((row.get("rank_percent") or 0) >= 98
+                   for row in copy.get("evaluations") or () if row and not row.get("impossible"))
+    rare_or_hard = (copy.get("commonness") == "rare"
+                    or is_legendary(copy.get("species_id"))
+                    or species_stem(copy.get("species_id")) in {"archen", "archeops"}
+                    or (copy.get("gender") == "female"
+                        and species_stem(copy.get("species_id")) in RARE_FEMALE_SPECIES))
+    if rare_or_hard and top_tier and (doomed or not any(
+            row.get("keepable") for row in copy.get("evaluations") or () if row)):
+        return ("edge",
+                "Stat-doomed or hard-to-find species with top-tier IVs. Your call.",
+                purpose_text(best), best)
+    if copy.get("baseline_better"):
+        return ("transfer",
+                f"Transfer {copy['label']}. The baseline export already has a better copy of this species slot.",
+                purpose_text(best), best)
+    reason = (f"Transfer {copy['label']} unless you have a reason to keep it (shiny, costume, etc.). ")
+    if copy.get("practically_worse_than"):
+        reason += f"Copy {copy['practically_worse_than']} is the better copy of this species."
+    elif doomed:
+        reason += "This species is stat-doomed even with an ideal STAB kit."
+    elif copy.get("easily_findable"):
+        reason += "A better copy is easily findable from common wild spawns."
     else:
-        reason += "."
-    if best and best.get("rank_percent") is not None:
-        reason += f" {best['rank_percent']:.2f} percent rank is context only."
-    if invested:
-        reason += f" This copy is already level {copy['level']:g}."
+        reason += "This copy is not the top practical copy for a viable Great, Ultra or Master slot."
     if copy["lucky"]:
         reason += " This lucky copy has no current use."
-    if copy["likely_better"]:
-        reason += " A better copy is likely in the next few thousand catches or uploads."
-    return "transfer", reason, purpose_text(uses[0] if uses else None), uses[0] if uses else None
+    rare_form = copy.get("commonness") == "rare" or (
+        copy.get("gender") == "female" and species_stem(copy.get("species_id")) in RARE_FEMALE_SPECIES)
+    if rare_form or is_legendary(copy.get("species_id")):
+        return ("edge",
+                "Rare or restricted copy that is not a clear keep. Your call rather than a silent transfer.",
+                purpose_text(best), best)
+    return "transfer", reason, purpose_text(best), best
 
 
-def _preference(copy):
-    # Higher is better: already powered, purified discount, then CP closer to a league cap.
-    return (copy["level"], 1 if copy["status"] == "purified" else 0, copy["cp"], -int(copy["index"])
-            if str(copy["index"]).isdigit() else 0)
+def _preference(copy, league_id=None):
+    # Higher is better: CP look, already powered, purified discount.
+    look = cp_look_score(copy["cp"], league_id) if league_id in {"great", "ultra"} else 0
+    return (look, copy["level"], 1 if copy["status"] == "purified" else 0, copy["cp"],
+            -int(copy["index"]) if str(copy["index"]).isdigit() else 0)
 
 
-def compare_practical_peers(copies, rules):
-    groups = defaultdict(list)
+def _slot_score(copy, row):
+    practical = row.get("practical") or {}
+    master_bonus = 0
+    if row.get("league_id") == "master":
+        master_bonus = (1000 if row.get("hundo") or copy["ivs"] == (15, 15, 15) else
+                        800 if row.get("functional_hundo") else
+                        400 if min(copy["ivs"]) >= 14 else 0)
+        master_bonus += (row.get("level") or 0)
+    return (
+        master_bonus,
+        practical.get("score") or 0,
+        practical.get("net_wins") or 0,
+        practical.get("bulkpoints") or 0,
+        practical.get("cmp_wins") or 0,
+        row.get("stat_product_pct") or 0,
+        _preference(copy, row.get("league_id")),
+    )
+
+
+def compare_practical_peers(copies, rules, catalog=None):
+    from .storage_practical import role_signature
+    slots = defaultdict(list)
     for copy in copies:
-        if copy.get("species_id"):
-            groups[(copy["species_id"], copy["pool"])].append(copy)
-    margin = int(rules.get("meaningful_matchup_margin", 1))
-    for group in groups.values():
-        for copy in group:
-            copy["practically_worse_than"] = None
-            copy["practically_identical"] = False
-        if len(group) < 2:
+        copy["practically_worse_than"] = None
+        copy["practically_identical"] = False
+        copy["second_role"] = None
+        copy["baseline_better"] = False
+        if copy.get("data_error") or not copy.get("species_id"):
             continue
-        for copy in group:
-            mine = [row for row in copy.get("evaluations") or () if row and row.get("practical")]
-            if not mine:
+        gender = copy.get("gender") if catalog and gender_matters(copy["species_id"], catalog) else None
+        for row in copy.get("evaluations") or ():
+            if not row:
                 continue
-            dominated_by = None
-            identical_better = None
-            for peer in group:
-                if peer is copy:
-                    continue
-                worse_or_equal = True
-                strictly_worse = False
-                identical = True
-                compared = False
-                for row in mine:
-                    other = next((item for item in peer.get("evaluations") or ()
-                                  if item and item.get("species_id") == row["species_id"]
-                                  and item.get("league_id") == row["league_id"]
-                                  and item.get("mega") == row.get("mega")
-                                  and item.get("practical")), None)
-                    if other is None:
-                        continue
-                    compared = True
-                    mine_wins = row["practical"]["matchup_wins"]
-                    peer_wins = other["practical"]["matchup_wins"]
-                    if peer_wins >= mine_wins + margin:
-                        strictly_worse = True
-                    elif peer_wins + margin <= mine_wins:
-                        worse_or_equal = False
-                        identical = False
-                        break
-                    if (row["practical"]["matchup_wins"] != other["practical"]["matchup_wins"]
-                            or row["practical"]["cmp_wins"] != other["practical"]["cmp_wins"]
-                            or row["practical"].get("breakpoints") != other["practical"].get("breakpoints")
-                            or row["practical"].get("bulkpoints") != other["practical"].get("bulkpoints")):
-                        identical = False
-                if not compared or not worse_or_equal:
-                    continue
-                if strictly_worse:
-                    dominated_by = peer["index"]
-                    break
-                if identical and _preference(peer) > _preference(copy):
-                    identical_better = peer["index"]
-            if dominated_by:
-                copy["practically_worse_than"] = dominated_by
-            elif identical_better:
-                copy["practically_worse_than"] = identical_better
-                copy["practically_identical"] = True
+            row["slot_winner"] = False
+            if not row.get("keepable") or not row.get("practical"):
+                continue
+            key = (row["species_id"], row["league_id"], bool(row.get("mega")), copy["pool"], gender)
+            slots[key].append((copy, row))
+    margin = int(rules.get("meaningful_matchup_margin", 1))
+    for entries in slots.values():
+        ranked = sorted(entries, key=lambda item: _slot_score(item[0], item[1]), reverse=True)
+        winner_copy, winner_row = ranked[0]
+        if winner_row.get("league_id") == "master":
+            ranked = sorted(entries, key=lambda item: (
+                2 if item[1].get("hundo") or item[0]["ivs"] == (15, 15, 15) else
+                1 if item[1].get("functional_hundo") else 0,
+                item[1].get("level") or 0,
+                _slot_score(item[0], item[1]),
+            ), reverse=True)
+            winner_copy, winner_row = ranked[0]
+        # Practical score wins first. Looks only break a practical tie.
+        practical_tied = [item for item in ranked if (
+            (item[1]["practical"].get("matchup_wins") or 0) == (winner_row["practical"].get("matchup_wins") or 0)
+            and (item[1]["practical"].get("cmp_wins") or 0) == (winner_row["practical"].get("cmp_wins") or 0)
+            and (item[1]["practical"].get("breakpoints") or 0) == (winner_row["practical"].get("breakpoints") or 0)
+            and (item[1]["practical"].get("bulkpoints") or 0) == (winner_row["practical"].get("bulkpoints") or 0)
+        )]
+        if len(practical_tied) > 1 and winner_row.get("league_id") != "master":
+            practical_tied.sort(key=lambda item: _preference(item[0], item[1].get("league_id")), reverse=True)
+            if practical_tied[0][0] is not winner_copy:
+                winner_copy, winner_row = practical_tied[0]
+                winner_copy["look_tiebreak"] = (
+                    f"Looks decided the tie: CP {winner_copy['cp']} looks better than the other practical equals."
+                )
+        winner_row["slot_winner"] = True
+        winner_role = role_signature(winner_row.get("practical"))
+        for copy, row in ranked[1:]:
+            copy["practically_worse_than"] = winner_copy["index"]
+            same = (
+                abs((row["practical"].get("matchup_wins") or 0) - (winner_row["practical"].get("matchup_wins") or 0)) < margin
+                and row["practical"].get("cmp_wins") == winner_row["practical"].get("cmp_wins")
+                and row["practical"].get("breakpoints") == winner_row["practical"].get("breakpoints")
+                and row["practical"].get("bulkpoints") == winner_row["practical"].get("bulkpoints")
+            )
+            copy["practically_identical"] = same
+            bulk_role = (row.get("rank_percent") or 0) >= 99 and (winner_copy.get("ivs") or (0, 0, 0))[0] >= 5
+            attack_role = copy["ivs"][0] >= 5 and (winner_row.get("rank_percent") or 0) >= 99
+            if (not same and (role_signature(row.get("practical")) != winner_role or bulk_role or attack_role)
+                    and (row.get("rank_percent") or 0) >= 90):
+                copy["second_role"] = winner_copy["index"]
+                row["slot_winner"] = True
+            if copy.get("baseline"):
+                continue
+            if winner_copy.get("baseline"):
+                copy["baseline_better"] = True
+                row["slot_winner"] = False
+                winner_row["slot_winner"] = True
 
 
 def compare_peers(copies):
@@ -806,7 +1045,7 @@ def scan_matches_token(copy, token):
         return copy["status"] == "purified"
     if lower == "favorite":
         return copy.get("favorite")
-    if lower in {"shiny", "costume", "dynamax", "gigantamax", "background", "special"}:
+    if lower in {"shiny", "costume", "dynamax", "gigantamax", "background", "special", "@special"}:
         return False
     if lower in {"male", "female"}:
         return copy.get("gender") == lower
@@ -828,16 +1067,42 @@ def scan_matches_token(copy, token):
 
 
 def search_matches(copies, query):
-    groups = [part.strip() for part in query.split(",") if part.strip()]
-    return [copy for copy in copies
-            if any(all(scan_matches_token(copy, token) for token in group.split("&")) for group in groups)]
+    # Pokémon GO binds comma tighter than &: A,B&C means (A OR B) AND C.
+    and_terms = [part.strip() for part in query.split("&") if part.strip()]
+    matched = []
+    for copy in copies:
+        if copy.get("data_error") or copy.get("decision") == "error":
+            continue
+        ok = True
+        for term in and_terms:
+            alts = [alt.strip() for alt in term.split(",") if alt.strip()]
+            if not any(scan_matches_token(copy, alt) for alt in alts):
+                ok = False
+                break
+        if ok:
+            matched.append(copy)
+    return matched
 
 
 def copy_selector(copy):
-    return (f"{copy['name']}&cp{copy['cp']}&hp{copy['hp']}"
-            f"&{iv_bucket(copy['ivs'][0])}attack"
-            f"&{iv_bucket(copy['ivs'][1])}defense"
-            f"&{iv_bucket(copy['ivs'][2])}hp")
+    bits = [copy["name"], f"cp{copy['cp']}", f"hp{copy['hp']}",
+            f"{iv_bucket(copy['ivs'][0])}attack",
+            f"{iv_bucket(copy['ivs'][1])}defense",
+            f"{iv_bucket(copy['ivs'][2])}hp"]
+    if copy.get("form"):
+        bits.append(copy["form"])
+    if copy.get("gender") in {"male", "female"}:
+        bits.append(copy["gender"])
+    elif copy.get("gender_missing"):
+        bits.append("!male")
+        bits.append("!female")
+    bits.append("shadow" if copy["status"] == "shadow" else "!shadow")
+    bits.append("purified" if copy["status"] == "purified" else "!purified")
+    bits.append("lucky" if copy["lucky"] else "!lucky")
+    bits.append("4*" if copy["ivs"] == (15, 15, 15) else "!4*")
+    bits.append("favorite" if copy.get("favorite") else "!favorite")
+    bits.extend(SAFE_EXCLUDES)
+    return "&".join(bits)
 
 
 def exclusion_suffix(copies):
@@ -846,21 +1111,18 @@ def exclusion_suffix(copies):
         bits.append("!shadow")
     if all(copy["status"] != "purified" for copy in copies):
         bits.append("!purified")
+    if all(not copy["lucky"] for copy in copies):
+        bits.append("!lucky")
+    if all(copy["ivs"] != (15, 15, 15) for copy in copies):
+        bits.append("!4*")
+    if all(not copy.get("favorite") for copy in copies):
+        bits.append("!favorite")
     return "&".join(bits)
 
 
 def batch_queries(parts, limit):
-    batches, current = [], []
-    for part in parts:
-        trial = ",".join(current + [part])
-        if current and len(trial) > limit:
-            batches.append(",".join(current))
-            current = [part]
-        else:
-            current.append(part)
-    if current:
-        batches.append(",".join(current))
-    return batches
+    # Never join multi-token selectors with commas. Each copy gets its own string.
+    return list(parts)
 
 
 def build_search_blocks(copies, rules):
@@ -870,27 +1132,30 @@ def build_search_blocks(copies, rules):
     ordinary_transfers = [copy for copy in transfers if not copy["lucky"]]
     limit = rules.get("search_batch_limit", 700)
 
+    searchable = [copy for copy in copies if copy.get("decision") != "error" and not copy.get("data_error")]
+
     def add_group(kind, title, rows, extra_note=""):
         if not rows:
             return
-        suffix = exclusion_suffix(rows)
-        parts = [copy_selector(copy) + "&" + suffix for copy in rows]
+        parts = [copy_selector(copy) for copy in rows]
         for query in batch_queries(parts, limit):
-            matched = search_matches(copies, query)
-            extras = [copy for copy in matched if copy["index"] not in {row["index"] for row in rows}]
+            intended = [copy["index"] for copy in rows if copy_selector(copy) == query]
+            matched = search_matches(searchable, query)
+            extras = [copy for copy in matched if copy["index"] not in set(intended)]
+            matched_ids = [copy["index"] for copy in matched]
             blocks.append({
                 "kind": kind, "title": title, "query": query,
-                "expected_count": len(matched),
-                "intended": [copy["index"] for copy in rows if copy_selector(copy) in query or True],
+                "expected_count": len(intended),
+                "intended": intended,
                 "caught": [{"index": copy["index"], "label": copy["label"], "decision": copy["decision"]}
                            for copy in matched],
                 "extras": [{"index": copy["index"], "label": copy["label"], "decision": copy["decision"]}
                            for copy in extras],
-                "verified": not any(copy["decision"] != "transfer" for copy in extras) if kind == "transfer" else not extras,
+                "verified": matched_ids == intended or (len(matched_ids) == len(intended) and not extras),
                 "note": extra_note,
             })
-            # Fix intended to those whose selector appears in this batch.
-            blocks[-1]["intended"] = [copy["index"] for copy in rows if copy_selector(copy) in query]
+            if len(matched) != len(intended) or extras:
+                blocks[-1]["verified"] = False
 
     add_group("transfer", "Transfer these copies", ordinary_transfers,
               "Check the in-game count before transferring. Poké Genie history can include Pokémon already transferred.")
@@ -898,7 +1163,7 @@ def build_search_blocks(copies, rules):
               "Lucky is not an automatic keep. These lucky copies have no current use.")
     tag_groups = defaultdict(list)
     for copy in copies:
-        if copy["decision"] == "transfer":
+        if copy["decision"] in {"transfer", "error"}:
             continue
         tag_groups[tuple(copy.get("tags") or ())].append(copy)
     for tags, rows in sorted(tag_groups.items(), key=lambda item: item[0]):
@@ -906,21 +1171,22 @@ def build_search_blocks(copies, rules):
             continue
         suffix = exclusion_suffix(rows)
         # Keepers may be lucky, shadow or purified, so drop those exclusions when needed.
-        parts = [copy_selector(copy) + "&" + exclusion_suffix(rows) for copy in rows]
+        parts = [copy_selector(copy) for copy in rows]
         folders = rows[0].get("tag_folders") or []
         title = "Tag " + ", ".join(tags) + " · folders " + ", ".join(folders)
         for query in batch_queries(parts, limit):
-            matched = search_matches(copies, query)
-            extras = [copy for copy in matched if copy["index"] not in {row["index"] for row in rows}]
+            intended = [copy["index"] for copy in rows if copy_selector(copy) == query]
+            matched = search_matches(searchable, query)
+            extras = [copy for copy in matched if copy["index"] not in set(intended)]
             blocks.append({
                 "kind": "tag", "title": title, "query": query, "tags": list(tags),
-                "folders": folders, "expected_count": len(matched),
-                "intended": [copy["index"] for copy in rows if copy_selector(copy) in query],
+                "folders": folders, "expected_count": len(intended),
+                "intended": intended,
                 "caught": [{"index": copy["index"], "label": copy["label"], "decision": copy["decision"]}
                            for copy in matched],
                 "extras": [{"index": copy["index"], "label": copy["label"], "decision": copy["decision"]}
                            for copy in extras],
-                "verified": not extras,
+                "verified": len(matched) == len(intended) and not extras,
                 "note": "Apply these tags to every Pokémon this string finds.",
             })
     return blocks
@@ -993,11 +1259,15 @@ def review_csv(csv_text, *, catalog=None, rankings=None, rarity=None, rules=None
     tables = RankTables(catalog, cpms)
     scans = list(read_scans(StringIO(csv_text)))
     baseline_species = set()
+    baseline_copies = []
     if baseline_csv:
-        for scan in read_scans(StringIO(baseline_csv)):
-            sid = projections.identify(scan)
-            if sid:
-                baseline_species.add(sid)
+        baseline_report = review_csv(baseline_csv, catalog=catalog, rankings=rankings,
+                                     rarity=rarity, rules=rules, today=today)
+        for item in baseline_report["copies"]:
+            item["baseline"] = True
+            baseline_copies.append(item)
+            if item.get("species_id"):
+                baseline_species.add(item["species_id"])
     view = schedule(today)
     cups, missing_cups = [], []
     cup_map = rankings.get("cup_map") or CUP_MAP
@@ -1028,7 +1298,7 @@ def review_csv(csv_text, *, catalog=None, rankings=None, rarity=None, rules=None
             "owned_moves": moves, "moves_unknown": not moves,
             "favorite": is_favorite(scan), "issues": [], "evaluations": [],
             "always_keep": False, "gender_missing": False, "catch_date": scan.raw.get("Catch Date") or "",
-            "dust": scan.raw.get("Dust") or "",
+            "dust": scan.raw.get("Dust") or "", "data_error": False, "baseline": False,
         }
         if scan.ivs == (15, 15, 15):
             copy["always_keep"] = True
@@ -1047,6 +1317,8 @@ def review_csv(csv_text, *, catalog=None, rankings=None, rarity=None, rules=None
         species = catalog.species[species_id]
         levels, issues = reconcile_levels(scan, species, cpms)
         copy["issues"].extend(issues)
+        if any("does not match the IVs at any level" in issue for issue in issues):
+            copy["data_error"] = True
         copy["level"] = max(levels)
         copy["commonness"] = commonness(species_id, rarity)
         targets, missing = projections.reachable(species_id, gender, scan.ivs)
@@ -1066,6 +1338,8 @@ def review_csv(csv_text, *, catalog=None, rankings=None, rarity=None, rules=None
             for league in LEAGUES:
                 if mega and league["id"] == "little":
                     continue
+                if mega and not mega_worth_caring(target, league["id"]):
+                    continue
                 if mega:
                     row = evaluate_path(copy, target, league, tables, catalog, rankings, rules, cups, mega_path=True)
                 else:
@@ -1074,6 +1348,8 @@ def review_csv(csv_text, *, catalog=None, rankings=None, rarity=None, rules=None
                     evaluations.append(row)
         copy["evaluations"] = evaluations
         copy["likely_better"] = likely_better(copy, rules, baseline_species)
+        copy["restricted"] = restricted_copy(copy, rarity)
+        copy["easily_findable"] = easily_findable(copy, rarity)
         copies.append(copy)
     for copy in copies:
         if copy["status"] == "shadow":
@@ -1081,7 +1357,7 @@ def review_csv(csv_text, *, catalog=None, rankings=None, rarity=None, rules=None
                 copy, catalog, tables, rankings, rules, cups, projections)
     compare_peers(copies)
     attach_practical(copies, catalog, cpms, rankings, rules, cups)
-    compare_practical_peers(copies, rules)
+    compare_practical_peers(copies + baseline_copies, rules, catalog)
     for copy in copies:
         decision, reason, purpose, best = classify_copy(copy, rules)
         copy["decision"] = decision
@@ -1103,7 +1379,7 @@ def review_csv(csv_text, *, catalog=None, rankings=None, rarity=None, rules=None
                 costs.append(f"{league}: {dust or 'unknown'} stardust, {candy or 'unknown'} candy")
         copy["build_costs"] = costs
     searches = build_search_blocks(copies, rules)
-    counts = {key: sum(1 for copy in copies if copy["decision"] == key) for key in ("keep", "transfer", "edge")}
+    counts = {key: sum(1 for copy in copies if copy["decision"] == key) for key in ("keep", "transfer", "edge", "error")}
     return {
         "schema_version": 1, "status": "ready", "scan_count": len(copies), "counts": counts,
         "rules": {key: rules[key] for key in rules if key != "note"},
@@ -1139,6 +1415,8 @@ def review_public_copy(copy):
         "tags": copy.get("tags") or [], "tag_folders": copy.get("tag_folders") or [],
         "impossible": copy.get("impossible") or [], "issues": copy.get("issues") or [],
         "purify_preview": copy.get("purify_preview"),
+        "data_error": copy.get("data_error"),
+        "baseline_better": copy.get("baseline_better"),
         "shadow_cost_note": copy.get("shadow_cost_note"),
         "build_costs": copy.get("build_costs") or [],
         "moves_unknown": copy.get("moves_unknown"),
@@ -1147,7 +1425,8 @@ def review_public_copy(copy):
                 "species_id", "name", "league", "league_id", "impossible", "impossible_reason",
                 "rank", "rank_percent", "stat_product_pct", "level", "cp", "usable",
                 "usable_rank", "recommended_moves", "elite_needs", "moves_note",
-                "level_51", "future_buff", "mega", "middle_stage", "frustration_note")}
+                "level_51", "future_buff", "mega", "middle_stage", "frustration_note",
+                "cup_support")}
             for row in copy.get("evaluations") or () if row
         ],
     }
