@@ -36,7 +36,7 @@ GENDERED_EVOLUTION_PAIRS = {
 SEX_NAMED_FORMS = {"meowstic", "oinkologne", "indeedee", "basculegion", "nidoran"}
 STATUS_PREFIX = re.compile(r"^(Shadow|Purified)\b[\s:()-]*", re.I)
 STATUS_SUFFIX = re.compile(r"(?:^|\s+|\s*\(\s*)(Shadow|Purified)\s*\)?$", re.I)
-DEFAULT_FORMS = {"normal", "default", "standard"}
+DEFAULT_FORMS = {"normal", "default", "standard", "roaming", "chest"}
 FORM_ALIASES = {
     "alolan": {"alola"}, "galarian": {"galar"}, "hisuian": {"hisui"},
     "paldean": {"paldea"}, "hero": {"hero of many battles"},
@@ -44,6 +44,21 @@ FORM_ALIASES = {
     "blaze": {"blaze breed", "paldean blaze", "paldean blaze breed"},
     "combat": {"combat breed", "paldean combat", "paldean combat breed"},
     "zen": {"zen mode"}, "galarian zen": {"galarian zen mode", "galar zen"},
+    "core": {"minior core"}, "meteor": {"minior meteor"},
+    "shield": {"shield forme", "shield form"}, "blade": {"blade forme", "blade form"},
+    "midday": {"midday form"}, "midnight": {"midnight form"}, "dusk": {"dusk form"},
+    "plant": {"plant cloak"}, "sandy": {"sandy cloak"}, "trash": {"trash cloak"},
+    "average": {"average size"}, "small": {"small size"}, "large": {"large size"},
+    "super": {"super size"}, "altered": {"altered forme"}, "origin": {"origin forme"},
+    "attack": {"attack forme"}, "defense": {"defense forme"}, "speed": {"speed forme"},
+    "incarnate": {"incarnate forme"}, "therian": {"therian forme"},
+    "ordinary": {"ordinary form"}, "resolute": {"resolute form"},
+    "aria": {"aria forme"}, "pirouette": {"pirouette forme"},
+    "baile": {"baile style"}, "pom-pom": {"pom pom", "pompom", "pom-pom style"},
+    "pau": {"pau style"}, "sensu": {"sensu style"},
+    "red": {"red stripe"}, "blue": {"blue stripe"}, "white": {"white stripe"},
+    "full belly": {"full_belly", "fullbelly"}, "hangry": {"hangry mode"},
+    "male": {"♂"}, "female": {"♀"},
 }
 
 

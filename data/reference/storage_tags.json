@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "assumption": true,
+  "note": "David's 33 storage tags. The repository did not already define their meanings, so these mappings are conservative assumptions for review.",
+  "folders": [
+    {
+      "folder": "Leagues",
+      "tags": [
+        {"tag": "l.little", "meaning": "Keep or review for Little Cup"},
+        {"tag": "l.great", "meaning": "Keep or review for Great League"},
+        {"tag": "l.ultra", "meaning": "Keep or review for Ultra League"},
+        {"tag": "l.master", "meaning": "Keep or review for Master League"}
+      ]
+    },
+    {
+      "folder": "Keep",
+      "tags": [
+        {"tag": "k.raid", "meaning": "Keep as a raid attacker"},
+        {"tag": "k.max", "meaning": "Keep to max out later"},
+        {"tag": "k.mega", "meaning": "Keep for a Mega path"},
+        {"tag": "k.xxl", "meaning": "Keep for showcase size"},
+        {"tag": "k.zero", "meaning": "Keep a 0/0/0 copy"}
+      ]
+    },
+    {
+      "folder": "Status",
+      "tags": [
+        {"tag": "s.built", "meaning": "Already powered or built for its league"},
+        {"tag": "s.placeholder", "meaning": "Temporary keep until a better copy is ready"},
+        {"tag": "s.upgrade", "meaning": "Better copy exists but this one is still in use"}
+      ]
+    },
+    {
+      "folder": "Form",
+      "tags": [
+        {"tag": "f.1", "meaning": "First evolution stage"},
+        {"tag": "f.2", "meaning": "Middle evolution stage"},
+        {"tag": "f.3", "meaning": "Final evolution stage"},
+        {"tag": "f.branch", "meaning": "Branched evolution choice"},
+        {"tag": "f.mega", "meaning": "Mega or Primal path"}
+      ]
+    },
+    {
+      "folder": "Action",
+      "tags": [
+        {"tag": "a.evolve", "meaning": "Needs evolution"},
+        {"tag": "a.special", "meaning": "Needs a special evolution method"},
+        {"tag": "a.frust", "meaning": "Shadow still has Frustration"},
+        {"tag": "a.purify", "meaning": "Consider purifying"},
+        {"tag": "a.up", "meaning": "Needs power-up"},
+        {"tag": "a.max", "meaning": "Needs maxing"},
+        {"tag": "a.mega", "meaning": "Needs Mega Energy"},
+        {"tag": "a.buddy", "meaning": "Needs buddy progress"}
+      ]
+    },
+    {
+      "folder": "Drop",
+      "tags": [
+        {"tag": "d.spot", "meaning": "Drop after the current spotlight or event"},
+        {"tag": "d.gym", "meaning": "Gym defender hold"}
+      ]
+    },
+    {
+      "folder": "Trade",
+      "tags": [
+        {"tag": "t.guaranteed", "meaning": "Guaranteed lucky or special trade hold"},
+        {"tag": "t.remote", "meaning": "Remote trade candidate"},
+        {"tag": "t.1", "meaning": "Trade pile 1"},
+        {"tag": "t.2", "meaning": "Trade pile 2"},
+        {"tag": "t.3", "meaning": "Trade pile 3"}
+      ]
+    },
+    {
+      "folder": "Transfer",
+      "tags": [
+        {"tag": "a.transfer", "meaning": "Transfer unless you have a reason to keep it"}
+      ]
+    }
+  ]
+}

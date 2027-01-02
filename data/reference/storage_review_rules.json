@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "note": "Storage review decisions use practical battle results, not stat-product cutoffs. Change meta size, shield scenarios and the meaningfully-better margin here.",
+  "usable_pvpoke_rank": 250,
+  "invested_level": 40.0,
+  "little_cup_priority": "low",
+  "search_batch_limit": 700,
+  "meta_top_n": 8,
+  "shield_scenarios": [0, 1, 2],
+  "benchmark_fraction": 0.01,
+  "meaningful_matchup_margin": 1,
+  "meaningful_point_margin": 2,
+  "rare_point_leeway": 1,
+  "rare_matchup_leeway": 1,
+  "iv_floors": {
+    "wild": [0, 0, 0],
+    "egg_raid_research": [10, 10, 10],
+    "lucky_trade": [12, 12, 12],
+    "giovanni_shadow": [6, 6, 6]
+  }
+}
