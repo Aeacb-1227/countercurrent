@@ -23,6 +23,10 @@ Status, Form, Action, Drop, Trade and Transfer. The repository did not
 already define those tag meanings, so the mapping in
 `data/reference/storage_tags.json` is a conservative assumption.
 
-Keep bars live in `data/reference/storage_review_rules.json`. Commonness
-tiers live in `data/reference/storage_rarity.json`. Refresh PvPoke rankings
+Keep and transfer decisions use practical battle results: matchups at 0, 1
+and 2 shields, breakpoints, bulkpoints and charge-move ties against the
+current meta. Stat product is only a tiebreaker. Meta size, shield scenarios
+and the meaningfully-better margin live in
+`data/reference/storage_review_rules.json`. Commonness tiers live in
+`data/reference/storage_rarity.json`. Refresh PvPoke rankings
 with `python -m countercurrent.storage_review --refresh-rankings`.
