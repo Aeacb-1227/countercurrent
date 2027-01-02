@@ -388,6 +388,24 @@ test('battle-log picker lists every Mega league format', () => {
   }
 });
 
+test('storage review tab loads search-string results from a saved CSV', async () => {
+  const html = fs.readFileSync(path.join(root, 'countercurrent/web/index.html'), 'utf8');
+  assert.match(html, /data-tab="storage"/);
+  assert.match(html, /id="storage"/);
+  assert.match(html, /Storage review/);
+  let submitted;
+  const h = harness(async (url, args) => {
+    if (url === '/api/storage-review' && args?.body) {
+      submitted = JSON.parse(args.body);
+      return {ok: true, json: async () => ({status: 'ready', scan_count: 1, cached: false, counts: {keep: 1, transfer: 0, edge: 0}, copies: [], search_blocks: []})};
+    }
+    return {ok: true, json: async () => ({status: 'missing_scans'})};
+  });
+  h.run('renderStorageReview=()=>{};renderStorageFilters=()=>{}');
+  await h.run('loadStorageReview({csv:"Index,Name\\n1,Azumarill",save:true})');
+  assert.deepEqual(submitted, {csv: 'Index,Name\n1,Azumarill', save: true});
+});
+
 test('trade list tab scores all six formats from a saved CSV', async () => {
   const html = fs.readFileSync(path.join(root, 'countercurrent/web/index.html'), 'utf8');
   assert.match(html, /data-tab="tradelist"/);

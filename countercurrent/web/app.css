@@ -539,6 +539,13 @@ footer {
   #best .league-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
+.storage-card, .storage-string { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin: 10px 0; }
+.storage-card.keep { border-color: var(--mint); }
+.storage-card.transfer { border-color: var(--red); }
+.storage-card.edge { border-color: var(--amber); }
+.storage-query { white-space: pre-wrap; word-break: break-word; background: var(--surface-2); padding: 10px; border-radius: 8px; }
+#storage .actions, #storage-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+#storage-filters button { min-height: 44px; }
 @media (max-width: 420px) {
   header, nav, main, footer { padding-left: 12px; padding-right: 12px; }
   .set-controls { display: grid; grid-template-columns: 1fr; }

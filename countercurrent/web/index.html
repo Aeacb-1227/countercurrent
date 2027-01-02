@@ -20,6 +20,7 @@
     <button data-tab="setcheck">Battle log</button>
     <button data-tab="roster">My roster</button>
     <button data-tab="tradelist">Trade list</button>
+    <button data-tab="storage">Storage review</button>
     <button data-tab="showcase">Showcase</button>
     <details class="more-tabs">
       <summary>More</summary>
@@ -280,6 +281,25 @@
       <div class="trade-filters" id="trade-list-filters" role="group" aria-label="Format filter"></div>
       <div id="trade-list-results" class="empty-panel" aria-live="polite">
         <p>Upload or paste a Poké Genie export to see keep and trade advice for each copy, plus hunts for missing forms.</p>
+      </div>
+    </section>
+
+    <section id="storage" class="tab" hidden>
+      <h1>Storage review</h1>
+      <p>Upload a Poké Genie export. WinCon ranks every evolution itself, then sorts each copy into Keep, Transfer, or Edge cases. Work from the search strings: copy one block at a time, check the in-game count, then transfer or tag.</p>
+      <label class="file-label">Upload Poké Genie CSV<input id="storage-file" type="file" accept=".csv,text/csv"></label>
+      <label>Or paste the export
+        <textarea id="storage-csv" rows="5" spellcheck="false" placeholder="Index,Name,Pokemon,CP,HP,Atk IV,Def IV,Sta IV,Level Min,Level Max"></textarea>
+      </label>
+      <label class="file-label">Optional older export for comparison<input id="storage-baseline-file" type="file" accept=".csv,text/csv"></label>
+      <div class="actions">
+        <button id="storage-run" class="primary" type="button">Review storage</button>
+        <button id="storage-refresh" type="button">Use saved CSV</button>
+      </div>
+      <p id="storage-status" class="muted">The CSV stays on this WinCon server. Poké Genie history can include Pokémon you already transferred.</p>
+      <div class="trade-filters" id="storage-filters" role="group" aria-label="Decision filter"></div>
+      <div id="storage-results" class="empty-panel" aria-live="polite">
+        <p>Upload a Poké Genie export to get Keep, Transfer and Edge results, plus copyable search strings.</p>
       </div>
     </section>
 

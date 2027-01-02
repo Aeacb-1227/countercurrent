@@ -177,6 +177,10 @@ def _get(app, route, query):
         from .trade_list_dashboard import request_dashboard
         with app.lock:
             return 200, request_dashboard(app.data_dir, None), None
+    if route == "/api/storage-review":
+        from .storage_review_dashboard import request_dashboard
+        with app.lock:
+            return 200, request_dashboard(app.data_dir, None, catalog=app.catalog), None
     if route == "/api/best-teams":
         from .site_team_search import latest_results
         params = parse_qs(query)

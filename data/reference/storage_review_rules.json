@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "note": "Configurable keep bar. Very common species need 99.5% effective stat product for a used league. Moderately common species need 98%. Rare or hard-to-find forms need 95%. Master League needs 15/15/15 or a functional hundo. Change these numbers without editing review code.",
+  "very_common_keep_stat_product_pct": 99.5,
+  "moderate_keep_stat_product_pct": 98.0,
+  "rare_keep_stat_product_pct": 95.0,
+  "usable_pvpoke_rank": 250,
+  "future_buff_min_stat_product_pct": 98.0,
+  "invested_level": 40.0,
+  "little_cup_priority": "low",
+  "search_batch_limit": 700,
+  "iv_floors": {
+    "wild": [0, 0, 0],
+    "egg_raid_research": [10, 10, 10],
+    "lucky_trade": [12, 12, 12],
+    "giovanni_shadow": [6, 6, 6]
+  }
+}

@@ -425,6 +425,9 @@ class Application:
         if route == "/api/trade-list":
             from .trade_list_dashboard import request_dashboard
             return request_dashboard(self.data_dir, payload)
+        if route == "/api/storage-review":
+            from .storage_review_dashboard import request_dashboard
+            return request_dashboard(self.data_dir, payload, catalog=self.catalog)
         if route == "/api/opponent-ensemble":
             from .scenario_ensemble import prepare_ensemble
             return prepare_ensemble(self.catalog, payload)
@@ -610,6 +613,10 @@ def make_server(app, port=8765):
                     from .trade_list_dashboard import request_dashboard
                     with app.lock:
                         self.reply(200, request_dashboard(app.data_dir, None))
+                elif route == "/api/storage-review":
+                    from .storage_review_dashboard import request_dashboard
+                    with app.lock:
+                        self.reply(200, request_dashboard(app.data_dir, None, catalog=app.catalog))
                 elif route == "/api/best-teams":
                     from .site_team_search import latest_results
                     params = parse_qs(urlsplit(self.path).query)
