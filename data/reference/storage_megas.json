@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "note": "Megas worth caring about for storage review. Niche Megas are ignored. Add a row only when David would actually Mega it consistently, either because it is already good in a Mega league or because an announced or coming move is likely to make it good. Each entry needs a reason.",
+  "entries": [
+    {
+      "species_id": "sableye_mega",
+      "leagues": ["great"],
+      "status": "current",
+      "reason": "Mega Sableye is the current Great League Mega Edition top pick and is used consistently, not as a niche toy."
+    },
+    {
+      "species_id": "malamar_mega",
+      "leagues": ["great"],
+      "status": "current",
+      "reason": "Mega Malamar is the other Great League Mega that currently sits near the top of Mega Edition, so a strong copy is worth holding."
+    },
+    {
+      "species_id": "greninja_mega",
+      "leagues": ["ultra"],
+      "status": "current",
+      "reason": "Mega Greninja is the only Ultra League Mega currently close to that tighter Mega meta."
+    },
+    {
+      "species_id": "kyogre_primal",
+      "leagues": ["master"],
+      "status": "current",
+      "reason": "Primal Kyogre is a standing Master League Mega/Primal attacker."
+    },
+    {
+      "species_id": "groudon_primal",
+      "leagues": ["master"],
+      "status": "current",
+      "reason": "Primal Groudon is a standing Master League Mega/Primal attacker."
+    },
+    {
+      "species_id": "gyarados_mega",
+      "leagues": ["master"],
+      "status": "current",
+      "reason": "Mega Gyarados is a standing Master League Mega attacker."
+    },
+    {
+      "species_id": "garchomp_mega",
+      "leagues": ["master"],
+      "status": "current",
+      "reason": "Mega Garchomp is a standing Master League Mega attacker."
+    },
+    {
+      "species_id": "dragonite_mega",
+      "leagues": ["master"],
+      "status": "current",
+      "reason": "Mega Dragonite is a standing Master League Mega attacker."
+    },
+    {
+      "species_id": "rayquaza_mega",
+      "leagues": ["master"],
+      "status": "current",
+      "reason": "Mega Rayquaza is a standing Master League Mega attacker."
+    },
+    {
+      "species_id": "mewtwo_mega_x",
+      "leagues": ["master"],
+      "status": "current",
+      "reason": "Mega Mewtwo X is a standing Master League Mega attacker."
+    },
+    {
+      "species_id": "mewtwo_mega_y",
+      "leagues": ["master"],
+      "status": "current",
+      "reason": "Mega Mewtwo Y is a standing Master League Mega attacker."
+    },
+    {
+      "species_id": "metagross_mega",
+      "leagues": ["master"],
+      "status": "current",
+      "reason": "Mega Metagross is a standing Master League Mega attacker."
+    },
+    {
+      "species_id": "tyranitar_mega",
+      "leagues": ["master"],
+      "status": "current",
+      "reason": "Mega Tyranitar is a standing Master League Mega attacker."
+    },
+    {
+      "species_id": "latios_mega",
+      "leagues": ["master"],
+      "status": "current",
+      "reason": "Mega Latios is a standing Master League Mega attacker."
+    },
+    {
+      "species_id": "latias_mega",
+      "leagues": ["master"],
+      "status": "current",
+      "reason": "Mega Latias is a standing Master League Mega attacker."
+    }
+  ],
+  "upcoming": []
+}

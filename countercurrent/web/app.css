@@ -543,6 +543,7 @@ footer {
 .storage-card.keep { border-color: var(--mint); }
 .storage-card.transfer { border-color: var(--red); }
 .storage-card.edge { border-color: var(--amber); }
+.storage-card.error { border-color: var(--red); }
 .storage-query { white-space: pre-wrap; word-break: break-word; background: var(--surface-2); padding: 10px; border-radius: 8px; }
 #storage .actions, #storage-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 #storage-filters button { min-height: 44px; }

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "note": "Stable core meta for storage review. These are evergreen pieces used as the practical panel. Wider meta is taken from the next PvPoke overall ranks.",
+  "core_n": 18,
+  "wide_n": 36,
+  "formats": {
+    "great": [
+      "azumarill", "medicham", "altaria", "stunfisk_galarian", "lanturn",
+      "umbreon", "sableye", "registeel", "cresselia", "swampert",
+      "clodsire", "lickitung", "bastiodon", "skarmory", "medicham",
+      "whiscash", "nidoqueen", "froslass"
+    ],
+    "ultra": [
+      "giratina_altered", "cresselia", "registeel", "swampert", "feraligatr",
+      "sylveon", "clefable", "nidoqueen", "escavalier", "scrafty",
+      "poliwrath", "obstagoon", "galvantula", "togekiss", "machamp",
+      "muk_alolan", "snorlax", "walrein"
+    ],
+    "master": [
+      "dialga", "dialga_origin", "palkia_origin", "melmetal", "metagross",
+      "kyogre", "groudon", "giratina_origin", "lugia", "mewtwo",
+      "dragonite", "tyranitar", "excadrill", "zacian", "zamazenta",
+      "landorus_therian", "garchomp", "togekiss"
+    ],
+    "little": [
+      "bronzor", "wynaut", "cottonee", "ducklett", "deino",
+      "vulpix_alolan", "seel", "wooper", "chinchou", "bronzor",
+      "ducklett", "cottonee", "wynaut", "seel", "wooper",
+      "vulpix", "chinchou", "deino"
+    ]
+  }
+}

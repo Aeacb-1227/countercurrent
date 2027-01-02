@@ -179,7 +179,7 @@ class StorageReviewTests(unittest.TestCase):
         self.assertGreaterEqual(great["practical"]["matchup_wins"] + great["practical"]["matchup_losses"], 1)
         self.assertIn("practical_delta", great)
         self.assertNotIn("99.5", report["rules"])
-        self.assertEqual(report["rules"]["meta_top_n"], 8)
+        self.assertEqual(report["rules"]["meta_top_n"], 18)
         self.assertEqual(report["rules"]["shield_scenarios"], [0, 1, 2])
         for copy in (first, second):
             self.assertNotRegex(copy["reason"], r"\b[SABC] rank\b")
